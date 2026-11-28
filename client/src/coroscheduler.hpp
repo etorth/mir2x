@@ -39,7 +39,7 @@ class Scheduler final
                 {}
 
             public:
-                DelayAwaiter(const DelayAwaiter &) = delete;
+                DelayAwaiter             (const DelayAwaiter &) = delete;
                 DelayAwaiter &operator = (const DelayAwaiter &) = delete;
 
             public:
@@ -70,13 +70,13 @@ class Scheduler final
 
     private:
         uint64_t m_seqID = 0;
-        std::map<std::pair<uint64_t, uint64_t>, std::coroutine_handle<>> m_timerList; // {deadline in ns, seqID} -> handle
+        std::map<std::pair<uint64_t, uint64_t>, std::coroutine_handle<>> m_timerList; // {deadline, seqID} -> handle
 
     public:
         Scheduler() = default;
 
     public:
-        Scheduler(const Scheduler &) = delete;
+        Scheduler             (const Scheduler &) = delete;
         Scheduler &operator = (const Scheduler &) = delete;
 
     public:
@@ -110,7 +110,9 @@ class Scheduler final
     public:
         void runDue(uint64_t currTime)
         {
-            // timers added while running wait for the next runDue(), so a co_await nextTick() loop can't spin here forever
+            // timers added during running wait for the next runDue()
+            // this helps to prevent a loop of co_await nextTick() to spin here forever
+
             const auto lastSeqID = m_seqID;
 
             // take one due timer at a time and rescan after each resume
@@ -136,12 +138,9 @@ class Scheduler final
 class CoroScope final
 {
     private:
-        // a corof::awaitable started by resume() frees its own frame when done and doesn't expose its handle
-        // this awaiter hands a coroutine its own handle without suspending
-        struct SelfHandle
+        struct SelfHandle // get a coroutine's own handle without suspending
         {
             std::coroutine_handle<> handle;
-
             bool await_ready() const noexcept
             {
                 return false;
@@ -167,7 +166,7 @@ class CoroScope final
         CoroScope() = default;
 
     public:
-        CoroScope(const CoroScope &) = delete;
+        CoroScope             (const CoroScope &) = delete;
         CoroScope &operator = (const CoroScope &) = delete;
 
     public:
@@ -198,7 +197,6 @@ class CoroScope final
         }
 
     public:
-        // never call it from inside a coroutine this scope owns, that destroys a running frame
         void cancelAll()
         {
             for(auto runningList = std::exchange(m_runningList, {}); auto &[id, handle]: runningList){

@@ -2,8 +2,6 @@
 #include <ctime>
 #include <cstdlib>
 
-// SDL provides main() and calls the SDL_App*() functions below
-// a callback must return quickly, and an exception must not escape into SDL's C code
 #define SDL_MAIN_USE_CALLBACKS 1
 #include <SDL3/SDL_main.h>
 
@@ -21,9 +19,6 @@
 #include "messagestackboard.hpp"
 #include "pngtexoffdb.hpp"
 #include "clientargparser.hpp"
-
-// global variables, decide to follow pattern in MapEditor
-// put all global in one place and create them togother
 
 ClientArgParser   *g_clientArgParser = nullptr;
 Log               *g_mir2xLog        = nullptr; // log information handler, must be inited first
@@ -58,14 +53,14 @@ template<typename F> static SDL_AppResult runCallback(F &&f)
         g_mir2xLog->addLog(LOGTYPE_FATAL, "Caught exception: %s", e.what());
     }
     catch(...){
-        g_mir2xLog->addLog(LOGTYPE_FATAL, "Caught unknown exception");
+        g_mir2xLog->addLog(LOGTYPE_FATAL, "Caught exception: unknown error");
     }
     return SDL_APP_FAILURE;
 }
 
 SDL_AppResult SDL_AppInit(void **, int argc, char *argv[])
 {
-    std::srand((unsigned int)std::time(nullptr));
+    std::srand(static_cast<unsigned int>(std::time(nullptr)));
     try{
         argf::parser cmdParser(argc, argv);
         g_clientArgParser = new ClientArgParser(cmdParser);
@@ -81,7 +76,7 @@ SDL_AppResult SDL_AppInit(void **, int argc, char *argv[])
         return SDL_APP_FAILURE;
     }
     catch(...){
-        std::fprintf(stderr, "Caught unknown exception, exit...\n");
+        std::fprintf(stderr, "Caught exception: unknown error\n");
         return SDL_APP_FAILURE;
     }
 
@@ -129,5 +124,4 @@ SDL_AppResult SDL_AppEvent(void *, SDL_Event *event)
 
 void SDL_AppQuit(void *, SDL_AppResult)
 {
-    // like the old main() returning: the globals are left to the process exit, SDL calls SDL_Quit() after this
 }

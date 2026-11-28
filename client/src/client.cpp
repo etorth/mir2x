@@ -53,7 +53,9 @@ Client::~Client()
 
 corof::awaitable<> Client::startup()
 {
-    // loading screen in its own small window, loaders run on a thread pool
+    // loading screen in its own small window
+    // loaders run on a thread pool
+
     m_initView = std::make_unique<InitView>(10);
     while(!m_initView->done()){
         m_initView->checkError();
@@ -61,12 +63,11 @@ corof::awaitable<> Client::startup()
         co_await m_scheduler.nextTick();
     }
 
-    m_initView->finish(); // rethrows the first loader error
+    m_initView->finish();
     m_initView.reset();
 
     g_sdlDevice->createMainWindow();
 
-    // both need the loaded fonts
     g_imeBoard = new IMEBoard{{}};
     g_notifyBoard = new MessageStackBoard
     {{
@@ -91,7 +92,7 @@ corof::awaitable<> Client::startup()
     updateTickRate();
 
     m_scope.spawn(updateLoop());
-    m_scope.spawn(drawLoop());
+    m_scope.spawn(  drawLoop());
 }
 
 corof::awaitable<> Client::updateLoop()
@@ -124,7 +125,6 @@ corof::awaitable<> Client::drawLoop()
 
 void Client::updateTickRate()
 {
-    // 8 ticks per frame, the poll granularity of the old main loop
     if(const auto tickRate = getDrawFPS() * 8; tickRate != m_tickRate){
         m_tickRate = tickRate;
         if(!SDL_SetHint(SDL_HINT_MAIN_CALLBACK_RATE, std::to_string(tickRate).c_str())){

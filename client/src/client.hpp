@@ -53,7 +53,7 @@ class Client final
                 {}
 
             public:
-                ReplyAwaiter(const ReplyAwaiter &) = delete;
+                ReplyAwaiter             (const ReplyAwaiter &) = delete;
                 ReplyAwaiter &operator = (const ReplyAwaiter &) = delete;
 
             public:
@@ -91,7 +91,6 @@ class Client final
         };
 
     private:
-        // the draw coroutine waits here, SDL_AppIterate() resumes it last, after network and timers
         class DrawFrameAwaiter final
         {
             private:
@@ -108,7 +107,7 @@ class Client final
                 {}
 
             public:
-                DrawFrameAwaiter(const DrawFrameAwaiter &) = delete;
+                DrawFrameAwaiter             (const DrawFrameAwaiter &) = delete;
                 DrawFrameAwaiter &operator = (const DrawFrameAwaiter &) = delete;
 
             public:
@@ -127,7 +126,6 @@ class Client final
 
                 void await_suspend(std::coroutine_handle<> handle)
                 {
-                    fflassert(!m_client.m_drawWaiter);
                     m_client.m_drawWaiter = handle;
                     m_client.m_drawDue = m_due;
                     m_waiting = true;
