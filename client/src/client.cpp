@@ -165,7 +165,7 @@ SDL_AppResult Client::iterate()
 
 void Client::processEvent(const SDL_Event &event)
 {
-    SDL_Event scaledEvent = event; // SDL owns the event passed to SDL_AppEvent()
+    SDL_Event scaledEvent = event;
     if(m_initView){
         m_initView->processEvent(g_sdlDevice->scaleEvent(scaledEvent));
         return;
