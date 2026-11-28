@@ -1,11 +1,9 @@
 #pragma once
 #include <tuple>
+#include <memory>
 #include <string>
-#include <cstring>
-#include <iostream>
-#include <unistd.h> // getpid(), libstdc++ pulls it in indirectly but libc++ doesn't
-#include <g3log/g3log.hpp>
-#include <g3log/logworker.hpp>
+#include <exception>
+#include <spdlog/logger.h>
 
 #include "strf.hpp"
 #include "logprof.hpp"
@@ -40,29 +38,14 @@ class Log final
         using LogTypeLoc = std::tuple<LogType, const char *, int, const char *>;
 
     private:
-        std::unique_ptr<g3::LogWorker>      m_worker;
-        std::unique_ptr<g3::FileSinkHandle> m_handler;
+        std::shared_ptr<spdlog::logger> m_logger;
 
     private:
         std::string m_logFileName;
 
     public:
-        Log(const char *logArg0 = LOG_ARGV0, const char *logPath = LOG_PATH)
-            : m_worker(g3::LogWorker::createLogWorker())
-            , m_handler(m_worker->addDefaultLogger(logArg0, logPath))
-        {
-            g3::initializeLogging(m_worker.get());
-            std::future<std::string> logFileNameFeature = m_handler->call(&g3::FileSink::fileName);
-
-            std::cout << "* This is the initialization of Log functionality, pid " << getpid() << std::endl;
-            std::cout << "* For info/debug/warning/fatal messages"                             << std::endl;
-
-            m_logFileName = logFileNameFeature.get();
-
-            std::cout << "* Log file: [" << m_logFileName << "]"                               << std::endl;
-            std::cout << "* Log functionality established"                                     << std::endl;
-            std::cout << "* All messges will be redirected to the log after this line"         << std::endl;
-        }
+        // writes to <logPath><logArg0>_<start time>.log, to logcat with tag logArg0 on Android
+        Log(const char *logArg0 = LOG_ARGV0, const char *logPath = LOG_PATH);
 
     public:
         ~Log() = default;
@@ -74,13 +57,13 @@ class Log final
         }
 
     private:
-        static decltype(INFO) getLevel(int type)
+        static spdlog::level::level_enum getLevel(int type)
         {
             switch(type){
-                case LOGTYPEV_INFO   : return INFO;
-                case LOGTYPEV_WARNING: return WARNING;
-                case LOGTYPEV_FATAL  : return FATAL;
-                case LOGTYPEV_TRACE  : return DEBUG; // message only goes to log file, not to console or gui
+                case LOGTYPEV_INFO   : return spdlog::level::info;
+                case LOGTYPEV_WARNING: return spdlog::level::warn;
+                case LOGTYPEV_FATAL  : return spdlog::level::critical;
+                case LOGTYPEV_TRACE  : return spdlog::level::debug; // message only goes to log file, not to console or gui
                 default              : throw fflpanic("invalid log type: {}", type);
             }
         }
@@ -90,14 +73,14 @@ class Log final
         {
             std::string logLine;
             str_format(format, logLine);
-            LogCapture(std::get<1>(typeLoc), std::get<2>(typeLoc), std::get<3>(typeLoc), getLevel(std::get<0>(typeLoc))).capturef("%s", logLine.c_str());
+            m_logger->log(spdlog::source_loc(std::get<1>(typeLoc), std::get<2>(typeLoc), std::get<3>(typeLoc)), getLevel(std::get<0>(typeLoc)), logLine);
         }
 
         [[noreturn]] void addFatal(const char *format, ...) STR_PRINTF_CHECK_FORMAT(2)
         {
             std::string logLine;
             str_format(format, logLine);
-            LogCapture(__FILE__, __LINE__, __PRETTY_FUNCTION__, FATAL).capturef("%s", logLine.c_str()); // TODO
+            m_logger->log(spdlog::source_loc(__FILE__, __LINE__, __PRETTY_FUNCTION__), spdlog::level::critical, logLine); // TODO
             std::terminate();
         }
 };

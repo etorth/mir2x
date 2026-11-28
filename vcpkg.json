@@ -5,7 +5,6 @@
     "argh",
     "asio",
     "cereal",
-    "g3log",
     "libpng",
     "libpopcnt",
     "lua",
@@ -27,6 +26,10 @@
     },
     "sdl3-ttf",
     "sol2",
+    {
+      "name": "spdlog",
+      "default-features": false
+    },
     "tiny-aes-c",
     "tinyxml2",
     "utfcpp",

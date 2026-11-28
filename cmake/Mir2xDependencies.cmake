@@ -6,7 +6,7 @@ find_package(Lua REQUIRED)
 find_package(lz4 CONFIG REQUIRED)
 find_package(zstd CONFIG REQUIRED)
 find_package(tinyxml2 CONFIG REQUIRED)
-find_package(g3log CONFIG REQUIRED)
+find_package(spdlog CONFIG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
 find_package(SDL3_image CONFIG REQUIRED)
 find_package(SDL3_ttf CONFIG REQUIRED)
@@ -172,9 +172,14 @@ target_link_libraries(mir2x_common_deps INTERFACE
     lz4::lz4
     zstd::libzstd
     tinyxml2::tinyxml2
-    g3log
+    spdlog::spdlog
     unofficial::tiny-aes-c::tiny-aes-c
     ${CMAKE_DL_LIBS})
+
+# Log writes to logcat on Android, spdlog's android_sink needs liblog
+if(ANDROID)
+    target_link_libraries(mir2x_common_deps INTERFACE log)
+endif()
 
 # common keeps FLTK for the server and tools, flwrapper.cpp is in common
 if(MIR2X_NEED_FLTK)

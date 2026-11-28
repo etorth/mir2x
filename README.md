@@ -172,7 +172,7 @@ mir2x uses a number of open source projects to work properly, and of course itse
 * [SDL3](https://www.libsdl.org/) - A cross-platform development library designed to provide a hardware abstraction layer.
 * [FLTK](http://www.fltk.org) - A cross-platform C++ GUI toolkit for UNIX®/Linux® (X11), Microsoft® Windows®, and MacOS® X.
 * [asio](http://www.think-async.com/) - A cross-platform C++ library for network and low-level I/O programming.
-* [g3log](https://github.com/KjellKod/g3log) - An asynchronous, "crash safe", logger that is easy to use.
+* [spdlog](https://github.com/gabime/spdlog) - Fast C++ logging library.
 * [lua](https://www.lua.org/) - A powerful, efficient, lightweight, embeddable scripting language.
 * [sol2](https://github.com/ThePhD/sol2) - A fast, simple C++ and Lua binding.
 * [tinyxml2](http://www.grinninglizard.com/tinyxml2/) - A simple, small, efficient, C++ XML parser.

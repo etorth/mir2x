@@ -1,0 +1,41 @@
+#include <ctime>
+#include <memory>
+#include <string>
+#include <iostream>
+#include <unistd.h> // getpid(), libstdc++ pulls it in indirectly but libc++ doesn't
+
+#if defined(__ANDROID__)
+#include <spdlog/sinks/android_sink.h>
+#else
+#include <spdlog/sinks/basic_file_sink.h>
+#endif
+
+#include "log.hpp"
+
+Log::Log(const char *logArg0, [[maybe_unused]] const char *logPath) // no file on Android
+{
+#if defined(__ANDROID__)
+    m_logger = std::make_shared<spdlog::logger>(logArg0, std::make_shared<spdlog::sinks::android_sink_mt>(logArg0));
+    m_logger->set_pattern("[%s->%!:%#] %v"); // logcat has its own timestamp and level
+    m_logFileName = std::string("logcat, tag ") + logArg0;
+#else
+    char timeBuf[32];
+    const std::time_t now = std::time(nullptr);
+    std::strftime(timeBuf, sizeof(timeBuf), "%Y%m%d_%H%M%S", std::localtime(&now)); // not thread safe, Log is created before other threads start
+
+    auto sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(std::string(logPath) + logArg0 + "_" + timeBuf + ".log");
+    m_logFileName = sink->filename();
+
+    m_logger = std::make_shared<spdlog::logger>(logArg0, std::move(sink));
+    m_logger->set_pattern("%Y/%m/%d %H:%M:%S.%f %-8l [%s->%!:%#] %v");
+#endif
+
+    m_logger->set_level(spdlog::level::debug); // LOGTYPE_TRACE logs at debug level
+    m_logger->flush_on(spdlog::level::trace);  // write every line through, nothing is lost if the process dies right after
+
+    std::cout << "* This is the initialization of Log functionality, pid " << getpid() << std::endl;
+    std::cout << "* For info/debug/warning/fatal messages"                             << std::endl;
+    std::cout << "* Log file: [" << m_logFileName << "]"                               << std::endl;
+    std::cout << "* Log functionality established"                                     << std::endl;
+    std::cout << "* All messges will be redirected to the log after this line"         << std::endl;
+}
