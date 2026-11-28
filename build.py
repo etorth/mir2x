@@ -225,9 +225,14 @@ def check_android_args(args):
         print(f"Not an Android NDK, build/cmake/android.toolchain.cmake is missing: {ndk}", file=sys.stderr)
         sys.exit(1)
 
+    # full path: the root CMakeLists.txt hands it to a separate CMake project for the build host
+    host_cxx_compiler = shutil.which(args.cxx_compiler) if args.cxx_compiler else None
+
     errors = []
     if not args.cxx_compiler:
         errors.append("--cxx-compiler is required, it builds zsdbmaker for the build host")
+    elif not host_cxx_compiler:
+        errors.append(f"--cxx-compiler {args.cxx_compiler} is not found")
     if args.c_compiler:
         errors.append("--c-compiler is not used, the NDK compiles the client and zsdbmaker is C++ only")
     if args.triplet and args.triplet != MIR2X_ANDROID_TRIPLET:
@@ -239,7 +244,7 @@ def check_android_args(args):
         for error in errors:
             print(f"--android-ndk: {error}", file=sys.stderr)
         sys.exit(1)
-    return ndk
+    return ndk, host_cxx_compiler
 
 
 def is_executable(path):
@@ -300,7 +305,7 @@ def bootstrap_local_vcpkg(local_vcpkg_dir):
 
 def main():
     args = parse_args()
-    android_ndk = check_android_args(args) if args.android_ndk else None
+    android_ndk, host_cxx_compiler = check_android_args(args) if args.android_ndk else (None, None)
     if android_ndk:
         # the root CMakeLists.txt builds zsdbmaker against the host triplet's packages, it must be set
         vcpkg_triplet = MIR2X_ANDROID_TRIPLET
@@ -350,7 +355,7 @@ def main():
         configure_env["ANDROID_NDK_HOME"] = str(android_ndk)
         use_chainload_toolchain = False
         log(f"Building the Android client with NDK: {android_ndk}")
-        log(f"Using host C++ compiler for zsdbmaker: {args.cxx_compiler}")
+        log(f"Using host C++ compiler for zsdbmaker: {host_cxx_compiler}")
     else:
         use_chainload_toolchain = bool(args.c_compiler or args.cxx_compiler)
         if args.c_compiler:
@@ -397,7 +402,7 @@ def main():
             f"-DANDROID_PLATFORM=android-{MIR2X_ANDROID_API}",
             "-DANDROID_STL=c++_static",
             "-DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON",
-            f"-DMIR2X_HOST_CXX_COMPILER={args.cxx_compiler}",
+            f"-DMIR2X_HOST_CXX_COMPILER={host_cxx_compiler}",
         ])
     if args.verbose:
         cmake_configure_args.append("-DCMAKE_VERBOSE_MAKEFILE=ON")

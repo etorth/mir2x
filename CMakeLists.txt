@@ -245,7 +245,8 @@ add_subdirectory(common)
 # zsdbmaker packs the client and server resources, so it must run on the build host
 # Android builds it for the host as a standalone project, imported here as the same target name
 if(ANDROID)
-    set(MIR2X_HOST_CXX_COMPILER "" CACHE FILEPATH "Host C++26 compiler used to build zsdbmaker for the build host")
+    # STRING, not FILEPATH: CMake turns a relative FILEPATH from -D into <current dir>/g++-16
+    set(MIR2X_HOST_CXX_COMPILER "" CACHE STRING "Host C++26 compiler used to build zsdbmaker for the build host, a full path or a name in PATH")
     if(NOT MIR2X_HOST_CXX_COMPILER)
         message(FATAL_ERROR "Android build needs -DMIR2X_HOST_CXX_COMPILER=<host C++26 compiler> to build zsdbmaker for the build host")
     endif()
@@ -269,6 +270,7 @@ if(ANDROID)
             -DCMAKE_BUILD_TYPE=Release
             -DCMAKE_CXX_COMPILER=${MIR2X_HOST_CXX_COMPILER}
             -DCMAKE_PREFIX_PATH=${VCPKG_INSTALLED_DIR}/${VCPKG_HOST_TRIPLET}
+            -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR> # never installed, explicit to avoid CMake 4.5's CMP0225 warning
         BUILD_ALWAYS ON
         BUILD_BYPRODUCTS ${MIR2X_HOST_ZSDBMAKER}
         INSTALL_COMMAND "")
