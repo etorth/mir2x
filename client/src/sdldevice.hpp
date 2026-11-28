@@ -375,8 +375,9 @@ class SDLDevice final
        TTF_Font *createTTF(const void *, size_t, uint8_t);
 
     public:
-       void createMainWindow();
-       void createInitViewWindow(int, int);
+       void createWindow();
+       void setupInitViewWindow(int, int);
+       void setupMainWindow();
 
     public:
        void  enableSystemIME(uint64_t);

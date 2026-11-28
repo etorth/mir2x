@@ -487,7 +487,7 @@ TEST_CASE("Rich-text geometry, wrapping, alignment, and incremental edits", "[xm
 
     SDLDevice device;
     g_sdlDevice = &device;
-    device.createMainWindow();
+    device.createWindow();
 
     FontexDB fonts(1024 * 1024 * 64);
     g_fontexDB = &fonts;

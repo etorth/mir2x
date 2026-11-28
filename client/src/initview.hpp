@@ -1,8 +1,11 @@
 // a seperate procedure to load all resource at beginning
-// it shows a small window to view what's loading, the resources get loaded on a thread pool
+// it shows a small board to view what's loading, the resources get loaded on a thread pool
 //
-// the constructor opens the window, starts the loaders and returns
+// the constructor shapes the window as the board, starts the loaders and returns
 // Client::startup() then calls draw() once per tick until done(), events come through processEvent()
+// after loading the same window is reshaped into the main window by SDLDevice::setupMainWindow()
+//
+// the board and button are drawn from embedded textures, no widget can be used here: the resource databases are not loaded yet
 
 #pragma once
 #include <atomic>

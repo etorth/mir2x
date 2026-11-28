@@ -713,27 +713,34 @@ TTF_Font *SDLDevice::createTTF(const void *data, size_t size, uint8_t fontPtSize
     return nullptr;
 }
 
-void SDLDevice::createInitViewWindow(int windowW, int windowH)
+// the window setters are best effort: log and continue on failure
+// SDL returns SDL_Unsupported() when the video driver has no hook for a setter, as of SDL 3.4.18:
+//
+//     windows, cocoa, x11, wayland: all supported
+//     android                     : only resizable and fullscreen
+//     uikit                       : only bordered, size and fullscreen
+//     offscreen                   : only size
+//
+// phones always show the window fullscreen, so the unsupported ones don't matter there
+static void checkWindowOp(bool ok, const char *op)
 {
-    fflassert(windowW > 0, windowW, windowH);
-    fflassert(windowH > 0, windowW, windowH);
-
-    m_renderer.reset();
-    m_window.reset();
-
-    if(const auto *desktop = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay())){
-        windowW = std::min<int>(windowW, desktop->w);
-        windowH = std::min<int>(windowH, desktop->h);
+    if(!ok){
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "%s failed: %s", op, SDL_GetError());
     }
+}
 
-    m_window.reset(SDL_CreateWindow("MIR2X-V0.1-LOADING", windowW, windowH, SDL_WINDOW_BORDERLESS));
+void SDLDevice::createWindow()
+{
+    // the only window for the whole run
+    // setupInitViewWindow() and setupMainWindow() reshape it, the renderer and its textures stay valid
+    fflassert(!m_window);
+
+    // hidden until setupInitViewWindow() shapes it
+    // SDL_WINDOW_HIGH_PIXEL_DENSITY can't be changed after creation
+    m_window.reset(SDL_CreateWindow("MIR2X-V0.1", WINDOW_INIT_W, WINDOW_INIT_H, SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY));
     if(!m_window){
         throw fflpanic("failed to create SDL window handler: {}", SDL_GetError());
     }
-
-    SDL_ShowWindow(m_window.get());
-    SDL_RaiseWindow(m_window.get());
-    SDL_SetWindowResizable(m_window.get(), false);
 
     m_renderer.reset(SDL_CreateRenderer(m_window.get(), nullptr));
     if(!m_renderer){
@@ -742,51 +749,86 @@ void SDLDevice::createInitViewWindow(int windowW, int windowH)
     }
 
     setWindowIcon();
-
-    if(!SDL_SetRenderDrawColor(m_renderer.get(), 0, 0, 0, 255)){
-        throw fflpanic("set renderer draw color failed: {}", SDL_GetError());
-    }
 
     if(!SDL_SetRenderDrawBlendMode(m_renderer.get(), SDL_BLENDMODE_BLEND)){
         throw fflpanic("set renderer blend mode failed: {}", SDL_GetError());
     }
 }
 
-void SDLDevice::createMainWindow()
+void SDLDevice::setupInitViewWindow(int logicalW, int logicalH)
 {
-    m_renderer.reset();
-    m_window.reset();
+    // small borderless board for the loading screen
+    fflassert(logicalW > 0, logicalW, logicalH);
+    fflassert(logicalH > 0, logicalW, logicalH);
 
-    const auto winFlag = []() -> Uint32
-    {
-        // SDL3 dropped SDL_WINDOW_FULLSCREEN_DESKTOP; fullscreen mode is now
-        // configured via SDL_SetWindowFullscreenMode after window creation.
-        switch(g_clientArgParser->screenMode){
-            case  1: return SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE | SDL_WINDOW_FULLSCREEN;
-            case  2: return SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE | SDL_WINDOW_FULLSCREEN;
-            default: return SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE;
-        }
-    }();
-
-    m_window.reset(SDL_CreateWindow("MIR2X-V0.1", WINDOW_INIT_W, WINDOW_INIT_H, winFlag));
     fflassert(m_window);
+    fflassert(m_renderer);
 
-    SDL_SetWindowMinimumSize(m_window.get(), WINDOW_MIN_LOGICAL_W, WINDOW_MIN_LOGICAL_H);
-    m_renderer.reset(SDL_CreateRenderer(m_window.get(), nullptr));
+    int windowW = logicalW;
+    int windowH = logicalH;
 
-    if(!m_renderer){
-        m_window.reset();
-        throw fflpanic("failed to create SDL renderer: {}", SDL_GetError());
+    if(const auto *desktop = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay())){
+        windowW = std::min<int>(windowW, desktop->w);
+        windowH = std::min<int>(windowH, desktop->h);
     }
 
-    setWindowIcon();
+    checkWindowOp(SDL_SetWindowBordered(m_window.get(), false), "SDL_SetWindowBordered");
+    checkWindowOp(SDL_SetWindowResizable(m_window.get(), false), "SDL_SetWindowResizable");
+    checkWindowOp(SDL_SetWindowSize(m_window.get(), windowW, windowH), "SDL_SetWindowSize");
+    checkWindowOp(SDL_SetWindowPosition(m_window.get(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED), "SDL_SetWindowPosition");
+    checkWindowOp(SDL_ShowWindow(m_window.get()), "SDL_ShowWindow");
+    checkWindowOp(SDL_RaiseWindow(m_window.get()), "SDL_RaiseWindow");
+
+    // window operations are async on x11, wayland and macOS
+    checkWindowOp(SDL_SyncWindow(m_window.get()), "SDL_SyncWindow");
+    setWindowTitle("MIR2X-V0.1-LOADING");
+
+    // InitView draws in its board size, the window can be in a different pixel size: high pixel density, clamped, or a phone screen
+    if(!SDL_SetRenderLogicalPresentation(m_renderer.get(), logicalW, logicalH, SDL_LOGICAL_PRESENTATION_LETTERBOX)){
+        throw fflpanic("SDL_SetRenderLogicalPresentation({:p}, {}, {}, SDL_LOGICAL_PRESENTATION_LETTERBOX) failed: {}", to_cvptr(m_renderer), logicalW, logicalH, SDL_GetError());
+    }
+
+    if(!SDL_SetRenderDrawColor(m_renderer.get(), 0, 0, 0, 255)){
+        throw fflpanic("set renderer draw color failed: {}", SDL_GetError());
+    }
+}
+
+void SDLDevice::setupMainWindow()
+{
+    // reshape the loading board into the main window
+    fflassert(m_window);
+    fflassert(m_renderer);
+
+    if(!SDL_SetRenderLogicalPresentation(m_renderer.get(), 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED)){
+        throw fflpanic("SDL_SetRenderLogicalPresentation({:p}, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED) failed: {}", to_cvptr(m_renderer), SDL_GetError());
+    }
+
+    checkWindowOp(SDL_SetWindowBordered(m_window.get(), true), "SDL_SetWindowBordered");
+    checkWindowOp(SDL_SetWindowResizable(m_window.get(), true), "SDL_SetWindowResizable");
+    checkWindowOp(SDL_SetWindowSize(m_window.get(), WINDOW_INIT_W, WINDOW_INIT_H), "SDL_SetWindowSize");
+    checkWindowOp(SDL_SetWindowMinimumSize(m_window.get(), WINDOW_MIN_LOGICAL_W, WINDOW_MIN_LOGICAL_H), "SDL_SetWindowMinimumSize");
+    checkWindowOp(SDL_SetWindowPosition(m_window.get(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED), "SDL_SetWindowPosition");
+
+    switch(g_clientArgParser->screenMode){
+        case 1:
+        case 2:
+            {
+                checkWindowOp(SDL_SetWindowFullscreen(m_window.get(), true), "SDL_SetWindowFullscreen");
+                break;
+            }
+        default:
+            {
+                break;
+            }
+    }
+
+    // window operations are async on x11, wayland and macOS
+    // wait for them, otherwise the first frames still see the loading board size
+    checkWindowOp(SDL_SyncWindow(m_window.get()), "SDL_SyncWindow");
+    setWindowTitle("MIR2X-V0.1");
 
     if(!SDL_SetRenderDrawColor(m_renderer.get(), 0, 0, 0, 0)){
         throw fflpanic("set renderer draw color failed: {}", SDL_GetError());
-    }
-
-    if(!SDL_SetRenderDrawBlendMode(m_renderer.get(), SDL_BLENDMODE_BLEND)){
-        throw fflpanic("set renderer blend mode failed: {}", SDL_GetError());
     }
 }
 

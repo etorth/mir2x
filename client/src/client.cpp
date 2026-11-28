@@ -53,9 +53,10 @@ Client::~Client()
 
 corof::awaitable<> Client::startup()
 {
-    // loading screen in its own small window
+    // one window for the whole run, InitView shapes it as a small borderless board first
     // loaders run on a thread pool
 
+    g_sdlDevice->createWindow();
     m_initView = std::make_unique<InitView>(10);
     while(!m_initView->done()){
         m_initView->checkError();
@@ -66,7 +67,7 @@ corof::awaitable<> Client::startup()
     m_initView->finish();
     m_initView.reset();
 
-    g_sdlDevice->createMainWindow();
+    g_sdlDevice->setupMainWindow();
 
     g_imeBoard = new IMEBoard{{}};
     g_notifyBoard = new MessageStackBoard
@@ -164,8 +165,9 @@ SDL_AppResult Client::iterate()
 
 void Client::processEvent(const SDL_Event &event)
 {
+    SDL_Event scaledEvent = event; // SDL owns the event passed to SDL_AppEvent()
     if(m_initView){
-        m_initView->processEvent(event);
+        m_initView->processEvent(g_sdlDevice->scaleEvent(scaledEvent));
         return;
     }
 
@@ -176,7 +178,6 @@ void Client::processEvent(const SDL_Event &event)
             g_mir2xLog->addLog(LOGTYPE_INFO, "[%s] %s", str_localtime().c_str(), buf);
         }
 
-        SDL_Event scaledEvent = event; // SDL owns the event passed to SDL_AppEvent()
         m_currentProcess->processEvent(g_sdlDevice->scaleEvent(scaledEvent));
         switchProcess();
     }
