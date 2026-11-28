@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+// this project only packs the APK, build.py --android-ndk builds everything it packs into <build-dir>/build/android:
+//
+//     gradle -p client/android assembleRelease -Pmir2xAndroidDir=<build-dir>/build/android [-PndkPath=<ndk>]
+//
+// ndkPath is optional, AGP uses the NDK to strip libmain.so
+def mir2xAndroidPath = project.findProperty('mir2xAndroidDir')
+if (!mir2xAndroidPath) {
+    throw new GradleException('Pass -Pmir2xAndroidDir=<build-dir>/build/android, build.py --android-ndk creates it')
+}
+
+def mir2xAndroidDir = file(mir2xAndroidPath)
+def mir2xProperties = new Properties()
+file("${mir2xAndroidDir}/mir2x.properties").withInputStream { mir2xProperties.load(it) }
+
+android {
+    namespace = 'org.mir2x.client'
+    compileSdk = 35
+
+    if (project.hasProperty('ndkPath')) {
+        ndkPath = project.property('ndkPath')
+    }
+
+    defaultConfig {
+        applicationId = 'org.mir2x.client'
+        minSdk = mir2xProperties.getProperty('minSdk').toInteger()
+        targetSdk = 35
+        versionCode = 1
+        versionName = '0.1'
+
+        ndk {
+            abiFilters.add(mir2xProperties.getProperty('abi'))
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            // signed with the debug key so the APK from CI installs directly
+            signingConfig = signingConfigs.debug
+        }
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs += ["${mir2xAndroidDir}/java"]
+            jniLibs.srcDirs = ["${mir2xAndroidDir}/jniLibs"]
+            assets.srcDirs = ["${mir2xAndroidDir}/assets"]
+        }
+    }
+
+    androidResources {
+        // already zstd compressed, store as is
+        noCompress 'zsdb'
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+}

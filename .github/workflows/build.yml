@@ -294,9 +294,111 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  # client only APK, not in the release yet
+  native-android:
+    name: Android client (arm64-v8a, NDK clang)
+    runs-on: ubuntu-26.04
+    env:
+      NDK_MAJOR: "30"
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # the APK packs ~1.3 GB of resources, gradle copies them a few times
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          df -h /
+
+      - name: Cache vcpkg binary archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-binary-cache
+          key: native-android-vcpkg-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'ports/**') }}
+          restore-keys: |
+            native-android-vcpkg-
+
+      - name: Install build tools
+        run: |
+          sudo apt update
+          sudo apt install -y software-properties-common
+          sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
+          sudo apt update
+          sudo apt install -y \
+            autoconf \
+            autoconf-archive \
+            automake \
+            build-essential \
+            cmake \
+            curl \
+            g++-16 \
+            git \
+            libtool \
+            ninja-build \
+            pkg-config \
+            python3 \
+            tar \
+            unzip \
+            zip
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.12"
+
+      - name: Install Android SDK and NDK r${{ env.NDK_MAJOR }}
+        run: bash .github/scripts/setup-android-sdk.sh "$NDK_MAJOR" "platforms;android-35" "build-tools;35.0.0"
+
+      # g++-16 builds zsdbmaker for the runner, it packs the resources during the build
+      - name: Build the client and pack the resources
+        env:
+          VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}/vcpkg-binary-cache,readwrite
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/vcpkg-binary-cache"
+          python3 ./build.py \
+            --build-dir "$RUNNER_TEMP/b_mir2x_android" \
+            --android-ndk "$ANDROID_NDK" \
+            --cxx-compiler g++-16 \
+            --build-type Release \
+            --parallel 4
+
+      - name: Build the APK
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace -p client/android assembleRelease \
+            -Pmir2xAndroidDir="$RUNNER_TEMP/b_mir2x_android/build/android" \
+            -PndkPath="$ANDROID_NDK"
+
+      - name: Show APK contents
+        run: |
+          set -euo pipefail
+          apk=client/android/app/build/outputs/apk/release/app-release.apk
+          ls -la "$apk"
+          unzip -l "$apk" | grep -E ' lib/| classes'
+          echo "assets: $(unzip -l "$apk" | grep -c ' assets/')"
+
+      - name: Upload APK
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mir2x-android-apk
+          path: client/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
   # only the release branch publishes
   #
-  # every branch still gets compiled by the three jobs above, so a broken commit shows up on the
+  # every branch still gets compiled by the jobs above, so a broken commit shows up on the
   # branch that broke it. this job is what replaces the `latest` tag and notifies watchers, and
   # it only runs for a push to `release` — merge main into release when there is enough to
   # download, and that is the one thing that produces a release

@@ -5,3 +5,5 @@ __pycache__
 /tools/filepreview/src/dist/
 /clice.toml
 .clice/
+/client/android/.gradle/
+/client/android/local.properties

@@ -135,6 +135,20 @@ python3 /path/to/mir2x/build.py \
 
 Use a new build directory or `--fresh` when switching an existing macOS build from GCC to Apple Clang.
 
+#### Android (client only, arm64-v8a)
+
+Work in progress: the APK builds, the client doesn't run on a phone yet.
+
+Build on Linux with the Android NDK r30, GCC 16 for the build host, JDK 17, Gradle 8.12+ and the Android SDK packages `platforms;android-35` and `build-tools;35.0.0`. `build.py --android-ndk` builds `libmain.so` with the NDK clang for the vcpkg `arm64-android` triplet (Android 9, API 28), builds `zsdbmaker` for the build host with `--cxx-compiler` to pack the resources, and puts everything the Gradle project needs into `<build-dir>/build/android`:
+
+```sh
+mkdir b_mir2x_android && cd b_mir2x_android
+python3 /path/to/mir2x/build.py --android-ndk="$ANDROID_NDK" --cxx-compiler=g++-16 --build-type=Release --parallel=10
+gradle -p /path/to/mir2x/client/android assembleRelease -Pmir2xAndroidDir="$PWD/build/android" -PndkPath="$ANDROID_NDK"
+```
+
+The APK is `client/android/app/build/outputs/apk/release/app-release.apk`, signed with the debug key.
+
 #### Helper script options
 
 Builds are incremental by default: rerunning the same command keeps `<build-dir>/build`, including CMake object files, `vcpkg_installed`, and the default assets clone. Use `--fresh` only when you want a real clean build: it deletes `<build-dir>/build`, including `vcpkg_installed` and `<build-dir>/build/assets/mir2x_assets`, so vcpkg dependencies are reinstalled/rebuilt and the default assets are cloned again.

@@ -16,6 +16,19 @@ MIR2X_ASSETS_REPO_URL = "https://github.com/etorth/mir2x_assets.git"
 # install_res.py requires <assets>/version to contain this number
 # roll it when mir2x_assets changes in an incompatible way
 MIR2X_ASSETS_VERSION = 1
+
+# Android builds the client only, for arm64-v8a
+# vcpkg's arm64-android triplet builds the ports for API 28, the client uses the same minimum
+MIR2X_ANDROID_ABI = "arm64-v8a"
+MIR2X_ANDROID_API = 28
+MIR2X_ANDROID_TRIPLET = "arm64-android"
+ANDROID_HOST_TRIPLETS = {
+    ("Linux", "x86_64"): "x64-linux",
+    ("Linux", "aarch64"): "arm64-linux",
+    ("Darwin", "x86_64"): "x64-osx",
+    ("Darwin", "arm64"): "arm64-osx",
+}
+
 MSYSTEM_TRIPLETS = {
     "CLANGARM64": "arm64-mingw-static",
     "MINGWARM64": "arm64-mingw-static",
@@ -188,7 +201,45 @@ def parse_args():
         help="After building (and installing, unless --no-install), build and run the test suite "
              "(the `check` CMake target: builds every registered test, then runs ctest).",
     )
+    parser.add_argument(
+        "--android-ndk",
+        type=Path,
+        help=f"Build the Android client ({MIR2X_ANDROID_ABI}, API {MIR2X_ANDROID_API}) with this NDK. "
+             "--cxx-compiler is then the host C++ compiler for zsdbmaker, which packs the resources on the build host. "
+             "The output for the Gradle project in client/android goes to <build-dir>/build/android.",
+    )
     return parser.parse_args()
+
+
+def android_host_triplet():
+    key = (platform.system(), platform.machine())
+    if key not in ANDROID_HOST_TRIPLETS:
+        print(f"Android builds are not supported on build host {key[0]} {key[1]}", file=sys.stderr)
+        sys.exit(1)
+    return ANDROID_HOST_TRIPLETS[key]
+
+
+def check_android_args(args):
+    ndk = args.android_ndk.expanduser().resolve()
+    if not (ndk / "build/cmake/android.toolchain.cmake").is_file():
+        print(f"Not an Android NDK, build/cmake/android.toolchain.cmake is missing: {ndk}", file=sys.stderr)
+        sys.exit(1)
+
+    errors = []
+    if not args.cxx_compiler:
+        errors.append("--cxx-compiler is required, it builds zsdbmaker for the build host")
+    if args.c_compiler:
+        errors.append("--c-compiler is not used, the NDK compiles the client and zsdbmaker is C++ only")
+    if args.triplet and args.triplet != MIR2X_ANDROID_TRIPLET:
+        errors.append(f"--triplet must be {MIR2X_ANDROID_TRIPLET}")
+    if args.run_test:
+        errors.append("--run-test is not supported, the tests are not built for Android")
+
+    if errors:
+        for error in errors:
+            print(f"--android-ndk: {error}", file=sys.stderr)
+        sys.exit(1)
+    return ndk
 
 
 def is_executable(path):
@@ -249,8 +300,14 @@ def bootstrap_local_vcpkg(local_vcpkg_dir):
 
 def main():
     args = parse_args()
-    vcpkg_triplet = args.triplet or os.environ.get("VCPKG_DEFAULT_TRIPLET", default_triplet())
-    vcpkg_host_triplet = args.host_triplet or os.environ.get("VCPKG_DEFAULT_HOST_TRIPLET", default_host_triplet(vcpkg_triplet))
+    android_ndk = check_android_args(args) if args.android_ndk else None
+    if android_ndk:
+        # the root CMakeLists.txt builds zsdbmaker against the host triplet's packages, it must be set
+        vcpkg_triplet = MIR2X_ANDROID_TRIPLET
+        vcpkg_host_triplet = args.host_triplet or os.environ.get("VCPKG_DEFAULT_HOST_TRIPLET") or android_host_triplet()
+    else:
+        vcpkg_triplet = args.triplet or os.environ.get("VCPKG_DEFAULT_TRIPLET", default_triplet())
+        vcpkg_host_triplet = args.host_triplet or os.environ.get("VCPKG_DEFAULT_HOST_TRIPLET", default_host_triplet(vcpkg_triplet))
     reject_unsupported_triplet(vcpkg_triplet, "VCPKG_TARGET_TRIPLET")
     reject_unsupported_triplet(vcpkg_host_triplet, "VCPKG_HOST_TRIPLET")
     local_build_dir = args.build_dir.expanduser().resolve() if args.build_dir else DEFAULT_LOCAL_BUILD_DIR
@@ -287,11 +344,19 @@ def main():
     else:
         log(f"Configuring incremental build in {cmake_build_dir}")
     configure_env = os.environ.copy()
-    use_chainload_toolchain = bool(args.c_compiler or args.cxx_compiler)
-    if args.c_compiler:
-        configure_env["CC"] = args.c_compiler
-    if args.cxx_compiler:
-        configure_env["CXX"] = args.cxx_compiler
+    if android_ndk:
+        # vcpkg's android toolchain finds the NDK through ANDROID_NDK_HOME
+        # no CC/CXX and no Mir2xVcpkgChainload.cmake, it would force the host compiler onto the client
+        configure_env["ANDROID_NDK_HOME"] = str(android_ndk)
+        use_chainload_toolchain = False
+        log(f"Building the Android client with NDK: {android_ndk}")
+        log(f"Using host C++ compiler for zsdbmaker: {args.cxx_compiler}")
+    else:
+        use_chainload_toolchain = bool(args.c_compiler or args.cxx_compiler)
+        if args.c_compiler:
+            configure_env["CC"] = args.c_compiler
+        if args.cxx_compiler:
+            configure_env["CXX"] = args.cxx_compiler
     if args.parallel:
         configure_env["VCPKG_MAX_CONCURRENCY"] = str(args.parallel)
         log(f"Using parallel jobs: {args.parallel}")
@@ -325,6 +390,15 @@ def main():
     if use_chainload_toolchain:
         cmake_configure_args.append("-DI_AM_BUILD_PY=ON")
         cmake_configure_args.append(f"-DVCPKG_CHAINLOAD_TOOLCHAIN_FILE={MIR2X_VCPKG_CHAINLOAD_TOOLCHAIN}")
+    if android_ndk:
+        cmake_configure_args.extend([
+            f"-DVCPKG_CHAINLOAD_TOOLCHAIN_FILE={android_ndk / 'build/cmake/android.toolchain.cmake'}",
+            f"-DANDROID_ABI={MIR2X_ANDROID_ABI}",
+            f"-DANDROID_PLATFORM=android-{MIR2X_ANDROID_API}",
+            "-DANDROID_STL=c++_static",
+            "-DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON",
+            f"-DMIR2X_HOST_CXX_COMPILER={args.cxx_compiler}",
+        ])
     if args.verbose:
         cmake_configure_args.append("-DCMAKE_VERBOSE_MAKEFILE=ON")
         cmake_configure_args.append("-DVCPKG_VERBOSE=ON")
@@ -347,7 +421,11 @@ def main():
         log("Building")
         run(build_base_args)
 
-    if not args.no_install:
+    if android_ndk:
+        android_dir = cmake_build_dir / "android"
+        log(f"Android output for the Gradle project: {android_dir}")
+        log(f"Build the APK with: gradle -p {SOURCE_DIR / 'client/android'} assembleRelease -Pmir2xAndroidDir={android_dir}")
+    elif not args.no_install:
         log(f"Installing into {install_prefix}")
         install_args = ["cmake", "--install", str(cmake_build_dir), "--config", args.build_type]
         if args.verbose:

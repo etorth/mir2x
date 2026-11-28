@@ -245,6 +245,11 @@ if(ANDROID)
         message(FATAL_ERROR "Android build needs -DMIR2X_HOST_CXX_COMPILER=<host C++26 compiler> to build zsdbmaker for the build host")
     endif()
 
+    # vcpkg.cmake doesn't set it by default, zsdbmaker_host below needs it to find the host argh/zstd
+    if(NOT VCPKG_HOST_TRIPLET)
+        message(FATAL_ERROR "Android build needs -DVCPKG_HOST_TRIPLET=<build host triplet> to build zsdbmaker for the build host")
+    endif()
+
     if(CMAKE_HOST_WIN32)
         set(MIR2X_HOST_ZSDBMAKER ${CMAKE_BINARY_DIR}/zsdbmaker_host/zsdbmaker.exe)
     else()

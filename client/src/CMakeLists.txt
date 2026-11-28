@@ -30,20 +30,43 @@ endif()
 target_link_libraries(client PRIVATE client_objs)
 
 if(ANDROID)
-    # the APK has no install step, pack the client resources at build time
-    # the Android project puts ${MIR2X_ANDROID_ASSETS_DIR} into the APK assets
-    set(MIR2X_ANDROID_ASSETS_DIR ${CMAKE_BINARY_DIR}/android-assets CACHE PATH "Directory packed into the APK assets")
+    # everything the Gradle project in client/android packs into the APK, it has no install step:
+    #
+    #     jniLibs/<abi>/libmain.so : the client
+    #     assets/res               : the packed client resources
+    #     java                     : SDL's Java glue
+    #     mir2x.properties         : minSdk and abi for build.gradle
+    #
+    set(MIR2X_ANDROID_DIR ${CMAKE_BINARY_DIR}/android CACHE PATH "Output for the Gradle project in client/android")
+
+    set_target_properties(client PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${MIR2X_ANDROID_DIR}/jniLibs/${ANDROID_ABI})
+
+    # SDL is linked statically into libmain.so, SDLActivity needs its JNI_OnLoad to register SDL's native methods
+    target_link_options(client PRIVATE -Wl,--undefined=JNI_OnLoad)
+
     add_custom_target(client_res ALL
         COMMAND ${MIR2X_PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/installres/src/install_res.py
                 --install-client
                 --ignore-zsdbmaker-error
                 --zsdbmaker=$<TARGET_FILE:zsdbmaker>
                 --input-dir=${MIR2X_ASSETS_REPO_PATH}
-                --output-dir=${MIR2X_ANDROID_ASSETS_DIR}/res
+                --output-dir=${MIR2X_ANDROID_DIR}/assets/res
                 ${MIR2X_ASSETS_VERSION_ARG}
         USES_TERMINAL
         VERBATIM)
     add_dependencies(client_res zsdbmaker_host mir2x_resources)
+
+    set(MIR2X_SDL3_JAVA_DIR ${MIR2X_ANDROID_DIR}/java)
+    include(${CMAKE_SOURCE_DIR}/cmake/download/sdl3java.cmake)
+
+    string(REGEX MATCH "[0-9]+$" MIR2X_ANDROID_MIN_SDK "${ANDROID_PLATFORM}") # android-28 or 28
+    if(NOT MIR2X_ANDROID_MIN_SDK)
+        message(FATAL_ERROR "Can't get the API level from ANDROID_PLATFORM: ${ANDROID_PLATFORM}")
+    endif()
+
+    file(WRITE ${MIR2X_ANDROID_DIR}/mir2x.properties
+        "minSdk=${MIR2X_ANDROID_MIN_SDK}\n"
+        "abi=${ANDROID_ABI}\n")
     return()
 endif()
 
