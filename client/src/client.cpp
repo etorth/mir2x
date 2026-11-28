@@ -1,7 +1,11 @@
 #include <set>
 #include <future>
 #include <thread>
+#include <vector>
 #include <cstring>
+#include <utility>
+#include <variant>
+#include <algorithm>
 #include <cinttypes>
 
 #include "log.hpp"
@@ -23,12 +27,14 @@
 #include "processconnectionerror.hpp"
 #include "pngtexoffdb.hpp"
 #include "messagestackboard.hpp"
+#include "imeboard.hpp"
 #include "buildconfig.hpp"
 #include "processlogin.hpp"
 #include "clientargparser.hpp"
 
 extern Log *g_mir2xLog;
 extern SDLDevice *g_sdlDevice;
+extern IMEBoard *g_imeBoard;
 extern MessageStackBoard *g_notifyBoard;
 extern ClientArgParser *g_clientArgParser;
 
@@ -37,49 +43,105 @@ Client::Client()
     , m_serverDelay( 0.00)
     , m_netPackTick(-1.00)
 {
-    InitView(10);
-    g_sdlDevice->createMainWindow();
+    m_scope.spawn(startup());
 }
 
 Client::~Client()
-{}
-
-void Client::processEvent()
 {
-    if(m_currentProcess){
-        SDL_Event event;
-        while(SDL_PollEvent(&event)){
-            if(g_clientArgParser->debugSDLEvent){
-                char buf[256];
-                SDL_GetEventDescription(&event, buf, sizeof(buf));
-                g_mir2xLog->addLog(LOGTYPE_INFO, "[%s] %s", str_localtime().c_str(), buf);
-            }
-            m_currentProcess->processEvent(g_sdlDevice->scaleEvent(event));
-            switchProcess();
+    m_scope.cancelAll();
+}
+
+corof::awaitable<> Client::startup()
+{
+    // loading screen in its own small window, loaders run on a thread pool
+    m_initView = std::make_unique<InitView>(10);
+    while(!m_initView->done()){
+        m_initView->checkError();
+        m_initView->draw();
+        co_await m_scheduler.nextTick();
+    }
+
+    m_initView->finish(); // rethrows the first loader error
+    m_initView.reset();
+
+    g_sdlDevice->createMainWindow();
+
+    // both need the loaded fonts
+    g_imeBoard = new IMEBoard{{}};
+    g_notifyBoard = new MessageStackBoard
+    {{
+        .dir = DIR_UPLEFT,
+        .x = 0,
+        .y = 0,
+        .width = 400,
+        .font
+        {
+            .id = 0,
+            .size = 15,
+            .color = colorf::RED + colorf::A_SHF(255),
+        },
+        .showTime = 0,
+        .entryLimit = 5,
+    }};
+
+    switchProcess(PROCESSID_LOGO);
+    initASIO();
+
+    m_started = true;
+    updateTickRate();
+
+    m_scope.spawn(updateLoop());
+    m_scope.spawn(drawLoop());
+}
+
+corof::awaitable<> Client::updateLoop()
+{
+    auto lastUpdate = Scheduler::now();
+    while(true){
+        co_await m_scheduler.delay(1000000000ULL / to_u64(getDrawFPS()) / 4);
+
+        const auto currUpdate = Scheduler::now();
+        update((currUpdate - lastUpdate) / 1000000.0); // update() takes ms
+        lastUpdate = currUpdate;
+    }
+}
+
+corof::awaitable<> Client::drawLoop()
+{
+    auto nextDraw = Scheduler::now();
+    while(true){
+        const auto drawPeriod = 1000000000ULL / to_u64(getDrawFPS());
+        nextDraw += drawPeriod;
+
+        co_await DrawFrameAwaiter(*this, nextDraw);
+
+        if(const auto currTime = Scheduler::now(); currTime > nextDraw + drawPeriod){
+            nextDraw = currTime; // fell behind, don't draw extra frames to catch up
+        }
+        draw();
+    }
+}
+
+void Client::updateTickRate()
+{
+    // 8 ticks per frame, the poll granularity of the old main loop
+    if(const auto tickRate = getDrawFPS() * 8; tickRate != m_tickRate){
+        m_tickRate = tickRate;
+        if(!SDL_SetHint(SDL_HINT_MAIN_CALLBACK_RATE, std::to_string(tickRate).c_str())){
+            g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to set %s: %s", SDL_HINT_MAIN_CALLBACK_RATE, SDL_GetError());
         }
     }
 }
 
-void Client::mainLoop()
+SDL_AppResult Client::iterate()
 {
-    switchProcess(PROCESSID_LOGO);
-    initASIO();
+    if(g_clientArgParser->enableClientMonitor){
+        PrintMonitor();
+    }
 
-    auto fLastDraw   = SDL_GetTicks() * 1.0;
-    auto fLastUpdate = SDL_GetTicks() * 1.0;
-    auto fLastLoop   = SDL_GetTicks() * 1.0;
-
-    while(true){
-        const auto fDelayDraw   =     1000.0 / getDrawFPS();
-        const auto fDelayUpdate = fDelayDraw / 4;
-        const auto fDelayLoop   = fDelayDraw / 8;
-
-        if(g_clientArgParser->enableClientMonitor){
-            PrintMonitor();
-        }
-
+    if(m_started){
         if(!m_currentProcess || m_currentProcess->id() == PROCESSID_EXIT){
-            break;
+            return SDL_APP_SUCCESS;
         }
 
         if(m_netPackTick > 0.0){
@@ -88,22 +150,35 @@ void Client::mainLoop()
             }
         }
 
-        if(auto fCurrUpdate = 1.0 * SDL_GetTicks(); fCurrUpdate - fLastUpdate > fDelayUpdate){
-            auto fPastUpdate = fCurrUpdate - fLastUpdate;
-            fLastUpdate = fCurrUpdate;
-            update(fPastUpdate);
+        updateTickRate();
+        m_netIO.poll(); // not before initASIO(), polling an io_context without work stops it
+    }
+
+    m_scheduler.runDue(Scheduler::now());
+
+    if(m_drawWaiter && Scheduler::now() >= m_drawDue){
+        std::exchange(m_drawWaiter, nullptr).resume(); // always last in the tick
+    }
+    return SDL_APP_CONTINUE;
+}
+
+void Client::processEvent(const SDL_Event &event)
+{
+    if(m_initView){
+        m_initView->processEvent(event);
+        return;
+    }
+
+    if(m_currentProcess){
+        if(g_clientArgParser->debugSDLEvent){
+            char buf[256];
+            SDL_GetEventDescription(&event, buf, sizeof(buf));
+            g_mir2xLog->addLog(LOGTYPE_INFO, "[%s] %s", str_localtime().c_str(), buf);
         }
 
-        if(auto fCurrDraw = 1.0 * SDL_GetTicks(); fCurrDraw - fLastDraw > fDelayDraw){
-            fLastDraw = fCurrDraw;
-            draw();
-        }
-
-        auto fCurrLoop = 1.0 * SDL_GetTicks();
-        auto fPastLoop = fCurrLoop - fLastLoop;
-
-        fLastLoop = fCurrLoop;
-        eventDelay(fDelayLoop - fPastLoop);
+        SDL_Event scaledEvent = event; // SDL owns the event passed to SDL_AppEvent()
+        m_currentProcess->processEvent(g_sdlDevice->scaleEvent(scaledEvent));
+        switchProcess();
     }
 }
 
@@ -117,29 +192,25 @@ int Client::getDrawFPS() const
     }
 }
 
-void Client::eventDelay(double fDelayMS)
+void Client::failPendingReplies()
 {
-    const double fStartDelayMS = SDL_GetTicks() * 1.0;
+    // one at a time: a resumed coroutine can destroy another one that is still waiting
     while(true){
-        m_netIO.poll();
-        processEvent();
+        auto p = std::find_if(m_respHandlers.begin(), m_respHandlers.end(), [](const auto &kv)
+        {
+            return std::holds_alternative<ReplyAwaiter *>(kv.second);
+        });
 
-        double fCurrentMS = SDL_GetTicks() * 1.0;
-        double fDelayDone = fCurrentMS - fStartDelayMS;
-
-        if(fDelayDone >= fDelayMS){
-            break;
+        if(p == m_respHandlers.end()){
+            return;
         }
 
-        // here we check the delay time
-        // since SDL_Delay(0) may run into problem
-
-        if(const auto delayMSCount = to_dround((fDelayMS - fDelayDone) * 0.80); delayMSCount > 0){
-            SDL_Delay(static_cast<Uint32>(delayMSCount));
-        }
-        else{
-            break;
-        }
+        auto awaiter = std::get<ReplyAwaiter *>(p->second);
+        m_respHandlers.erase(p);
+        awaiter->complete(ServerReply
+        {
+            .disconnected = true,
+        });
     }
 }
 
@@ -155,8 +226,26 @@ void Client::initASIO()
 
         if(respID){
             if(auto p = m_respHandlers.find(respID); p != m_respHandlers.end()){
-                p->second.handler(headCode, pData, nDataLen);
+                // take it out first, the handler can send and add new entries
+                auto respHandler = std::move(p->second);
                 m_respHandlers.erase(p);
+
+                std::visit(stdf::VarDispatcher
+                {
+                    [headCode, pData, nDataLen](ResponseHandler &handler)
+                    {
+                        handler.handler(headCode, pData, nDataLen);
+                    },
+
+                    [headCode, pData, nDataLen](ReplyAwaiter *awaiter)
+                    {
+                        awaiter->complete(ServerReply
+                        {
+                            .headCode = headCode,
+                            .data = std::vector<uint8_t>(pData, pData + nDataLen),
+                        });
+                    },
+                }, respHandler);
             }
             else{
                 throw fflpanic("no handler found for response id {}", respID);
@@ -171,6 +260,7 @@ void Client::initASIO()
     [this](std::error_code ec)
     {
         g_mir2xLog->addLog(LOGTYPE_WARNING, "Connection error: %s (%s:%d)", ec.message().c_str(), ec.category().name(), ec.value());
+        failPendingReplies();
         requestProcess(PROCESSID_CONNECTIONERROR);
         switchProcess();
     });
@@ -331,7 +421,11 @@ void Client::switchProcess(int oldID, int newID)
 {
     // Drop pending server-response callbacks -- they capture widget pointers
     // into m_currentProcess and would UAF on late replies.
-    m_respHandlers.clear();
+    // Waiting coroutines stay: their owner's CoroScope destroys them, which unregisters the ReplyAwaiter.
+    std::erase_if(m_respHandlers, [](const auto &kv)
+    {
+        return std::holds_alternative<ResponseHandler>(kv.second);
+    });
 
     m_currentProcess.reset();
     switch(oldID){

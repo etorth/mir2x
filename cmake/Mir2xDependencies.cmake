@@ -68,7 +68,6 @@ add_library(mir2x_project_options INTERFACE)
 add_library(mir2x::project_options ALIAS mir2x_project_options)
 target_compile_definitions(mir2x_project_options INTERFACE
     ASIO_STANDALONE
-    $<$<NOT:$<PLATFORM_ID:Android>>:SDL_MAIN_HANDLED> # on Android main() must become SDL_main, see client/src/main.cpp
     SOL_ALL_SAFETIES_ON=1
     SOL_SAFE_NUMERICS=1
     ZSTD_MULTITHREAD

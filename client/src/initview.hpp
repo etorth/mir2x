@@ -1,17 +1,14 @@
 // a seperate procedure to load all resource at beginning
-// this procedure has its own event loop and two threads
+// it shows a small window to view what's loading, the resources get loaded on a thread pool
 //
-// thread-1: event loop for a small window to view what's loading
-// thread-2: loading the resource
-//
-// requirement:
-// 1. SDL
-// 2.
+// the constructor opens the window, starts the loaders and returns
+// Client::startup() then calls draw() once per tick until done(), events come through processEvent()
 
 #pragma once
 #include <atomic>
 #include <array>
 #include <mutex>
+#include <memory>
 #include <vector>
 #include <string>
 #include <cstdint>
@@ -20,6 +17,7 @@
 #include <functional>
 #include "bevent.hpp"
 #include "sdldevice.hpp"
+#include "threadpool.hpp"
 
 class InitView final
 {
@@ -64,15 +62,37 @@ class InitView final
         SDL_Texture *m_boardTexture  = nullptr;
         SDL_Texture *m_buttonTexture = nullptr;
 
+    private:
+        // last: the loaders use the members above, so the pool is destroyed (joined) first
+        threadPool::abortedTag m_hasError;
+        std::unique_ptr<threadPool> m_taskPool;
+
     public:
         InitView(uint8_t);
 
     public:
         ~InitView();
 
-    private:
+    public:
         void draw();
-        void processEvent();
+        void processEvent(const SDL_Event &);
+
+    public:
+        bool done() const
+        {
+            return donePercent() >= 100;
+        }
+
+        void checkError() const
+        {
+            m_hasError.checkError();
+        }
+
+        void finish()
+        {
+            m_taskPool->finish();
+            m_hasError.checkError();
+        }
 
     private:
         void addIVLog(int, const char *, ...);

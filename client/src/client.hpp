@@ -1,19 +1,144 @@
 #pragma once
 #include <atomic>
 #include <string>
+#include <memory>
+#include <vector>
+#include <variant>
+#include <optional>
+#include <coroutine>
 #include <type_traits>
 #include <SDL3/SDL.h>
 
 #include "stdf.hpp"
+#include "corof.hpp"
 #include "netio.hpp"
 #include "process.hpp"
 #include "message.hpp"
 #include "sdldevice.hpp"
 #include "raiitimer.hpp"
+#include "coroscheduler.hpp"
 
+struct ServerReply
+{
+    uint8_t headCode = 0;
+    std::vector<uint8_t> data;  // copied, the network buffer is only valid during dispatch
+    bool disconnected = false;  // connection lost before the reply came
+};
+
+class InitView;
 class ProcessRun;
 class Client final
 {
+    public:
+        // co_await g_client->request(msg)
+        // the message is sent when the coroutine suspends, the reply resumes it
+        class ReplyAwaiter final
+        {
+            private:
+                friend class Client;
+
+            private:
+                Client &m_client;
+                const ClientMsgBuf &m_msg;
+
+            private:
+                uint64_t m_respID = 0; // non-zero while registered in m_respHandlers
+                std::coroutine_handle<> m_handle;
+                std::optional<ServerReply> m_reply;
+
+            public:
+                ReplyAwaiter(Client &client, const ClientMsgBuf &msg)
+                    : m_client(client)
+                    , m_msg(msg)
+                {}
+
+            public:
+                ReplyAwaiter(const ReplyAwaiter &) = delete;
+                ReplyAwaiter &operator = (const ReplyAwaiter &) = delete;
+
+            public:
+                ~ReplyAwaiter()
+                {
+                    if(m_respID){
+                        m_client.m_respHandlers.erase(m_respID);
+                    }
+                }
+
+            public:
+                bool await_ready() const noexcept
+                {
+                    return false;
+                }
+
+                void await_suspend(std::coroutine_handle<> handle)
+                {
+                    m_handle = handle;
+                    m_respID = m_client.sendWithRespID(m_msg, this);
+                }
+
+                ServerReply await_resume()
+                {
+                    return std::move(m_reply.value());
+                }
+
+            private:
+                void complete(ServerReply reply)
+                {
+                    m_respID = 0; // caller already erased the entry
+                    m_reply = std::move(reply);
+                    m_handle.resume();
+                }
+        };
+
+    private:
+        // the draw coroutine waits here, SDL_AppIterate() resumes it last, after network and timers
+        class DrawFrameAwaiter final
+        {
+            private:
+                Client &m_client;
+                const uint64_t m_due;
+
+            private:
+                bool m_waiting = false;
+
+            public:
+                DrawFrameAwaiter(Client &client, uint64_t due)
+                    : m_client(client)
+                    , m_due(due)
+                {}
+
+            public:
+                DrawFrameAwaiter(const DrawFrameAwaiter &) = delete;
+                DrawFrameAwaiter &operator = (const DrawFrameAwaiter &) = delete;
+
+            public:
+                ~DrawFrameAwaiter()
+                {
+                    if(m_waiting){
+                        m_client.m_drawWaiter = nullptr;
+                    }
+                }
+
+            public:
+                bool await_ready() const noexcept
+                {
+                    return false;
+                }
+
+                void await_suspend(std::coroutine_handle<> handle)
+                {
+                    fflassert(!m_client.m_drawWaiter);
+                    m_client.m_drawWaiter = handle;
+                    m_client.m_drawDue = m_due;
+                    m_waiting = true;
+                }
+
+                void await_resume() noexcept
+                {
+                    m_waiting = false;
+                }
+        };
+
     private:
         struct SMProcMonitor
         {
@@ -52,11 +177,26 @@ class Client final
     private:
         NetIO m_netIO;
         uint64_t m_respHandlerIndex = 1;
-        std::unordered_map<uint64_t, ResponseHandler> m_respHandlers;
+        std::unordered_map<uint64_t, std::variant<ResponseHandler, ReplyAwaiter *>> m_respHandlers;
 
     private:
         int m_requestProcess = PROCESSID_NONE;
         std::unique_ptr<Process> m_currentProcess;
+
+    private:
+        std::unique_ptr<InitView> m_initView; // the loading screen, alive until all resources are loaded
+
+    private:
+        bool m_started = false; // main window, processes and network are up
+        int m_tickRate = 0;     // current SDL_HINT_MAIN_CALLBACK_RATE
+
+    private:
+        std::coroutine_handle<> m_drawWaiter;
+        uint64_t m_drawDue = 0;
+
+    private:
+        Scheduler m_scheduler;
+        CoroScope m_scope; // after m_scheduler: destroying the coroutines unregisters their timers
 
     private:
         std::optional<SMOnlineOK> m_smOOK;
@@ -71,7 +211,25 @@ class Client final
         ~Client();
 
     public:
-        void mainLoop();
+        // one SDL_AppIterate() step: network, due timers, then draw
+        SDL_AppResult iterate();
+
+        // one SDL_AppEvent() event
+        void processEvent(const SDL_Event &);
+
+    private:
+        corof::awaitable<> startup();
+        corof::awaitable<> updateLoop();
+        corof::awaitable<> drawLoop();
+
+    private:
+        void updateTickRate();
+
+    public:
+        Scheduler &scheduler()
+        {
+            return m_scheduler;
+        }
 
     public:
         int getDrawFPS() const;
@@ -103,10 +261,7 @@ class Client final
 
     private:
         void onServerMessage(uint8_t, const uint8_t *, size_t);
-
-    private:
-        void eventDelay(double);
-        void processEvent();
+        void failPendingReplies();
 
     private:
         void draw()
@@ -163,6 +318,26 @@ class Client final
             }
 
             sendCMsgLog(msg.headCode);
+        }
+
+        ReplyAwaiter request(const ClientMsgBuf &msg)
+        {
+            return ReplyAwaiter(*this, msg);
+        }
+
+    private:
+        uint64_t sendWithRespID(const ClientMsgBuf &msg, ReplyAwaiter *awaiter)
+        {
+            if(m_respHandlers.empty()){
+                m_respHandlerIndex = 1;
+            }
+
+            const auto respID = m_respHandlerIndex++;
+            m_respHandlers.emplace(respID, awaiter);
+
+            m_netIO.send(msg.headCode, msg.data, msg.size, respID);
+            sendCMsgLog(msg.headCode);
+            return respID;
         }
 
     public:

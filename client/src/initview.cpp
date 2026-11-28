@@ -87,29 +87,23 @@ InitView::InitView(uint8_t fontSize)
     fflassert(m_boardTexture);
     fflassert(m_buttonTexture);
 
-    threadPool::abortedTag hasError;
-    threadPool taskPool(threadPool::limitedThreadCount(m_taskList.size()));
-
+    m_taskPool = std::make_unique<threadPool>(threadPool::limitedThreadCount(m_taskList.size()));
     for(size_t i = 0; i < m_taskList.size(); ++i){
-        taskPool.addTask(hasError, [i, this](int)
+        m_taskPool->addTask(m_hasError, [i, this](int)
         {
             const auto &[weight, taskFunc] = m_taskList.at(i);
             taskFunc(weight);
         });
     }
-
-    while(donePercent() < 100){
-        processEvent(); // can abort internally
-        draw();
-        hasError.checkError();
-    }
-
-    taskPool.finish();
-    hasError.checkError();
 }
 
 InitView::~InitView()
 {
+    // join the loaders before touching m_logSink, they still add log entries while running
+    if(m_taskPool){
+        m_taskPool->finish();
+    }
+
     for(auto &entry: m_logSink){
         if(entry.texture){
             SDL_DestroyTexture(entry.texture);
@@ -125,58 +119,55 @@ InitView::~InitView()
     }
 }
 
-void InitView::processEvent()
+void InitView::processEvent(const SDL_Event &event)
 {
-    SDL_Event event;
-    while(SDL_PollEvent(&event)){
-        switch(event.type){
-            case SDL_EVENT_MOUSE_BUTTON_UP:
-                {
-                    if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), m_buttonX, m_buttonY, m_buttonW, m_buttonH)){
-                        if(m_buttonState == BEVENT_DOWN){
-                            std::exit(0);
-                        }
-                        else{
-                            m_buttonState = BEVENT_ON;
-                        }
+    switch(event.type){
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            {
+                if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), m_buttonX, m_buttonY, m_buttonW, m_buttonH)){
+                    if(m_buttonState == BEVENT_DOWN){
+                        std::exit(0);
                     }
                     else{
-                        m_buttonState = BEVENT_OFF;
-                    }
-                    break;
-                }
-            case SDL_EVENT_MOUSE_BUTTON_DOWN:
-                {
-                    switch(event.button.button){
-                        case SDL_BUTTON_LEFT:
-                            {
-                                if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), m_buttonX, m_buttonY, m_buttonW, m_buttonH)){
-                                    m_buttonState = BEVENT_DOWN;
-                                }
-                                break;
-                            }
-                        default:
-                            {
-                                break;
-                            }
-                    }
-                    break;
-                }
-            case SDL_EVENT_MOUSE_MOTION:
-                {
-                    if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), m_buttonX, m_buttonY, m_buttonW, m_buttonH)){
                         m_buttonState = BEVENT_ON;
                     }
-                    else{
-                        m_buttonState = BEVENT_OFF;
-                    }
-                    break;
                 }
-            default:
-                {
-                    break;
+                else{
+                    m_buttonState = BEVENT_OFF;
                 }
-        }
+                break;
+            }
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            {
+                switch(event.button.button){
+                    case SDL_BUTTON_LEFT:
+                        {
+                            if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), m_buttonX, m_buttonY, m_buttonW, m_buttonH)){
+                                m_buttonState = BEVENT_DOWN;
+                            }
+                            break;
+                        }
+                    default:
+                        {
+                            break;
+                        }
+                }
+                break;
+            }
+        case SDL_EVENT_MOUSE_MOTION:
+            {
+                if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), m_buttonX, m_buttonY, m_buttonW, m_buttonH)){
+                    m_buttonState = BEVENT_ON;
+                }
+                else{
+                    m_buttonState = BEVENT_OFF;
+                }
+                break;
+            }
+        default:
+            {
+                break;
+            }
     }
 }
 

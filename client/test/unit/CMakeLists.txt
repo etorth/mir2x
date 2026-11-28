@@ -36,3 +36,10 @@ mir2x_add_unit_test(
     LIBS common mir2x::sdl3_ext
 )
 target_include_directories(test_widget PRIVATE ../../src)
+
+mir2x_add_unit_test(
+    NAME coroscheduler
+    SOURCES test_coroscheduler.cpp
+    LIBS common
+)
+target_include_directories(test_coroscheduler PRIVATE ../../src)

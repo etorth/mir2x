@@ -1,5 +1,12 @@
 #include <cstdio>
-#include <SDL3/SDL_main.h> // on Android, without SDL_MAIN_HANDLED, renames main() below to SDL_main for SDLActivity
+#include <ctime>
+#include <cstdlib>
+
+// SDL provides main() and calls the SDL_App*() functions below
+// a callback must return quickly, and an exception must not escape into SDL's C code
+#define SDL_MAIN_USE_CALLBACKS 1
+#include <SDL3/SDL_main.h>
+
 #include "log.hpp"
 #include "client.hpp"
 #include "pngtexdb.hpp"
@@ -38,11 +45,25 @@ SoundEffectDB     *g_seffDB          = nullptr; // database for sound effect, co
 MapBinDB          *g_mapBinDB        = nullptr;
 FontexDB          *g_fontexDB        = nullptr;
 SDLDevice         *g_sdlDevice       = nullptr; // for SDL hardware device
-IMEBoard          *g_imeBoard        = nullptr; //
-MessageStackBoard *g_notifyBoard     = nullptr;
+IMEBoard          *g_imeBoard        = nullptr; // created by Client::startup() after loading, needs the fonts
+MessageStackBoard *g_notifyBoard     = nullptr; // created by Client::startup() after loading, needs the fonts
 Client            *g_client          = nullptr; // gobal instance
 
-int main(int argc, char *argv[])
+template<typename F> static SDL_AppResult runCallback(F &&f)
+{
+    try{
+        return f();
+    }
+    catch(const std::exception &e){
+        g_mir2xLog->addLog(LOGTYPE_FATAL, "Caught exception: %s", e.what());
+    }
+    catch(...){
+        g_mir2xLog->addLog(LOGTYPE_FATAL, "Caught unknown exception");
+    }
+    return SDL_APP_FAILURE;
+}
+
+SDL_AppResult SDL_AppInit(void **, int argc, char *argv[])
 {
     std::srand((unsigned int)std::time(nullptr));
     try{
@@ -57,14 +78,15 @@ int main(int argc, char *argv[])
     }
     catch(const std::exception &e){
         std::fprintf(stderr, "Caught exception: %s\n", e.what());
-        return -1;
+        return SDL_APP_FAILURE;
     }
     catch(...){
         std::fprintf(stderr, "Caught unknown exception, exit...\n");
-        return -1;
+        return SDL_APP_FAILURE;
     }
 
-    try{
+    return runCallback([]
+    {
         g_sdlDevice    = new SDLDevice();
         g_progUseDB    = new ProgUseDB(1024);
         g_itemDB       = new PNGTexDB(1024);
@@ -83,30 +105,29 @@ int main(int argc, char *argv[])
         g_emojiDB      = new EmojiDB();
         g_bgmDB        = new BGMusicDB(5);
         g_seffDB       = new SoundEffectDB(128);
-        g_client       = new Client();       // loads fontex resource
-        g_imeBoard     = new IMEBoard{{}};
-        g_notifyBoard  = new MessageStackBoard
-        {{
-            .dir = DIR_UPLEFT,
-            .x = 0,
-            .y = 0,
-            .width = 400,
-            .font
-            {
-                .id = 0,
-                .size = 15,
-                .color = colorf::RED + colorf::A_SHF(255),
-            },
-            .showTime = 0,
-            .entryLimit = 5,
-        }};
-        g_client->mainLoop();
-    }
-    catch(const std::exception &e){
-        g_mir2xLog->addLog(LOGTYPE_FATAL, "Caught exception: %s", e.what());
-    }
-    catch(...){
-        g_mir2xLog->addLog(LOGTYPE_FATAL, "Caught unknown exception");
-    }
-    return 0;
+        g_client       = new Client(); // opens the loading screen, Client::startup() continues in SDL_AppIterate()
+        return SDL_APP_CONTINUE;
+    });
+}
+
+SDL_AppResult SDL_AppIterate(void *)
+{
+    return runCallback([]
+    {
+        return g_client->iterate();
+    });
+}
+
+SDL_AppResult SDL_AppEvent(void *, SDL_Event *event)
+{
+    return runCallback([event]
+    {
+        g_client->processEvent(*event);
+        return SDL_APP_CONTINUE;
+    });
+}
+
+void SDL_AppQuit(void *, SDL_AppResult)
+{
+    // like the old main() returning: the globals are left to the process exit, SDL calls SDL_Quit() after this
 }

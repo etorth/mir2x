@@ -5,7 +5,7 @@
 #include <system_error>
 #include <unordered_map>
 #include <SDL3/SDL.h>
-#define SDL_MAIN_NOIMPL // only for SDL_SetMainReady(), the SDL_main entry is in main.cpp
+#define SDL_MAIN_NOIMPL // only for SDL_SetMainReady(), needed when SDLDevice runs without SDL's main(), e.g. unit tests; the entry point is in main.cpp
 #include <SDL3/SDL_main.h>
 #include <SDL3_image/SDL_image.h>
 
