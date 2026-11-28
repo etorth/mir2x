@@ -1,7 +1,7 @@
 // client-side coroutine plumbing on top of corof::awaitable, everything here runs on the main thread
 //
 //     Scheduler     : timers, SDL_AppIterate() resumes the due ones through runDue()
-//     DelayAwaiter  : co_await scheduler.delay(ns) / delayUntil(ns) / nextTick()
+//     DelayAwaiter  : co_await scheduler.delay(ns) / delayUntil(ns) / yield()
 //     CoroScope     : owns detached coroutines, destroying the scope destroys them
 //
 // a leaf awaiter registers its coroutine handle when it suspends and unregisters itself in its destructor
@@ -96,7 +96,7 @@ class Scheduler final
             return DelayAwaiter(*this, now() + duration);
         }
 
-        DelayAwaiter nextTick()
+        DelayAwaiter yield()
         {
             return DelayAwaiter(*this, 0);
         }
@@ -111,7 +111,7 @@ class Scheduler final
         void runDue(uint64_t currTime)
         {
             // timers added during running wait for the next runDue()
-            // this helps to prevent a loop of co_await nextTick() to spin here forever
+            // this helps to prevent a loop of co_await yield() to spin here forever
 
             const auto lastSeqID = m_seqID;
 

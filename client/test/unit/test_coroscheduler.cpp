@@ -25,7 +25,7 @@ namespace
     corof::awaitable<> countTicks(Scheduler &scheduler, int &count, int limit)
     {
         while(count < limit){
-            co_await scheduler.nextTick();
+            co_await scheduler.yield();
             count++;
         }
     }
@@ -81,7 +81,7 @@ TEST_CASE("Timers resume in deadline order and only when due")
     REQUIRE(scope.size() == 0); // finished coroutines leave the scope
 }
 
-TEST_CASE("nextTick resumes once per runDue")
+TEST_CASE("yield resumes once per runDue")
 {
     Scheduler scheduler;
     CoroScope scope;

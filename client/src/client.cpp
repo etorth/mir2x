@@ -60,7 +60,7 @@ corof::awaitable<> Client::startup()
     while(!m_initView->done()){
         m_initView->checkError();
         m_initView->draw();
-        co_await m_scheduler.nextTick();
+        co_await m_scheduler.yield();
     }
 
     m_initView->finish();
