@@ -413,13 +413,15 @@ def main():
         build_base_args.append(str(args.parallel))
     if args.verbose:
         build_base_args.append("--verbose")
+
+    # same environment as the configure step, cmake --build re-runs the configure step after a CMakeLists.txt change
     if args.target:
         for target in args.target:
             log(f"Building target {target}")
-            run([*build_base_args, "--target", target])
+            run([*build_base_args, "--target", target], env=configure_env)
     else:
         log("Building")
-        run(build_base_args)
+        run(build_base_args, env=configure_env)
 
     if android_ndk:
         android_dir = cmake_build_dir / "android"
@@ -436,7 +438,7 @@ def main():
         if args.no_install:
             log("Warning: --run-test with --no-install; tests that need installed resources (e.g. client/res) may fail")
         log("Building and running tests (check target)")
-        run([*build_base_args, "--target", "check"])
+        run([*build_base_args, "--target", "check"], env=configure_env)
 
 
 if __name__ == "__main__":

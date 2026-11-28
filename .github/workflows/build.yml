@@ -343,6 +343,15 @@ jobs:
             unzip \
             zip
 
+      # CMake 4.5 builds `import std` for C++20 code scanned for modules, the configure checks included
+      # it finds the std module with `clang++ -print-file-name=libstdc++.modules.json`, without the Android target flags
+      # so the NDK clang reports the runner's GCC libstdc++ module, which can't build for Android, e.g. find_package(Threads) fails in the ports
+      # nothing here uses C++ modules: remove the runner's module metadata, CMake then skips `import std`
+      - name: Hide the host C++ standard library modules from CMake
+        run: |
+          set -euo pipefail
+          sudo find /usr/lib /usr/local/lib -name 'libstdc++.modules.json' -print -delete
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:

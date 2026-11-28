@@ -27,6 +27,11 @@ if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
     endif()
 endif()
 
+# mir2x doesn't use C++ modules
+# CMake 4.5 builds `import std` for all C++20 code scanned for modules, the try_compile checks included
+# cmake_minimum_required(VERSION 3.21) keeps scanning off by default, this keeps it off if that is raised to 3.28+
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+
 project(mir2x LANGUAGES CXX)
 
 if(CMAKE_SIZEOF_VOID_P EQUAL 4)

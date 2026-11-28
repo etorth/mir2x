@@ -149,6 +149,8 @@ gradle -p /path/to/mir2x/client/android assembleRelease -Pmir2xAndroidDir="$PWD/
 
 The APK is `client/android/app/build/outputs/apk/release/app-release.apk`, signed with the debug key.
 
+With CMake 4.5+ and a GCC 15+ `libstdc++.modules.json` on the build host, CMake hands the host's `import std` module to the NDK clang and the vcpkg ports fail at `find_package(Threads)`. CI deletes that file on its throwaway runner (see the `native-android` job in `.github/workflows/build.yml`); on your own machine use CMake 4.4 or a container instead.
+
 #### Helper script options
 
 Builds are incremental by default: rerunning the same command keeps `<build-dir>/build`, including CMake object files, `vcpkg_installed`, and the default assets clone. Use `--fresh` only when you want a real clean build: it deletes `<build-dir>/build`, including `vcpkg_installed` and `<build-dir>/build/assets/mir2x_assets`, so vcpkg dependencies are reinstalled/rebuilt and the default assets are cloned again.
