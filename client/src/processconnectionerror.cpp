@@ -5,10 +5,12 @@
 #include "xmlf.hpp"
 #include "client.hpp"
 #include "sdldevice.hpp"
+#include "clientargparser.hpp"
 #include "processconnectionerror.hpp"
 
 extern Client *g_client;
 extern SDLDevice *g_sdlDevice;
+extern ClientArgParser *g_clientArgParser;
 
 ProcessConnectionError::ProcessConnectionError()
     : m_board(
@@ -44,7 +46,7 @@ void ProcessConnectionError::prompt()
         {
             const std::string addr(input.begin(), input.end());
             if(auto parsed = parseServerAddress(addr)){
-                g_client->connectServer(std::move(parsed->first), parsed->second);
+                g_client->connectServer(std::move(parsed->first), parsed->second >= 0 ? parsed->second : g_clientArgParser->serverPort.first);
                 g_client->requestProcess(PROCESSID_LOGIN);
             }
             else{
@@ -92,27 +94,29 @@ void ProcessConnectionError::processEvent(const SDL_Event &event)
 
 std::optional<std::pair<std::string, int>> ProcessConnectionError::parseServerAddress(const std::string &addr)
 {
-    const auto colon = addr.find(':');
-    if((colon == std::string::npos) || (colon == 0) || (addr.find(':', colon + 1) != std::string::npos)){
-        return std::nullopt;
+    if(const auto colon = addr.find(':'); colon == std::string::npos){
+        return std::make_pair(addr, -1);
     }
 
-    const auto portStr = addr.substr(colon + 1);
-    if(portStr.empty() || (portStr.size() > 5)){
-        return std::nullopt;
-    }
+    else{
+        long port = 0;
+        auto portStr = addr.substr(colon + 1);
 
-    long port = 0;
-    for(const char ch: portStr){
-        if((ch < '0') || (ch > '9')){
+        try{
+            port = std::stol(portStr);
+        }
+        catch(...){
             return std::nullopt;
         }
-        port = port * 10 + (ch - '0');
-    }
 
-    if((port <= 0) || (port > 65535)){
-        return std::nullopt;
-    }
+        if((port <= 0) || (port > 65535)){
+            return std::nullopt;
+        }
 
-    return std::make_pair(addr.substr(0, colon), static_cast<int>(port));
+        if(std::to_string(port) != portStr){
+            return std::nullopt;
+        }
+
+        return std::make_pair(addr.substr(0, colon), static_cast<int>(port));
+    }
 }
