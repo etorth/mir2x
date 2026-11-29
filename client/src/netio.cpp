@@ -284,7 +284,11 @@ void NetIO::start(
                 return;
             }
 
-            doReadPacketHeadCode();
+            doReadPacketHeadCode(); // queue a read request, executed till poll()
+
+            // onDone may destroy this object
+            // so issue the read before calling onDone to avoid use-after-free
+
             if(auto onDone = std::move(m_onConnectionDone)){
                 onDone();
             }
