@@ -294,7 +294,7 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-  # client only APK, not in the release yet
+  # client only APK
   native-android:
     name: Android client (arm64-v8a, NDK clang)
     runs-on: ubuntu-26.04
@@ -414,7 +414,7 @@ jobs:
   release-latest:
     name: Publish latest release
     runs-on: ubuntu-26.04
-    needs: [native-linux, mingw-ucrt64, native-macos]
+    needs: [native-linux, mingw-ucrt64, native-macos, native-android]
     if: >-
       github.event_name != 'pull_request'
       && github.ref == 'refs/heads/release'
@@ -444,6 +444,12 @@ jobs:
           name: mir2x-macos-install
           path: dist/macos
 
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: mir2x-android-apk
+          path: dist/android
+
       - name: Install packaging tools
         run: |
           sudo apt update
@@ -456,6 +462,8 @@ jobs:
           (cd dist/windows && zip -r ../mir2x-windows-build-${GITHUB_SHA:0:7}.zip .)
           # the macOS job zips its own install tree to keep symlinks and executable bits
           mv dist/macos/mir2x-macos-latest-build.zip dist/mir2x-macos-build-${GITHUB_SHA:0:7}.zip
+          # the APK is already a zip, attach it as is so it installs directly
+          mv dist/android/app-release.apk dist/mir2x-android-build-${GITHUB_SHA:0:7}.apk
 
       - name: Replace latest release
         env:
@@ -470,6 +478,7 @@ jobs:
             dist/mir2x-linux-build-${GITHUB_SHA:0:7}.zip \
             dist/mir2x-windows-build-${GITHUB_SHA:0:7}.zip \
             dist/mir2x-macos-build-${GITHUB_SHA:0:7}.zip \
+            dist/mir2x-android-build-${GITHUB_SHA:0:7}.apk \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Latest build" \
