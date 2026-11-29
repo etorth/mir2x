@@ -36,6 +36,14 @@ ProcessConnectionError::ProcessConnectionError()
 
 void ProcessConnectionError::prompt()
 {
+    if(m_connecting){
+        m_board.waitChoice(to_u8rawstr(m_promptXMLStr), {}, false, nullptr, []
+        {
+            g_client->requestProcess(PROCESSID_EXIT);
+        });
+        return;
+    }
+
     m_board.waitInput(
     {
         .layoutString = to_u8rawstr(m_promptXMLStr),
@@ -46,12 +54,10 @@ void ProcessConnectionError::prompt()
             const std::string addr(input.begin(), input.end());
             if(addr.empty()){
                 const auto [lastHost, lastPort] = g_client->serverAddress();
-                g_client->connectServer(lastHost, lastPort); // copies lastHost before connectServer() overwrites it
-                g_client->requestProcess(PROCESSID_LOGIN);
+                connectServer(lastHost, lastPort); // copies lastHost before g_client->connectServer() overwrites it
             }
             else if(auto parsed = parseServerAddress(addr)){
-                g_client->connectServer(std::move(parsed->first), parsed->second >= 0 ? parsed->second : g_clientArgParser->serverPort.first);
-                g_client->requestProcess(PROCESSID_LOGIN);
+                connectServer(std::move(parsed->first), parsed->second >= 0 ? parsed->second : g_clientArgParser->serverPort.first);
             }
             else{
                 const auto [lastHost, lastPort] = g_client->serverAddress();
@@ -89,6 +95,31 @@ void ProcessConnectionError::draw() const
 {
     const SDLDeviceHelper::RenderNewFrame newFrame;
     m_board.drawRoot({});
+}
+
+void ProcessConnectionError::connectServer(std::string host, int port)
+{
+    // stay here until connected
+    // a failure creates a new ProcessConnectionError for this address
+
+    m_connecting = true;
+    m_promptXMLStr = str_printf
+    (
+        R"###( <layout>                                                             )###""\n"
+        R"###(     <par align="center">正在连接服务器<t color="red">%s:%d</t></par> )###""\n"
+        R"###(     <par align="center">按NO退出游戏</par>                           )###""\n"
+        R"###( </layout>                                                            )###""\n",
+
+        host.c_str(), port
+    );
+
+    // the callback must not capture this
+    // switching to PROCESSID_LOGIN destroys this process
+
+    g_client->connectServer(std::move(host), port, []
+    {
+        g_client->requestProcess(PROCESSID_LOGIN);
+    });
 }
 
 void ProcessConnectionError::update(double elapsed)

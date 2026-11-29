@@ -28,8 +28,9 @@ class NetIO final
         const ServerMsg *m_serverMsg = nullptr;
 
     private:
+        std::function<void()> m_onConnectionDone;
+        std::function<void(std::error_code)> m_onConnectionError;
         std::function<void(uint8_t, const uint8_t *, size_t, uint64_t)> m_msgHandler;
-        std::function<void(std::error_code)> m_connectionErrorHandler;
 
     public:
         NetIO()
@@ -49,8 +50,9 @@ class NetIO final
         void start(const std::string &, // hostname
                    const std::string &, // port
 
-                   std::function<void(uint8_t, const uint8_t *, size_t, uint64_t)>, // message handler
-                   std::function<void(std::error_code)>);                           // error   handler
+                   std::function<void()>,                                            // call once on connected
+                   std::function<void(std::error_code)>,                             // call once on connection error
+                   std::function<void(uint8_t, const uint8_t *, size_t, uint64_t)>); // message handler
 
     public:
         void poll()

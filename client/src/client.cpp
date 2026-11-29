@@ -215,7 +215,7 @@ void Client::failPendingReplies()
     }
 }
 
-void Client::connectServer(std::string host, int port)
+void Client::connectServer(std::string host, int port, std::function<void()> onConnectionDone)
 {
     fflassert(str_haschar(host));
     fflassert(port >      0, port);
@@ -228,7 +228,24 @@ void Client::connectServer(std::string host, int port)
     // destroying the old one drops its pending handlers without calling them
 
     m_netIO = std::make_unique<NetIO>();
-    m_netIO->start(m_serverHost, std::to_string(m_serverPort), [this](uint8_t headCode, const uint8_t *pData, size_t nDataLen, uint64_t respID)
+    m_netIO->start(m_serverHost, std::to_string(m_serverPort), [onConnectionDone = std::move(onConnectionDone), this]
+    {
+        g_mir2xLog->addLog(LOGTYPE_INFO, "Connected to server %s:%d", m_serverHost.c_str(), m_serverPort);
+        if(onConnectionDone){
+            onConnectionDone();
+        }
+        switchProcess();
+    },
+
+    [this](std::error_code ec)
+    {
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "Connection error: %s (%s:%d)", ec.message().c_str(), ec.category().name(), ec.value());
+        failPendingReplies();
+        requestProcess(PROCESSID_CONNECTIONERROR);
+        switchProcess();
+    },
+
+    [this](uint8_t headCode, const uint8_t *pData, size_t nDataLen, uint64_t respID)
     {
         // core should handle on fully recieved message from the serer
         // previously there are two steps (HC, Body) seperately handled, error-prone
@@ -260,14 +277,6 @@ void Client::connectServer(std::string host, int port)
         else{
             onServerMessage(headCode, pData, nDataLen);
         }
-        switchProcess();
-    },
-
-    [this](std::error_code ec)
-    {
-        g_mir2xLog->addLog(LOGTYPE_WARNING, "Connection error: %s (%s:%d)", ec.message().c_str(), ec.category().name(), ec.value());
-        failPendingReplies();
-        requestProcess(PROCESSID_CONNECTIONERROR);
         switchProcess();
     });
 }
@@ -665,6 +674,11 @@ void Client::switchProcess(int oldID, int newID)
                     case PROCESSID_LOGIN:
                         {
                             m_currentProcess = std::make_unique<ProcessLogin>();
+                            break;
+                        }
+                    case PROCESSID_CONNECTIONERROR:
+                        {
+                            m_currentProcess = std::make_unique<ProcessConnectionError>();
                             break;
                         }
                     default:

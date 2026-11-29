@@ -259,7 +259,7 @@ class Client final
         void switchProcess(int, int);
 
     public:
-        void connectServer(std::string, int);
+        void connectServer(std::string, int, std::function<void()> = nullptr);
 
     public:
         std::pair<const std::string &, int> serverAddress() const

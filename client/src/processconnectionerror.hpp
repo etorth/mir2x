@@ -11,6 +11,7 @@ class ProcessConnectionError: public Process
         InputStringBoard m_board;
 
     private:
+        bool m_connecting = false;
         std::string m_promptXMLStr;
 
     public:
@@ -24,6 +25,7 @@ class ProcessConnectionError: public Process
 
     private:
         void prompt();
+        void connectServer(std::string, int);
 
     public:
         void draw() const override;

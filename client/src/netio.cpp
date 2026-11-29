@@ -245,20 +245,30 @@ void NetIO::send(uint8_t headCode, const uint8_t *buf, size_t bufSize, uint64_t 
 void NetIO::onConnectionError(std::error_code ec)
 {
     shutdown();
-    if(auto handler = std::move(m_connectionErrorHandler)){
-        handler(ec);
+    if(auto onError = std::move(m_onConnectionError)){
+        onError(ec);
     }
 }
 
-void NetIO::start(const std::string &ipStr, const std::string &portStr, std::function<void(uint8_t, const uint8_t *, size_t, uint64_t)> msgHandler, std::function<void(std::error_code)> connectionErrorHandler)
+void NetIO::start(
+        const std::string &ipStr,
+        const std::string &portStr,
+
+        std::function<void()> onDone,
+        std::function<void(std::error_code)> onError,
+
+        std::function<void(uint8_t, const uint8_t *, size_t, uint64_t)> msgHandler)
 {
     fflassert(str_haschar(  ipStr));
     fflassert(str_haschar(portStr));
 
+    fflassert(onDone);
+    fflassert(onError);
     fflassert(msgHandler);
-    fflassert(connectionErrorHandler);
-    m_msgHandler = std::move(msgHandler);
-    m_connectionErrorHandler = std::move(connectionErrorHandler);
+
+    m_onConnectionDone  = std::move(onDone);
+    m_onConnectionError = std::move(onError);
+    m_msgHandler        = std::move(msgHandler);
 
     m_resolver.async_resolve(ipStr, portStr, [this](std::error_code ec, asio::ip::tcp::resolver::results_type endpoints)
     {
@@ -273,7 +283,11 @@ void NetIO::start(const std::string &ipStr, const std::string &portStr, std::fun
                 onConnectionError(connectError);
                 return;
             }
+
             doReadPacketHeadCode();
+            if(auto onDone = std::move(m_onConnectionDone)){
+                onDone();
+            }
         });
     });
 }
