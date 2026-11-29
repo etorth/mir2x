@@ -11,7 +11,7 @@ class ProcessConnectionError: public Process
         InputStringBoard m_board;
 
     private:
-        std::string m_error; // the last input that isn't a server address
+        std::string m_promptXMLStr;
 
     public:
         ProcessConnectionError();

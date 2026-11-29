@@ -2,7 +2,6 @@
 #include <optional>
 #include <algorithm>
 #include "strf.hpp"
-#include "xmlf.hpp"
 #include "client.hpp"
 #include "sdldevice.hpp"
 #include "clientargparser.hpp"
@@ -19,28 +18,27 @@ ProcessConnectionError::ProcessConnectionError()
             []{ return std::get<1>(g_sdlDevice->getWindowLogicalSize()) / 2; },
             false)
 {
+    const auto [host, port] = g_client->serverAddress();
+    m_promptXMLStr = str_printf
+    (
+        R"###( <layout>                                                  )###""\n"
+        R"###(     <par>无法连接到服务器<t color="red">%s:%d</t></par>   )###""\n"
+        R"###(     <par>请输入域名[:端口]或IP[:端口]，默认端口为%d</par> )###""\n"
+        R"###(     <par>留空则重试此服务器，按NO退出游戏</par>           )###""\n"
+        R"###( </layout>                                                 )###""\n",
+
+        host.c_str(), port,
+        g_clientArgParser->serverPort.first
+    );
+
     prompt();
 }
 
 void ProcessConnectionError::prompt()
 {
-    // no command line on Android, the server address can only be given here
-    const auto [host, port] = g_client->serverAddress();
-
-    std::string layout = "<layout>";
-    layout += xmlf::toParString("无法连接到服务器%s:%d", host.c_str(), port);
-
-    if(!m_error.empty()){
-        layout += xmlf::toParString("无效的服务器地址：%s", m_error.c_str());
-    }
-
-    layout += xmlf::toParString("请输入服务器地址，格式为：域名[:端口]或IP[:端口]，默认端口为%d", g_clientArgParser->serverPort.first);
-    layout += "<par>留空则重新连接此服务器</par>";
-    layout += "</layout>";
-
     m_board.waitInput(
     {
-        .layoutString = to_u8rawstr(layout),
+        .layoutString = to_u8rawstr(m_promptXMLStr),
         .ime = IME_SYSTEM, // shows the on-screen keyboard on Android
 
         .onAccept = [this](std::u8string input)
@@ -56,7 +54,19 @@ void ProcessConnectionError::prompt()
                 g_client->requestProcess(PROCESSID_LOGIN);
             }
             else{
-                m_error = addr; // the board hides itself after onAccept returns, update() asks again
+                const auto [lastHost, lastPort] = g_client->serverAddress();
+                m_promptXMLStr = str_printf
+                (
+                    R"###( <layout>                                                              )###""\n"
+                    R"###(     <par>无效的输入<t color="red">%s</t></par>                        )###""\n"
+                    R"###(     <par>请输入域名[:端口]或IP[:端口]，默认端口为%d</par>             )###""\n"
+                    R"###(     <par>留空则重试服务器<t color="red">%s:%d</t>，按NO退出游戏</par> )###""\n"
+                    R"###( </layout>                                                             )###""\n",
+
+                    addr.c_str(),
+                    g_clientArgParser->serverPort.first,
+                    lastHost.c_str(), lastPort
+                );
             }
         },
 
