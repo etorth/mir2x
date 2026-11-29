@@ -1,3 +1,4 @@
+#include <mutex>
 #include <cstdint>
 #include "strf.hpp"
 #include "totype.hpp"
@@ -7,7 +8,14 @@
 ZSDBSDLReader::ZSDBSDLReader(const char *path)
 {
     fflassert(str_haschar(path));
-    m_io.reset(SDL_IOFromFile(path, "rb"));
+    {
+        // on Android SDL creates its AAssetManager and finds the internal storage path on first use, without a lock
+        // InitView opens the databases in parallel
+
+        static std::mutex s_openLock;
+        const std::lock_guard<std::mutex> lockGuard(s_openLock);
+        m_io.reset(SDL_IOFromFile(path, "rb"));
+    }
 
     if(!m_io){
         throw fflpanic("SDL_IOFromFile({}, \"rb\") failed: {}", str_quoted(path), SDL_GetError());

@@ -87,15 +87,6 @@ InitView::InitView(uint8_t fontSize)
     fflassert(m_boardTexture);
     fflassert(m_buttonTexture);
 
-#if defined(__ANDROID__)
-    // the first call to SDL_IOFromFile() isn't thread-safe, do it here before the parallel loading
-    // failures are ignored, the loading task of this proguse.zsdb will report
-    try{
-        const ZSDBSDLReader firstReader((std::filesystem::path(g_clientArgParser->resPath) / "texture/proguse.zsdb").string().c_str());
-    }
-    catch(...){}
-#endif
-
     m_taskPool = std::make_unique<threadPool>(threadPool::limitedThreadCount(m_taskList.size()));
     for(size_t i = 0; i < m_taskList.size(); ++i){
         m_taskPool->addTask(m_hasError, [i, this](int)
