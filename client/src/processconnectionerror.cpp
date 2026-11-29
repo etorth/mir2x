@@ -21,11 +21,11 @@ ProcessConnectionError::ProcessConnectionError()
     const auto [host, port] = g_client->serverAddress();
     m_promptXMLStr = str_printf
     (
-        R"###( <layout>                                                  )###""\n"
-        R"###(     <par>无法连接到服务器<t color="red">%s:%d</t></par>   )###""\n"
-        R"###(     <par>请输入域名[:端口]或IP[:端口]，默认端口为%d</par> )###""\n"
-        R"###(     <par>留空则重试此服务器，按NO退出游戏</par>           )###""\n"
-        R"###( </layout>                                                 )###""\n",
+        R"###( <layout>                                                                             )###""\n"
+        R"###(     <par align="center">无法连接到服务器<t color="red">%s:%d</t></par>               )###""\n"
+        R"###(     <par align="center">请输入服务器<t color="red">地址:端口</t>，默认端口为%d</par> )###""\n"
+        R"###(     <par align="center">留空则重试此服务器，按NO退出游戏</par>                       )###""\n"
+        R"###( </layout>                                                                            )###""\n",
 
         host.c_str(), port,
         g_clientArgParser->serverPort.first
@@ -57,11 +57,11 @@ void ProcessConnectionError::prompt()
                 const auto [lastHost, lastPort] = g_client->serverAddress();
                 m_promptXMLStr = str_printf
                 (
-                    R"###( <layout>                                                              )###""\n"
-                    R"###(     <par>无效的输入<t color="red">%s</t></par>                        )###""\n"
-                    R"###(     <par>请输入域名[:端口]或IP[:端口]，默认端口为%d</par>             )###""\n"
-                    R"###(     <par>留空则重试服务器<t color="red">%s:%d</t>，按NO退出游戏</par> )###""\n"
-                    R"###( </layout>                                                             )###""\n",
+                    R"###( <layout>                                                                             )###""\n"
+                    R"###(     <par align="center">无效的输入<t color="red">%s</t></par>                        )###""\n"
+                    R"###(     <par align="center">请输入服务器<t color="red">地址:端口</t>，默认端口为%d</par> )###""\n"
+                    R"###(     <par align="center">留空则重试服务器<t color="red">%s:%d</t>，按NO退出游戏</par> )###""\n"
+                    R"###( </layout>                                                                            )###""\n",
 
                     addr.c_str(),
                     g_clientArgParser->serverPort.first,
