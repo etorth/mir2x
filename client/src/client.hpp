@@ -173,7 +173,11 @@ class Client final
         double m_netPackTick;
 
     private:
-        NetIO m_netIO;
+        std::string m_serverHost {};
+        int m_serverPort = 0;
+
+    private:
+        std::unique_ptr<NetIO> m_netIO;
         uint64_t m_respHandlerIndex = 1;
         std::unordered_map<uint64_t, std::variant<ResponseHandler, ReplyAwaiter *>> m_respHandlers;
 
@@ -255,7 +259,13 @@ class Client final
         void switchProcess(int, int);
 
     public:
-        void initASIO();
+        void connectServer(std::string, int);
+
+    public:
+        std::pair<const std::string &, int> serverAddress() const
+        {
+            return {m_serverHost, m_serverPort};
+        }
 
     private:
         void onServerMessage(uint8_t, const uint8_t *, size_t);
@@ -308,11 +318,11 @@ class Client final
                 }
 
                 m_respHandlers.emplace(m_respHandlerIndex, ResponseHandler{hres_tstamp::localtime() + 1000, std::move(fnOp)});
-                m_netIO.send(msg.headCode, msg.data, msg.size, m_respHandlerIndex);
+                m_netIO->send(msg.headCode, msg.data, msg.size, m_respHandlerIndex);
                 m_respHandlerIndex++;
             }
             else{
-                m_netIO.send(msg.headCode, msg.data, msg.size, 0);
+                m_netIO->send(msg.headCode, msg.data, msg.size, 0);
             }
 
             sendCMsgLog(msg.headCode);
@@ -333,7 +343,7 @@ class Client final
             const auto respID = m_respHandlerIndex++;
             m_respHandlers.emplace(respID, awaiter);
 
-            m_netIO.send(msg.headCode, msg.data, msg.size, respID);
+            m_netIO->send(msg.headCode, msg.data, msg.size, respID);
             sendCMsgLog(msg.headCode);
             return respID;
         }

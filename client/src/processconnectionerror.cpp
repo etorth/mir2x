@@ -1,3 +1,8 @@
+#include <utility>
+#include <optional>
+#include <algorithm>
+#include "strf.hpp"
+#include "xmlf.hpp"
 #include "client.hpp"
 #include "sdldevice.hpp"
 #include "processconnectionerror.hpp"
@@ -12,9 +17,53 @@ ProcessConnectionError::ProcessConnectionError()
             []{ return std::get<1>(g_sdlDevice->getWindowLogicalSize()) / 2; },
             false)
 {
-    m_board.waitChoice(u8"<layout><par>无法连接到服务器</par></layout>", {}, false, [](size_t)
+    prompt();
+}
+
+void ProcessConnectionError::prompt()
+{
+    // no command line on Android, the server address can only be given here
+    const auto [host, port] = g_client->serverAddress();
+
+    std::string layout = "<layout>";
+    layout += xmlf::toParString("无法连接到服务器%s:%d", host.c_str(), port);
+
+    if(!m_error.empty()){
+        layout += xmlf::toParString("无效的服务器地址：%s", m_error.c_str());
+    }
+
+    layout += "<par>请输入服务器地址，格式为：域名:端口或IP:端口</par>";
+    layout += "</layout>";
+
+    m_board.waitInput(
     {
-        g_client->requestProcess(PROCESSID_EXIT);
+        .layoutString = to_u8rawstr(layout),
+        .ime = IME_SYSTEM, // shows the on-screen keyboard on Android
+
+        .onAccept = [this](std::u8string input)
+        {
+            const std::string addr(input.begin(), input.end());
+            if(auto parsed = parseServerAddress(addr)){
+                g_client->connectServer(std::move(parsed->first), parsed->second);
+                g_client->requestProcess(PROCESSID_LOGIN);
+            }
+            else{
+                m_error = addr.empty() ? "(空)" : addr; // the board hides itself after onAccept returns, update() asks again
+            }
+        },
+
+        .onReject = []
+        {
+            g_client->requestProcess(PROCESSID_EXIT);
+        },
+
+        .validate = [](std::string, std::string input)
+        {
+            return std::ranges::all_of(input, [](char ch)
+            {
+                return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch == '.') || (ch == '-') || (ch == ':');
+            });
+        },
     });
 }
 
@@ -26,6 +75,9 @@ void ProcessConnectionError::draw() const
 
 void ProcessConnectionError::update(double elapsed)
 {
+    if(!m_board.show()){
+        prompt();
+    }
     m_board.update(elapsed);
 }
 
@@ -36,4 +88,31 @@ void ProcessConnectionError::processEvent(const SDL_Event &event)
         return;
     }
     m_board.processEventRoot(event, true, {});
+}
+
+std::optional<std::pair<std::string, int>> ProcessConnectionError::parseServerAddress(const std::string &addr)
+{
+    const auto colon = addr.find(':');
+    if((colon == std::string::npos) || (colon == 0) || (addr.find(':', colon + 1) != std::string::npos)){
+        return std::nullopt;
+    }
+
+    const auto portStr = addr.substr(colon + 1);
+    if(portStr.empty() || (portStr.size() > 5)){
+        return std::nullopt;
+    }
+
+    long port = 0;
+    for(const char ch: portStr){
+        if((ch < '0') || (ch > '9')){
+            return std::nullopt;
+        }
+        port = port * 10 + (ch - '0');
+    }
+
+    if((port <= 0) || (port > 65535)){
+        return std::nullopt;
+    }
+
+    return std::make_pair(addr.substr(0, colon), static_cast<int>(port));
 }

@@ -87,7 +87,7 @@ corof::awaitable<> Client::startup()
     }};
 
     switchProcess(PROCESSID_LOGO);
-    initASIO();
+    connectServer(g_clientArgParser->serverIP, g_clientArgParser->serverPort.first);
 
     m_started = true;
     updateTickRate();
@@ -152,7 +152,7 @@ SDL_AppResult Client::iterate()
         }
 
         updateTickRate();
-        m_netIO.poll(); // not before initASIO(), polling an io_context without work stops it
+        m_netIO->poll(); // not before connectServer(), polling an io_context without work stops it
     }
 
     m_scheduler.runDue(Scheduler::now());
@@ -215,22 +215,26 @@ void Client::failPendingReplies()
     }
 }
 
-void Client::initASIO()
+void Client::connectServer(std::string host, int port)
 {
-    const auto ipStr = g_clientArgParser->serverIP;
-    const auto portStr = std::to_string(g_clientArgParser->serverPort.first);
+    fflassert(str_haschar(host));
+    fflassert(port >      0, port);
+    fflassert(port <= 65535, port);
 
-    m_netIO.start(ipStr, portStr, [this](uint8_t headCode, const uint8_t *pData, size_t nDataLen, uint64_t respID)
+    m_serverHost = std::move(host);
+    m_serverPort = port;
+
+    // create a new NetIO for each connection
+    // destroying the old one drops its pending handlers without calling them
+
+    m_netIO = std::make_unique<NetIO>();
+    m_netIO->start(m_serverHost, std::to_string(m_serverPort), [this](uint8_t headCode, const uint8_t *pData, size_t nDataLen, uint64_t respID)
     {
         // core should handle on fully recieved message from the serer
         // previously there are two steps (HC, Body) seperately handled, error-prone
 
         if(respID){
             if(auto p = m_respHandlers.find(respID); p != m_respHandlers.end()){
-                // take it out first, the handler can send and add new entries
-                auto respHandler = std::move(p->second);
-                m_respHandlers.erase(p);
-
                 std::visit(stdf::VarDispatcher
                 {
                     [headCode, pData, nDataLen](ResponseHandler &handler)
@@ -246,7 +250,8 @@ void Client::initASIO()
                             .data = std::vector<uint8_t>(pData, pData + nDataLen),
                         });
                     },
-                }, respHandler);
+                },
+                m_respHandlers.extract(p).mapped());
             }
             else{
                 throw fflpanic("no handler found for response id {}", respID);
@@ -645,6 +650,21 @@ void Client::switchProcess(int oldID, int newID)
                         {
                             m_currentProcess = std::make_unique<ProcessConnectionError>();
                             SDL_ShowCursor();
+                            break;
+                        }
+                    default:
+                        {
+                            break;
+                        }
+                }
+                break;
+            }
+        case PROCESSID_CONNECTIONERROR:
+            {
+                switch(newID){
+                    case PROCESSID_LOGIN:
+                        {
+                            m_currentProcess = std::make_unique<ProcessLogin>();
                             break;
                         }
                     default:
