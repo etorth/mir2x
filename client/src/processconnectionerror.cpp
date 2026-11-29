@@ -34,7 +34,8 @@ void ProcessConnectionError::prompt()
         layout += xmlf::toParString("无效的服务器地址：%s", m_error.c_str());
     }
 
-    layout += "<par>请输入服务器地址，格式为：域名:端口或IP:端口</par>";
+    layout += xmlf::toParString("请输入服务器地址，格式为：域名[:端口]或IP[:端口]，默认端口为%d", g_clientArgParser->serverPort.first);
+    layout += "<par>留空则重新连接此服务器</par>";
     layout += "</layout>";
 
     m_board.waitInput(
@@ -45,12 +46,17 @@ void ProcessConnectionError::prompt()
         .onAccept = [this](std::u8string input)
         {
             const std::string addr(input.begin(), input.end());
-            if(auto parsed = parseServerAddress(addr)){
+            if(addr.empty()){
+                const auto [lastHost, lastPort] = g_client->serverAddress();
+                g_client->connectServer(lastHost, lastPort); // copies lastHost before connectServer() overwrites it
+                g_client->requestProcess(PROCESSID_LOGIN);
+            }
+            else if(auto parsed = parseServerAddress(addr)){
                 g_client->connectServer(std::move(parsed->first), parsed->second >= 0 ? parsed->second : g_clientArgParser->serverPort.first);
                 g_client->requestProcess(PROCESSID_LOGIN);
             }
             else{
-                m_error = addr.empty() ? "(空)" : addr; // the board hides itself after onAccept returns, update() asks again
+                m_error = addr; // the board hides itself after onAccept returns, update() asks again
             }
         },
 
@@ -94,6 +100,10 @@ void ProcessConnectionError::processEvent(const SDL_Event &event)
 
 std::optional<std::pair<std::string, int>> ProcessConnectionError::parseServerAddress(const std::string &addr)
 {
+    if(addr.empty() || addr.starts_with(':')){
+        return std::nullopt; // no host
+    }
+
     if(const auto colon = addr.find(':'); colon == std::string::npos){
         return std::make_pair(addr, -1);
     }
