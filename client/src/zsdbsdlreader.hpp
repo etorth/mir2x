@@ -7,6 +7,9 @@
 // reads a zsdb through SDL_IOStream
 // on Android the client resources are assets inside the APK, not files: SDL_IOFromFile() opens a relative path
 // from the app's internal storage first, then from the APK assets through the AAssetManager
+//
+// the first open isn't thread-safe: SDL caches the internal storage path and creates its AAssetManager on first use,
+// without a lock, construct one reader on a single thread before constructing readers in parallel
 class ZSDBSDLReader final: public ZSDBReader
 {
     private:
