@@ -59,7 +59,7 @@ bool InputLine::processEventDefault(const SDL_Event &event, bool valid, Widget::
                 // so SDL_StopTextInput does nothing
                 // just filter the SDL_EVENT_TEXT_INPUT event
 
-                if(const auto ime = Widget::evalInt(m_imeEnabled, this); (ime != IME_SYSTEM) && valid){
+                if(const auto ime = imeType(); (ime != IME_SYSTEM) && valid){
                     throw fflpanic("received valid SDL_EVENT_TEXT_INPUT while system input is not enabled: IME {}", ime);
                 }
 
@@ -138,7 +138,7 @@ bool InputLine::processEventDefault(const SDL_Event &event, bool valid, Widget::
                         }
                     default:
                         {
-                            const auto ime = Widget::evalInt(m_imeEnabled, this);
+                            const auto ime = imeType();
                             const char keyChar = SDLDeviceHelper::getKeyChar(event, true);
 
                             if(ime == IME_SYSTEM){
@@ -268,10 +268,15 @@ int InputLine::tpsetXFromOpt() const
     return m_tpsetXOpt.value_or(tpsetXDefault());
 }
 
+int InputLine::imeType() const
+{
+    return SDLDeviceHelper::getPlatformIME(Widget::evalInt(m_imeEnabled, this));
+}
+
 void InputLine::setFocus(bool argFocus)
 {
     Widget::setFocus(argFocus);
-    if(focus() && (Widget::evalInt(m_imeEnabled, this) == IME_SYSTEM)){
+    if(focus() && (imeType() == IME_SYSTEM)){
         g_sdlDevice->enableSystemIME(id());
     }
     else{

@@ -69,6 +69,9 @@ class InputLine: public Widget
         std::function<bool(std::string, std::string)> m_validate;
 
     protected:
+        int imeType() const;
+
+    protected:
         bool validateInput(const std::string &, const std::string &) const;
 
     protected:

@@ -192,6 +192,17 @@ SDLDeviceHelper::EnableRenderTarget::~EnableRenderTarget()
     }
 }
 
+int SDLDeviceHelper::getPlatformIME([[maybe_unused]] int ime)
+{
+#if defined(__ANDROID__)
+    // no physical keyboard on android, only system IME shows the on-screen keyboard
+    // IME_DISABLE and IME_EMBEDED both need SDL_EVENT_KEY_DOWN, which on-screen keyboard doesn't send
+    return IME_SYSTEM;
+#else
+    return ime;
+#endif
+}
+
 char SDLDeviceHelper::getKeyChar(const SDL_Event &event, bool checkShiftKey)
 {
     const static std::unordered_map<SDL_Keycode, const char *> s_lookupTable

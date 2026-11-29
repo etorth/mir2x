@@ -241,6 +241,9 @@ class LayoutBoard: public Widget
     private:
         void drawCursorBlink(int, int) const;
 
+    private:
+        int imeType() const;
+
     public:
         std::string getXML() const;
         std::string getText() const;

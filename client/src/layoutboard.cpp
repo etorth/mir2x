@@ -588,7 +588,7 @@ bool LayoutBoard::processEventDefault(const SDL_Event &event, bool valid, Widget
                     return false;
                 }
 
-                if(const auto ime = Widget::evalInt(m_imeEnabled, this); ime != IME_SYSTEM){
+                if(const auto ime = imeType(); ime != IME_SYSTEM){
                     throw fflpanic("received valid SDL_EVENT_TEXT_INPUT while system input is not enabled: IME {}", ime);
                 }
 
@@ -745,7 +745,7 @@ bool LayoutBoard::processEventDefault(const SDL_Event &event, bool valid, Widget
                         }
                     default:
                         {
-                            const auto ime = Widget::evalInt(m_imeEnabled, this);
+                            const auto ime = imeType();
                             const char keyChar = SDLDeviceHelper::getKeyChar(event, true);
                             const auto fnInsertString = [this](std::string s)
                             {
@@ -859,10 +859,15 @@ bool LayoutBoard::processEventDefault(const SDL_Event &event, bool valid, Widget
     }
 }
 
+int LayoutBoard::imeType() const
+{
+    return SDLDeviceHelper::getPlatformIME(Widget::evalInt(m_imeEnabled, this));
+}
+
 void LayoutBoard::setFocus(bool argFocus)
 {
     Widget::setFocus(argFocus);
-    if(focus() && (Widget::evalInt(m_imeEnabled, this) == IME_SYSTEM)){
+    if(focus() && (imeType() == IME_SYSTEM)){
         g_sdlDevice->enableSystemIME(id());
     }
     else{
