@@ -47,6 +47,7 @@ android {
     sourceSets {
         main {
             java.srcDirs += ["${mir2xAndroidDir}/java"]
+            res.srcDirs += ["${mir2xAndroidDir}/icons"]
             jniLibs.srcDirs = ["${mir2xAndroidDir}/jniLibs"]
             assets.srcDirs = ["${mir2xAndroidDir}/assets"]
         }

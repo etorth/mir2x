@@ -34,6 +34,7 @@ if(ANDROID)
     #
     #     jniLibs/<abi>/libmain.so : the client
     #     assets/res               : the packed client resources
+    #     icons/mipmap-*           : the launcher icon, an Android resource dir
     #     java                     : SDL's Java glue
     #     mir2x.properties         : minSdk and abi for build.gradle
     #
@@ -58,6 +59,9 @@ if(ANDROID)
 
     set(MIR2X_SDL3_JAVA_DIR ${MIR2X_ANDROID_DIR}/java)
     include(${CMAKE_SOURCE_DIR}/cmake/download/sdl3java.cmake)
+
+    # same icon as the desktop window, 48x48 is the mdpi launcher size, Android scales it for other densities
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/winicon.png ${MIR2X_ANDROID_DIR}/icons/mipmap-mdpi/ic_launcher.png COPYONLY)
 
     string(REGEX MATCH "[0-9]+$" MIR2X_ANDROID_MIN_SDK "${ANDROID_PLATFORM}") # android-28 or 28
     if(NOT MIR2X_ANDROID_MIN_SDK)
