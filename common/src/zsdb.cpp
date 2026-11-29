@@ -93,15 +93,16 @@ static std::vector<uint8_t> readFileData(const char *filePath)
     return read_fileptr<std::vector<uint8_t>>(fp);
 }
 
-static std::vector<uint8_t> readFileOffData(fileptr_t &fp, size_t dataOff, size_t dataLen)
+static std::vector<uint8_t> readOffData(ZSDBReader &reader, size_t dataOff, size_t dataLen)
 {
-    seek_fileptr(fp, check_cast<int64_t>(dataOff), SEEK_SET);
-    return read_fileptr<std::vector<uint8_t>>(fp, dataLen);
+    std::vector<uint8_t> dataBuf(dataLen);
+    reader.read(dataOff, dataBuf.data(), dataBuf.size());
+    return dataBuf;
 }
 
-static std::vector<uint8_t> decompFileOffData(fileptr_t &fp, size_t dataOff, size_t dataLen, ZSTD_DCtx *dctxPtr, const ZSTD_DDict *ddictPtr)
+static std::vector<uint8_t> decompOffData(ZSDBReader &reader, size_t dataOff, size_t dataLen, ZSTD_DCtx *dctxPtr, const ZSTD_DDict *ddictPtr)
 {
-    const auto compBuf = readFileOffData(fp, dataOff, dataLen);
+    const auto compBuf = readOffData(reader, dataOff, dataLen);
     if(compBuf.empty()){
         throw fflpanic("failed to read file offset block");
     }
@@ -120,18 +121,30 @@ ZSDB::InnEntry ZSDB::getErrorEntry()
     return errorEntry;
 }
 
-ZSDB::ZSDB(const char *filePath)
+ZSDBFileReader::ZSDBFileReader(const char *filePath)
     : m_fp(make_fileptr(filePath, "rb"))
+{}
+
+void ZSDBFileReader::read(size_t offset, void *data, size_t size)
 {
+    seek_fileptr(m_fp, check_cast<int64_t>(offset), SEEK_SET);
+    read_fileptr(m_fp, data, size);
+}
+
+ZSDB::ZSDB(std::unique_ptr<ZSDBReader> reader)
+    : m_reader(std::move(reader))
+{
+    fflassert(m_reader);
+
     m_DCtx.reset(ZSTD_createDCtx());
     if(!m_DCtx){
         throw fflpanic("failed to create decompress context");
     }
 
-    read_fileptr(m_fp, &m_header, sizeof(m_header));
+    m_reader->read(0, &m_header, sizeof(m_header));
 
     if(std::memcmp(m_header.magic, FORMAT_MAGIC, sizeof(FORMAT_MAGIC))){
-        throw fflpanic("not a zsdb file: {}", filePath);
+        throw fflpanic("not a zsdb file");
     }
 
     if(m_header.formatVersion != FORMAT_VERSION){
@@ -143,7 +156,7 @@ ZSDB::ZSDB(const char *filePath)
         const auto length = check_cast<size_t>(m_header.dictLength);
         // The dict block is itself zstd-compressed without using any dictionary
         // (it's the dictionary we're about to load); decompress with ddict=nullptr.
-        if(const auto dictBuf = decompFileOffData(m_fp, offset, length, m_DCtx.get(), nullptr); dictBuf.empty()){
+        if(const auto dictBuf = decompOffData(*m_reader, offset, length, m_DCtx.get(), nullptr); dictBuf.empty()){
             throw fflpanic("failed to load data at (off = {}, length = {})", offset, length);
         }
         else{
@@ -158,7 +171,7 @@ ZSDB::ZSDB(const char *filePath)
         const auto offset = check_cast<size_t>(m_header.entryOffset);
         const auto length = check_cast<size_t>(m_header.entryLength);
         // Entry table is compressed without dict (see buildDB), so decompress without ddict.
-        if(const auto entryBuf = decompFileOffData(m_fp, offset, length, m_DCtx.get(), nullptr); entryBuf.empty()){
+        if(const auto entryBuf = decompOffData(*m_reader, offset, length, m_DCtx.get(), nullptr); entryBuf.empty()){
             throw fflpanic("failed to load data at (off = {}, length = {})", offset, length);
         }
         else{
@@ -184,7 +197,7 @@ ZSDB::ZSDB(const char *filePath)
     if(m_header.fileNameLength){
         const auto offset = check_cast<size_t>(m_header.fileNameOffset);
         const auto length = check_cast<size_t>(m_header.fileNameLength);
-        if(const auto fileNameBuf = decompFileOffData(m_fp, offset, length, m_DCtx.get(), nullptr); fileNameBuf.empty()){
+        if(const auto fileNameBuf = decompOffData(*m_reader, offset, length, m_DCtx.get(), nullptr); fileNameBuf.empty()){
             throw fflpanic("failed to load data at (off = {}, length = {})", offset, length);
         }
         else{
@@ -238,10 +251,10 @@ bool ZSDB::decompEntry(const ZSDB::InnEntry &entry, std::vector<uint8_t> *dstBuf
 
     std::vector<uint8_t> result;
     if(entry.attribute & F_COMPRESSED){
-        result = decompFileOffData(m_fp, m_header.streamOffset + entry.offset, entry.length, m_DCtx.get(), m_DDict.get());
+        result = decompOffData(*m_reader, m_header.streamOffset + entry.offset, entry.length, m_DCtx.get(), m_DDict.get());
     }
     else{
-        result = readFileOffData(m_fp, m_header.streamOffset + entry.offset, entry.length);
+        result = readOffData(*m_reader, m_header.streamOffset + entry.offset, entry.length);
     }
 
     if(result.empty()){

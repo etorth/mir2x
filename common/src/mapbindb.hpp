@@ -31,9 +31,9 @@ class MapBinDB final: public innDB<uint32_t, MapBinElement, true> // threadSafe
         }
 
     public:
-        bool load(const char *mapDBName)
+        bool load(std::unique_ptr<ZSDBReader> reader)
         {
-            m_ZSDBPtr = std::make_unique<ZSDB>(mapDBName);
+            m_ZSDBPtr = std::make_unique<ZSDB>(std::move(reader));
             return true;
         }
 

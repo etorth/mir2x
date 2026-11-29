@@ -29,9 +29,9 @@ class BGMusicDB final: public innDB<uint32_t, BGMusicElement>
         }
 
     public:
-        void load(const char *bgmDBName)
+        void load(std::unique_ptr<ZSDBReader> reader)
         {
-            m_zsdbPtr = std::make_unique<ZSDB>(bgmDBName);
+            m_zsdbPtr = std::make_unique<ZSDB>(std::move(reader));
         }
 
     public:

@@ -38,9 +38,9 @@ class ProgUseDB final: public innDB<uint32_t, ProgUseElement>
         }
 
     public:
-        void load(const char *texDBName)
+        void load(std::unique_ptr<ZSDBReader> reader)
         {
-            m_zsdbPtr = std::make_unique<ZSDB>(texDBName);
+            m_zsdbPtr = std::make_unique<ZSDB>(std::move(reader));
         }
 
     public:

@@ -65,9 +65,9 @@ class MagicDB final: public innDB<uint32_t, _MagicStoreElement>
         }
 
     public:
-        void load(const char *magicDBName)
+        void load(std::unique_ptr<ZSDBReader> reader)
         {
-            m_zsdbPtr = std::make_unique<ZSDB>(magicDBName);
+            m_zsdbPtr = std::make_unique<ZSDB>(std::move(reader));
         }
 
     public:

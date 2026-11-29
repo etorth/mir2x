@@ -5,6 +5,27 @@
 #include "zstd.h"
 #include "fileptr.hpp"
 
+class ZSDBReader
+{
+    public:
+        virtual ~ZSDBReader() = default;
+
+    public:
+        virtual void read(size_t offset, void *data, size_t size) = 0; // throw on failure
+};
+
+class ZSDBFileReader final: public ZSDBReader
+{
+    private:
+        fileptr_t m_fp;
+
+    public:
+        explicit ZSDBFileReader(const char *);
+
+    public:
+        void read(size_t, void *, size_t) override;
+};
+
 class ZSDB final
 {
     public:
@@ -56,7 +77,7 @@ class ZSDB final
 #pragma pack(pop)
 
     private:
-        fileptr_t m_fp;
+        std::unique_ptr<ZSDBReader> m_reader;
 
     private:
         std::unique_ptr<ZSTD_DCtx,  size_t (*)(ZSTD_DCtx  *)> m_DCtx  {nullptr, ZSTD_freeDCtx };
@@ -72,7 +93,7 @@ class ZSDB final
         std::vector<char> m_fileNameBuf;
 
     public:
-        ZSDB(const char *);
+        explicit ZSDB(std::unique_ptr<ZSDBReader>);
 
     public:
         const char *decomp(const char *, size_t, std::vector<uint8_t> *);

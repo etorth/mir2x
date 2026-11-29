@@ -114,9 +114,9 @@ class FontexDB final: public innDB<uint64_t, FontexElement>
         TTF_Font *findTTF(uint8_t, uint8_t);
 
     public:
-        void load(const char *fontDBName)
+        void load(std::unique_ptr<ZSDBReader> reader)
         {
-            m_zsdbPtr = std::make_unique<ZSDB>(fontDBName);
+            m_zsdbPtr = std::make_unique<ZSDB>(std::move(reader));
             m_entryList = m_zsdbPtr->getEntryList();
         }
 

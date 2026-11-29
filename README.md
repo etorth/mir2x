@@ -149,6 +149,8 @@ gradle -p /path/to/mir2x/client/android assembleRelease -Pmir2xAndroidDir="$PWD/
 
 The APK is `client/android/app/build/outputs/apk/release/app-release.apk`, signed with the debug key.
 
+The packed resources are stored uncompressed in the APK as `assets/res/**/*.zsdb`. Android doesn't extract assets on install, so the client reads them through SDL (`ZSDBSDLReader`, the AAssetManager); a `res` directory in the app's internal storage takes precedence over the assets.
+
 With CMake 4.5+ and a GCC 15+ `libstdc++.modules.json` on the build host, CMake hands the host's `import std` module to the NDK clang and the vcpkg ports fail at `find_package(Threads)`. CI deletes that file on its throwaway runner (see the `native-android` job in `.github/workflows/build.yml`); on your own machine use CMake 4.4 or a container instead.
 
 #### Helper script options

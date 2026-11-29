@@ -254,7 +254,7 @@ static void cmd_list(const argh::parser &cmd)
         return cmd("list").str();
     }();
 
-    ZSDB db(dbFileName.c_str());
+    ZSDB db(std::make_unique<ZSDBFileReader>(dbFileName.c_str()));
     const auto entryList = db.getEntryList();
 
     auto regexStr = [&cmd]() -> std::string
@@ -290,7 +290,7 @@ static void cmd_uncomp_db(const argh::parser &cmd)
         return cmd("decomp-db").str();
     }();
 
-    ZSDB db(dbFileName.c_str());
+    ZSDB db(std::make_unique<ZSDBFileReader>(dbFileName.c_str()));
     const auto entryList = db.getEntryList();
     const bool prefixIndexEnabled = hasOption(cmd, "prefix-index");
 

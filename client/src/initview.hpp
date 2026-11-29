@@ -9,9 +9,14 @@
 #include <cstddef>
 #include <SDL3/SDL.h>
 #include <functional>
+#include "zsdb.hpp"
 #include "bevent.hpp"
 #include "sdldevice.hpp"
 #include "threadpool.hpp"
+
+#if defined(__ANDROID__)
+#include "zsdbsdlreader.hpp"
+#endif
 
 class InitView final
 {
@@ -115,7 +120,11 @@ class InitView final
 
             addIVLog(LOGIV_INFO, "[%03d%%]Loading %s", donePercent(), to_cstr(fileName));
             try{
-                dbPtr->load(fullPath.string().c_str());
+#if defined(__ANDROID__)
+                dbPtr->load(std::make_unique<ZSDBSDLReader>(fullPath.string().c_str()));
+#else
+                dbPtr->load(std::make_unique<ZSDBFileReader>(fullPath.string().c_str()));
+#endif
             }
             catch(const std::exception &e){
                 addIVLog(LOGIV_WARNING, "[%03d%%]Loading %s failed: %s", donePercent(), to_cstr(fileName), str_haschar(e.what()) ? e.what() : "unknown error");

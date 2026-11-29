@@ -43,3 +43,10 @@ mir2x_add_unit_test(
     LIBS common
 )
 target_include_directories(test_coroscheduler PRIVATE ../../src)
+
+mir2x_add_unit_test(
+    NAME zsdbreader
+    SOURCES test_zsdbreader.cpp ../../src/zsdbsdlreader.cpp
+    LIBS common
+)
+target_include_directories(test_zsdbreader PRIVATE ../../src)

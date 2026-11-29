@@ -36,9 +36,9 @@ class PNGTexOffDB final: public innDB<uint32_t, PNGTexOffElement>
         }
 
     public:
-        void load(const char *texOffDBName)
+        void load(std::unique_ptr<ZSDBReader> reader)
         {
-            m_zsdbPtr = std::make_unique<ZSDB>(texOffDBName);
+            m_zsdbPtr = std::make_unique<ZSDB>(std::move(reader));
         }
 
     public:

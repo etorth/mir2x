@@ -491,11 +491,11 @@ TEST_CASE("Rich-text geometry, wrapping, alignment, and incremental edits", "[xm
 
     FontexDB fonts(1024 * 1024 * 64);
     g_fontexDB = &fonts;
-    fonts.load((resDir + "/font/fontex.zsdb").c_str());
+    fonts.load(std::make_unique<ZSDBFileReader>((resDir + "/font/fontex.zsdb").c_str()));
 
     EmojiDB emoji;
     g_emojiDB = &emoji;
-    emoji.load((resDir + "/emoji/emoji.zsdb").c_str());
+    emoji.load(std::make_unique<ZSDBFileReader>((resDir + "/emoji/emoji.zsdb").c_str()));
 
     runTests();
 }

@@ -59,9 +59,9 @@ class EmojiDB final: public innDB<uint32_t, _EmojiStoreElement>
         }
 
     public:
-        void load(const char *emojiDBName)
+        void load(std::unique_ptr<ZSDBReader> reader)
         {
-            m_zsdbPtr = std::make_unique<ZSDB>(emojiDBName);
+            m_zsdbPtr = std::make_unique<ZSDB>(std::move(reader));
         }
 
     public:

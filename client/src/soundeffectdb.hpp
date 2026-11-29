@@ -31,9 +31,9 @@ class SoundEffectDB final: public innDB<uint32_t, SoundEffectElement>
         }
 
     public:
-        void load(const char *soundEffectDBName)
+        void load(std::unique_ptr<ZSDBReader> reader)
         {
-            m_zsdbPtr = std::make_unique<ZSDB>(soundEffectDBName);
+            m_zsdbPtr = std::make_unique<ZSDB>(std::move(reader));
         }
 
     public:

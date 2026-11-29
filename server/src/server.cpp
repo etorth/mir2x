@@ -393,7 +393,7 @@ void Server::loadMapBinDB()
         }
     }();
 
-    if(!g_mapBinDB->load(mapPath.c_str())){
+    if(!g_mapBinDB->load(std::make_unique<ZSDBFileReader>(mapPath.c_str()))){
         throw fflpanic("Failed to load mapbindb");
     }
 }
