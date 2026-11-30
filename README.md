@@ -24,8 +24,8 @@ mir2x is an experimental project that verifies actor-model based parallelism for
 
   - Linux
   - Windows
-  - MacOS
   - Android
+  - macOS
   - iOS
 
 ### Prebuilt binaries
