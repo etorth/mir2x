@@ -93,37 +93,39 @@ void ProcessCreateChar::update(double fUpdateTime)
 void ProcessCreateChar::draw() const
 {
     SDLDeviceHelper::RenderNewFrame newFrame;
+    const auto [offX, offY] = centerOffset();
+
     if(auto texPtr = g_progUseDB->retrieve(0X0D000000)){
-        g_sdlDevice->drawTexture(texPtr, 0, 0);
+        g_sdlDevice->drawTexture(texPtr, offX, offY);
     }
 
-    drawChar( true, 193, 215);
-    drawChar(false, 495, 220);
+    drawChar( true, offX + 193, offY + 215);
+    drawChar(false, offX + 495, offY + 220);
 
     if(auto texPtr = g_progUseDB->retrieve(0X0D000002)){
         SDLDeviceHelper::EnableTextureModColor enableModColor(texPtr, colorf::RGBA(255, 255, 255, 150));
-        g_sdlDevice->drawTexture(texPtr, 268, 555);
+        g_sdlDevice->drawTexture(texPtr, offX + 268, offY + 555);
     }
 
-    g_sdlDevice->fillRectangle(colorf::RGBA(  0,   0,   0, 255), 355, 520, 90, 15);
-    m_nameBox.drawRoot({});
-    g_sdlDevice->drawRectangle(colorf::RGBA(231, 231, 189, 100), 355, 520, 90, 15);
+    g_sdlDevice->fillRectangle(colorf::RGBA(  0,   0,   0, 255), offX + 355, offY + 520, 90, 15);
+    m_nameBox.drawRoot({.x = offX, .y = offY});
+    g_sdlDevice->drawRectangle(colorf::RGBA(231, 231, 189, 100), offX + 355, offY + 520, 90, 15);
 
     if(auto texPtr = g_progUseDB->retrieve(0X0D000001)){
-        g_sdlDevice->drawTexture(texPtr, 320, 500);
+        g_sdlDevice->drawTexture(texPtr, offX + 320, offY + 500);
     }
 
-    m_warrior.drawRoot({});
-    m_wizard .drawRoot({});
-    m_taoist .drawRoot({});
+    m_warrior.drawRoot({.x = offX, .y = offY});
+    m_wizard .drawRoot({.x = offX, .y = offY});
+    m_taoist .drawRoot({.x = offX, .y = offY});
 
-    m_submit.drawRoot({});
-    m_exit  .drawRoot({});
+    m_submit.drawRoot({.x = offX, .y = offY});
+    m_exit  .drawRoot({.x = offX, .y = offY});
 
     g_imeBoard->drawRoot({});
 
-    const int notifX = (800 - m_notifyBoard.w()) / 2;
-    const int notifY = (600 - m_notifyBoard. h()) / 2;
+    const int notifX = offX + (800 - m_notifyBoard.w()) / 2;
+    const int notifY = offY + (600 - m_notifyBoard. h()) / 2;
     const int margin = 15;
 
     if(!m_notifyBoard.empty()){
@@ -136,14 +138,15 @@ void ProcessCreateChar::draw() const
 void ProcessCreateChar::processEvent(const SDL_Event &event)
 {
     bool tookEvent = false;
+    const auto [offX, offY] = centerOffset();
 
     tookEvent |= g_imeBoard->processEventRoot(event, !tookEvent, {});
-    tookEvent |= m_warrior  .processEventRoot(event, !tookEvent, {});
-    tookEvent |= m_wizard   .processEventRoot(event, !tookEvent, {});
-    tookEvent |= m_taoist   .processEventRoot(event, !tookEvent, {});
-    tookEvent |= m_submit   .processEventRoot(event, !tookEvent, {});
-    tookEvent |= m_exit     .processEventRoot(event, !tookEvent, {});
-    tookEvent |= m_nameBox  .processEventRoot(event, !tookEvent, {});
+    tookEvent |= m_warrior  .processEventRoot(event, !tookEvent, {.x = offX, .y = offY});
+    tookEvent |= m_wizard   .processEventRoot(event, !tookEvent, {.x = offX, .y = offY});
+    tookEvent |= m_taoist   .processEventRoot(event, !tookEvent, {.x = offX, .y = offY});
+    tookEvent |= m_submit   .processEventRoot(event, !tookEvent, {.x = offX, .y = offY});
+    tookEvent |= m_exit     .processEventRoot(event, !tookEvent, {.x = offX, .y = offY});
+    tookEvent |= m_nameBox  .processEventRoot(event, !tookEvent, {.x = offX, .y = offY});
 
     if(!tookEvent){
         switch(event.type){
@@ -165,10 +168,10 @@ void ProcessCreateChar::processEvent(const SDL_Event &event)
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
                 {
                     const auto [px, py] = g_sdlDevice->getMousePLoc();
-                    if(mathf::pointInRectangle(px, py, 200, 290, 90, 260)){
+                    if(mathf::pointInRectangle(px, py, offX + 200, offY + 290, 90, 260)){
                         m_activeGender = true;
                     }
-                    else if(mathf::pointInRectangle(px, py, 510, 310, 90, 260)){
+                    else if(mathf::pointInRectangle(px, py, offX + 510, offY + 310, 90, 260)){
                         m_activeGender = false;
                     }
 

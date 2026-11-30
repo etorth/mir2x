@@ -98,11 +98,13 @@ void ProcessSelectChar::update(double fUpdateTime)
 void ProcessSelectChar::draw() const
 {
     SDLDeviceHelper::RenderNewFrame newFrame;
+    const auto [offX, offY] = centerOffset();
+
     if(auto texPtr = g_progUseDB->retrieve(0X0C000000)){
-        g_sdlDevice->drawTexture(texPtr, 0, 0);
+        g_sdlDevice->drawTexture(texPtr, offX, offY);
     }
 
-    m_canvas.drawRoot({});
+    m_canvas.drawRoot({.x = offX, .y = offY});
 
     if(hasChar()){
         drawChar();
@@ -110,16 +112,17 @@ void ProcessSelectChar::draw() const
     }
 
     if(m_deleteInput.show()){
-        m_deleteInput.drawRoot({});
+        m_deleteInput.drawRoot({.x = offX, .y = offY});
     }
 }
 
 void ProcessSelectChar::processEvent(const SDL_Event &event)
 {
     bool tookEvent = false;
+    const auto [offX, offY] = centerOffset();
 
-    tookEvent |= m_deleteInput.processEventRoot(event, !tookEvent, {});
-    tookEvent |= m_canvas     .processEventRoot(event, !tookEvent, {});
+    tookEvent |= m_deleteInput.processEventRoot(event, !tookEvent, {.x = offX, .y = offY});
+    tookEvent |= m_canvas     .processEventRoot(event, !tookEvent, {.x = offX, .y = offY});
 
     if(!tookEvent){
     }
@@ -220,8 +223,9 @@ void ProcessSelectChar::drawCharName() const
             },
         }};
 
-        const int drawBoardX = 120;
-        const int drawBoardY = 260 - charBoard.h();
+        const auto [offX, offY] = centerOffset();
+        const int drawBoardX = offX + 120;
+        const int drawBoardY = offY + 260 - charBoard.h();
         const int drawBoardMargin = 15;
 
         g_sdlDevice->fillRectangle(colorf::RGBA(  0,   0,   0, 128), drawBoardX - drawBoardMargin, drawBoardY - drawBoardMargin, charBoard.w() + drawBoardMargin * 2, charBoard.h() + drawBoardMargin * 2, 5);
@@ -295,11 +299,9 @@ void ProcessSelectChar::drawChar() const
         const bool gender = m_smChar.value().gender;
         const int gfxFrame = absFrame() % frameCount;
 
-        const auto fnDrawTexture = [gfxFrame](uint32_t key, bool alpha = false) -> bool
+        const auto [offX, offY] = centerOffset();
+        const auto fnDrawTexture = [gfxFrame, drawX = offX + 430, drawY = offY + 300](uint32_t key, bool alpha = false) -> bool
         {
-            constexpr int drawX = 430;
-            constexpr int drawY = 300;
-
             if(const auto [texPtr, dx, dy] = g_selectCharDB->retrieve(key, gfxFrame); texPtr){
                 SDLDeviceHelper::EnableTextureModColor enableModColor(texPtr, colorf::WHITE + colorf::A_SHF(alpha ? 150 : 255));
                 g_sdlDevice->drawTexture(texPtr, drawX + dx, drawY + dy);

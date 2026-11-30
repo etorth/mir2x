@@ -91,5 +91,6 @@ void ProcessSync::update(double fUpdateTime)
 void ProcessSync::draw() const
 {
     const SDLDeviceHelper::RenderNewFrame newFrame;
-    m_canvas.drawRoot({});
+    const auto [offX, offY] = centerOffset();
+    m_canvas.drawRoot({.x = offX, .y = offY});
 }

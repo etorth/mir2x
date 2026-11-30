@@ -171,11 +171,13 @@ void ProcessLogin::update(double fUpdateTime)
 void ProcessLogin::draw() const
 {
     SDLDeviceHelper::RenderNewFrame newFrame;
-    g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X00000003),   0,  75);
-    g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X00000004),   0, 465);
-    g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X00000011), 103, 536);
+    const auto [offX, offY] = centerOffset();
 
-    m_canvas.drawRoot({});
+    g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X00000003), offX +   0, offY +  75);
+    g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X00000004), offX +   0, offY + 465);
+    g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X00000011), offX + 103, offY + 536);
+
+    m_canvas.drawRoot({.x = offX, .y = offY});
 }
 
 void ProcessLogin::processEvent(const SDL_Event &event)
@@ -207,7 +209,8 @@ void ProcessLogin::processEvent(const SDL_Event &event)
             }
     }
 
-    m_canvas.processEventRoot(event, true, {});
+    const auto [offX, offY] = centerOffset();
+    m_canvas.processEventRoot(event, true, {.x = offX, .y = offY});
 }
 
 void ProcessLogin::doLogin()

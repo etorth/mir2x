@@ -1,4 +1,5 @@
 #pragma once
+#include <tuple>
 #include <SDL3/SDL.h>
 
 enum ProcessID: int
@@ -33,4 +34,7 @@ class Process
         virtual void draw() const = 0;
         virtual void update(double) = 0;
         virtual void processEvent(const SDL_Event &) = 0;
+
+    protected:
+        static std::tuple<int, int> centerOffset(int = 800, int = 600);
 };

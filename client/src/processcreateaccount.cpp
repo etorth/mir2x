@@ -179,13 +179,16 @@ void ProcessCreateAccount::update(double fUpdateTime)
 void ProcessCreateAccount::draw() const
 {
     const SDLDeviceHelper::RenderNewFrame newFrame;
-    g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X00000003), 0, 75);
-    g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X00000004), 0, 75, 0, 0, 800, 450);
+    const auto [offX, offY] = centerOffset();
 
-    m_boxID.drawRoot({});
-    m_boxPwd.drawRoot({});
-    m_boxPwdConfirm.drawRoot({});
-    g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X0A000000), m_x, m_y);
+    g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X00000003), offX, offY + 75);
+    g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X00000004), offX, offY + 75, 0, 0, 800, 450);
+
+    m_boxID        .drawRoot({.x = offX, .y = offY});
+    m_boxPwd       .drawRoot({.x = offX, .y = offY});
+    m_boxPwdConfirm.drawRoot({.x = offX, .y = offY});
+
+    g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X0A000000), offX + m_x, offY + m_y);
 
     const auto fnDrawInput = [](int x, int y, int dx, auto &title, auto &check)
     {
@@ -202,22 +205,23 @@ void ProcessCreateAccount::draw() const
         check.draw({.dir=DIR_LEFT , .x{x + dx + 186}, .y=y});
     };
 
-    fnDrawInput(m_x + 129, m_y +  85, 10, m_LBID        , m_LBCheckID        );
-    fnDrawInput(m_x + 129, m_y + 143, 10, m_LBPwd       , m_LBCheckPwd       );
-    fnDrawInput(m_x + 129, m_y + 198, 10, m_LBPwdConfirm, m_LBCheckPwdConfirm);
+    fnDrawInput(offX + m_x + 129, offY + m_y +  85, 10, m_LBID        , m_LBCheckID        );
+    fnDrawInput(offX + m_x + 129, offY + m_y + 143, 10, m_LBPwd       , m_LBCheckPwd       );
+    fnDrawInput(offX + m_x + 129, offY + m_y + 198, 10, m_LBPwdConfirm, m_LBCheckPwdConfirm);
 
-    m_submit.drawRoot({});
-    m_quit  .drawRoot({});
+    m_submit.drawRoot({.x = offX, .y = offY});
+    m_quit  .drawRoot({.x = offX, .y = offY});
 
     if(hasInfo()){
-        g_sdlDevice->fillRectangle(colorf::BLUE + colorf::A_SHF(32), 0, 75, 800, 450);
-        m_infoStr.drawRoot({});
+        g_sdlDevice->fillRectangle(colorf::BLUE + colorf::A_SHF(32), offX, offY + 75, 800, 450);
+        m_infoStr.drawRoot({.x = offX, .y = offY});
     }
 }
 
 void ProcessCreateAccount::processEvent(const SDL_Event &event)
 {
-    if(m_quit.processEventRoot(event, true, {})){
+    const auto [offX, offY] = centerOffset();
+    if(m_quit.processEventRoot(event, true, {.x = offX, .y = offY})){
         return;
     }
 
@@ -226,7 +230,7 @@ void ProcessCreateAccount::processEvent(const SDL_Event &event)
         return;
     }
 
-    if(m_submit.processEventRoot(event, true, {})){
+    if(m_submit.processEventRoot(event, true, {.x = offX, .y = offY})){
         return;
     }
 
@@ -268,9 +272,9 @@ void ProcessCreateAccount::processEvent(const SDL_Event &event)
     // widget idbox and pwdbox are not independent from each other
     // tab in one box will grant focus to another
 
-    m_boxID        .processEventRoot(event, true, {});
-    m_boxPwd       .processEventRoot(event, true, {});
-    m_boxPwdConfirm.processEventRoot(event, true, {});
+    m_boxID        .processEventRoot(event, true, {.x = offX, .y = offY});
+    m_boxPwd       .processEventRoot(event, true, {.x = offX, .y = offY});
+    m_boxPwdConfirm.processEventRoot(event, true, {.x = offX, .y = offY});
 
     localCheck();
 }
