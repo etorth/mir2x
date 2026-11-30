@@ -4,6 +4,7 @@
 #include <mutex>
 #include <memory>
 #include <vector>
+#include <tuple>
 #include <string>
 #include <cstdint>
 #include <cstddef>
@@ -34,6 +35,10 @@ class InitView final
             std::string log;
             SDL_Texture *texture = nullptr;
         };
+
+    private:
+        static constexpr int m_boardW = 388;
+        static constexpr int m_boardH = 160;
 
     private:
         static constexpr int m_buttonX = 345;
@@ -94,6 +99,10 @@ class InitView final
 
     private:
         void addIVLog(int, const char *, ...);
+
+    private:
+        std::tuple<int, int> boardOffset() const;
+        bool inButton(float, float) const;
 
     private:
         int donePercent() const

@@ -376,6 +376,18 @@ class SDLDevice final
        TTF_Font *createTTF(const void *, size_t, uint8_t);
 
     public:
+       static bool onlyFullscreen()
+       {
+           // android doesn't support SDL_SetWindowSize() and SDL_MaximizeWindow()
+           // keep the window always fullscreen there, then resolution and scale only change the render logical presentation
+#if defined(__ANDROID__)
+           return true;
+#else
+           return false;
+#endif
+       }
+
+    public:
        void createWindow();
        void setupInitViewWindow(int, int);
        void setupMainWindow();

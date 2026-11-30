@@ -79,7 +79,7 @@ InitView::InitView(uint8_t fontSize)
         #embed "ivbutton.png"
     };
 
-    g_sdlDevice->setupInitViewWindow(388, 160); // board size: 388x160
+    g_sdlDevice->setupInitViewWindow(m_boardW, m_boardH);
 
     m_boardTexture  = g_sdlDevice->loadPNGTexture(std::data( boardData), std::size( boardData));
     m_buttonTexture = g_sdlDevice->loadPNGTexture(std::data(buttonData), std::size(buttonData));
@@ -119,12 +119,26 @@ InitView::~InitView()
     }
 }
 
+std::tuple<int, int> InitView::boardOffset() const
+{
+    // PC     : window is in the board size, offset is (0, 0)
+    // android: fullscreen window, the board is in the window center
+    const auto [viewW, viewH] = g_sdlDevice->getWindowLogicalSize();
+    return {(viewW - m_boardW) / 2, (viewH - m_boardH) / 2};
+}
+
+bool InitView::inButton(float x, float y) const
+{
+    const auto [offX, offY] = boardOffset();
+    return mathf::pointInRectangle(to_d(x), to_d(y), offX + m_buttonX, offY + m_buttonY, m_buttonW, m_buttonH);
+}
+
 void InitView::processEvent(const SDL_Event &event)
 {
     switch(event.type){
         case SDL_EVENT_MOUSE_BUTTON_UP:
             {
-                if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), m_buttonX, m_buttonY, m_buttonW, m_buttonH)){
+                if(inButton(event.button.x, event.button.y)){
                     if(m_buttonState == BEVENT_DOWN){
                         std::exit(0);
                     }
@@ -142,7 +156,7 @@ void InitView::processEvent(const SDL_Event &event)
                 switch(event.button.button){
                     case SDL_BUTTON_LEFT:
                         {
-                            if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), m_buttonX, m_buttonY, m_buttonW, m_buttonH)){
+                            if(inButton(event.button.x, event.button.y)){
                                 m_buttonState = BEVENT_DOWN;
                             }
                             break;
@@ -156,7 +170,7 @@ void InitView::processEvent(const SDL_Event &event)
             }
         case SDL_EVENT_MOUSE_MOTION:
             {
-                if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), m_buttonX, m_buttonY, m_buttonW, m_buttonH)){
+                if(inButton(event.motion.x, event.motion.y)){
                     m_buttonState = BEVENT_ON;
                 }
                 else{
@@ -195,17 +209,19 @@ void InitView::addIVLog(int logType, const char *format, ...)
 void InitView::draw()
 {
     SDLDeviceHelper::RenderNewFrame newFrame;
-    g_sdlDevice->drawTexture(m_boardTexture, 0, 0);
+
+    const auto [offX, offY] = boardOffset();
+    g_sdlDevice->drawTexture(m_boardTexture, offX, offY);
 
     switch(m_buttonState){
         case BEVENT_ON:
             {
-                g_sdlDevice->drawTexture(m_buttonTexture, m_buttonX, m_buttonY,  0, 0, 32, 30);
+                g_sdlDevice->drawTexture(m_buttonTexture, offX + m_buttonX, offY + m_buttonY,  0, 0, 32, 30);
                 break;
             }
         case BEVENT_DOWN:
             {
-                g_sdlDevice->drawTexture(m_buttonTexture, m_buttonX, m_buttonY, 32, 0, 32, 30);
+                g_sdlDevice->drawTexture(m_buttonTexture, offX + m_buttonX, offY + m_buttonY, 32, 0, 32, 30);
                 break;
             }
         default:
@@ -254,8 +270,8 @@ void InitView::draw()
         }
     }
 
-    int startX = 25;
-    int startY = 25;
+    int startX = offX + 25;
+    int startY = offY + 25;
 
     for(auto texPtr: texList){
         if(texPtr){

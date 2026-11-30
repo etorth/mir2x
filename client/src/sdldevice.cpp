@@ -426,6 +426,15 @@ SDLDevice::SDLDevice()
     }
 
     SDL_SetMainReady();
+
+#if defined(__ANDROID__)
+    // without the hint, a resizable window follows the phone orientation, can switch to portrait
+    // only allow landscape, the game screen is designed for it
+    if(!SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight")){
+        throw fflpanic("SDL failed to set orientations: {}", SDL_GetError());
+    }
+#endif
+
     Uint32 sdlFlags = SDL_INIT_VIDEO | SDL_INIT_EVENTS;
 
     if(!g_clientArgParser->disableAudio){
@@ -566,6 +575,10 @@ bool SDLDevice::getWindowFullscreen()
 void SDLDevice::flipWindowMaximized(std::optional<bool> maximized)
 {
     fflassert(m_window);
+    if(onlyFullscreen()){
+        return;
+    }
+
     if(getWindowMaximized()){
         if(maximized.has_value() && maximized.value()){
             return;
@@ -589,6 +602,10 @@ void SDLDevice::flipWindowMaximized(std::optional<bool> maximized)
 void SDLDevice::flipWindowFullscreen(std::optional<bool> fullscreen)
 {
     fflassert(m_window);
+    if(onlyFullscreen()){
+        fullscreen = true;
+    }
+
     if(getWindowFullscreen()){
         if(fullscreen.has_value() && fullscreen.value()){
             return;
@@ -766,27 +783,36 @@ void SDLDevice::createWindow()
     }
 }
 
-void SDLDevice::setupInitViewWindow(int logicalW, int logicalH)
+void SDLDevice::setupInitViewWindow(int boardW, int boardH)
 {
-    // small borderless board for the loading screen
-    fflassert(logicalW > 0, logicalW, logicalH);
-    fflassert(logicalH > 0, logicalW, logicalH);
+    // loading screen, InitView draws its board in the center of the window
+    // PC     : small borderless window in the board size
+    // android: fullscreen window, the board keeps its pixel size with margins around
+    fflassert(boardW > 0, boardW, boardH);
+    fflassert(boardH > 0, boardW, boardH);
 
     fflassert(m_window);
     fflassert(m_renderer);
 
-    int windowW = logicalW;
-    int windowH = logicalH;
+    if(onlyFullscreen()){
+        // window is still hidden, applied when it gets shown
+        checkWindowOp(SDL_SetWindowFullscreen(m_window.get(), true), "SDL_SetWindowFullscreen");
+    }
+    else{
+        int windowW = boardW;
+        int windowH = boardH;
 
-    if(const auto *desktop = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay())){
-        windowW = std::min<int>(windowW, desktop->w);
-        windowH = std::min<int>(windowH, desktop->h);
+        if(const auto *desktop = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay())){
+            windowW = std::min<int>(windowW, desktop->w);
+            windowH = std::min<int>(windowH, desktop->h);
+        }
+
+        checkWindowOp(SDL_SetWindowBordered(m_window.get(), false), "SDL_SetWindowBordered");
+        checkWindowOp(SDL_SetWindowResizable(m_window.get(), false), "SDL_SetWindowResizable");
+        checkWindowOp(SDL_SetWindowSize(m_window.get(), windowW, windowH), "SDL_SetWindowSize");
+        checkWindowOp(SDL_SetWindowPosition(m_window.get(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED), "SDL_SetWindowPosition");
     }
 
-    checkWindowOp(SDL_SetWindowBordered(m_window.get(), false), "SDL_SetWindowBordered");
-    checkWindowOp(SDL_SetWindowResizable(m_window.get(), false), "SDL_SetWindowResizable");
-    checkWindowOp(SDL_SetWindowSize(m_window.get(), windowW, windowH), "SDL_SetWindowSize");
-    checkWindowOp(SDL_SetWindowPosition(m_window.get(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED), "SDL_SetWindowPosition");
     checkWindowOp(SDL_ShowWindow(m_window.get()), "SDL_ShowWindow");
     checkWindowOp(SDL_RaiseWindow(m_window.get()), "SDL_RaiseWindow");
 
@@ -794,9 +820,17 @@ void SDLDevice::setupInitViewWindow(int logicalW, int logicalH)
     checkWindowOp(SDL_SyncWindow(m_window.get()), "SDL_SyncWindow");
     setWindowTitle("MIR2X-V0.1-LOADING");
 
-    // InitView draws in its board size, the window can be in a different pixel size: high pixel density, clamped, or a phone screen
-    if(!SDL_SetRenderLogicalPresentation(m_renderer.get(), logicalW, logicalH, SDL_LOGICAL_PRESENTATION_LETTERBOX)){
-        throw fflpanic("SDL_SetRenderLogicalPresentation({:p}, {}, {}, SDL_LOGICAL_PRESENTATION_LETTERBOX) failed: {}", to_cvptr(m_renderer), logicalW, logicalH, SDL_GetError());
+    if(onlyFullscreen()){
+        // draw in screen pixels, InitView centers the board in it
+        if(!SDL_SetRenderLogicalPresentation(m_renderer.get(), 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED)){
+            throw fflpanic("SDL_SetRenderLogicalPresentation({:p}, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED) failed: {}", to_cvptr(m_renderer), SDL_GetError());
+        }
+    }
+    else{
+        // the window can be in a different pixel size: high pixel density, or clamped by the desktop
+        if(!SDL_SetRenderLogicalPresentation(m_renderer.get(), boardW, boardH, SDL_LOGICAL_PRESENTATION_LETTERBOX)){
+            throw fflpanic("SDL_SetRenderLogicalPresentation({:p}, {}, {}, SDL_LOGICAL_PRESENTATION_LETTERBOX) failed: {}", to_cvptr(m_renderer), boardW, boardH, SDL_GetError());
+        }
     }
 
     if(!SDL_SetRenderDrawColor(m_renderer.get(), 0, 0, 0, 255)){
@@ -814,23 +848,17 @@ void SDLDevice::setupMainWindow()
         throw fflpanic("SDL_SetRenderLogicalPresentation({:p}, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED) failed: {}", to_cvptr(m_renderer), SDL_GetError());
     }
 
-    checkWindowOp(SDL_SetWindowBordered(m_window.get(), true), "SDL_SetWindowBordered");
-    checkWindowOp(SDL_SetWindowResizable(m_window.get(), true), "SDL_SetWindowResizable");
-    checkWindowOp(SDL_SetWindowSize(m_window.get(), WINDOW_INIT_W, WINDOW_INIT_H), "SDL_SetWindowSize");
-    checkWindowOp(SDL_SetWindowMinimumSize(m_window.get(), WINDOW_MIN_LOGICAL_W, WINDOW_MIN_LOGICAL_H), "SDL_SetWindowMinimumSize");
-    checkWindowOp(SDL_SetWindowPosition(m_window.get(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED), "SDL_SetWindowPosition");
+    // android: no resizable, it makes SDLActivity re-request the screen orientation
+    if(!onlyFullscreen()){
+        checkWindowOp(SDL_SetWindowBordered(m_window.get(), true), "SDL_SetWindowBordered");
+        checkWindowOp(SDL_SetWindowResizable(m_window.get(), true), "SDL_SetWindowResizable");
+        checkWindowOp(SDL_SetWindowSize(m_window.get(), WINDOW_INIT_W, WINDOW_INIT_H), "SDL_SetWindowSize");
+        checkWindowOp(SDL_SetWindowMinimumSize(m_window.get(), WINDOW_MIN_LOGICAL_W, WINDOW_MIN_LOGICAL_H), "SDL_SetWindowMinimumSize");
+        checkWindowOp(SDL_SetWindowPosition(m_window.get(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED), "SDL_SetWindowPosition");
+    }
 
-    switch(g_clientArgParser->screenMode){
-        case 1:
-        case 2:
-            {
-                checkWindowOp(SDL_SetWindowFullscreen(m_window.get(), true), "SDL_SetWindowFullscreen");
-                break;
-            }
-        default:
-            {
-                break;
-            }
+    if(onlyFullscreen() || (g_clientArgParser->screenMode != 0)){
+        checkWindowOp(SDL_SetWindowFullscreen(m_window.get(), true), "SDL_SetWindowFullscreen");
     }
 
     // window operations are async on x11, wayland and macOS
@@ -1462,6 +1490,11 @@ void SDLDevice::setWindowSize(std::tuple<int, int> pixelSize)
 
 void SDLDevice::setWindowResizable(bool resizable)
 {
+    // android: resizable makes SDLActivity re-request the screen orientation, keep the window as created
+    if(onlyFullscreen()){
+        return;
+    }
+
     if(!SDL_SetWindowResizable(m_window.get(), resizable)){
         throw fflpanic("SDL_SetWindowResizable({:p}, {}) failed: {}", to_cvptr(m_window), resizable, SDL_GetError());
     }
