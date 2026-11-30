@@ -1,4 +1,5 @@
 #pragma once
+#include <bit>
 #include <cstdint>
 #include <unordered_map>
 #include "msgf.hpp"
@@ -127,6 +128,9 @@ enum SMType: uint8_t
 };
 
 static_assert(SM_END < 128);
+
+// messages are sent as raw memory, don't use bitfields
+// MinGW gcc uses -mms-bitfields by default and with pack(1) lays out bitfields differently from other compilers
 #pragma pack(push, 1)
 
 struct SMPing
@@ -182,8 +186,8 @@ struct SMOnlineOK
     uint64_t uid;
     StaticBuffer<128> name;
 
-    uint8_t gender : 1;
-    uint8_t job    : 3;
+    uint8_t gender;
+    uint8_t job;
 
     uint64_t mapUID;
     ActionNode action;
@@ -215,10 +219,10 @@ struct SMCORecord
 
     struct _SMCORecord_Player
     {
-        uint8_t gender     : 1;
-        uint8_t job        : 3;
-        uint8_t teamLeader : 1;
-        uint8_t stall      : 1;
+        uint8_t gender;
+        uint8_t job;
+        uint8_t teamLeader;
+        uint8_t stall;
         uint32_t Level;
     };
 
@@ -670,6 +674,7 @@ class ServerMsg final: public msgf::MsgBase
         template<typename T> static T conv(const uint8_t *buf, size_t bufLen = 0)
         {
             static_assert(std::is_trivially_copyable_v<T>);
+            static_assert(std::endian::native == std::endian::little);
 
             if(bufLen && bufLen != sizeof(T)){
                 throw fflpanic("invalid buffer length");

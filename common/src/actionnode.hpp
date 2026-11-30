@@ -44,9 +44,10 @@ struct ActionMine;
 #pragma pack(push, 1)
 struct ActionNode
 {
-    uint16_t type      : 5;
-    uint16_t speed     : 9;
-    uint16_t direction : 5;
+    // ActionNode is sent as part of messages, don't use bitfields, see servermsg.hpp
+    uint8_t  type;
+    uint16_t speed;
+    uint8_t  direction;
 
     int16_t x;
     int16_t y;
@@ -235,7 +236,8 @@ struct ActionNode
 };
 
 #pragma pack(pop)
-static_assert(std::is_trivially_copyable_v<ActionNode>);;
+static_assert(std::is_trivially_copyable_v<ActionNode>);
+static_assert(sizeof(ActionNode) == 28);
 
 struct ActionSpawn
 {

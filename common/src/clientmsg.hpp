@@ -1,4 +1,5 @@
 #pragma once
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
@@ -106,6 +107,9 @@ enum CMType: uint8_t
 };
 
 static_assert(CM_END < 128);
+
+// messages are sent as raw memory, don't use bitfields
+// MinGW gcc uses -mms-bitfields by default and with pack(1) lays out bitfields differently from other compilers
 #pragma pack(push, 1)
 
 struct CMPing
@@ -219,8 +223,8 @@ struct CMQueryChatPeerList
 struct CMChatMessageHeader
 {
     uint64_t toCPID;
-    uint64_t hasRef :  1;
-    uint64_t refID  : 63;
+    uint8_t  hasRef;
+    uint64_t refID;
 };
 
 struct CMPlayerSay
@@ -408,9 +412,9 @@ struct CMRequestLatestChatMessage
 {
     StaticVector<uint64_t, 128> cpidList;
 
-    uint32_t limitCount  : 30;
-    uint32_t includeSend :  1;
-    uint32_t includeRecv :  1;
+    uint32_t limitCount;
+    uint8_t  includeSend;
+    uint8_t  includeRecv;
 };
 
 struct CMQueryRanking
@@ -658,6 +662,8 @@ class ClientMsg final: public msgf::MsgBase
         template<typename T> static T conv(const uint8_t *buf, size_t bufLen = 0)
         {
             static_assert(std::is_trivially_copyable_v<T>);
+            static_assert(std::endian::native == std::endian::little);
+
             if(bufLen && bufLen != sizeof(T)){
                 throw fflpanic("invalid buffer length");
             }
