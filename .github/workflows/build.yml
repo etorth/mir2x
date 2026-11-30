@@ -421,7 +421,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/vcpkg-binary-cache
-          key: native-ios-vcpkg-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'ports/**', 'triplets/**') }}
+          key: native-ios-vcpkg-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'ports/**') }}
           restore-keys: |
             native-ios-vcpkg-
 
@@ -553,14 +553,17 @@ jobs:
       - name: Write release notes
         run: |
           set -euo pipefail
+          # the iOS job builds for the iOS SDK version of the runner's Xcode, take it from the app
+          min_ios="$(unzip -p dist/mir2x-ios-build-${GITHUB_SHA:0:7}.ipa Payload/mir2x.app/Info.plist \
+            | python3 -c 'import plistlib, sys; print(plistlib.loads(sys.stdin.buffer.read())["MinimumOSVersion"])')"
           {
             echo "Automated latest build for $GITHUB_SHA"
             echo
+            echo "## iOS"
+            echo
+            echo "The \`.ipa\` is not signed, sign it with your own Apple ID when installing it, a free Apple ID works. It needs an iPhone or iPad with iOS $min_ios or later."
+            echo
             cat <<'NOTES'
-          ## iOS
-
-          The `.ipa` is not signed, sign it with your own Apple ID when installing it, a free Apple ID works. It needs an iPhone or iPad with iOS 18 or later.
-
           1. On a Windows PC or a Mac, install [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io). On Windows, install iTunes and iCloud from apple.com, not the Microsoft Store versions.
           2. Connect the iPhone with a cable, open the `.ipa` in Sideloadly or AltStore and sign in with your Apple ID. A secondary Apple ID is recommended, the tools sign in to Apple with it.
           3. Turn on Settings → Privacy & Security → Developer Mode and restart the iPhone. The option shows up after the first sideloaded app.

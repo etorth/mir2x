@@ -24,8 +24,8 @@ MIR2X_ANDROID_API = 28
 MIR2X_ANDROID_TRIPLET = "arm64-android"
 
 # iOS builds the client only, for arm64 devices, as an unsigned app bundle packed into an .ipa
-# triplets/arm64-ios.cmake builds the ports for the same minimum, keep them the same
-MIR2X_IOS_DEPLOYMENT_TARGET = "18.0"
+# vcpkg's arm64-ios triplet sets no minimum iOS version, clang builds the ports for the iOS SDK version
+# the client uses the same minimum, see ios_sdk_version()
 MIR2X_IOS_TRIPLET = "arm64-ios"
 
 # the build host triplet for Android and iOS, they build zsdbmaker for the build host
@@ -218,7 +218,7 @@ def parse_args():
     parser.add_argument(
         "--ios",
         action="store_true",
-        help=f"Build the iOS client (arm64, iOS {MIR2X_IOS_DEPLOYMENT_TARGET}) with Xcode's clang, on macOS only. "
+        help="Build the iOS client (arm64) with Xcode's clang, on macOS only, for the iOS version of Xcode's iOS SDK. "
              "--cxx-compiler is then the host C++ compiler for zsdbmaker, which packs the resources on the build host. "
              "The unsigned app goes to <build-dir>/build/ios/mir2x.ipa.",
     )
@@ -270,7 +270,17 @@ def check_ios_args(args):
     if platform.system() != "Darwin":
         print("--ios: iOS builds need macOS with Xcode", file=sys.stderr)
         sys.exit(1)
-    return check_mobile_args(args, "--ios", MIR2X_IOS_TRIPLET)
+    return check_mobile_args(args, "--ios", MIR2X_IOS_TRIPLET), ios_sdk_version()
+
+
+def ios_sdk_version():
+    # the minimum iOS version clang builds the vcpkg ports for, the client must not go lower
+    try:
+        result = subprocess.run(["xcrun", "--sdk", "iphoneos", "--show-sdk-version"], check=True, capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError) as e:
+        print(f"--ios: failed to get the iOS SDK version from Xcode: {e}", file=sys.stderr)
+        sys.exit(1)
+    return result.stdout.strip()
 
 
 def is_executable(path):
@@ -332,8 +342,9 @@ def bootstrap_local_vcpkg(local_vcpkg_dir):
 def main():
     args = parse_args()
     android_ndk, host_cxx_compiler = check_android_args(args) if args.android_ndk else (None, None)
+    ios_deployment_target = None
     if args.ios:
-        host_cxx_compiler = check_ios_args(args)
+        host_cxx_compiler, ios_deployment_target = check_ios_args(args)
 
     if android_ndk or args.ios:
         # the root CMakeLists.txt builds zsdbmaker against the host triplet's packages, it must be set
@@ -396,7 +407,7 @@ def main():
         for name in ("CC", "CXX", "SDKROOT"):
             configure_env.pop(name, None)
         use_chainload_toolchain = False
-        log(f"Building the iOS client for iOS {MIR2X_IOS_DEPLOYMENT_TARGET}")
+        log(f"Building the iOS client for iOS {ios_deployment_target}")
         log(f"Using host C++ compiler for zsdbmaker: {host_cxx_compiler}")
     else:
         use_chainload_toolchain = bool(args.c_compiler or args.cxx_compiler)
@@ -451,7 +462,7 @@ def main():
             "-DCMAKE_SYSTEM_NAME=iOS",
             "-DCMAKE_OSX_SYSROOT=iphoneos",
             "-DCMAKE_OSX_ARCHITECTURES=arm64",
-            f"-DCMAKE_OSX_DEPLOYMENT_TARGET={MIR2X_IOS_DEPLOYMENT_TARGET}",
+            f"-DCMAKE_OSX_DEPLOYMENT_TARGET={ios_deployment_target}",
             "-DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON",
             f"-DMIR2X_HOST_CXX_COMPILER={host_cxx_compiler}",
         ])

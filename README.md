@@ -25,7 +25,7 @@ mir2x is an experimental project that verifies actor-model based parallelism for
 
 Each push to the `release` branch publishes a rolling `latest` GitHub release containing Linux, Windows MinGW UCRT64 and macOS (Apple Silicon) install trees, an Android APK (arm64-v8a) and an unsigned iOS `.ipa` (arm64, see the release notes to install it), the full release page is at <https://github.com/etorth/mir2x/releases/tag/latest>.
 
-The macOS binaries require macOS 15 or newer, the iOS app requires iOS 18 or newer.
+The macOS binaries require macOS 15 or newer. The iOS app requires the iOS version of the Xcode it was built with, the release notes show it.
 
 ### Notes
 - This repo uses C++ coroutine to implement actor model, requires compiler to support c++23.
@@ -157,7 +157,7 @@ With CMake 4.5+ and a GCC 15+ `libstdc++.modules.json` on the build host, CMake 
 
 Work in progress: CI builds the `.ipa`, it isn't tested on a device yet.
 
-Build on macOS with Xcode and the Homebrew tools from the macOS section. `build.py --ios` builds the client with Xcode's clang for the vcpkg `arm64-ios` triplet (iOS 18, `triplets/arm64-ios.cmake`), builds `zsdbmaker` for the build host with `--cxx-compiler` to pack the resources into the app bundle, and zips the bundle into `<build-dir>/build/ios/mir2x.ipa`. It ignores `SDKROOT`, `CC` and `CXX` from the environment, they would replace the iOS SDK and compiler:
+Build on macOS with Xcode and the Homebrew tools from the macOS section. `build.py --ios` builds the client with Xcode's clang for the vcpkg `arm64-ios` triplet, builds `zsdbmaker` for the build host with `--cxx-compiler` to pack the resources into the app bundle, and zips the bundle into `<build-dir>/build/ios/mir2x.ipa`. It ignores `SDKROOT`, `CC` and `CXX` from the environment, they would replace the iOS SDK and compiler. The triplet sets no minimum iOS version, so clang builds the ports for the iOS version of Xcode's iOS SDK, and the client uses the same minimum (`xcrun --sdk iphoneos --show-sdk-version`):
 
 ```sh
 mkdir b_mir2x_ios && cd b_mir2x_ios
