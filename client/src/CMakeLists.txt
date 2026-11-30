@@ -68,8 +68,9 @@ if(ANDROID)
     set(MIR2X_SDL3_JAVA_DIR ${MIR2X_ANDROID_DIR}/java)
     include(${CMAKE_SOURCE_DIR}/cmake/download/sdl3java.cmake)
 
-    # same icon as the desktop window, 48x48 is the mdpi launcher size, Android scales it for other densities
-    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/winicon.png ${MIR2X_ANDROID_DIR}/icons/mipmap-mdpi/ic_launcher.png COPYONLY)
+    # same icon as the desktop window, it's 1024x1024, put it in the highest density so Android only scales it down
+    # an mdpi icon is upscaled by 4x on an xxxhdpi device
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/winicon.png ${MIR2X_ANDROID_DIR}/icons/mipmap-xxxhdpi/ic_launcher.png COPYONLY)
 
     string(REGEX MATCH "[0-9]+$" MIR2X_ANDROID_MIN_SDK "${ANDROID_PLATFORM}") # android-28 or 28
     if(NOT MIR2X_ANDROID_MIN_SDK)
@@ -108,7 +109,7 @@ if(IOS)
         MACOSX_BUNDLE_BUNDLE_VERSION       1
         MACOSX_BUNDLE_SHORT_VERSION_STRING 0.1)
 
-    # the window icon is 48x48, iOS wants 120x120 and 180x180 for the iPhone home screen
+    # the window icon is 1024x1024, iOS wants 120x120 and 180x180 for the iPhone home screen
     find_program(MIR2X_SIPS sips REQUIRED)
     add_custom_command(TARGET client POST_BUILD
         COMMAND ${MIR2X_SIPS} -z 120 120 ${CMAKE_CURRENT_SOURCE_DIR}/winicon.png --out ${MIR2X_IOS_APP_DIR}/AppIcon60x60@2x.png
