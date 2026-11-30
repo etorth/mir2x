@@ -41,8 +41,8 @@ endif()
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Linux and Windows build everything, Android builds the client only
-if(ANDROID)
+# Linux, macOS and Windows build everything, Android and iOS build the client only
+if(ANDROID OR IOS)
     set(MIR2X_DESKTOP_BUILD OFF)
 else()
     set(MIR2X_DESKTOP_BUILD ON)
@@ -53,8 +53,8 @@ option(MIR2X_BUILD_TOOLS       "Build the tools"                        ${MIR2X_
 option(MIR2X_BUILD_TESTS       "Build the tests"                        ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_ENABLE_PINYIN_IME "Build the client's embedded pinyin IME" ${MIR2X_DESKTOP_BUILD})
 
-if(ANDROID AND (MIR2X_BUILD_SERVER OR MIR2X_BUILD_TOOLS OR MIR2X_BUILD_TESTS OR MIR2X_ENABLE_PINYIN_IME))
-    message(FATAL_ERROR "Android builds the client only, without the embedded pinyin IME")
+if(NOT MIR2X_DESKTOP_BUILD AND (MIR2X_BUILD_SERVER OR MIR2X_BUILD_TOOLS OR MIR2X_BUILD_TESTS OR MIR2X_ENABLE_PINYIN_IME))
+    message(FATAL_ERROR "Android and iOS build the client only, without the embedded pinyin IME")
 endif()
 
 # FLTK is used by the server GUI and some tools, never by the client
@@ -243,17 +243,17 @@ set(CMAKE_SKIP_RPATH TRUE)
 add_subdirectory(common)
 
 # zsdbmaker packs the client and server resources, so it must run on the build host
-# Android builds it for the host as a standalone project, imported here as the same target name
-if(ANDROID)
+# Android and iOS build it for the host as a standalone project, imported here as the same target name
+if(NOT MIR2X_DESKTOP_BUILD)
     # STRING, not FILEPATH: CMake turns a relative FILEPATH from -D into <current dir>/g++-16
     set(MIR2X_HOST_CXX_COMPILER "" CACHE STRING "Host C++26 compiler used to build zsdbmaker for the build host, a full path or a name in PATH")
     if(NOT MIR2X_HOST_CXX_COMPILER)
-        message(FATAL_ERROR "Android build needs -DMIR2X_HOST_CXX_COMPILER=<host C++26 compiler> to build zsdbmaker for the build host")
+        message(FATAL_ERROR "${CMAKE_SYSTEM_NAME} build needs -DMIR2X_HOST_CXX_COMPILER=<host C++26 compiler> to build zsdbmaker for the build host")
     endif()
 
     # vcpkg.cmake doesn't set it by default, zsdbmaker_host below needs it to find the host argh/zstd
     if(NOT VCPKG_HOST_TRIPLET)
-        message(FATAL_ERROR "Android build needs -DVCPKG_HOST_TRIPLET=<build host triplet> to build zsdbmaker for the build host")
+        message(FATAL_ERROR "${CMAKE_SYSTEM_NAME} build needs -DVCPKG_HOST_TRIPLET=<build host triplet> to build zsdbmaker for the build host")
     endif()
 
     if(CMAKE_HOST_WIN32)

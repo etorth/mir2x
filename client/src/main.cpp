@@ -4,8 +4,10 @@
 
 #define SDL_MAIN_USE_CALLBACKS 1
 #include <SDL3/SDL_main.h>
+#include <SDL3/SDL_filesystem.h>
 
 #include "log.hpp"
+#include "fflerror.hpp"
 #include "client.hpp"
 #include "pngtexdb.hpp"
 #include "progusedb.hpp"
@@ -68,7 +70,16 @@ SDL_AppResult SDL_AppInit(void **, int argc, char *argv[])
         if(g_clientArgParser->disableProfiler){
             logDisableProfiler();
         }
+#if defined(SDL_PLATFORM_IOS)
+        // the app bundle is read-only, log to Documents, Info.plist shares it in the Files app as On My iPhone/mir2x
+        const char *logPath = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS);
+        if(!logPath){
+            throw fflpanic("SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS) failed: {}", SDL_GetError());
+        }
+        g_mir2xLog = new Log("mir2x-client-v0.1", logPath);
+#else
         g_mir2xLog = new Log("mir2x-client-v0.1");
+#endif
 
     }
     catch(const std::exception &e){

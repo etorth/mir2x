@@ -49,7 +49,7 @@
   ],
   "features": {
     "desktop": {
-      "description": "Server, tools, tests and the client's embedded pinyin IME, the Android client-only build turns it off with VCPKG_MANIFEST_NO_DEFAULT_FEATURES",
+      "description": "Server, tools, tests and the client's embedded pinyin IME, the Android and iOS client-only builds turn it off with VCPKG_MANIFEST_NO_DEFAULT_FEATURES",
       "dependencies": [
         "catch2",
         "fltk",

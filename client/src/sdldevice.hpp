@@ -378,9 +378,9 @@ class SDLDevice final
     public:
        static bool onlyFullscreen()
        {
-           // android doesn't support SDL_SetWindowSize() and SDL_MaximizeWindow()
+           // android and iOS don't support SDL_SetWindowSize() and SDL_MaximizeWindow()
            // keep the window always fullscreen there, then resolution and scale only change the render logical presentation
-#if defined(__ANDROID__)
+#if defined(__ANDROID__) || defined(SDL_PLATFORM_IOS)
            return true;
 #else
            return false;

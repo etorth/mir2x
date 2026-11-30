@@ -23,9 +23,9 @@ mir2x is an experimental project that verifies actor-model based parallelism for
 
 ### Prebuilt binaries
 
-Each push to the repository publishes a rolling `latest` GitHub release containing Linux, Windows MinGW UCRT64 and macOS (Apple Silicon) install trees, the full release page is at <https://github.com/etorth/mir2x/releases/tag/latest>.
+Each push to the `release` branch publishes a rolling `latest` GitHub release containing Linux, Windows MinGW UCRT64 and macOS (Apple Silicon) install trees, an Android APK (arm64-v8a) and an unsigned iOS `.ipa` (arm64, see the release notes to install it), the full release page is at <https://github.com/etorth/mir2x/releases/tag/latest>.
 
-The macOS binaries require macOS 15 or newer.
+The macOS binaries require macOS 15 or newer, the iOS app requires iOS 18 or newer.
 
 ### Notes
 - This repo uses C++ coroutine to implement actor model, requires compiler to support c++23.
@@ -152,6 +152,23 @@ The APK is `client/android/app/build/outputs/apk/release/app-release.apk`, signe
 The packed resources are stored uncompressed in the APK as `assets/res/**/*.zsdb`. Android doesn't extract assets on install, so the client reads them through SDL (`ZSDBSDLReader`, the AAssetManager); a `res` directory in the app's internal storage takes precedence over the assets.
 
 With CMake 4.5+ and a GCC 15+ `libstdc++.modules.json` on the build host, CMake hands the host's `import std` module to the NDK clang and the vcpkg ports fail at `find_package(Threads)`. CI deletes that file on its throwaway runner (see the `native-android` job in `.github/workflows/build.yml`); on your own machine use CMake 4.4 or a container instead.
+
+#### iOS (client only, arm64, unsigned)
+
+Work in progress: CI builds the `.ipa`, it isn't tested on a device yet.
+
+Build on macOS with Xcode and the Homebrew tools from the macOS section. `build.py --ios` builds the client with Xcode's clang for the vcpkg `arm64-ios` triplet (iOS 18, `triplets/arm64-ios.cmake`), builds `zsdbmaker` for the build host with `--cxx-compiler` to pack the resources into the app bundle, and zips the bundle into `<build-dir>/build/ios/mir2x.ipa`. It ignores `SDKROOT`, `CC` and `CXX` from the environment, they would replace the iOS SDK and compiler:
+
+```sh
+mkdir b_mir2x_ios && cd b_mir2x_ios
+export PATH="$(brew --prefix gettext)/bin:$PATH"
+export CMAKE_GENERATOR=Ninja
+python3 /path/to/mir2x/build.py --ios --cxx-compiler="$(xcrun --sdk macosx --find clang++)" --build-type=Release --parallel=3
+```
+
+The `.ipa` is not signed, nobody needs a paid Apple developer account: every user signs it with their own Apple ID when sideloading it with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io). The `latest` release notes have the install steps. With a free Apple ID the app has to be sideloaded again every 7 days.
+
+The client starts in the app bundle, so it reads `res` there as on the desktop. The bundle is read-only, the log goes to the app's Documents directory, shown in the Files app as On My iPhone → mir2x.
 
 #### Helper script options
 

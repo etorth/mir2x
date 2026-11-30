@@ -194,8 +194,8 @@ SDLDeviceHelper::EnableRenderTarget::~EnableRenderTarget()
 
 int SDLDeviceHelper::getPlatformIME([[maybe_unused]] int ime)
 {
-#if defined(__ANDROID__)
-    // no physical keyboard on android, only system IME shows the on-screen keyboard
+#if defined(__ANDROID__) || defined(SDL_PLATFORM_IOS)
+    // no physical keyboard on android and iOS, only system IME shows the on-screen keyboard
     // IME_DISABLE and IME_EMBEDED both need SDL_EVENT_KEY_DOWN, which on-screen keyboard doesn't send
     return IME_SYSTEM;
 #else
@@ -427,7 +427,7 @@ SDLDevice::SDLDevice()
 
     SDL_SetMainReady();
 
-#if defined(__ANDROID__)
+#if defined(__ANDROID__) || defined(SDL_PLATFORM_IOS)
     // without the hint, a resizable window follows the phone orientation, can switch to portrait
     // only allow landscape, the game screen is designed for it
     if(!SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight")){

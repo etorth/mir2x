@@ -22,7 +22,14 @@ MIR2X_ASSETS_VERSION = 1
 MIR2X_ANDROID_ABI = "arm64-v8a"
 MIR2X_ANDROID_API = 28
 MIR2X_ANDROID_TRIPLET = "arm64-android"
-ANDROID_HOST_TRIPLETS = {
+
+# iOS builds the client only, for arm64 devices, as an unsigned app bundle packed into an .ipa
+# triplets/arm64-ios.cmake builds the ports for the same minimum, keep them the same
+MIR2X_IOS_DEPLOYMENT_TARGET = "18.0"
+MIR2X_IOS_TRIPLET = "arm64-ios"
+
+# the build host triplet for Android and iOS, they build zsdbmaker for the build host
+MOBILE_HOST_TRIPLETS = {
     ("Linux", "x86_64"): "x64-linux",
     ("Linux", "aarch64"): "arm64-linux",
     ("Darwin", "x86_64"): "x64-osx",
@@ -208,15 +215,47 @@ def parse_args():
              "--cxx-compiler is then the host C++ compiler for zsdbmaker, which packs the resources on the build host. "
              "The output for the Gradle project in client/android goes to <build-dir>/build/android.",
     )
+    parser.add_argument(
+        "--ios",
+        action="store_true",
+        help=f"Build the iOS client (arm64, iOS {MIR2X_IOS_DEPLOYMENT_TARGET}) with Xcode's clang, on macOS only. "
+             "--cxx-compiler is then the host C++ compiler for zsdbmaker, which packs the resources on the build host. "
+             "The unsigned app goes to <build-dir>/build/ios/mir2x.ipa.",
+    )
     return parser.parse_args()
 
 
-def android_host_triplet():
+def mobile_host_triplet(target):
     key = (platform.system(), platform.machine())
-    if key not in ANDROID_HOST_TRIPLETS:
-        print(f"Android builds are not supported on build host {key[0]} {key[1]}", file=sys.stderr)
+    if key not in MOBILE_HOST_TRIPLETS:
+        print(f"{target} builds are not supported on build host {key[0]} {key[1]}", file=sys.stderr)
         sys.exit(1)
-    return ANDROID_HOST_TRIPLETS[key]
+    return MOBILE_HOST_TRIPLETS[key]
+
+
+def check_mobile_args(args, option, triplet):
+    # full path: the root CMakeLists.txt hands it to a separate CMake project for the build host
+    host_cxx_compiler = shutil.which(args.cxx_compiler) if args.cxx_compiler else None
+
+    errors = []
+    if args.android_ndk and args.ios:
+        errors.append("--android-ndk and --ios can't be used together")
+    if not args.cxx_compiler:
+        errors.append("--cxx-compiler is required, it builds zsdbmaker for the build host")
+    elif not host_cxx_compiler:
+        errors.append(f"--cxx-compiler {args.cxx_compiler} is not found")
+    if args.c_compiler:
+        errors.append("--c-compiler is not used, the target toolchain compiles the client and zsdbmaker is C++ only")
+    if args.triplet and args.triplet != triplet:
+        errors.append(f"--triplet must be {triplet}")
+    if args.run_test:
+        errors.append("--run-test is not supported, the tests are not built for Android and iOS")
+
+    if errors:
+        for error in errors:
+            print(f"{option}: {error}", file=sys.stderr)
+        sys.exit(1)
+    return host_cxx_compiler
 
 
 def check_android_args(args):
@@ -224,27 +263,14 @@ def check_android_args(args):
     if not (ndk / "build/cmake/android.toolchain.cmake").is_file():
         print(f"Not an Android NDK, build/cmake/android.toolchain.cmake is missing: {ndk}", file=sys.stderr)
         sys.exit(1)
+    return ndk, check_mobile_args(args, "--android-ndk", MIR2X_ANDROID_TRIPLET)
 
-    # full path: the root CMakeLists.txt hands it to a separate CMake project for the build host
-    host_cxx_compiler = shutil.which(args.cxx_compiler) if args.cxx_compiler else None
 
-    errors = []
-    if not args.cxx_compiler:
-        errors.append("--cxx-compiler is required, it builds zsdbmaker for the build host")
-    elif not host_cxx_compiler:
-        errors.append(f"--cxx-compiler {args.cxx_compiler} is not found")
-    if args.c_compiler:
-        errors.append("--c-compiler is not used, the NDK compiles the client and zsdbmaker is C++ only")
-    if args.triplet and args.triplet != MIR2X_ANDROID_TRIPLET:
-        errors.append(f"--triplet must be {MIR2X_ANDROID_TRIPLET}")
-    if args.run_test:
-        errors.append("--run-test is not supported, the tests are not built for Android")
-
-    if errors:
-        for error in errors:
-            print(f"--android-ndk: {error}", file=sys.stderr)
+def check_ios_args(args):
+    if platform.system() != "Darwin":
+        print("--ios: iOS builds need macOS with Xcode", file=sys.stderr)
         sys.exit(1)
-    return ndk, host_cxx_compiler
+    return check_mobile_args(args, "--ios", MIR2X_IOS_TRIPLET)
 
 
 def is_executable(path):
@@ -306,10 +332,17 @@ def bootstrap_local_vcpkg(local_vcpkg_dir):
 def main():
     args = parse_args()
     android_ndk, host_cxx_compiler = check_android_args(args) if args.android_ndk else (None, None)
-    if android_ndk:
+    if args.ios:
+        host_cxx_compiler = check_ios_args(args)
+
+    if android_ndk or args.ios:
         # the root CMakeLists.txt builds zsdbmaker against the host triplet's packages, it must be set
-        vcpkg_triplet = MIR2X_ANDROID_TRIPLET
-        vcpkg_host_triplet = args.host_triplet or os.environ.get("VCPKG_DEFAULT_HOST_TRIPLET") or android_host_triplet()
+        vcpkg_triplet = MIR2X_ANDROID_TRIPLET if android_ndk else MIR2X_IOS_TRIPLET
+        vcpkg_host_triplet = (
+            args.host_triplet
+            or os.environ.get("VCPKG_DEFAULT_HOST_TRIPLET")
+            or mobile_host_triplet("Android" if android_ndk else "iOS")
+        )
     else:
         vcpkg_triplet = args.triplet or os.environ.get("VCPKG_DEFAULT_TRIPLET", default_triplet())
         vcpkg_host_triplet = args.host_triplet or os.environ.get("VCPKG_DEFAULT_HOST_TRIPLET", default_host_triplet(vcpkg_triplet))
@@ -355,6 +388,15 @@ def main():
         configure_env["ANDROID_NDK_HOME"] = str(android_ndk)
         use_chainload_toolchain = False
         log(f"Building the Android client with NDK: {android_ndk}")
+        log(f"Using host C++ compiler for zsdbmaker: {host_cxx_compiler}")
+    elif args.ios:
+        # CMake picks the iOS SDK and Xcode's clang for the client and the arm64-ios ports
+        # no CC/CXX and no Mir2xVcpkgChainload.cmake, they would force the host compiler onto the client
+        # a macOS SDKROOT would replace the iOS SDK in the ports, vcpkg's iOS toolchain leaves the sysroot to CMake
+        for name in ("CC", "CXX", "SDKROOT"):
+            configure_env.pop(name, None)
+        use_chainload_toolchain = False
+        log(f"Building the iOS client for iOS {MIR2X_IOS_DEPLOYMENT_TARGET}")
         log(f"Using host C++ compiler for zsdbmaker: {host_cxx_compiler}")
     else:
         use_chainload_toolchain = bool(args.c_compiler or args.cxx_compiler)
@@ -404,6 +446,15 @@ def main():
             "-DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON",
             f"-DMIR2X_HOST_CXX_COMPILER={host_cxx_compiler}",
         ])
+    if args.ios:
+        cmake_configure_args.extend([
+            "-DCMAKE_SYSTEM_NAME=iOS",
+            "-DCMAKE_OSX_SYSROOT=iphoneos",
+            "-DCMAKE_OSX_ARCHITECTURES=arm64",
+            f"-DCMAKE_OSX_DEPLOYMENT_TARGET={MIR2X_IOS_DEPLOYMENT_TARGET}",
+            "-DVCPKG_MANIFEST_NO_DEFAULT_FEATURES=ON",
+            f"-DMIR2X_HOST_CXX_COMPILER={host_cxx_compiler}",
+        ])
     if args.verbose:
         cmake_configure_args.append("-DCMAKE_VERBOSE_MAKEFILE=ON")
         cmake_configure_args.append("-DVCPKG_VERBOSE=ON")
@@ -432,6 +483,8 @@ def main():
         android_dir = cmake_build_dir / "android"
         log(f"Android output for the Gradle project: {android_dir}")
         log(f"Build the APK with: gradle -p {SOURCE_DIR / 'client/android'} assembleRelease -Pmir2xAndroidDir={android_dir}")
+    elif args.ios:
+        log(f"Unsigned iOS app: {cmake_build_dir / 'ios/mir2x.ipa'}, sign it with your Apple ID when installing")
     elif not args.no_install:
         log(f"Installing into {install_prefix}")
         install_args = ["cmake", "--install", str(cmake_build_dir), "--config", args.build_type]

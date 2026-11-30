@@ -405,6 +405,83 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  # client only, unsigned IPA, users sign it with their own Apple ID when sideloading
+  native-ios:
+    name: iOS client (arm64, Apple Clang, unsigned)
+    runs-on: macos-26
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Cache vcpkg binary archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-binary-cache
+          key: native-ios-vcpkg-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'ports/**', 'triplets/**') }}
+          restore-keys: |
+            native-ios-vcpkg-
+
+      - name: Install build tools
+        run: |
+          set -euo pipefail
+          brew update
+          brew install \
+            autoconf \
+            autoconf-archive \
+            automake \
+            cmake \
+            gawk \
+            gettext \
+            libtool \
+            ninja \
+            pkgconf \
+            python
+          echo "$(brew --prefix gettext)/bin" >> "$GITHUB_PATH"
+
+      # Apple Clang builds zsdbmaker for the runner, it packs the resources during the build
+      # no CC, CXX or SDKROOT: CMake picks the iOS SDK and Xcode's clang for the client and the arm64-ios ports
+      - name: Build the client and pack the IPA
+        env:
+          CMAKE_GENERATOR: Ninja
+          VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}/vcpkg-binary-cache,readwrite
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+
+          mkdir -p "$RUNNER_TEMP/vcpkg-binary-cache"
+          python3 ./build.py \
+            --build-dir "$RUNNER_TEMP/b_mir2x_ios" \
+            --ios \
+            --cxx-compiler "$(xcrun --sdk macosx --find clang++)" \
+            --build-type Release \
+            --parallel 3
+
+      - name: Show IPA contents
+        run: |
+          set -euo pipefail
+          ios_dir="$RUNNER_TEMP/b_mir2x_ios/build/ios"
+          ls -la "$ios_dir/mir2x.ipa"
+          unzip -l "$ios_dir/mir2x.ipa" | grep -v ' Payload/mir2x.app/res/.'
+          echo "res: $(unzip -l "$ios_dir/mir2x.ipa" | grep -c ' Payload/mir2x.app/res/.')"
+          plutil -p "$ios_dir/Payload/mir2x.app/Info.plist"
+          vtool -show-build "$ios_dir/Payload/mir2x.app/mir2x"
+          otool -L "$ios_dir/Payload/mir2x.app/mir2x"
+
+      - name: Upload IPA
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mir2x-ios-ipa
+          path: ${{ runner.temp }}/b_mir2x_ios/build/ios/mir2x.ipa
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
   # only the release branch publishes
   #
   # every branch still gets compiled by the jobs above, so a broken commit shows up on the
@@ -414,7 +491,7 @@ jobs:
   release-latest:
     name: Publish latest release
     runs-on: ubuntu-26.04
-    needs: [native-linux, mingw-ucrt64, native-macos, native-android]
+    needs: [native-linux, mingw-ucrt64, native-macos, native-android, native-ios]
     if: >-
       github.event_name != 'pull_request'
       && github.ref == 'refs/heads/release'
@@ -450,6 +527,12 @@ jobs:
           name: mir2x-android-apk
           path: dist/android
 
+      - name: Download iOS IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: mir2x-ios-ipa
+          path: dist/ios
+
       - name: Install packaging tools
         run: |
           sudo apt update
@@ -464,6 +547,31 @@ jobs:
           mv dist/macos/mir2x-macos-latest-build.zip dist/mir2x-macos-build-${GITHUB_SHA:0:7}.zip
           # the APK is already a zip, attach it as is so it installs directly
           mv dist/android/app-release.apk dist/mir2x-android-build-${GITHUB_SHA:0:7}.apk
+          # unsigned, every user signs it with their own Apple ID, the release notes tell how
+          mv dist/ios/mir2x.ipa dist/mir2x-ios-build-${GITHUB_SHA:0:7}.ipa
+
+      - name: Write release notes
+        run: |
+          set -euo pipefail
+          {
+            echo "Automated latest build for $GITHUB_SHA"
+            echo
+            cat <<'NOTES'
+          ## iOS
+
+          The `.ipa` is not signed, sign it with your own Apple ID when installing it, a free Apple ID works. It needs an iPhone or iPad with iOS 18 or later.
+
+          1. On a Windows PC or a Mac, install [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io). On Windows, install iTunes and iCloud from apple.com, not the Microsoft Store versions.
+          2. Connect the iPhone with a cable, open the `.ipa` in Sideloadly or AltStore and sign in with your Apple ID. A secondary Apple ID is recommended, the tools sign in to Apple with it.
+          3. Turn on Settings → Privacy & Security → Developer Mode and restart the iPhone. The option shows up after the first sideloaded app.
+          4. Trust your Apple ID in Settings → General → VPN & Device Management.
+
+          Limits of a free Apple ID: the app stops opening after 7 days, sideload it again to renew it, AltStore can renew it over Wi-Fi. At most 3 sideloaded apps can be active at a time, AltStore counts as one.
+
+          The client logs to Files → On My iPhone → mir2x.
+          NOTES
+          } > dist/release-notes.md
+          cat dist/release-notes.md
 
       - name: Replace latest release
         env:
@@ -479,8 +587,9 @@ jobs:
             dist/mir2x-windows-build-${GITHUB_SHA:0:7}.zip \
             dist/mir2x-macos-build-${GITHUB_SHA:0:7}.zip \
             dist/mir2x-android-build-${GITHUB_SHA:0:7}.apk \
+            dist/mir2x-ios-build-${GITHUB_SHA:0:7}.ipa \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Latest build" \
-            --notes "Automated latest build for $GITHUB_SHA" \
+            --notes-file dist/release-notes.md \
             --latest
