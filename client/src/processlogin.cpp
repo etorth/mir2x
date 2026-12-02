@@ -242,7 +242,9 @@ void ProcessLogin::doChangePassword()
 
 void ProcessLogin::doExit()
 {
-    std::exit(0);
+    // don't call std::exit(0) directly
+    // returning from the main loop lets android finish the activity
+    g_client->requestProcess(PROCESSID_EXIT);
 }
 
 void ProcessLogin::sendLogin(const std::string &id, const std::string &password)

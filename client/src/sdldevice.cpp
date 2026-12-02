@@ -869,6 +869,12 @@ void SDLDevice::setupMainWindow()
     if(!SDL_SetRenderDrawColor(m_renderer.get(), 0, 0, 0, 0)){
         throw fflpanic("set renderer draw color failed: {}", SDL_GetError());
     }
+
+    // present once in the new size, otherwise the window keeps the last loading board frame until the first process draws
+    // direct3d shows that frame unscaled in the top-left corner
+
+    clearScreen();
+    present();
 }
 
 void SDLDevice::enableSystemIME(uint64_t id)

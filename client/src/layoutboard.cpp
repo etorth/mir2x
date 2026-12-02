@@ -867,7 +867,10 @@ int LayoutBoard::imeType() const
 void LayoutBoard::setFocus(bool argFocus)
 {
     Widget::setFocus(argFocus);
-    if(focus() && (imeType() == IME_SYSTEM)){
+
+    // a read-only board also takes focus when clicked
+    // don't start text input for it, on android it pops up the on-screen keyboard
+    if(focus() && Widget::evalBool(m_canEdit, this) && (imeType() == IME_SYSTEM)){
         g_sdlDevice->enableSystemIME(id());
     }
     else{
