@@ -790,7 +790,7 @@ void ProcessRun::processEvent(const SDL_Event &event)
                                 switch(SDLDeviceHelper::getKeyChar(event, false)){
                                     case 'e':
                                         {
-                                            std::exit(0);
+                                            g_client->requestProcess(PROCESSID_EXIT);
                                             break;
                                         }
                                     case 'f':

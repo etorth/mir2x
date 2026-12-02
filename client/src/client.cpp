@@ -140,6 +140,10 @@ SDL_AppResult Client::iterate()
         PrintMonitor();
     }
 
+    if(m_initView && m_requestProcess == PROCESSID_EXIT){
+        return SDL_APP_SUCCESS;
+    }
+
     if(m_started){
         if(!m_currentProcess || m_currentProcess->id() == PROCESSID_EXIT){
             return SDL_APP_SUCCESS;
@@ -179,7 +183,7 @@ void Client::processEvent(const SDL_Event &event)
         }
 
         m_currentProcess->processEvent(g_sdlDevice->scaleEvent(scaledEvent));
-        switchProcess();
+        checkProcessSwitch();
     }
 }
 
@@ -234,7 +238,7 @@ void Client::connectServer(std::string host, int port, std::function<void()> onC
         if(onConnectionDone){
             onConnectionDone();
         }
-        switchProcess();
+        checkProcessSwitch();
     },
 
     [this](std::error_code ec)
@@ -242,7 +246,7 @@ void Client::connectServer(std::string host, int port, std::function<void()> onC
         g_mir2xLog->addLog(LOGTYPE_WARNING, "Connection error: %s (%s:%d)", ec.message().c_str(), ec.category().name(), ec.value());
         failPendingReplies();
         requestProcess(PROCESSID_CONNECTIONERROR);
-        switchProcess();
+        checkProcessSwitch();
     },
 
     [this](uint8_t headCode, const uint8_t *pData, size_t nDataLen, uint64_t respID)
@@ -277,7 +281,7 @@ void Client::connectServer(std::string host, int port, std::function<void()> onC
         else{
             onServerMessage(headCode, pData, nDataLen);
         }
-        switchProcess();
+        checkProcessSwitch();
     });
 }
 
@@ -419,7 +423,7 @@ void Client::onServerMessage(uint8_t headCode, const uint8_t *buf, size_t bufSiz
     }
 }
 
-void Client::switchProcess()
+void Client::checkProcessSwitch()
 {
     if(m_requestProcess >= PROCESSID_BEGIN && m_requestProcess < PROCESSID_END){
         switchProcess(m_currentProcess ? m_currentProcess->id() : PROCESSID_NONE, m_requestProcess);

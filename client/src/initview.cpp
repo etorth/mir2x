@@ -9,6 +9,7 @@
 #include "mathf.hpp"
 #include "rawbuf.hpp"
 #include "bevent.hpp"
+#include "client.hpp"
 #include "initview.hpp"
 #include "fontexdb.hpp"
 #include "pngtexdb.hpp"
@@ -23,6 +24,7 @@
 #include "clientargparser.hpp"
 
 extern Log *g_mir2xLog;
+extern Client *g_client;
 extern SDLDevice *g_sdlDevice;
 extern ClientArgParser *g_clientArgParser;
 
@@ -140,7 +142,7 @@ void InitView::processEvent(const SDL_Event &event)
             {
                 if(inButton(event.button.x, event.button.y)){
                     if(m_buttonState == BEVENT_DOWN){
-                        std::exit(0);
+                        g_client->requestProcess(PROCESSID_EXIT);
                     }
                     else{
                         m_buttonState = BEVENT_ON;

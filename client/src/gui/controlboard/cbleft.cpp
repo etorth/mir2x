@@ -7,11 +7,13 @@
 #include "colorf.hpp"
 #include "totype.hpp"
 #include "progusedb.hpp"
+#include "client.hpp"
 #include "sdldevice.hpp"
 #include "processrun.hpp"
 #include "inputstringboard.hpp"
 #include "cbleft.hpp"
 
+extern Client *g_client;
 extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
 
@@ -254,7 +256,7 @@ CBLeft::CBLeft(
                   true, [this](size_t choice)
                   {
                       if(choice == 0){
-                          std::exit(0);
+                          g_client->requestProcess(PROCESSID_EXIT);
                       }
                       else{
                           m_processRun->requestHostOffline();

@@ -254,7 +254,7 @@ class Client final
         }
 
     private:
-        void switchProcess();
+        void checkProcessSwitch();
         void switchProcess(int);
         void switchProcess(int, int);
 
@@ -283,7 +283,7 @@ class Client final
         {
             if(m_currentProcess){
                 m_currentProcess->update(fUpdateTime);
-                switchProcess();
+                checkProcessSwitch();
             }
         }
 
