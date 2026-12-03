@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <algorithm>
 #include "log.hpp"
 #include "pathf.hpp"
@@ -19,6 +20,17 @@ MyHero::MyHero(uint64_t nUID, bool argGender, int argJob, ProcessRun *pRun, cons
     : Hero(nUID, argGender, argJob, pRun, action)
 {}
 
+bool MyHero::queueActionOnIdle()
+{
+    // standing with the left button held: blocked, or the mouse pointer was on the hero
+    // a blocking creature can move away any time, check on every stand frame
+
+    if(const auto action = m_processRun->getLeftHoldMoveAction()){
+        return emplaceAction(action.value());
+    }
+    return false;
+}
+
 bool MyHero::moveNextMotion()
 {
     if(!m_forcedMotionQueue.empty()){
@@ -28,6 +40,12 @@ bool MyHero::moveNextMotion()
     }
 
     if(m_motionQueue.empty()){
+        if(m_actionQueue.empty()){
+            if(const auto action = m_processRun->getLeftHoldMoveAction(); action.has_value()){
+                emplaceAction(action.value());
+            }
+        }
+
         if(m_actionQueue.empty()){
             m_currMotion = makeIdleMotion();
             return true;
@@ -184,6 +202,34 @@ bool MyHero::decompActionMove()
         g_mir2xLog->addLog(LOGTYPE_WARNING, "Motion start from invalid grid (%d, %d)", nX0, nY0);
         m_actionQueue.clear();
         return false;
+    }
+
+    const auto fnOneStep = [nX0, nY0, nX1, nY1, this]() -> bool
+    {
+        const auto dx = nX1 - nX0;
+        const auto dy = nY1 - nY0;
+        const auto length = std::max<int>(std::abs(dx), std::abs(dy));
+
+        if(!(length == 1 || length == (onHorse() ? 3 : 2))){
+            return false;
+        }
+
+        if((dx != 0 && std::abs(dx) != length) || (dy != 0 && std::abs(dy) != length)){
+            return false;
+        }
+
+        const auto dir = pathf::getOffDir(nX0, nY0, nX1, nY1);
+        for(int i = 1; i <= length; ++i){
+            if(const auto [stepX, stepY] = pathf::getFrontGLoc(nX0, nY0, dir, i); !m_processRun->canMove(true, 2, stepX, stepY)){
+                return false;
+            }
+        }
+        return true;
+    };
+
+    if(fnOneStep()){
+        m_actionQueue.emplace_front(move);
+        return true;
     }
 
     switch(mathf::LDistance2(nX0, nY0, nX1, nY1)){

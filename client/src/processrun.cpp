@@ -620,13 +620,28 @@ void ProcessRun::processEvent(const SDL_Event &event)
     }
 
     switch(event.type){
+        case SDL_EVENT_WINDOW_FOCUS_LOST:
+            {
+                m_leftHoldMove = false;
+                break;
+            }
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            {
+                if(event.button.button == SDL_BUTTON_LEFT){
+                    m_leftHoldMove = false;
+                }
+                break;
+            }
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
             {
                 const auto [mouseGridX, mouseGridY] = fromPLoc2Grid(to_d(event.button.x), to_d(event.button.y));
                 switch(event.button.button){
                     case SDL_BUTTON_LEFT:
                         {
-                            if(const auto uid = getFocusUID(FOCUS_MOUSE, true)){
+                            const auto leftHoldMove = (!getRuntimeConfig<RTCFG_点击右键移动>()) && (m_cursorState == CURSOR_DEFAULT);
+                            const auto uid = getFocusUID(FOCUS_MOUSE, true);
+
+                            if(uid && !(leftHoldMove && uid == getMyHeroUID())){
                                 switch(m_cursorState){
                                     case CURSOR_DEFAULT:
                                         {
@@ -698,6 +713,19 @@ void ProcessRun::processEvent(const SDL_Event &event)
                                     .y = mouseGridY,
                                 });
                             }
+
+                            else if(leftHoldMove){
+                                setFocusUID(FOCUS_ATTACK, 0);
+                                setFocusUID(FOCUS_FOLLOW, 0);
+
+                                // first step now
+                                // MyHero asks for the following steps when each step is done
+
+                                m_leftHoldMove = true;
+                                if(const auto action = getLeftHoldMoveAction()){
+                                    getMyHero()->emplaceAction(action.value());
+                                }
+                            }
                             break;
                         }
                     case SDL_BUTTON_RIGHT:
@@ -728,9 +756,10 @@ void ProcessRun::processEvent(const SDL_Event &event)
 
                                         if(auto nUID = getFocusUID(FOCUS_MOUSE)){
                                             setFocusUID(FOCUS_FOLLOW, nUID);
+                                            m_leftHoldMove = false;
                                         }
 
-                                        else if(mathf::LDistance2(getMyHero()->currMotion()->endX, getMyHero()->currMotion()->endY, mouseGridX, mouseGridY)){
+                                        else if(getRuntimeConfig<RTCFG_点击右键移动>() && mathf::LDistance2(getMyHero()->currMotion()->endX, getMyHero()->currMotion()->endY, mouseGridX, mouseGridY)){
                                             // we get a valid dst to go
                                             // provide myHero with new move action command
 
@@ -961,6 +990,7 @@ void ProcessRun::relocateMyHero(uint64_t newMapUID, int x, int y, int direction)
     // directly assign a stand motion to myhero and skip all location validation
     // caller should flush or drop myhero's pending motions before calling
 
+    m_leftHoldMove = false;
     if(newMapUID != mapUID()){
         loadMap(newMapUID, x, y);
         dynamic_cast<MiniMapBoard *>(getWidget("MiniMapBoard"))->onSwitchMap();
@@ -1013,7 +1043,7 @@ int ProcessRun::checkPathGrid(int argX, int argY) const
     return locked ? PF_LOCKED : PF_FREE;
 }
 
-bool ProcessRun::canMove(bool checkGround, int checkCreature, int argX, int argY)
+bool ProcessRun::canMove(bool checkGround, int checkCreature, int argX, int argY) const
 {
     switch(const auto pfGrid = checkPathGrid(argX, argY)){
         case PF_FREE:
@@ -1051,7 +1081,7 @@ bool ProcessRun::canMove(bool checkGround, int checkCreature, int argX, int argY
     }
 }
 
-bool ProcessRun::canMove(bool checkGround, int checkCreature, int srcX, int srcY, int dstX, int dstY)
+bool ProcessRun::canMove(bool checkGround, int checkCreature, int srcX, int srcY, int dstX, int dstY) const
 {
     return oneStepCost(nullptr, checkGround, checkCreature, srcX, srcY, DIR_BEGIN, dstX, dstY).value_or(-1.00) >= 0.0;
 }
@@ -1721,6 +1751,73 @@ bool ProcessRun::trackAttack(bool bForce, uint64_t nUID)
         }
     }
     return false;
+}
+
+std::optional<ActionNode> ProcessRun::getLeftHoldMoveAction() const
+{
+    if(!m_leftHoldMove){
+        return std::nullopt;
+    }
+
+    const auto x = getMyHero()->currMotion()->endX;
+    const auto y = getMyHero()->currMotion()->endY;
+
+    if(getMouseGLoc() == std::make_tuple(x, y)){
+        return std::nullopt;
+    }
+
+    const auto [mouseWinPX, mouseWinPY] = g_sdlDevice->getMousePLoc();
+    const auto dirIndex = pathf::getDir8(mouseWinPX + m_viewX - (x * SYS_MAPGRIDXP + SYS_MAPGRIDXP / 2),
+                                         mouseWinPY + m_viewY - (y * SYS_MAPGRIDYP + SYS_MAPGRIDYP / 2));
+    if(dirIndex < 0){
+        return std::nullopt;
+    }
+
+    const auto dir = DIR_BEGIN + dirIndex;
+    const auto fnCanMove = [x, y, dir, this](int length)
+    {
+        for(int i = 1; i <= length; ++i){
+            if(const auto [stepX, stepY] = pathf::getFrontGLoc(x, y, dir, i); !canMove(true, 2, stepX, stepY)){
+                return false;
+            }
+        }
+        return true;
+    };
+
+    const auto onHorse = getMyHero()->onHorse();
+    const auto runLength = onHorse ? 3 : 2;
+    const auto length = fnCanMove(runLength) ? runLength : (fnCanMove(1) ? 1 : 0);
+
+    // blocked
+    // stand and face the mouse pointer
+
+    if(length == 0){
+
+        if(getMyHero()->currMotion()->direction == dir){
+            return std::nullopt;
+        }
+
+        return ActionNode(ActionStand
+        {
+            .direction = dir,
+            .x = x,
+            .y = y,
+        });
+    }
+
+    const auto [aimX, aimY] = pathf::getFrontGLoc(x, y, dir, length);
+    return ActionNode(ActionMove
+    {
+        .speed = SYS_DEFSPEED,
+        .x = x,
+        .y = y,
+        .aimX = aimX,
+        .aimY = aimY,
+        .extParam
+        {
+            .onHorse = onHorse,
+        },
+    });
 }
 
 void ProcessRun::addAscendStr(int nType, int nValue, int nX, int nY)

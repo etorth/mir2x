@@ -5,6 +5,7 @@
 #include <tuple>
 #include <memory>
 #include <cstdint>
+#include <optional>
 #include <algorithm>
 
 #include "mathf.hpp"
@@ -161,6 +162,9 @@ class ProcessRun: public Process
 
     private:
         int m_cursorState = CURSOR_DEFAULT;
+
+    private:
+        bool m_leftHoldMove = false;
 
     private:
         GUIManager m_guiManager;
@@ -327,8 +331,8 @@ class ProcessRun: public Process
 #undef _support_sm
 
     public:
-        bool canMove(bool, int, int, int);
-        bool canMove(bool, int, int, int, int, int);
+        bool canMove(bool, int, int, int) const;
+        bool canMove(bool, int, int, int, int, int) const;
 
     public:
         uint64_t getFocusUID(int, bool /* allowMyHero */ = false) const;
@@ -362,6 +366,9 @@ class ProcessRun: public Process
 
     public:
         bool trackAttack(bool, uint64_t);
+
+    public:
+        std::optional<ActionNode> getLeftHoldMoveAction() const;
 
     public:
         void addAscendStr(int, int, int, int);

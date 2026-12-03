@@ -69,6 +69,12 @@ class Hero: public CreatureMovable
         bool update(double) override;
 
     public:
+        virtual bool queueActionOnIdle()
+        {
+            return false;
+        }
+
+    public:
         void drawFrame(int, int, int, int, bool) override;
 
     public:

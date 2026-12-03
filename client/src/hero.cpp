@@ -349,7 +349,7 @@ bool Hero::update(double fUpdateTime)
         case MOTION_STAND:
         case MOTION_ONHORSESTAND:
             {
-                if(stayIdle()){
+                if(stayIdle() && !queueActionOnIdle()){
                     return advanceMotionFrame();
                 }
 

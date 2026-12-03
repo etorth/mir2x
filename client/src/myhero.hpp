@@ -91,6 +91,7 @@ class MyHero: public Hero
 
     public:
         bool moveNextMotion() override;
+        bool queueActionOnIdle() override;
 
     protected:
         bool decompActionMove();
