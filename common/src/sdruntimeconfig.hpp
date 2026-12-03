@@ -198,7 +198,8 @@ constexpr int _RSVD_rtcfg_add_type_counter_begin = __COUNTER__;
     /**/
     /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_刷新率, (), int, SYS_DEFRPS)
     /**/
-    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_平滑移动, (), bool, false)
+    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_平滑移动    , (), bool, false)
+    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_点击右键移动, (), bool, true)
     /**/
     /**/ // end of runtime config types
     /**/ // any config types should be put inside above region
