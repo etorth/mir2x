@@ -21,6 +21,25 @@ extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
 extern ClientArgParser *g_clientArgParser;
 
+// child of RTCFG_NAME, its label is NAME, inactive if RTCFG_NAME is mandatory on this platform
+// optional args go before autoDelete, i.e. dir, x, y for a child at given location
+//
+//     _ADD_CHECKLABEL(强制攻击)                 -> {new CheckLabel{...}, true}
+//     _ADD_CHECKLABEL(持续盾, DIR_UPLEFT, 0, 0) -> {new CheckLabel{...}, DIR_UPLEFT, 0, 0, true}
+
+#define _ADD_CHECKLABEL(NAME, ...) \
+{ \
+    new CheckLabel \
+    {{ \
+        .label{.text = u8"" #NAME}, \
+        .getter   = [this]{ return SDRuntimeConfig_getConfig<RTCFG_##NAME>(m_sdRuntimeConfig); }, \
+        .setter   = [this](bool value){ SDRuntimeConfig_setConfig<RTCFG_##NAME>(m_sdRuntimeConfig, value); }, \
+        .onChange = [this](bool){ reportRuntimeConfig<RTCFG_##NAME>(); }, \
+        .attrs{.active = !SDRuntimeConfig_isMandatory<RTCFG_##NAME>()}, \
+    }}, \
+    __VA_ARGS__ __VA_OPT__(,) true \
+}
+
 RuntimeConfigBoard::RuntimeConfigBoard(int argX, int argY, int argW, int argH, ProcessRun *proc, Widget *argParent, bool argAutoDelete)
     : Widget
       {{
@@ -540,11 +559,11 @@ RuntimeConfigBoard::RuntimeConfigBoard(int argX, int argY, int argW, int argH, P
 
                               .childList
                               {
-                                  {new CheckLabel{{.label{.text=u8"允许私聊"        }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许私聊        >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许私聊        >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许私聊>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"允许白字聊天"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许白字聊天    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许白字聊天    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许白字聊天>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"允许地图聊天"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许地图聊天    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许地图聊天    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许地图聊天>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"允许行会聊天"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许行会聊天    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许行会聊天    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许行会聊天>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"允许全服聊天"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许全服聊天    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许全服聊天    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许全服聊天>(); }}}, true},
+                                  _ADD_CHECKLABEL(允许私聊),
+                                  _ADD_CHECKLABEL(允许白字聊天),
+                                  _ADD_CHECKLABEL(允许地图聊天),
+                                  _ADD_CHECKLABEL(允许行会聊天),
+                                  _ADD_CHECKLABEL(允许全服聊天),
                               },
                           }}, true},
 
@@ -555,11 +574,11 @@ RuntimeConfigBoard::RuntimeConfigBoard(int argX, int argY, int argW, int argH, P
 
                               .childList
                               {
-                                  {new CheckLabel{{.label{.text=u8"允许加入队伍"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许加入队伍    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许加入队伍    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许加入队伍>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"允许加入行会"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许加入行会    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许加入行会    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许加入行会>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"允许回生术"      }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许回生术      >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许回生术      >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许回生术>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"允许天地合一"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许天地合一    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许天地合一    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许天地合一>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"允许交易"        }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许交易        >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许交易        >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许交易>(); }}}, true},
+                                  _ADD_CHECKLABEL(允许加入队伍),
+                                  _ADD_CHECKLABEL(允许加入行会),
+                                  _ADD_CHECKLABEL(允许回生术),
+                                  _ADD_CHECKLABEL(允许天地合一),
+                                  _ADD_CHECKLABEL(允许交易),
                               },
                           }}, true},
 
@@ -570,11 +589,11 @@ RuntimeConfigBoard::RuntimeConfigBoard(int argX, int argY, int argW, int argH, P
 
                               .childList
                               {
-                                  {new CheckLabel{{.label{.text=u8"允许添加好友"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许添加好友    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许添加好友    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许添加好友>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"允许行会召唤"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许行会召唤    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许行会召唤    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许行会召唤>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"允许行会杀人提示"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许行会杀人提示>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许行会杀人提示>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许行会杀人提示>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"允许拜师"        }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许拜师        >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许拜师        >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许拜师>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"允许好友上线提示"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许好友上线提示>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许好友上线提示>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许好友上线提示>(); }}}, true},
+                                  _ADD_CHECKLABEL(允许添加好友),
+                                  _ADD_CHECKLABEL(允许行会召唤),
+                                  _ADD_CHECKLABEL(允许行会杀人提示),
+                                  _ADD_CHECKLABEL(允许拜师),
+                                  _ADD_CHECKLABEL(允许好友上线提示),
                               },
                           }}, true},
                       },
@@ -676,11 +695,11 @@ RuntimeConfigBoard::RuntimeConfigBoard(int argX, int argY, int argW, int argH, P
 
                               .childList
                               {
-                                  {new CheckLabel{{.label{.text=u8"强制攻击"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_强制攻击    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_强制攻击    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_强制攻击    >(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"显示体力变化"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_显示体力变化>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_显示体力变化>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_显示体力变化>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"满血隐藏血条"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_满血隐藏血条>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_满血隐藏血条>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_满血隐藏血条>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"显示血条"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_显示血条    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_显示血条    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_显示血条    >(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"数字显血"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_数字显血    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_数字显血    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_数字显血    >(); }}}, true},
+                                  _ADD_CHECKLABEL(强制攻击),
+                                  _ADD_CHECKLABEL(显示体力变化),
+                                  _ADD_CHECKLABEL(满血隐藏血条),
+                                  _ADD_CHECKLABEL(显示血条),
+                                  _ADD_CHECKLABEL(数字显血),
                               },
                           }}, true},
 
@@ -691,11 +710,11 @@ RuntimeConfigBoard::RuntimeConfigBoard(int argX, int argY, int argW, int argH, P
 
                               .childList
                               {
-                                  {new CheckLabel{{.label{.text=u8"综合数字显示"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_综合数字显示>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_综合数字显示>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_综合数字显示>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"标记攻击目标"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_标记攻击目标>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_标记攻击目标>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_标记攻击目标>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"单击解除锁定"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_单击解除锁定>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_单击解除锁定>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_单击解除锁定>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"显示BUFF图标"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_显示BUFF图标>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_显示BUFF图标>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_显示BUFF图标>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"显示BUFF计时"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_显示BUFF计时>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_显示BUFF计时>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_显示BUFF计时>(); }}}, true},
+                                  _ADD_CHECKLABEL(综合数字显示),
+                                  _ADD_CHECKLABEL(标记攻击目标),
+                                  _ADD_CHECKLABEL(单击解除锁定),
+                                  _ADD_CHECKLABEL(显示BUFF图标),
+                                  _ADD_CHECKLABEL(显示BUFF计时),
                               },
                           }}, true},
 
@@ -706,12 +725,12 @@ RuntimeConfigBoard::RuntimeConfigBoard(int argX, int argY, int argW, int argH, P
 
                               .childList
                               {
-                                  {new CheckLabel{{.label{.text=u8"显示角色名字"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_显示角色名字>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_显示角色名字>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_显示角色名字>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"关闭组队血条"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_关闭组队血条>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_关闭组队血条>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_关闭组队血条>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"队友染色"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_队友染色    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_队友染色    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_队友染色    >(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"显示队友位置"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_显示队友位置>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_显示队友位置>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_显示队友位置>(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"平滑移动"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_平滑移动    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_平滑移动    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_平滑移动    >(); }}}, true},
-                                  {new CheckLabel{{.label{.text=u8"点击右键移动"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_点击右键移动>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_点击右键移动>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_点击右键移动>(); }, .attrs{.active = !SDRuntimeConfig_isMandatory<RTCFG_点击右键移动>()}}}, true},
+                                  _ADD_CHECKLABEL(显示角色名字),
+                                  _ADD_CHECKLABEL(关闭组队血条),
+                                  _ADD_CHECKLABEL(队友染色),
+                                  _ADD_CHECKLABEL(显示队友位置),
+                                  _ADD_CHECKLABEL(平滑移动),
+                                  _ADD_CHECKLABEL(点击右键移动),
                               },
                           }}, true},
                       },
@@ -728,11 +747,11 @@ RuntimeConfigBoard::RuntimeConfigBoard(int argX, int argY, int argW, int argH, P
 
                       .childList
                       {
-                          {new CheckLabel{{.label{.text=u8"持续盾"      }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_持续盾      >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_持续盾      >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_持续盾      >(); }}}, DIR_UPLEFT, 0,   0, true},
-                          {new CheckLabel{{.label{.text=u8"持续移花接木"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_持续移花接木>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_持续移花接木>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_持续移花接木>(); }}}, DIR_UPLEFT, 0,  25, true},
-                          {new CheckLabel{{.label{.text=u8"持续金刚"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_持续金刚    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_持续金刚    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_持续金刚    >(); }}}, DIR_UPLEFT, 0,  50, true},
-                          {new CheckLabel{{.label{.text=u8"持续破血"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_持续破血    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_持续破血    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_持续破血    >(); }}}, DIR_UPLEFT, 0, 100, true},
-                          {new CheckLabel{{.label{.text=u8"持续铁布衫"  }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_持续铁布衫  >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_持续铁布衫  >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_持续铁布衫  >(); }}}, DIR_UPLEFT, 0, 125, true},
+                          _ADD_CHECKLABEL(持续盾, DIR_UPLEFT, 0, 0),
+                          _ADD_CHECKLABEL(持续移花接木, DIR_UPLEFT, 0, 25),
+                          _ADD_CHECKLABEL(持续金刚, DIR_UPLEFT, 0, 50),
+                          _ADD_CHECKLABEL(持续破血, DIR_UPLEFT, 0, 100),
+                          _ADD_CHECKLABEL(持续铁布衫, DIR_UPLEFT, 0, 125),
                       },
                   }},
                   true,
@@ -747,10 +766,10 @@ RuntimeConfigBoard::RuntimeConfigBoard(int argX, int argY, int argW, int argH, P
 
                       .childList
                       {
-                          {new CheckLabel{{.label{.text=u8"自动喝红"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_自动喝红>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_自动喝红>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_自动喝红>(); }}}, DIR_UPLEFT, 0,  0, true},
-                          {new CheckLabel{{.label{.text=u8"保持满血"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_保持满血>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_保持满血>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_保持满血>(); }}}, DIR_UPLEFT, 0, 25, true},
-                          {new CheckLabel{{.label{.text=u8"自动喝蓝"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_自动喝蓝>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_自动喝蓝>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_自动喝蓝>(); }}}, DIR_UPLEFT, 0, 50, true},
-                          {new CheckLabel{{.label{.text=u8"保持满蓝"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_保持满蓝>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_保持满蓝>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_保持满蓝>(); }}}, DIR_UPLEFT, 0, 75, true},
+                          _ADD_CHECKLABEL(自动喝红, DIR_UPLEFT, 0, 0),
+                          _ADD_CHECKLABEL(保持满血, DIR_UPLEFT, 0, 25),
+                          _ADD_CHECKLABEL(自动喝蓝, DIR_UPLEFT, 0, 50),
+                          _ADD_CHECKLABEL(保持满蓝, DIR_UPLEFT, 0, 75),
 
                           {new TextInput{{.labelFirst=u8"等待", .labelSecond=u8"秒", .inputSize{50, 20}}}, DIR_UPLEFT, 0, 110, true},
                       },
@@ -829,6 +848,8 @@ RuntimeConfigBoard::RuntimeConfigBoard(int argX, int argY, int argW, int argH, P
 
     setShow(false);
 }
+
+#undef _ADD_CHECKLABEL
 
 void RuntimeConfigBoard::drawDefault(Widget::ROIMap m) const
 {
