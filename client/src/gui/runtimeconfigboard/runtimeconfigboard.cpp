@@ -527,28 +527,56 @@ RuntimeConfigBoard::RuntimeConfigBoard(int argX, int argY, int argW, int argH, P
           {
               {
                   u8"社交",
-                  new Widget
+                  new ItemBox
                   {{
-                      .w = std::nullopt,
-                      .h = std::nullopt,
+                      .v = false,
 
                       .childList
                       {
-                          {new CheckLabel{{.label{.text=u8"允许私聊"        }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许私聊        >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许私聊        >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许私聊>(); }}}, DIR_UPLEFT,   0,   0, true},
-                          {new CheckLabel{{.label{.text=u8"允许白字聊天"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许白字聊天    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许白字聊天    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许白字聊天>(); }}}, DIR_UPLEFT,   0,  25, true},
-                          {new CheckLabel{{.label{.text=u8"允许地图聊天"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许地图聊天    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许地图聊天    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许地图聊天>(); }}}, DIR_UPLEFT,   0,  50, true},
-                          {new CheckLabel{{.label{.text=u8"允许行会聊天"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许行会聊天    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许行会聊天    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许行会聊天>(); }}}, DIR_UPLEFT,   0,  75, true},
-                          {new CheckLabel{{.label{.text=u8"允许全服聊天"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许全服聊天    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许全服聊天    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许全服聊天>(); }}}, DIR_UPLEFT,   0, 100, true},
-                          {new CheckLabel{{.label{.text=u8"允许加入队伍"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许加入队伍    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许加入队伍    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许加入队伍>(); }}}, DIR_UPLEFT, 200,   0, true},
-                          {new CheckLabel{{.label{.text=u8"允许加入行会"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许加入行会    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许加入行会    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许加入行会>(); }}}, DIR_UPLEFT, 200,  25, true},
-                          {new CheckLabel{{.label{.text=u8"允许回生术"      }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许回生术      >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许回生术      >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许回生术>(); }}}, DIR_UPLEFT, 200,  50, true},
-                          {new CheckLabel{{.label{.text=u8"允许天地合一"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许天地合一    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许天地合一    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许天地合一>(); }}}, DIR_UPLEFT, 200,  75, true},
-                          {new CheckLabel{{.label{.text=u8"允许交易"        }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许交易        >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许交易        >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许交易>(); }}}, DIR_UPLEFT, 200, 100, true},
-                          {new CheckLabel{{.label{.text=u8"允许添加好友"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许添加好友    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许添加好友    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许添加好友>(); }}}, DIR_UPLEFT, 200, 125, true},
-                          {new CheckLabel{{.label{.text=u8"允许行会召唤"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许行会召唤    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许行会召唤    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许行会召唤>(); }}}, DIR_UPLEFT, 200, 150, true},
-                          {new CheckLabel{{.label{.text=u8"允许行会杀人提示"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许行会杀人提示>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许行会杀人提示>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许行会杀人提示>(); }}}, DIR_UPLEFT, 200, 175, true},
-                          {new CheckLabel{{.label{.text=u8"允许拜师"        }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许拜师        >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许拜师        >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许拜师>(); }}}, DIR_UPLEFT, 200, 200, true},
-                          {new CheckLabel{{.label{.text=u8"允许好友上线提示"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许好友上线提示>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许好友上线提示>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许好友上线提示>(); }}}, DIR_UPLEFT, 200, 225, true},
+                          {new ItemBox
+                          {{
+                              .fixed = 136,
+                              .itemSpace = 8,
+
+                              .childList
+                              {
+                                  {new CheckLabel{{.label{.text=u8"允许私聊"        }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许私聊        >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许私聊        >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许私聊>(); }}}, true},
+                                  {new CheckLabel{{.label{.text=u8"允许白字聊天"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许白字聊天    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许白字聊天    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许白字聊天>(); }}}, true},
+                                  {new CheckLabel{{.label{.text=u8"允许地图聊天"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许地图聊天    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许地图聊天    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许地图聊天>(); }}}, true},
+                                  {new CheckLabel{{.label{.text=u8"允许行会聊天"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许行会聊天    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许行会聊天    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许行会聊天>(); }}}, true},
+                                  {new CheckLabel{{.label{.text=u8"允许全服聊天"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许全服聊天    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许全服聊天    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许全服聊天>(); }}}, true},
+                              },
+                          }}, true},
+
+                          {new ItemBox
+                          {{
+                              .fixed = 136,
+                              .itemSpace = 8,
+
+                              .childList
+                              {
+                                  {new CheckLabel{{.label{.text=u8"允许加入队伍"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许加入队伍    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许加入队伍    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许加入队伍>(); }}}, true},
+                                  {new CheckLabel{{.label{.text=u8"允许加入行会"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许加入行会    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许加入行会    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许加入行会>(); }}}, true},
+                                  {new CheckLabel{{.label{.text=u8"允许回生术"      }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许回生术      >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许回生术      >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许回生术>(); }}}, true},
+                                  {new CheckLabel{{.label{.text=u8"允许天地合一"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许天地合一    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许天地合一    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许天地合一>(); }}}, true},
+                                  {new CheckLabel{{.label{.text=u8"允许交易"        }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许交易        >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许交易        >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许交易>(); }}}, true},
+                              },
+                          }}, true},
+
+                          {new ItemBox
+                          {{
+                              .fixed = 136,
+                              .itemSpace = 8,
+
+                              .childList
+                              {
+                                  {new CheckLabel{{.label{.text=u8"允许添加好友"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许添加好友    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许添加好友    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许添加好友>(); }}}, true},
+                                  {new CheckLabel{{.label{.text=u8"允许行会召唤"    }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许行会召唤    >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许行会召唤    >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许行会召唤>(); }}}, true},
+                                  {new CheckLabel{{.label{.text=u8"允许行会杀人提示"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许行会杀人提示>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许行会杀人提示>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许行会杀人提示>(); }}}, true},
+                                  {new CheckLabel{{.label{.text=u8"允许拜师"        }, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许拜师        >(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许拜师        >(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许拜师>(); }}}, true},
+                                  {new CheckLabel{{.label{.text=u8"允许好友上线提示"}, .getter=[this]{ return SDRuntimeConfig_getConfig<RTCFG_允许好友上线提示>(m_sdRuntimeConfig); }, .setter=[this](bool value){ SDRuntimeConfig_setConfig<RTCFG_允许好友上线提示>(m_sdRuntimeConfig, value); }, .onChange=[this](bool){ reportRuntimeConfig<RTCFG_允许好友上线提示>(); }}}, true},
+                              },
+                          }}, true},
                       },
                   }},
                   true,
