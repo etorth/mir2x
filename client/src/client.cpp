@@ -42,6 +42,18 @@ Client::Client()
     : m_clientMonitor()
     , m_serverDelay( 0.00)
     , m_netPackTick(-1.00)
+    , m_touchRouter
+      {
+          [this](const SDL_Event &event)
+          {
+              return !m_initView && m_currentProcess && m_currentProcess->processFinger(event);
+          },
+
+          [this](const SDL_Event &event)
+          {
+              dispatchEvent(event);
+          },
+      }
 {
     m_scope.spawn(startup());
 }
@@ -169,20 +181,36 @@ SDL_AppResult Client::iterate()
 
 void Client::processEvent(const SDL_Event &event)
 {
+    if(!m_initView && m_currentProcess && g_clientArgParser->debugSDLEvent){
+        char buf[256];
+        SDL_GetEventDescription(&event, buf, sizeof(buf));
+        g_mir2xLog->addLog(LOGTYPE_INFO, "[%s] %s", str_localtime().c_str(), buf);
+    }
+
     SDL_Event scaledEvent = event;
+    g_sdlDevice->scaleEvent(scaledEvent);
+
+    if(SDLDevice::touchInput()){
+        if(event.type == SDL_EVENT_WINDOW_FOCUS_LOST){
+            m_touchRouter.cancelAll(event.common.timestamp);
+        }
+
+        if(m_touchRouter.processEvent(scaledEvent)){
+            return;
+        }
+    }
+    dispatchEvent(scaledEvent);
+}
+
+void Client::dispatchEvent(const SDL_Event &event)
+{
     if(m_initView){
-        m_initView->processEvent(g_sdlDevice->scaleEvent(scaledEvent));
+        m_initView->processEvent(event);
         return;
     }
 
     if(m_currentProcess){
-        if(g_clientArgParser->debugSDLEvent){
-            char buf[256];
-            SDL_GetEventDescription(&event, buf, sizeof(buf));
-            g_mir2xLog->addLog(LOGTYPE_INFO, "[%s] %s", str_localtime().c_str(), buf);
-        }
-
-        m_currentProcess->processEvent(g_sdlDevice->scaleEvent(scaledEvent));
+        m_currentProcess->processEvent(event);
         checkProcessSwitch();
     }
 }

@@ -8,8 +8,9 @@
 #include "strf.hpp"
 #include "logprof.hpp"
 #include "fflerror.hpp"
+#include "platform.hpp"
 
-#if (defined(WIN32) || defined(_WIN32) || defined(__WIN32__))
+#if MIR2X_PLATFORM_WINDOWS
 #define LOG_PATH "./"
 #else
 #define LOG_PATH "/tmp/"

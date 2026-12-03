@@ -209,6 +209,7 @@ class ProcessRun: public Process
         virtual void draw() const override;
         virtual void update(double) override;
         virtual void processEvent(const SDL_Event &) override;
+        virtual bool processFinger(const SDL_Event &) override;
 
     public:
         std::tuple<int, int> fromPLoc2Grid(int pixelX, int pixelY) const
@@ -368,7 +369,11 @@ class ProcessRun: public Process
         bool trackAttack(bool, uint64_t);
 
     public:
-        std::optional<ActionNode> getLeftHoldMoveAction() const;
+        // next step of the virtual joystick, or of the left button held on the ground
+        std::optional<ActionNode> getHoldMoveAction() const;
+
+        // the joystick or the left button is pressed: drop targets and take the first step
+        void beginHoldMove();
 
     public:
         void addAscendStr(int, int, int, int);

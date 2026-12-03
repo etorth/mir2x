@@ -12,6 +12,7 @@
 #include "strf.hpp"
 #include "totype.hpp"
 #include "fflerror.hpp"
+#include "platform.hpp"
 
 namespace _fileptr_details
 {
@@ -32,7 +33,7 @@ inline auto make_fileptr_helper(const char *path, const char *mode)
     fflassert(str_haschar(mode), mode);
 
     errno = 0;
-#if defined(_WIN32)
+#if MIR2X_PLATFORM_WINDOWS
     const auto wide_path = std::filesystem::path(to_u8rawstr(path)).wstring();
     const auto wide_mode = std::wstring(mode, mode + std::strlen(mode)); // safe here since mode should only contain ASCII control letters
     auto fp = ::_wfopen(wide_path.c_str(), wide_mode.c_str());

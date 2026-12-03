@@ -7,7 +7,9 @@
 #include <string_view>
 #include <type_traits>
 #include <unordered_map>
+#include <initializer_list>
 #include <cerealf.hpp>
+#include "platform.hpp"
 
 class SDRuntimeConfig
 {
@@ -71,11 +73,27 @@ constexpr int _RSVD_rtcfg_add_type_counter_begin = __COUNTER__;
 // each accessor gets a unique constexpr int NAME (RTCFG_XXX) via __COUNTER__.
 // map key = cerealf::serialize(KeyTuple(NAME, extraKeys...))
 // two accessors always differ in the first tuple element (NAME), so serialized keys are always distinct across accessors.
+//
+// DEF_VAL can be followed by _MACRO_RTCFG_MANDATORY(PLATFORM_XXX, value), any number of them:
+// that platform always uses the value, ignores the player's setup, and the player can't change it there
+// the player's setup stays in the config, other platforms still use it
+//
+// all platforms' mandatory values are in every binary, the server needs them to know what a player really sees
+// don't wrap a declaration in #if, the index comes from __COUNTER__ and is part of the database key
+
+template<typename T> struct SDRuntimeConfigMandatory
+{
+    int platform = PLATFORM_NONE;
+    T value {};
+};
 
 #define _RTCFG_UNPAREN(x)         _RTCFG_UNPAREN_IMPL x
 #define _RTCFG_UNPAREN_IMPL(...)  __VA_ARGS__
 
-#define _MACRO_ADD_RTCFG_TYPE(NAME, KEYS, VALUE_TYPE, DEF_VAL) \
+// only used inside _MACRO_ADD_RTCFG_TYPE, where ValueType is the config's value type
+#define _MACRO_RTCFG_MANDATORY(PLATFORM, VALUE) SDRuntimeConfigMandatory<ValueType>{PLATFORM, ValueType(VALUE)}
+
+#define _MACRO_ADD_RTCFG_TYPE(NAME, KEYS, VALUE_TYPE, DEF_VAL, ...) \
     constexpr int NAME = __COUNTER__ - _RSVD_rtcfg_add_type_counter_begin; \
     template<> struct SDRuntimeConfigAccessor<NAME> \
     { \
@@ -90,22 +108,45 @@ constexpr int _RSVD_rtcfg_add_type_counter_begin = __COUNTER__;
             return ValueType(DEF_VAL); \
         } \
         \
+        static std::optional<ValueType> mandatoryValue(int platform) \
+        { \
+            for(const auto &mandatory: std::initializer_list<SDRuntimeConfigMandatory<ValueType>>{__VA_ARGS__}){ \
+                if(mandatory.platform == platform){ \
+                    return mandatory.value; \
+                } \
+            } \
+            return std::nullopt; \
+        } \
+        \
         template<typename... Args> static std::string keyString(Args && ... args) \
         { \
             static_assert(sizeof...(Args) == std::tuple_size_v<ExtraKeyTuple>, "wrong number of extra key args"); \
             return cerealf::serialize(KeyTuple(index, std::forward<Args>(args)...), 0); \
         } \
         \
-        template<typename... Args> static ValueType get(const SDRuntimeConfig &rtCfg, Args && ... args) \
+        template<typename... Args> static ValueType getUserConfig(const SDRuntimeConfig &rtCfg, int platform, Args && ... args) \
         { \
+            if(auto value = mandatoryValue(platform)){ \
+                return std::move(value.value()); \
+            } \
+            \
             if(const auto opt = rtCfg.getConfig(keyString(std::forward<Args>(args)...))){ \
                 return cerealf::deserialize<ValueType>(*opt); \
             } \
             return defValue(); \
         } \
         \
+        template<typename... Args> static ValueType get(const SDRuntimeConfig &rtCfg, Args && ... args) \
+        { \
+            return getUserConfig(rtCfg, MIR2X_PLATFORM, std::forward<Args>(args)...); \
+        } \
+        \
         template<typename... Args> static bool set(SDRuntimeConfig &rtCfg, Args && ... args) \
         { \
+            if(mandatoryValue(MIR2X_PLATFORM)){ \
+                return false; \
+            } \
+            \
             constexpr size_t N = sizeof...(Args); \
             static_assert(N == std::tuple_size_v<ExtraKeyTuple> + 1, "expected extra keys + value"); \
             \
@@ -199,12 +240,13 @@ constexpr int _RSVD_rtcfg_add_type_counter_begin = __COUNTER__;
     /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_刷新率, (), int, SYS_DEFRPS)
     /**/
     /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_平滑移动    , (), bool, false)
-    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_点击右键移动, (), bool, true)
+    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_点击右键移动, (), bool, true, _MACRO_RTCFG_MANDATORY(PLATFORM_ANDROID, false), _MACRO_RTCFG_MANDATORY(PLATFORM_IOS, false))
     /**/
     /**/ // end of runtime config types
     /**/ // any config types should be put inside above region
 
 #undef _MACRO_ADD_RTCFG_TYPE
+#undef _MACRO_RTCFG_MANDATORY
 #undef _RTCFG_UNPAREN
 #undef _RTCFG_UNPAREN_IMPL
 constexpr int RTCFG_END = __COUNTER__ - _RSVD_rtcfg_add_type_counter_begin;
@@ -217,4 +259,16 @@ template<int INDEX, typename... Args> inline auto SDRuntimeConfig_getConfig(cons
 template<int INDEX, typename... Args> inline bool SDRuntimeConfig_setConfig(SDRuntimeConfig &rtCfg, Args && ... args)
 {
     return SDRuntimeConfigAccessor<INDEX>::set(rtCfg, std::forward<Args>(args)...);
+}
+
+// what the player on given platform really sees, mandatory value or the setup
+// server side: SDRuntimeConfig_getConfig() uses the server's own platform, use this with the player's platform
+template<int INDEX, typename... Args> inline auto SDRuntimeConfig_getUserConfig(const SDRuntimeConfig &rtCfg, int platform, Args && ... args)
+{
+    return SDRuntimeConfigAccessor<INDEX>::getUserConfig(rtCfg, platform, std::forward<Args>(args)...);
+}
+
+template<int INDEX> inline bool SDRuntimeConfig_isMandatory(int platform = MIR2X_PLATFORM)
+{
+    return SDRuntimeConfigAccessor<INDEX>::mandatoryValue(platform).has_value();
 }

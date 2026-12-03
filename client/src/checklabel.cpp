@@ -79,6 +79,10 @@ CheckLabel::CheckLabel(CheckLabel::InitArgs args)
 
               .color = [fcolor = std::move(args.label.font.color), this] -> uint32_t
               {
+                  if(!active()){
+                      return colorf::GREY_A255;
+                  }
+
                   if(const auto color = Widget::evalU32(fcolor, this); m_hoverColor){
                       return colorf::modRGBA(color, colorf::RGBA(0XFF, 0, 0, 0XFF));
                   }

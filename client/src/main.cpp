@@ -8,6 +8,7 @@
 
 #include "log.hpp"
 #include "fflerror.hpp"
+#include "platform.hpp"
 #include "client.hpp"
 #include "pngtexdb.hpp"
 #include "progusedb.hpp"
@@ -70,7 +71,7 @@ SDL_AppResult SDL_AppInit(void **, int argc, char *argv[])
         if(g_clientArgParser->disableProfiler){
             logDisableProfiler();
         }
-#if defined(SDL_PLATFORM_IOS)
+#if MIR2X_PLATFORM_IOS
         // the app bundle is read-only, log to Documents, Info.plist shares it in the Files app as On My iPhone/mir2x
         const char *logPath = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS);
         if(!logPath){

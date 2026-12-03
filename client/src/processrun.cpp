@@ -715,16 +715,8 @@ void ProcessRun::processEvent(const SDL_Event &event)
                             }
 
                             else if(leftHoldMove){
-                                setFocusUID(FOCUS_ATTACK, 0);
-                                setFocusUID(FOCUS_FOLLOW, 0);
-
-                                // first step now
-                                // MyHero asks for the following steps when each step is done
-
                                 m_leftHoldMove = true;
-                                if(const auto action = getLeftHoldMoveAction()){
-                                    getMyHero()->emplaceAction(action.value());
-                                }
+                                beginHoldMove();
                             }
                             break;
                         }
@@ -1753,27 +1745,57 @@ bool ProcessRun::trackAttack(bool bForce, uint64_t nUID)
     return false;
 }
 
-std::optional<ActionNode> ProcessRun::getLeftHoldMoveAction() const
+bool ProcessRun::processFinger(const SDL_Event &event)
 {
-    if(!m_leftHoldMove){
-        return std::nullopt;
+    if(event.type == SDL_EVENT_FINGER_DOWN && getMyHero()->dead().value_or(true)){
+        return false;
     }
+    return m_guiManager.processFinger(event);
+}
 
+void ProcessRun::beginHoldMove()
+{
+    setFocusUID(FOCUS_ATTACK, 0);
+    setFocusUID(FOCUS_FOLLOW, 0);
+
+    // first step now
+    // MyHero asks for the following steps when each step is done
+
+    if(const auto action = getHoldMoveAction()){
+        getMyHero()->emplaceAction(action.value());
+    }
+}
+
+std::optional<ActionNode> ProcessRun::getHoldMoveAction() const
+{
     const auto x = getMyHero()->currMotion()->endX;
     const auto y = getMyHero()->currMotion()->endY;
 
-    if(getMouseGLoc() == std::make_tuple(x, y)){
+    // direction, and if running is allowed
+    const auto moveDir = [x, y, this]() -> std::optional<std::tuple<int, bool>>
+    {
+        if(const auto joystickDir = dynamic_cast<const JoystickBoard *>(getWidget("JoystickBoard"))->getMoveDir()){
+            return joystickDir;
+        }
+
+        if(!m_leftHoldMove || getMouseGLoc() == std::make_tuple(x, y)){
+            return std::nullopt;
+        }
+
+        const auto [mouseWinPX, mouseWinPY] = g_sdlDevice->getMousePLoc();
+        const auto dirIndex = pathf::getDir8(mouseWinPX + m_viewX - (x * SYS_MAPGRIDXP + SYS_MAPGRIDXP / 2),
+                                             mouseWinPY + m_viewY - (y * SYS_MAPGRIDYP + SYS_MAPGRIDYP / 2));
+        if(dirIndex < 0){
+            return std::nullopt;
+        }
+        return std::make_tuple(DIR_BEGIN + dirIndex, true);
+    }();
+
+    if(!moveDir.has_value()){
         return std::nullopt;
     }
 
-    const auto [mouseWinPX, mouseWinPY] = g_sdlDevice->getMousePLoc();
-    const auto dirIndex = pathf::getDir8(mouseWinPX + m_viewX - (x * SYS_MAPGRIDXP + SYS_MAPGRIDXP / 2),
-                                         mouseWinPY + m_viewY - (y * SYS_MAPGRIDYP + SYS_MAPGRIDYP / 2));
-    if(dirIndex < 0){
-        return std::nullopt;
-    }
-
-    const auto dir = DIR_BEGIN + dirIndex;
+    const auto [dir, canRun] = moveDir.value();
     const auto fnCanMove = [x, y, dir, this](int length)
     {
         for(int i = 1; i <= length; ++i){
@@ -1786,10 +1808,10 @@ std::optional<ActionNode> ProcessRun::getLeftHoldMoveAction() const
 
     const auto onHorse = getMyHero()->onHorse();
     const auto runLength = onHorse ? 3 : 2;
-    const auto length = fnCanMove(runLength) ? runLength : (fnCanMove(1) ? 1 : 0);
+    const auto length = (canRun && fnCanMove(runLength)) ? runLength : (fnCanMove(1) ? 1 : 0);
 
     // blocked
-    // stand and face the mouse pointer
+    // stand and face the direction
 
     if(length == 0){
 

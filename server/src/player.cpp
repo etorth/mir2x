@@ -1075,6 +1075,7 @@ corof::awaitable<> Player::operateNet(uint8_t nType, const uint8_t *pData, size_
         _support_cm(CM_SETGUILDNOTICE            );
         _support_cm(CM_SETGUILDMEMBERTITLE       );
         _support_cm(CM_GUILDCHAT                 );
+        _support_cm(CM_CLIENTPLATFORM            );
         default:
             {
                 throw fflvalue(ClientMsg(nType).name());

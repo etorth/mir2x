@@ -2,6 +2,7 @@
 #include "dbcomid.hpp"
 #include "client.hpp"
 #include "fflerror.hpp"
+#include "platform.hpp"
 #include "clientargparser.hpp"
 #include "processselectchar.hpp"
 
@@ -88,6 +89,11 @@ void ProcessSelectChar::on_SM_ONLINEOK(const uint8_t *buf, size_t)
 
     g_client->setOnlineOK(smOOK);
     g_client->requestProcess(PROCESSID_RUN);
+
+    g_client->send({CM_CLIENTPLATFORM, CMClientPlatform
+    {
+        .platform = to_u8(MIR2X_PLATFORM),
+    }});
 }
 
 void ProcessSelectChar::on_SM_ONLINEERROR(const uint8_t *buf, size_t)

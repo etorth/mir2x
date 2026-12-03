@@ -22,10 +22,10 @@ MyHero::MyHero(uint64_t nUID, bool argGender, int argJob, ProcessRun *pRun, cons
 
 bool MyHero::queueActionOnIdle()
 {
-    // standing with the left button held: blocked, or the mouse pointer was on the hero
+    // standing with the joystick or the left button held: blocked, or no direction yet
     // a blocking creature can move away any time, check on every stand frame
 
-    if(const auto action = m_processRun->getLeftHoldMoveAction()){
+    if(const auto action = m_processRun->getHoldMoveAction()){
         return emplaceAction(action.value());
     }
     return false;
@@ -41,7 +41,7 @@ bool MyHero::moveNextMotion()
 
     if(m_motionQueue.empty()){
         if(m_actionQueue.empty()){
-            if(const auto action = m_processRun->getLeftHoldMoveAction(); action.has_value()){
+            if(const auto action = m_processRun->getHoldMoveAction(); action.has_value()){
                 emplaceAction(action.value());
             }
         }

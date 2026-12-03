@@ -103,6 +103,7 @@ enum CMType: uint8_t
     CM_SETGUILDNOTICE,
     CM_SETGUILDMEMBERTITLE,
     CM_GUILDCHAT,
+    CM_CLIENTPLATFORM,
     CM_END,
 };
 
@@ -266,6 +267,11 @@ struct CMSetRuntimeConfig
     uint16_t type;
     StaticBuffer< 64>   keyBuf; // serialized key tuple: (type, extraKeys...)
     StaticBuffer<256> valueBuf; // serialized value
+};
+
+struct CMClientPlatform
+{
+    uint8_t platform; // PlatformType
 };
 
 struct CMNPCEvent
@@ -628,6 +634,7 @@ namespace
         _RSVD_register_clientmsg(CM_SETGUILDNOTICE,             1, sizeof(CMSetGuildNotice)            );
         _RSVD_register_clientmsg(CM_SETGUILDMEMBERTITLE,        1, sizeof(CMSetGuildMemberTitle)       );
         _RSVD_register_clientmsg(CM_GUILDCHAT,                  1, sizeof(CMGuildChat)                 );
+        _RSVD_register_clientmsg(CM_CLIENTPLATFORM,             1, sizeof(CMClientPlatform)            );
 
 #undef _RSVD_register_clientmsg
         return result;

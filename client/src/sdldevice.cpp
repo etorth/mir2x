@@ -194,7 +194,7 @@ SDLDeviceHelper::EnableRenderTarget::~EnableRenderTarget()
 
 int SDLDeviceHelper::getPlatformIME([[maybe_unused]] int ime)
 {
-#if defined(__ANDROID__) || defined(SDL_PLATFORM_IOS)
+#if MIR2X_PLATFORM_MOBILE
     // no physical keyboard on android and iOS, only system IME shows the on-screen keyboard
     // IME_DISABLE and IME_EMBEDED both need SDL_EVENT_KEY_DOWN, which on-screen keyboard doesn't send
     return IME_SYSTEM;
@@ -427,11 +427,18 @@ SDLDevice::SDLDevice()
 
     SDL_SetMainReady();
 
-#if defined(__ANDROID__) || defined(SDL_PLATFORM_IOS)
+#if MIR2X_PLATFORM_MOBILE
     // without the hint, a resizable window follows the phone orientation, can switch to portrait
     // only allow landscape, the game screen is designed for it
     if(!SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight")){
         throw fflpanic("SDL failed to set orientations: {}", SDL_GetError());
+    }
+
+    // by default SDL only converts the first finger to mouse
+    // a thumb on the virtual joystick would block all taps, mir2x uses TouchRouter to do the conversion instead
+
+    if(!SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0")){
+        throw fflpanic("SDL failed to disable touch mouse events: {}", SDL_GetError());
     }
 #endif
 
@@ -1586,6 +1593,14 @@ SDL_Event &SDLDevice::scaleEvent(SDL_Event &event)
 
 std::tuple<int, int> SDLDevice::getMousePLoc()
 {
+    if(touchInput()){
+        return
+        {
+            to_d(m_touchMouseX),
+            to_d(m_touchMouseY),
+        };
+    }
+
     float mousePX = -1.0f;
     float mousePY = -1.0f;
     SDL_GetMouseState(&mousePX, &mousePY);
@@ -1603,6 +1618,15 @@ std::tuple<int, int> SDLDevice::getMousePLoc()
 
 std::tuple<int, int, Uint32> SDLDevice::getMouseState()
 {
+    if(touchInput()){
+        return
+        {
+            to_d(m_touchMouseX),
+            to_d(m_touchMouseY),
+            static_cast<Uint32>(m_touchMouseState),
+        };
+    }
+
     float mousePX = -1.0f;
     float mousePY = -1.0f;
     SDL_MouseButtonFlags mouseState = SDL_GetMouseState(&mousePX, &mousePY);

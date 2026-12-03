@@ -10,6 +10,7 @@
 #include "colorf.hpp"
 #include "server.hpp"
 #include "sysconst.hpp"
+#include "platform.hpp"
 #include "battleobject.hpp"
 #include "combatnode.hpp"
 #include "guilddb.hpp"
@@ -136,6 +137,11 @@ class Player final: public BattleObject
         SDItemStorage      m_sdItemStorage;
         SDPlayerConfig     m_sdPlayerConfig;
         SDLearnedMagicList m_sdLearnedMagicList;
+
+    private:
+        // from CM_CLIENTPLATFORM
+        // use with SDRuntimeConfig_getUserConfig() for what the player really sees
+        int m_clientPlatform = PLATFORM_NONE;
 
     private:
         std::unordered_map<int, std::function<void()>> m_onBeltOff;
@@ -355,6 +361,7 @@ class Player final: public BattleObject
         corof::awaitable<> net_CM_SETGUILDNOTICE            (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_SETGUILDMEMBERTITLE       (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_GUILDCHAT                 (uint8_t, const uint8_t *, size_t, uint64_t);
+        corof::awaitable<> net_CM_CLIENTPLATFORM            (uint8_t, const uint8_t *, size_t, uint64_t);
 
     protected:
         void reportGold();

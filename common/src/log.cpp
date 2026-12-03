@@ -3,8 +3,9 @@
 #include <string>
 #include <iostream>
 #include <unistd.h> // getpid(), libstdc++ pulls it in indirectly but libc++ doesn't
+#include "platform.hpp"
 
-#if defined(__ANDROID__)
+#if MIR2X_PLATFORM_ANDROID
 #include <spdlog/sinks/android_sink.h>
 #else
 #include <spdlog/sinks/basic_file_sink.h>
@@ -14,7 +15,7 @@
 
 Log::Log(const char *logArg0, [[maybe_unused]] const char *logPath) // no file on Android
 {
-#if defined(__ANDROID__)
+#if MIR2X_PLATFORM_ANDROID
     m_logger = std::make_shared<spdlog::logger>(logArg0, std::make_shared<spdlog::sinks::android_sink_mt>(logArg0));
     m_logger->set_pattern("[%s->%!:%#] %v"); // logcat has its own timestamp and level
     m_logFileName = std::string("logcat, tag ") + logArg0;

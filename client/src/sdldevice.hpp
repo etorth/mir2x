@@ -11,10 +11,19 @@
 #include <SDL3_mixer/SDL_mixer.h>
 #include <SDL3_gfxPrimitives.h>
 #include "totype.hpp"
+#include "platform.hpp"
 #include "protocoldef.hpp"
 #include "fflerror.hpp"
 #include "fpsmonitor.hpp"
 #include "soundeffecthandle.hpp"
+
+#if (MIR2X_PLATFORM_ANDROID !=  defined(SDL_PLATFORM_ANDROID)) \
+ || (MIR2X_PLATFORM_IOS     !=  defined(SDL_PLATFORM_IOS    )) \
+ || (MIR2X_PLATFORM_MACOS   !=  defined(SDL_PLATFORM_MACOS  )) \
+ || (MIR2X_PLATFORM_WINDOWS !=  defined(SDL_PLATFORM_WINDOWS)) \
+ || (MIR2X_PLATFORM_LINUX   != (defined(SDL_PLATFORM_LINUX) && !defined(SDL_PLATFORM_ANDROID)))
+#error "platform.hpp disagrees with sdl platform detection"
+#endif
 
 class SDLDevice;
 namespace SDLDeviceHelper
@@ -380,11 +389,30 @@ class SDLDevice final
        {
            // android and iOS don't support SDL_SetWindowSize() and SDL_MaximizeWindow()
            // keep the window always fullscreen there, then resolution and scale only change the render logical presentation
-#if defined(__ANDROID__) || defined(SDL_PLATFORM_IOS)
-           return true;
-#else
-           return false;
-#endif
+           return MIR2X_PLATFORM_MOBILE;
+       }
+
+       static bool touchInput()
+       {
+           // android and iOS have no mouse, fingers go through TouchRouter
+           // it converts one finger to mouse events and leaves the others to the virtual joystick
+           return MIR2X_PLATFORM_MOBILE;
+       }
+
+    private:
+       // mouse events made by TouchRouter don't change SDL_GetMouseState()
+       // keep their state here, in render coordinates
+
+       float m_touchMouseX = -1.0f;
+       float m_touchMouseY = -1.0f;
+       SDL_MouseButtonFlags m_touchMouseState = 0;
+
+    public:
+       void setTouchMouseState(float x, float y, SDL_MouseButtonFlags state)
+       {
+           m_touchMouseX = x;
+           m_touchMouseY = y;
+           m_touchMouseState = state;
        }
 
     public:

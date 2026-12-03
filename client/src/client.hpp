@@ -16,6 +16,7 @@
 #include "message.hpp"
 #include "sdldevice.hpp"
 #include "raiitimer.hpp"
+#include "touchrouter.hpp"
 #include "coroscheduler.hpp"
 
 struct ServerReply
@@ -206,6 +207,9 @@ class Client final
     private:
         std::string m_clipboardBuf;
 
+    private:
+        TouchRouter m_touchRouter;
+
     public:
         Client();
 
@@ -213,11 +217,11 @@ class Client final
         ~Client();
 
     public:
-        // one SDL_AppIterate() step: network, due timers, then draw
         SDL_AppResult iterate();
-
-        // one SDL_AppEvent() event
         void processEvent(const SDL_Event &);
+
+    private:
+        void dispatchEvent(const SDL_Event &);
 
     private:
         corof::awaitable<> startup();

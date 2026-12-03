@@ -12,10 +12,11 @@
 #include <functional>
 #include "zsdb.hpp"
 #include "bevent.hpp"
+#include "platform.hpp"
 #include "sdldevice.hpp"
 #include "threadpool.hpp"
 
-#if defined(__ANDROID__)
+#if MIR2X_PLATFORM_ANDROID
 #include "zsdbsdlreader.hpp"
 #endif
 
@@ -129,7 +130,7 @@ class InitView final
 
             addIVLog(LOGIV_INFO, "[%03d%%]Loading %s", donePercent(), to_cstr(fileName));
             try{
-#if defined(__ANDROID__)
+#if MIR2X_PLATFORM_ANDROID
                 dbPtr->load(std::make_unique<ZSDBSDLReader>(fullPath.string().c_str()));
 #else
                 dbPtr->load(std::make_unique<ZSDBFileReader>(fullPath.string().c_str()));

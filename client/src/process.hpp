@@ -35,6 +35,18 @@ class Process
         virtual void update(double) = 0;
         virtual void processEvent(const SDL_Event &) = 0;
 
+    public:
+        // android and iOS:
+        // TouchRouter offers each finger to the process first
+        //
+        // return true on SDL_EVENT_FINGER_DOWN to take the finger, then its later events come here too
+        // fingers not taken are converted to mouse events for processEvent()
+
+        virtual bool processFinger(const SDL_Event &)
+        {
+            return false;
+        }
+
     protected:
         static std::tuple<int, int> centerOffset(int = 800, int = 600);
 };

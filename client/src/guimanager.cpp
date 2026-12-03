@@ -30,6 +30,14 @@ GUIManager::GUIManager(ProcessRun *argProc)
           argProc,
       }
 
+    , m_joystickBoard
+      {
+          DIR_DOWNLEFT,
+          20,
+          [this]{ return g_sdlDevice->getWindowLogicalHeight() - m_controlBoard.h() - 20; },
+          argProc,
+      }
+
     , m_friendChatBoard
       {
           g_sdlDevice->getWindowLogicalWidth()  / 2 - 250,
@@ -194,6 +202,10 @@ void GUIManager::drawDefault(Widget::ROIMap m) const
     m_NPCChatBoard.drawRoot({});
     m_controlBoard.drawRoot({});
 
+    if(m_joystickBoard.show()){
+        m_joystickBoard.drawRoot({});
+    }
+
     if(m_purchaseBoard.show()){
         m_purchaseBoard.drawRoot({});
     }
@@ -271,6 +283,41 @@ bool GUIManager::processEventDefault(const SDL_Event &event, bool valid, Widget:
     return tookEvent || modalEnabled;
 }
 
+bool GUIManager::processFinger(const SDL_Event &event)
+{
+    if(event.type == SDL_EVENT_FINGER_DOWN && coveredAt(to_d(event.tfinger.x), to_d(event.tfinger.y))){
+        return false;
+    }
+    return m_joystickBoard.processFinger(event);
+}
+
+bool GUIManager::coveredAt(int x, int y) const
+{
+    if(m_inputStringBoard.showModal()){
+        return true;
+    }
+
+    const auto fnCover = [x, y](const Widget *widget)
+    {
+        return widget->show() && Widget::ROI{widget->dx(), widget->dy(), widget->w(), widget->h()}.in(x, y);
+    };
+
+    for(const Widget *widget: std::initializer_list<const Widget *>
+    {
+        g_imeBoard,
+        &m_inputStringBoard,
+        &m_purchaseBoard,
+        &m_controlBoard,
+        &m_NPCChatBoard,
+        &m_miniMapBoard,
+    }){
+        if(fnCover(widget)){
+            return true;
+        }
+    }
+    return hasChild(fnCover) != nullptr;
+}
+
 Widget *GUIManager::getWidget(const std::string_view &name)
 {
     if(name == "InventoryBoard"){
@@ -287,6 +334,10 @@ Widget *GUIManager::getWidget(const std::string_view &name)
 
     else if(name == "ControlBoard"){
         return &m_controlBoard;
+    }
+
+    else if(name == "JoystickBoard"){
+        return &m_joystickBoard;
     }
 
     else if(name == "FriendChatBoard"){

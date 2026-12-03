@@ -12,6 +12,7 @@
 #include "gui/npcchatboard/npcchatboard.hpp"
 #include "gui/friendchatboard/friendchatboard.hpp"
 #include "gui/controlboard/controlboard.hpp"
+#include "gui/joystickboard/joystickboard.hpp"
 #include "gui/purchaseboard/purchaseboard.hpp"
 #include "gui/teamstateboard/teamstateboard.hpp"
 #include "inventoryboard.hpp"
@@ -31,6 +32,7 @@ class GUIManager: public Widget
     private:
         NPCChatBoard m_NPCChatBoard;
         ControlBoard m_controlBoard;
+        JoystickBoard m_joystickBoard;
 
     private:
         FriendChatBoard m_friendChatBoard;
@@ -66,6 +68,12 @@ class GUIManager: public Widget
 
     public:
         bool processEventDefault(const SDL_Event &, bool, Widget::ROIMap) override;
+
+    public:
+        bool processFinger(const SDL_Event &);
+
+    private:
+        bool coveredAt(int, int) const; // if a shown widget above the joystick covers the point
 
     public:
         Widget *getWidget(const std::string_view &);

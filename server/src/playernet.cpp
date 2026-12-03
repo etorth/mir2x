@@ -1601,6 +1601,17 @@ corof::awaitable<> Player::net_CM_SETRUNTIMECONFIG(uint8_t, const uint8_t *buf, 
     return {};
 }
 
+corof::awaitable<> Player::net_CM_CLIENTPLATFORM(uint8_t, const uint8_t *buf, size_t, uint64_t)
+{
+    const auto cmCP = ClientMsg::conv<CMClientPlatform>(buf);
+
+    fflassert(cmCP.platform >= PLATFORM_BEGIN, to_d(cmCP.platform));
+    fflassert(cmCP.platform <  PLATFORM_END  , to_d(cmCP.platform));
+
+    m_clientPlatform = cmCP.platform;
+    return {};
+}
+
 corof::awaitable<> Player::net_CM_REQUESTLATESTCHATMESSAGE(uint8_t, const uint8_t *buf, size_t, uint64_t)
 {
     const auto cmRLCM = ClientMsg::conv<CMRequestLatestChatMessage>(buf);
