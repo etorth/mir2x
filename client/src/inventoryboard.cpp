@@ -256,17 +256,18 @@ void InventoryBoard::drawDefault(Widget::ROIMap m) const
         return;
     }
 
+    // board can be partially out of window, m.x/y is the visible top-left
+    const auto startOffX = m.x - m.ro->x;
+    const auto startOffY = m.y - m.ro->y;
+
     if(auto texPtr = g_progUseDB->retrieve(0X0000001B)){
-        g_sdlDevice->drawTexture(texPtr, m.x, m.y);
+        g_sdlDevice->drawTexture(texPtr, m.x, m.y, m.ro->x, m.ro->y, m.ro->w, m.ro->h);
     }
 
     const auto myHeroPtr = m_processRun->getMyHero();
     if(!myHeroPtr){
         return;
     }
-
-    const auto startOffX = m.x - m.ro->x;
-    const auto startOffY = m.y - m.ro->y;
 
     const auto startRow = getStartRow();
     const auto [mousePX, mousePY] = g_sdlDevice->getMousePLoc();
@@ -284,7 +285,7 @@ void InventoryBoard::drawDefault(Widget::ROIMap m) const
                 return 0;
             }
         }();
-        drawItem(m.x, m.y, startRow, myHeroPtr->getInvPack().getPackBinList().at(i), fillColor);
+        drawItem(startOffX, startOffY, startRow, myHeroPtr->getInvPack().getPackBinList().at(i), fillColor);
     }
 
     drawChild(&m_goldStr    , m);
@@ -297,7 +298,7 @@ void InventoryBoard::drawDefault(Widget::ROIMap m) const
         drawChild(&m_sortButton, m);
     }
     else if(m_selectedIndex >= 0){
-        g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X0000B0), m.x + m_invOpButtonX, m.y + m_invOpButtonY);
+        g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X0000B0), startOffX + m_invOpButtonX, startOffY + m_invOpButtonY);
         drawChild(&m_invOpButton, m);
         if(m_invOpCost >= 0){
             drawChild(&m_invOpCostStr, m);
@@ -361,17 +362,12 @@ bool InventoryBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
         case SDL_EVENT_MOUSE_MOTION:
             {
                 if((event.motion.state & SDL_BUTTON_LMASK) && (m.in(to_d(event.motion.x), to_d(event.motion.y)) || focus())){
-                    const auto remapXDiff = m.x - m.ro->x;
-                    const auto remapYDiff = m.y - m.ro->y;
-
-                    const auto [winLogicalW, winLogicalH] = g_sdlDevice->getWindowLogicalSize();
-                    const int maxX = winLogicalW - w();
-                    const int maxY = winLogicalH - h();
-
-                    const int newX = std::max<int>(0, std::min<int>(maxX, remapXDiff + to_d(event.motion.xrel)));
-                    const int newY = std::max<int>(0, std::min<int>(maxY, remapYDiff + to_d(event.motion.yrel)));
-
-                    moveBy(newX - remapXDiff, newY - remapYDiff);
+                    if(const auto par = parent()){
+                        moveBy(to_d(event.motion.xrel), to_d(event.motion.yrel), par->roi());
+                    }
+                    else{
+                        moveBy(to_d(event.motion.xrel), to_d(event.motion.yrel), Widget::makeROI(0, 0, g_sdlDevice->getWindowLogicalSize()));
+                    }
                     return consumeFocus(true);
                 }
                 return consumeFocus(false);
@@ -452,7 +448,7 @@ bool InventoryBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
         case SDL_EVENT_MOUSE_WHEEL:
             {
                 const auto [mousePX, mousePY] = g_sdlDevice->getMousePLoc();
-                if(mathf::pointInRectangle<int>(mousePX, mousePY, m.x + m_invGridX0, m.y + m_invGridY0, SYS_INVGRIDGW * SYS_INVGRIDPW, SYS_INVGRIDGH * SYS_INVGRIDPH)){
+                if(mathf::pointInRectangle<int>(mousePX, mousePY, startXOff + m_invGridX0, startYOff + m_invGridY0, SYS_INVGRIDGW * SYS_INVGRIDPW, SYS_INVGRIDGH * SYS_INVGRIDPH)){
                     const auto rowCount = getRowCount();
                     if(rowCount > SYS_INVGRIDGH){
                         m_slider.addValue((to_d(event.wheel.y) > 0 ? -1.0 : 1.0) / (rowCount - SYS_INVGRIDGH), false);

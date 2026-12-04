@@ -1,5 +1,6 @@
 #include <atomic>
 #include <fstream>
+#include <algorithm>
 #include "utf8f.hpp"
 #include "pathf.hpp"
 #include "totype.hpp"
@@ -1051,21 +1052,18 @@ void Widget::moveBy(Widget::VarInt argDX, Widget::VarInt argDY)
 void Widget::moveBy(Widget::VarInt argDX, Widget::VarInt argDY, const Widget::ROI &r)
 {
     moveBy(std::move(argDX), std::move(argDY));
-    if(const auto t = dx(); r.x > t){
-        m_x.second += (r.x - t);
-    }
 
-    if(const auto t = dx() + w(); t > r.x + r.w){
-        m_x.second -= (t - (r.x + r.w));
-    }
+    // a widget smaller than r stays inside r
+    // a widget bigger than r can still move, as long as it covers r on that axis
+    const auto fnBoundOff = [](int t, int size, int roiStart, int roiSize)
+    {
+        const int minT = std::min<int>(roiStart, roiStart + roiSize - size);
+        const int maxT = std::max<int>(roiStart, roiStart + roiSize - size);
+        return std::clamp<int>(t, minT, maxT) - t;
+    };
 
-    if(const auto t = dy(); r.y > t){
-        m_y.second += (r.y - t);
-    }
-
-    if(const auto t = dy() + h(); t > r.y + r.h){
-        m_y.second -= (t - (r.y + r.h));
-    }
+    m_x.second += fnBoundOff(dx(), w(), r.x, r.w);
+    m_y.second += fnBoundOff(dy(), h(), r.y, r.h);
 }
 
 void Widget::moveAt(Widget::VarDir argDir, Widget::VarInt argX, Widget::VarInt argY)

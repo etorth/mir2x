@@ -117,13 +117,17 @@ void MyHeroStateBoard::drawDefault(Widget::ROIMap m) const
         return;
     }
 
+    // board can be partially out of window, m.x/y is the visible top-left
+    const auto drawX = m.x - m.ro->x;
+    const auto drawY = m.y - m.ro->y;
+
     if(auto texPtr = g_progUseDB->retrieve(0X06000000)){
-        g_sdlDevice->drawTexture(texPtr, m.x, m.y);
+        g_sdlDevice->drawTexture(texPtr, m.x, m.y, m.ro->x, m.ro->y, m.ro->w, m.ro->h);
     }
 
-    const auto fnDrawLabel = [m](int labelX, int labelY, const std::u8string &s, uint32_t color = colorf::WHITE)
+    const auto fnDrawLabel = [drawX, drawY](int labelX, int labelY, const std::u8string &s, uint32_t color = colorf::WHITE)
     {
-        LabelBoard{{.label = s.c_str(), .font{.color = colorf::maskRGB(color) + colorf::A_SHF(255)}}}.draw({.dir=DIR_NONE, .x = m.x + labelX, .y = m.y + labelY});
+        LabelBoard{{.label = s.c_str(), .font{.color = colorf::maskRGB(color) + colorf::A_SHF(255)}}}.draw({.dir=DIR_NONE, .x = drawX + labelX, .y = drawY + labelY});
     };
 
     const auto myHeroPtr = m_processRun->getMyHero();
@@ -179,15 +183,15 @@ void MyHeroStateBoard::drawDefault(Widget::ROIMap m) const
     fnDrawLabel(279, 97 + 24 * 7, str_printf(u8"%d", combatNode.dcHit));
     fnDrawLabel(279, 97 + 24 * 8, str_printf(u8"%d", combatNode.dcDodge));
 
-    LabelBoard{{.label = str_printf(u8"攻击 %d - %d", combatNode. dc[0], combatNode. dc[1]).c_str(), .font{9, 15}}}.draw({.x = m.x +  21, .y = m.y + 317});
-    LabelBoard{{.label = str_printf(u8"防御 %d - %d", combatNode. ac[0], combatNode. ac[1]).c_str(), .font{9, 15}}}.draw({.x = m.x + 130, .y = m.y + 317});
-    LabelBoard{{.label = str_printf(u8"魔法 %d - %d", combatNode. mc[0], combatNode. mc[1]).c_str(), .font{9, 15}}}.draw({.x = m.x +  21, .y = m.y + 345});
-    LabelBoard{{.label = str_printf(u8"魔防 %d - %d", combatNode.mac[0], combatNode.mac[1]).c_str(), .font{9, 15}}}.draw({.x = m.x + 130, .y = m.y + 345});
-    LabelBoard{{.label = str_printf(u8"道术 %d - %d", combatNode. sc[0], combatNode. sc[1]).c_str(), .font{9, 15}}}.draw({.x = m.x + 233, .y = m.y + 345});
+    LabelBoard{{.label = str_printf(u8"攻击 %d - %d", combatNode. dc[0], combatNode. dc[1]).c_str(), .font{9, 15}}}.draw({.x = drawX +  21, .y = drawY + 317});
+    LabelBoard{{.label = str_printf(u8"防御 %d - %d", combatNode. ac[0], combatNode. ac[1]).c_str(), .font{9, 15}}}.draw({.x = drawX + 130, .y = drawY + 317});
+    LabelBoard{{.label = str_printf(u8"魔法 %d - %d", combatNode. mc[0], combatNode. mc[1]).c_str(), .font{9, 15}}}.draw({.x = drawX +  21, .y = drawY + 345});
+    LabelBoard{{.label = str_printf(u8"魔防 %d - %d", combatNode.mac[0], combatNode.mac[1]).c_str(), .font{9, 15}}}.draw({.x = drawX + 130, .y = drawY + 345});
+    LabelBoard{{.label = str_printf(u8"道术 %d - %d", combatNode. sc[0], combatNode. sc[1]).c_str(), .font{9, 15}}}.draw({.x = drawX + 233, .y = drawY + 345});
 
-    LabelBoard{{.label = u8"攻击元素", .font{9, 15}}}.draw({.x = m.x + 10, .y = m.y + 376});
-    LabelBoard{{.label = u8"防御元素", .font{9, 15}}}.draw({.x = m.x + 10, .y = m.y + 406});
-    LabelBoard{{.label = u8"弱点元素", .font{9, 15}}}.draw({.x = m.x + 10, .y = m.y + 436});
+    LabelBoard{{.label = u8"攻击元素", .font{9, 15}}}.draw({.x = drawX + 10, .y = drawY + 376});
+    LabelBoard{{.label = u8"防御元素", .font{9, 15}}}.draw({.x = drawX + 10, .y = drawY + 406});
+    LabelBoard{{.label = u8"弱点元素", .font{9, 15}}}.draw({.x = drawX + 10, .y = drawY + 436});
 
     for(int i = MET_BEGIN; i < MET_END; ++i){
         const auto [dcElem, acElem] = [i, &combatNode]() -> std::array<int, 2>
@@ -205,12 +209,12 @@ void MyHeroStateBoard::drawDefault(Widget::ROIMap m) const
         }();
 
         fflassert(dcElem >= 0);
-        const int elemGridX = m.x + 62 + (i - MET_BEGIN) * 37;
+        const int elemGridX = drawX + 62 + (i - MET_BEGIN) * 37;
         const int elemGridY[]
         {
-            m.y + 374 + 0 * 30,
-            m.y + 374 + 1 * 30,
-            m.y + 374 + 2 * 30,
+            drawY + 374 + 0 * 30,
+            drawY + 374 + 1 * 30,
+            drawY + 374 + 2 * 30,
         };
 
         if(dcElem > 0){
@@ -229,14 +233,14 @@ void MyHeroStateBoard::drawDefault(Widget::ROIMap m) const
     }
 
     if(auto [texPtr, dx, dy] = g_equipDB->retrieve(myHeroPtr->gender() ? 0X00000000 : 0X00000001); texPtr){
-        g_sdlDevice->drawTexture(texPtr, m.x + m_equipCharX + dx, m.y + m_equipCharY + dy);
+        g_sdlDevice->drawTexture(texPtr, drawX + m_equipCharX + dx, drawY + m_equipCharY + dy);
     }
 
-    LabelBoard{{.label = to_u8rawstr(myHeroPtr->getName()).c_str(), .font{.color = myHeroPtr->getNameColor() | 0XFF}}}.draw({.dir=DIR_NONE, .x=m.x + 164, .y=m.y + 38});
+    LabelBoard{{.label = to_u8rawstr(myHeroPtr->getName()).c_str(), .font{.color = myHeroPtr->getNameColor() | 0XFF}}}.draw({.dir=DIR_NONE, .x=drawX + 164, .y=drawY + 38});
     if(const auto dressItemID = myHeroPtr->getWLItem(WLG_DRESS).itemID){
         if(const auto dressGfxID = DBCOM_ITEMRECORD(dressItemID).pkgGfxID; dressGfxID >= 0){
             if(auto [texPtr, dx, dy] = g_equipDB->retrieve(to_u32(dressGfxID) | 0X01000000); texPtr){
-                g_sdlDevice->drawTexture(texPtr, m.x + m_equipCharX + dx, m.y + m_equipCharY + dy);
+                g_sdlDevice->drawTexture(texPtr, drawX + m_equipCharX + dx, drawY + m_equipCharY + dy);
             }
         }
     }
@@ -244,7 +248,7 @@ void MyHeroStateBoard::drawDefault(Widget::ROIMap m) const
     if(const auto weaponItemID = myHeroPtr->getWLItem(WLG_WEAPON).itemID){
         if(const auto useGfxIndex = DBCOM_ITEMRECORD(weaponItemID).shape; useGfxIndex > 0){
             if(auto [texPtr, dx, dy] = g_equipDB->retrieve(0X01000000 + DBCOM_ITEMRECORD(weaponItemID).pkgGfxID); texPtr){
-                g_sdlDevice->drawTexture(texPtr, m.x + m_equipCharX + dx, m.y + m_equipCharY + dy);
+                g_sdlDevice->drawTexture(texPtr, drawX + m_equipCharX + dx, drawY + m_equipCharY + dy);
             }
         }
     }
@@ -252,7 +256,7 @@ void MyHeroStateBoard::drawDefault(Widget::ROIMap m) const
     if(const auto helmetItemID = myHeroPtr->getWLItem(WLG_HELMET).itemID){
         if(const auto useGfxIndex = DBCOM_ITEMRECORD(helmetItemID).shape; useGfxIndex > 0){
             if(auto [texPtr, dx, dy] = g_equipDB->retrieve(0X01000000 + DBCOM_ITEMRECORD(helmetItemID).pkgGfxID); texPtr){
-                g_sdlDevice->drawTexture(texPtr, m.x + m_equipCharX + dx, m.y + m_equipCharY + dy);
+                g_sdlDevice->drawTexture(texPtr, drawX + m_equipCharX + dx, drawY + m_equipCharY + dy);
             }
         }
     }
@@ -260,7 +264,7 @@ void MyHeroStateBoard::drawDefault(Widget::ROIMap m) const
         if(myHeroPtr->getWLDesp().hair >= HAIR_BEGIN){
             if(auto [texPtr, dx, dy] = g_equipDB->retrieve((myHeroPtr->gender() ? 0X0000003C : 0X00000046) + myHeroPtr->getWLDesp().hair - HAIR_BEGIN); texPtr){
                 SDLDeviceHelper::EnableTextureModColor enableColor(texPtr, myHeroPtr->getWLDesp().hairColor);
-                g_sdlDevice->drawTexture(texPtr, m.x + m_equipCharX + dx, m.y + m_equipCharY + dy);
+                g_sdlDevice->drawTexture(texPtr, drawX + m_equipCharX + dx, drawY + m_equipCharY + dy);
             }
         }
     }
@@ -269,8 +273,8 @@ void MyHeroStateBoard::drawDefault(Widget::ROIMap m) const
         if(const auto &item = m_processRun->getMyHero()->getWLItem(i)){
             if(auto texPtr = g_itemDB->retrieve(DBCOM_ITEMRECORD(item.itemID).pkgGfxID | 0X01000000)){
                 const auto [texW, texH] = SDLDeviceHelper::getTextureSize(texPtr);
-                const int dstX = m.x + m_gridList[i].x + (m_gridList[i].w - texW) / 2;
-                const int dstY = m.y + m_gridList[i].y + (m_gridList[i].h - texH) / (i == WLG_SHOES ? 1 : 2);
+                const int dstX = drawX + m_gridList[i].x + (m_gridList[i].w - texW) / 2;
+                const int dstY = drawY + m_gridList[i].y + (m_gridList[i].h - texH) / (i == WLG_SHOES ? 1 : 2);
                 g_sdlDevice->drawTexture(texPtr, dstX, dstY);
             }
         }
@@ -278,7 +282,7 @@ void MyHeroStateBoard::drawDefault(Widget::ROIMap m) const
 
     const auto [mouseX, mouseY] = g_sdlDevice->getMousePLoc();
     for(size_t i = WLG_BEGIN; i < WLG_END; ++i){
-        if(mathf::pointInRectangle(mouseX, mouseY, m.x + m_gridList[i].x, m.y + m_gridList[i].y, m_gridList[i].w, m_gridList[i].h)){
+        if(mathf::pointInRectangle(mouseX, mouseY, drawX + m_gridList[i].x, drawY + m_gridList[i].y, m_gridList[i].w, m_gridList[i].h)){
             if(i >= WLG_W_BEGIN && i < WLG_W_END){
                 const auto [texID, dx, dy] = [i]() -> std::tuple<uint32_t, int, int>
                 {
@@ -292,7 +296,7 @@ void MyHeroStateBoard::drawDefault(Widget::ROIMap m) const
 
                 if(auto texPtr = g_progUseDB->retrieve(texID)){
                     SDLDeviceHelper::EnableTextureModColor enableColor(texPtr, colorf::WHITE + colorf::A_SHF(128));
-                    g_sdlDevice->drawTexture(texPtr, m.x + m_gridList[i].x + dx, m.y + m_gridList[i].y + dy);
+                    g_sdlDevice->drawTexture(texPtr, drawX + m_gridList[i].x + dx, drawY + m_gridList[i].y + dy);
                 }
             }
             drawItemHoverText(i);
@@ -319,8 +323,8 @@ void MyHeroStateBoard::drawDefault(Widget::ROIMap m) const
     };
 
     for(int i = 0; i < 9; ++i){
-        if(mathf::pointInRectangle(mouseX, mouseY, m.x + labelGridX, m.y + labelGridY + labelGridD * i, labelGridW, labelGridH)){
-            g_sdlDevice->fillRectangle(colorf::RGBA(0, 100, 0, 100), m.x + labelGridX, m.y + labelGridY + labelGridD * i, labelGridW, labelGridH);
+        if(mathf::pointInRectangle(mouseX, mouseY, drawX + labelGridX, drawY + labelGridY + labelGridD * i, labelGridW, labelGridH)){
+            g_sdlDevice->fillRectangle(colorf::RGBA(0, 100, 0, 100), drawX + labelGridX, drawY + labelGridY + labelGridD * i, labelGridW, labelGridH);
             const LabelBoard labelNameBoard{{.label = labelName[i]}};
             g_sdlDevice->fillRectangle(colorf::RGBA(0, 100, 0, 200), mouseX - labelNameBoard.w(), mouseY - labelNameBoard.h(), labelNameBoard.w(), labelNameBoard.h());
             labelNameBoard.draw({.dir=DIR_DOWNRIGHT, .x=mouseX, .y=mouseY});
@@ -329,7 +333,7 @@ void MyHeroStateBoard::drawDefault(Widget::ROIMap m) const
 
     if(g_clientArgParser->debugMyHeroStateBoard){
         for(size_t i = WLG_BEGIN; i < WLG_END; ++i){
-            g_sdlDevice->drawRectangle(colorf::BLUE + colorf::A_SHF(255), m.x + m_gridList[i].x, m.y + m_gridList[i].y, m_gridList[i].w, m_gridList[i].h);
+            g_sdlDevice->drawRectangle(colorf::BLUE + colorf::A_SHF(255), drawX + m_gridList[i].x, drawY + m_gridList[i].y, m_gridList[i].w, m_gridList[i].h);
         }
     }
 
@@ -369,10 +373,13 @@ bool MyHeroStateBoard::processEventDefault(const SDL_Event &event, bool valid, W
                 switch(event.button.button){
                     case SDL_BUTTON_LEFT:
                         {
+                            const auto startX = m.x - m.ro->x;
+                            const auto startY = m.y - m.ro->y;
+
                             auto myHeroPtr = m_processRun->getMyHero();
                             auto &invPackRef = myHeroPtr->getInvPack();
                             for(size_t i = WLG_BEGIN; i < WLG_END; ++i){
-                                if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), m.x + m_gridList[i].x, m.y + m_gridList[i].y, m_gridList[i].w, m_gridList[i].h)){
+                                if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), startX + m_gridList[i].x, startY + m_gridList[i].y, m_gridList[i].w, m_gridList[i].h)){
                                     if(const auto grabbedItem = invPackRef.getGrabbedItem()){
                                         if(myHeroPtr->canWear(grabbedItem.itemID, i)){
                                             m_processRun->requestEquipWear(grabbedItem.itemID, grabbedItem.seqID, i);
