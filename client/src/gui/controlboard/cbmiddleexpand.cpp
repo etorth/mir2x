@@ -228,8 +228,23 @@ bool CBMiddleExpand::processEventDefault(const SDL_Event &event, bool valid, Wid
                         }
                 }
             }
-        case SDL_EVENT_MOUSE_BUTTON_UP:
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            {
+                // cmd board is only as wide as its text, an empty one is only its cursor
+                // a press anywhere in the cmd window starts input, same as SDLK_RETURN
+                // android and iOS have no return key, this is the only way to show the on-screen keyboard
+
+                if(valid && event.button.button == SDL_BUTTON_LEFT){
+                    const int eventX = to_d(event.button.x) - (m.x - m.ro->x);
+                    const int eventY = to_d(event.button.y) - (m.y - m.ro->y);
+
+                    if(m_cmdView.roi(this).in(eventX, eventY)){
+                        return m_cmdBoard.consumeFocus(true);
+                    }
+                }
+                return false;
+            }
+        case SDL_EVENT_MOUSE_BUTTON_UP:
         case SDL_EVENT_MOUSE_MOTION:
         default:
             {
