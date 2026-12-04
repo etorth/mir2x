@@ -214,8 +214,12 @@ void ItemListBoard::drawDefault(Widget::ROIMap m) const
         return;
     }
 
+    // board size is from 0X08000000, bigger than the frame crop on 0X08000001
+    // board can be partially out of window, m.x/y is the visible top-left
     if(auto texPtr = g_progUseDB->retrieve(0X08000001)){
-        g_sdlDevice->drawTexture(texPtr, m.x, m.y, m_gfxSrcX, m_gfxSrcY, m_gfxSrcW, m_gfxSrcH);
+        if(const int srcW = std::min<int>(m.ro->w, m_gfxSrcW - m.ro->x), srcH = std::min<int>(m.ro->h, m_gfxSrcH - m.ro->y); srcW > 0 && srcH > 0){
+            g_sdlDevice->drawTexture(texPtr, m.x, m.y, m_gfxSrcX + m.ro->x, m_gfxSrcY + m.ro->y, srcW, srcH);
+        }
     }
 
     drawChild(&m_leftButton  , m);

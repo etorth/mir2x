@@ -158,21 +158,25 @@ void HeroStateBoard::drawDefault(Widget::ROIMap m) const
         return;
     }
 
+    // board can be partially out of window, m.x/y is the visible top-left
+    const auto drawX = m.x - m.ro->x;
+    const auto drawY = m.y - m.ro->y;
+
     if(auto texPtr = g_progUseDB->retrieve(0X00002020)){
-        g_sdlDevice->drawTexture(texPtr, m.x, m.y);
+        g_sdlDevice->drawTexture(texPtr, m.x, m.y, m.ro->x, m.ro->y, m.ro->w, m.ro->h);
     }
 
     const auto hero = target();
     if(hero){
         if(auto [texPtr, dx, dy] = g_equipDB->retrieve(hero->gender() ? 0X00000000 : 0X00000001); texPtr){
-            g_sdlDevice->drawTexture(texPtr, m.x + m_equipCharX + dx, m.y + m_equipCharY + dy);
+            g_sdlDevice->drawTexture(texPtr, drawX + m_equipCharX + dx, drawY + m_equipCharY + dy);
         }
 
-        LabelBoard{{.label = to_u8rawstr(hero->getName()).c_str(), .font{.color = hero->getNameColor() | 0XFF}}}.draw({.dir=DIR_NONE, .x=m.x + 142, .y=m.y + 38});
+        LabelBoard{{.label = to_u8rawstr(hero->getName()).c_str(), .font{.color = hero->getNameColor() | 0XFF}}}.draw({.dir=DIR_NONE, .x=drawX + 142, .y=drawY + 38});
         if(const auto dressItemID = hero->getWLItem(WLG_DRESS).itemID){
             if(const auto dressGfxID = DBCOM_ITEMRECORD(dressItemID).pkgGfxID; dressGfxID >= 0){
                 if(auto [texPtr, dx, dy] = g_equipDB->retrieve(to_u32(dressGfxID) | 0X01000000); texPtr){
-                    g_sdlDevice->drawTexture(texPtr, m.x + m_equipCharX + dx, m.y + m_equipCharY + dy);
+                    g_sdlDevice->drawTexture(texPtr, drawX + m_equipCharX + dx, drawY + m_equipCharY + dy);
                 }
             }
         }
@@ -180,7 +184,7 @@ void HeroStateBoard::drawDefault(Widget::ROIMap m) const
         if(const auto weaponItemID = hero->getWLItem(WLG_WEAPON).itemID){
             if(const auto useGfxIndex = DBCOM_ITEMRECORD(weaponItemID).shape; useGfxIndex > 0){
                 if(auto [texPtr, dx, dy] = g_equipDB->retrieve(0X01000000 + DBCOM_ITEMRECORD(weaponItemID).pkgGfxID); texPtr){
-                    g_sdlDevice->drawTexture(texPtr, m.x + m_equipCharX + dx, m.y + m_equipCharY + dy);
+                    g_sdlDevice->drawTexture(texPtr, drawX + m_equipCharX + dx, drawY + m_equipCharY + dy);
                 }
             }
         }
@@ -188,14 +192,14 @@ void HeroStateBoard::drawDefault(Widget::ROIMap m) const
         if(const auto helmetItemID = hero->getWLItem(WLG_HELMET).itemID){
             if(const auto useGfxIndex = DBCOM_ITEMRECORD(helmetItemID).shape; useGfxIndex > 0){
                 if(auto [texPtr, dx, dy] = g_equipDB->retrieve(0X01000000 + DBCOM_ITEMRECORD(helmetItemID).pkgGfxID); texPtr){
-                    g_sdlDevice->drawTexture(texPtr, m.x + m_equipCharX + dx, m.y + m_equipCharY + dy);
+                    g_sdlDevice->drawTexture(texPtr, drawX + m_equipCharX + dx, drawY + m_equipCharY + dy);
                 }
             }
         }
         else if(hero->getWLDesp().hair >= HAIR_BEGIN){
             if(auto [texPtr, dx, dy] = g_equipDB->retrieve((hero->gender() ? 0X0000003C : 0X00000046) + hero->getWLDesp().hair - HAIR_BEGIN); texPtr){
                 SDLDeviceHelper::EnableTextureModColor enableColor(texPtr, hero->getWLDesp().hairColor);
-                g_sdlDevice->drawTexture(texPtr, m.x + m_equipCharX + dx, m.y + m_equipCharY + dy);
+                g_sdlDevice->drawTexture(texPtr, drawX + m_equipCharX + dx, drawY + m_equipCharY + dy);
             }
         }
 
@@ -203,8 +207,8 @@ void HeroStateBoard::drawDefault(Widget::ROIMap m) const
             if(const auto &item = hero->getWLItem(i)){
                 if(auto texPtr = g_itemDB->retrieve(DBCOM_ITEMRECORD(item.itemID).pkgGfxID | 0X01000000)){
                     const auto [texW, texH] = SDLDeviceHelper::getTextureSize(texPtr);
-                    const int dstX = m.x + m_gridList[i].x + (m_gridList[i].w - texW) / 2;
-                    const int dstY = m.y + m_gridList[i].y + (m_gridList[i].h - texH) / (i == WLG_SHOES ? 1 : 2);
+                    const int dstX = drawX + m_gridList[i].x + (m_gridList[i].w - texW) / 2;
+                    const int dstY = drawY + m_gridList[i].y + (m_gridList[i].h - texH) / (i == WLG_SHOES ? 1 : 2);
                     g_sdlDevice->drawTexture(texPtr, dstX, dstY);
                 }
             }
@@ -214,7 +218,7 @@ void HeroStateBoard::drawDefault(Widget::ROIMap m) const
     if(hero){
         const auto [mouseX, mouseY] = g_sdlDevice->getMousePLoc();
         for(size_t i = WLG_BEGIN; i < WLG_END; ++i){
-            if(mathf::pointInRectangle(mouseX, mouseY, m.x + m_gridList[i].x, m.y + m_gridList[i].y, m_gridList[i].w, m_gridList[i].h)){
+            if(mathf::pointInRectangle(mouseX, mouseY, drawX + m_gridList[i].x, drawY + m_gridList[i].y, m_gridList[i].w, m_gridList[i].h)){
                 if(i >= WLG_W_BEGIN && i < WLG_W_END){
                     const auto [texID, dx, dy] = [i]() -> std::tuple<uint32_t, int, int>
                     {
@@ -228,7 +232,7 @@ void HeroStateBoard::drawDefault(Widget::ROIMap m) const
 
                     if(auto texPtr = g_progUseDB->retrieve(texID)){
                         SDLDeviceHelper::EnableTextureModColor enableColor(texPtr, colorf::WHITE + colorf::A_SHF(128));
-                        g_sdlDevice->drawTexture(texPtr, m.x + m_gridList[i].x + dx, m.y + m_gridList[i].y + dy);
+                        g_sdlDevice->drawTexture(texPtr, drawX + m_gridList[i].x + dx, drawY + m_gridList[i].y + dy);
                     }
                 }
                 drawItemHoverText(i);
