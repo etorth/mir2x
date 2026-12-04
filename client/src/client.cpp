@@ -475,6 +475,15 @@ void Client::switchProcess(int oldID, int newID)
     });
 
     m_currentProcess.reset();
+
+    // android and iOS: without scale the boards are drawn in screen pixels, too small to read and touch
+    // ProcessRun sets its own by RTCFG_WINDOWRESOLUTION and RTCFG_WINDOWSCALE
+
+    if(SDLDevice::onlyFullscreen() && newID != PROCESSID_RUN){
+        const auto [pixelW, pixelH] = g_sdlDevice->getWindowSize();
+        g_sdlDevice->scaleFullscreen(std::min<float>(to_f(pixelW) / SDLDevice::WINDOW_INIT_W, to_f(pixelH) / SDLDevice::WINDOW_INIT_H));
+    }
+
     switch(oldID){
         case PROCESSID_NONE:
             {
