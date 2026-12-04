@@ -2729,21 +2729,8 @@ corof::awaitable<bool> Player::canDamageTarget(uint64_t targetUID)
         co_return false;
     }
 
-    // a safe zone is absolute: it outranks retaliation and every attack mode
-    //
-    // nothing standing on a safe grid can be damaged, and nothing can deal damage out of one,
-    // otherwise a town would only be safe against players who never got provoked
-
-    if(inSafeZone()){
-        co_return false;
-    }
-
-    if(const auto coLocPtr = getInViewCOPtr(targetUID); coLocPtr && isSafeGrid(coLocPtr->x, coLocPtr->y)){
-        co_return false;
-    }
-
     // a monster answers to the player controlling it, so a pet inherits its master's
-    // protection, while anything with no player behind it is always free to hit
+    // protection, while anything with no player behind it is always free to hit, even in a safe zone
 
     const auto playerUID = co_await queryPlayerController(targetUID);
     if(!playerUID){
@@ -2752,6 +2739,19 @@ corof::awaitable<bool> Player::canDamageTarget(uint64_t targetUID)
 
     if(playerUID == UID()){
         co_return false; // my own pet
+    }
+
+    // a safe zone only stops PK, but it is absolute: it outranks retaliation and every attack mode
+    //
+    // no player or pet standing on a safe grid can be damaged, and nobody can deal such damage out of one,
+    // otherwise a town would only be safe against players who never got provoked
+
+    if(inSafeZone()){
+        co_return false;
+    }
+
+    if(const auto coLocPtr = getInViewCOPtr(targetUID); coLocPtr && isSafeGrid(coLocPtr->x, coLocPtr->y)){
+        co_return false;
     }
 
     // whoever hit me first can always be hit back, no matter the attack mode

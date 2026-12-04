@@ -1100,10 +1100,17 @@ corof::awaitable<uint64_t> BattleObject::queryPlayerController(uint64_t uid)
 
 corof::awaitable<bool> BattleObject::safeZoneBlocksAttack(uint64_t attackerUID, int attackX, int attackY)
 {
-    if(inSafeZone() || isSafeGrid(attackX, attackY)){
-        co_return co_await queryPlayerController(attackerUID) != 0; // wild monster still can attack
+    if(!inSafeZone() && !isSafeGrid(attackX, attackY)){
+        co_return false;
     }
-    co_return false;
+
+    // safe zone only stops PK
+    // a wild monster can always be hit, and can still attack
+
+    if(!co_await queryPlayerController(UID())){
+        co_return false;
+    }
+    co_return co_await queryPlayerController(attackerUID) != 0;
 }
 
 void BattleObject::dispatchBuffIDList()
