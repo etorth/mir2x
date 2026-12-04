@@ -31,6 +31,9 @@ class MyHeroStateBoard: public Widget
     private:
         ProcessRun *m_processRun;
 
+    private:
+        bool m_dragBoard = false; // left press landed on empty board space, motion moves the board
+
     public:
         MyHeroStateBoard(int, int, ProcessRun *, Widget * = nullptr, bool = false);
 

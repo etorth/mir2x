@@ -357,7 +357,12 @@ bool MyHeroStateBoard::processEventDefault(const SDL_Event &event, bool valid, W
     switch(event.type){
         case SDL_EVENT_MOUSE_MOTION:
             {
-                if((event.motion.state & SDL_BUTTON_LMASK) && (m.in(to_d(event.motion.x), to_d(event.motion.y)) || focus())){
+                // also clears the flag if the button up went to other widgets
+                if(!(event.motion.state & SDL_BUTTON_LMASK)){
+                    m_dragBoard = false;
+                }
+
+                if(m_dragBoard){
                     if(const auto par = parent()){
                         moveBy(to_d(event.motion.xrel), to_d(event.motion.yrel), par->roi());
                     }
@@ -378,8 +383,12 @@ bool MyHeroStateBoard::processEventDefault(const SDL_Event &event, bool valid, W
 
                             auto myHeroPtr = m_processRun->getMyHero();
                             auto &invPackRef = myHeroPtr->getInvPack();
+                            const bool handEmpty = !invPackRef.getGrabbedItem();
+                            bool pressedItem = false;
+
                             for(size_t i = WLG_BEGIN; i < WLG_END; ++i){
                                 if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), startX + m_gridList[i].x, startY + m_gridList[i].y, m_gridList[i].w, m_gridList[i].h)){
+                                    pressedItem = myHeroPtr->getWLItem(i);
                                     if(const auto grabbedItem = invPackRef.getGrabbedItem()){
                                         if(myHeroPtr->canWear(grabbedItem.itemID, i)){
                                             m_processRun->requestEquipWear(grabbedItem.itemID, grabbedItem.seqID, i);
@@ -395,6 +404,8 @@ bool MyHeroStateBoard::processEventDefault(const SDL_Event &event, bool valid, W
                                     break;
                                 }
                             }
+
+                            m_dragBoard = m.in(to_d(event.button.x), to_d(event.button.y)) && handEmpty && !pressedItem;
                             return consumeFocus(m.in(to_d(event.button.x), to_d(event.button.y)));
                         }
                     default:
@@ -402,6 +413,13 @@ bool MyHeroStateBoard::processEventDefault(const SDL_Event &event, bool valid, W
                             return consumeFocus(false);
                         }
                 }
+            }
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            {
+                if(event.button.button == SDL_BUTTON_LEFT){
+                    m_dragBoard = false;
+                }
+                return consumeFocus(false);
             }
         default:
             {

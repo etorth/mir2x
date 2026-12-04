@@ -40,6 +40,9 @@ class InventoryBoard: public Widget
         int m_selectedIndex = -1;
 
     private:
+        bool m_dragBoard = false; // left press landed on empty board space, motion moves the board
+
+    private:
         ProcessRun *m_processRun;
 
     private:

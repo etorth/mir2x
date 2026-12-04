@@ -361,7 +361,12 @@ bool InventoryBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
             }
         case SDL_EVENT_MOUSE_MOTION:
             {
-                if((event.motion.state & SDL_BUTTON_LMASK) && (m.in(to_d(event.motion.x), to_d(event.motion.y)) || focus())){
+                // also clears the flag if the button up went to other widgets
+                if(!(event.motion.state & SDL_BUTTON_LMASK)){
+                    m_dragBoard = false;
+                }
+
+                if(m_dragBoard){
                     if(const auto par = parent()){
                         moveBy(to_d(event.motion.xrel), to_d(event.motion.yrel), par->roi());
                     }
@@ -381,9 +386,13 @@ bool InventoryBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
                 switch(event.button.button){
                     case SDL_BUTTON_LEFT:
                         {
+                            m_dragBoard = false;
                             if(m.in(to_d(event.button.x), to_d(event.button.y))){
+                                const int selectedPackIndex = getPackBinIndex(to_d(event.button.x) - startXOff, to_d(event.button.y) - startYOff);
+                                m_dragBoard = (selectedPackIndex < 0) && !lastGrabbedItem;
+
                                 if(m_sdInvOp.invOp == INVOP_NONE){
-                                    if(const int selectedPackIndex = getPackBinIndex(to_d(event.button.x) - startXOff, to_d(event.button.y) - startYOff); selectedPackIndex >= 0){
+                                    if(selectedPackIndex >= 0){
                                         auto selectedPackBin = invPackRef.getPackBinList().at(selectedPackIndex);
                                         invPackRef.setGrabbedItem(selectedPackBin.item);
                                         invPackRef.remove(selectedPackBin.item);
@@ -403,7 +412,7 @@ bool InventoryBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
                                     }
                                 }
                                 else{
-                                    if(const int selectedPackIndex = getPackBinIndex(to_d(event.button.x) - startXOff, to_d(event.button.y) - startYOff); selectedPackIndex >= 0){
+                                    if(selectedPackIndex >= 0){
                                         m_selectedIndex = selectedPackIndex;
                                         const auto &selectedItem = invPackRef.getPackBinList().at(selectedPackIndex);
 
@@ -444,6 +453,13 @@ bool InventoryBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
                             return consumeFocus(false);
                         }
                 }
+            }
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            {
+                if(event.button.button == SDL_BUTTON_LEFT){
+                    m_dragBoard = false;
+                }
+                return consumeFocus(false);
             }
         case SDL_EVENT_MOUSE_WHEEL:
             {
