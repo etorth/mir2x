@@ -25,6 +25,7 @@
 #include "bgmusicdb.hpp"
 #include "soundeffectdb.hpp"
 #include "sdldevice.hpp"
+#include "touchrouter.hpp"
 #include "clientargparser.hpp"
 #include "processrun.hpp"
 #include "clientluamodule.hpp"
@@ -531,7 +532,13 @@ void ProcessRun::draw() const
         if(const auto &ir = DBCOM_ITEMRECORD(selectedItemID)){
             if(auto texPtr = g_itemDB->retrieve(ir.pkgGfxID | 0X01000000)){
                 const auto [texW, texH] = SDLDeviceHelper::getTextureSize(texPtr);
-                const auto [ptrX, ptrY] = g_sdlDevice->getMousePLoc();
+                const auto [ptrX, ptrY] = [this]() -> std::tuple<int, int>
+                {
+                    if(SDLDevice::touchInput() && m_touchItemLoc.has_value()){
+                        return {to_d(std::get<0>(m_touchItemLoc.value())), to_d(std::get<1>(m_touchItemLoc.value()))};
+                    }
+                    return g_sdlDevice->getMousePLoc();
+                }();
                 g_sdlDevice->drawTexture(texPtr, ptrX - texW / 2, ptrY - texH / 2);
             }
         }
@@ -604,8 +611,17 @@ void ProcessRun::processEvent(const SDL_Event &event)
             }
     }
 
+    if(processTouchItem(event)){
+        return;
+    }
+
+    const bool handEmpty = !getMyHero()->getInvPack().getGrabbedItem();
     const bool tookEvent = m_guiManager.processEventRoot(event, true, {});
     m_guiManager.purge();
+
+    if(handEmpty){
+        beginTouchItemPickUp(event);
+    }
 
     if(tookEvent){
         return;
@@ -1743,6 +1759,202 @@ bool ProcessRun::trackAttack(bool bForce, uint64_t nUID)
         }
     }
     return false;
+}
+
+bool ProcessRun::processTouchItem(const SDL_Event &event)
+{
+    if(!SDLDevice::touchInput() || m_touchItemClick){
+        return false;
+    }
+
+    if(!getMyHero()->getInvPack().getGrabbedItem()){
+        m_touchItemPress.reset();
+        m_touchItemLoc  .reset();
+        return false;
+    }
+
+    if(!m_touchItemLoc.has_value()){
+        // fallback, every path that grabs an item sets the location when it grabs
+        // here pointer may already be at the next touch point
+        floatTouchItemAtPointer();
+    }
+
+    const auto fnTrack = [this](float x, float y)
+    {
+        auto &press = m_touchItemPress.value();
+        if(!press.dragged){
+            const auto slop = g_sdlDevice->dpToLogical(TouchRouter::SLOP_DP);
+            press.dragged = mathf::LDistance2<float>(x, y, press.pressX, press.pressY) > slop * slop;
+        }
+
+        if(press.onItem && press.dragged){
+            m_touchItemLoc = std::make_tuple(press.itemX + x - press.pressX, press.itemY + y - press.pressY);
+        }
+    };
+
+    switch(event.type){
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            {
+                if(event.button.button == SDL_BUTTON_LEFT){
+                    const auto [itemX, itemY] = m_touchItemLoc.value();
+                    m_touchItemPress = TouchItemPress
+                    {
+                        .onItem = touchItemCovers(event.button.x, event.button.y),
+                        .pressX = event.button.x,
+                        .pressY = event.button.y,
+
+                        .pressTime = event.button.timestamp,
+
+                        .itemX = itemX,
+                        .itemY = itemY,
+                    };
+                }
+                return true;
+            }
+        case SDL_EVENT_MOUSE_MOTION:
+            {
+                if(!m_touchItemPress.has_value()){
+                    return false; // pointer moves to the touch point before a press
+                }
+
+                fnTrack(event.motion.x, event.motion.y);
+                return true;
+            }
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            {
+                if(event.button.button != SDL_BUTTON_LEFT || !m_touchItemPress.has_value()){
+                    return false;
+                }
+
+                fnTrack(event.button.x, event.button.y);
+                const auto press = std::exchange(m_touchItemPress, std::nullopt).value();
+
+                if(press.pickUp){
+                    return false; // gui took the button down of this press, it sees the button up
+                }
+
+                if(!press.onItem){
+                    returnTouchItem();
+                }
+                else if(!press.dragged && event.button.timestamp < press.pressTime + TouchRouter::LONG_PRESS_TIME){
+                    clickTouchItem();
+                }
+                return true;
+            }
+        default:
+            {
+                return false;
+            }
+    }
+}
+
+void ProcessRun::beginTouchItemPickUp(const SDL_Event &event)
+{
+    if(!SDLDevice::touchInput() || m_touchItemClick){
+        return;
+    }
+
+    if(event.type != SDL_EVENT_MOUSE_BUTTON_DOWN || event.button.button != SDL_BUTTON_LEFT){
+        return;
+    }
+
+    if(!getMyHero()->getInvPack().getGrabbedItem()){
+        return;
+    }
+
+    // floats where it was picked up, until the finger drags it
+    m_touchItemLoc = std::make_tuple(event.button.x, event.button.y);
+    m_touchItemPress = TouchItemPress
+    {
+        .pickUp = true,
+        .onItem = true,
+        .pressX = event.button.x,
+        .pressY = event.button.y,
+        .pressTime = event.button.timestamp,
+        .itemX = event.button.x,
+        .itemY = event.button.y,
+    };
+}
+
+bool ProcessRun::touchItemCovers(float x, float y) const
+{
+    if(!m_touchItemLoc.has_value()){
+        return false;
+    }
+
+    const auto &item = getMyHero()->getInvPack().getGrabbedItem();
+    if(!item){
+        return false;
+    }
+
+    const auto [texW, texH] = [&item]() -> std::tuple<int, int>
+    {
+        if(auto texPtr = g_itemDB->retrieve(DBCOM_ITEMRECORD(item.itemID).pkgGfxID | 0X01000000)){
+            return SDLDeviceHelper::getTextureSize(texPtr);
+        }
+        return {0, 0};
+    }();
+
+    const auto [itemX, itemY] = m_touchItemLoc.value();
+    const auto minSize = g_sdlDevice->dpToLogical(48.0f); // min size to tap on the floating grabbed item on touch, in dp
+
+    return std::fabs(x - itemX) * 2.0f <= std::max<float>(texW, minSize)
+        && std::fabs(y - itemY) * 2.0f <= std::max<float>(texH, minSize);
+}
+
+void ProcessRun::clickTouchItem()
+{
+    const auto [x, y] = m_touchItemLoc.value();
+
+    SDL_Event event {};
+    event.button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+    event.button.timestamp = SDL_GetTicksNS();
+    event.button.which = SDL_TOUCH_MOUSEID;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.down = true;
+    event.button.clicks = 1;
+    event.button.x = x;
+    event.button.y = y;
+
+    // handlers also check what is under the pointer, i.e. getFocusUID(FOCUS_MOUSE)
+    m_touchItemClick = true;
+
+    g_sdlDevice->setTouchMouseState(x, y, SDL_BUTTON_LMASK);
+    processEvent(event);
+
+    event.button.type = SDL_EVENT_MOUSE_BUTTON_UP;
+    event.button.down = false;
+
+    g_sdlDevice->setTouchMouseState(x, y, 0);
+    processEvent(event);
+
+    m_touchItemClick = false;
+}
+
+void ProcessRun::floatTouchItemAtPointer()
+{
+    if(SDLDevice::touchInput()){
+        const auto [mouseX, mouseY] = g_sdlDevice->getMousePLoc();
+        m_touchItemLoc = std::make_tuple(to_f(mouseX), to_f(mouseY));
+    }
+}
+
+void ProcessRun::returnTouchItem()
+{
+    auto &invPack = getMyHero()->getInvPack();
+    if(auto item = invPack.getGrabbedItem()){
+        invPack.add(item);
+        invPack.setGrabbedItem({});
+    }
+    m_touchItemLoc.reset();
+}
+
+void ProcessRun::cancelMouse()
+{
+    // the button up that follows passes through as an ordinary one
+    // the floating item stays
+
+    m_touchItemPress.reset();
 }
 
 bool ProcessRun::processFinger(const SDL_Event &event)

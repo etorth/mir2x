@@ -1464,6 +1464,23 @@ std::tuple<int, int> SDLDevice::getWindowLogicalSize()
     return {winLogicalW, winLogicalH};
 }
 
+float SDLDevice::dpToLogical(float dp)
+{
+    // display scale is pixels per dp, i.e. the density on android, the point scale on iOS
+    const auto displayScale = SDL_GetWindowDisplayScale(m_window.get());
+
+    const auto [pixelW, pixelH] = getWindowSize();
+    const auto [logicalW, logicalH] = getWindowLogicalSize();
+
+    // logical presentation is letterboxed, same scale for both directions
+    const auto pixelPerLogical = std::min<float>(to_f(pixelW) / logicalW, to_f(pixelH) / logicalH);
+
+    if(displayScale <= 0.0f || pixelPerLogical <= 0.0f){
+        return dp;
+    }
+    return dp * displayScale / pixelPerLogical;
+}
+
 int SDLDevice::getWindowLogicalWidth()
 {
     return std::get<0>(getWindowLogicalSize());

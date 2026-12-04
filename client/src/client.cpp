@@ -46,12 +46,22 @@ Client::Client()
       {
           [this](const SDL_Event &event)
           {
-              return !m_initView && m_currentProcess && m_currentProcess->processFinger(event);
+              if(!m_initView && m_currentProcess){
+                  return m_currentProcess->processFinger(event);
+              }
+              return false;
           },
 
           [this](const SDL_Event &event)
           {
               dispatchEvent(event);
+          },
+
+          [this]
+          {
+              if(!m_initView && m_currentProcess){
+                  m_currentProcess->cancelMouse();
+              }
           },
       }
 {

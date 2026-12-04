@@ -14,9 +14,16 @@
 
 class TouchRouter final
 {
+    public:
+        // thresholds to tell a tap from a drag or a long press
+        // in dp, convert to logical size by SDLDevice::dpToLogical()
+        constexpr static float  SLOP_DP = 8.0f;
+        constexpr static Uint64 LONG_PRESS_TIME = 500 * 1000000ULL; // timestamp is in ns
+
     private:
         const std::function<bool(const SDL_Event &)> m_processFinger; // offers a finger event to the process, true if taken
         const std::function<void(const SDL_Event &)> m_processMouse;  // sends a converted mouse event
+        const std::function<void()>                  m_cancelMouse;   // the left button up sent next is from a cancelled touch
 
     private:
         std::unordered_set<SDL_FingerID> m_processFingerList;
@@ -36,7 +43,7 @@ class TouchRouter final
         Uint8  m_clicks = 0;
 
     public:
-        TouchRouter(std::function<bool(const SDL_Event &)>, std::function<void(const SDL_Event &)>);
+        TouchRouter(std::function<bool(const SDL_Event &)>, std::function<void(const SDL_Event &)>, std::function<void()>);
 
     public:
         // returns true if the event is a finger event, it has been consumed

@@ -5,9 +5,10 @@
 
 extern SDLDevice *g_sdlDevice;
 
-TouchRouter::TouchRouter(std::function<bool(const SDL_Event &)> fnProcessFinger, std::function<void(const SDL_Event &)> fnProcessMouse)
+TouchRouter::TouchRouter(std::function<bool(const SDL_Event &)> fnProcessFinger, std::function<void(const SDL_Event &)> fnProcessMouse, std::function<void()> fnCancelMouse)
     : m_processFinger(std::move(fnProcessFinger))
     , m_processMouse (std::move(fnProcessMouse ))
+    , m_cancelMouse  (std::move(fnCancelMouse  ))
 {}
 
 bool TouchRouter::processEvent(const SDL_Event &event)
@@ -58,6 +59,9 @@ bool TouchRouter::processEvent(const SDL_Event &event)
     if(m_mouseFinger == fingerID){
         if(fingerDone){
             m_mouseFinger.reset();
+            if(event.type == SDL_EVENT_FINGER_CANCELED){
+                m_cancelMouse(); // still sends the button up, widgets need it to leave their pressed state
+            }
             sendMouseButton(event.tfinger.timestamp, event.tfinger.windowID, event.tfinger.x, event.tfinger.y, false);
         }
         else{
@@ -79,6 +83,7 @@ void TouchRouter::cancelAll(Uint64 timestamp)
 
     if(m_mouseFinger.has_value()){
         m_mouseFinger.reset();
+        m_cancelMouse();
         sendMouseButton(timestamp, 0, m_mouseX, m_mouseY, false);
     }
 }

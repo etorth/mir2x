@@ -47,6 +47,16 @@ class Process
             return false;
         }
 
+        // android and iOS:
+        // the converted left button up that follows is from a cancelled touch, not a release by the player
+        //
+        // like a system gesture took the finger, or the window lost focus when call screen appears, or the notification shade is pulled down
+        // in these cases TouchRouter still sends a MOUSE_BUTTONUP event which may drop items grabbed on map unintentionally
+
+        virtual void cancelMouse()
+        {
+        }
+
     protected:
         static std::tuple<int, int> centerOffset(int = 800, int = 600);
 };

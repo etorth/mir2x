@@ -454,6 +454,8 @@ class SDLDevice final
        std::tuple<int, int> getWindowSize();
        std::tuple<int, int> getWindowLogicalSize();
 
+       float dpToLogical(float); // dp is the physical size android uses for touch, about 1/160 inch
+
        int getWindowWidth();
        int getWindowHeight();
        int getWindowLogicalWidth();

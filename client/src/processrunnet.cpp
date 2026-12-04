@@ -913,6 +913,7 @@ void ProcessRun::on_SM_GRABWEAR(const uint8_t *buf, size_t bufSize)
         invPackRef.add(std::move(currItem));
     }
     invPackRef.setGrabbedItem(std::move(sdGW.item));
+    floatTouchItemAtPointer();
 }
 
 void ProcessRun::on_SM_GRABWEARERROR(const uint8_t *buf, size_t)
@@ -994,6 +995,7 @@ void ProcessRun::on_SM_GRABBELT(const uint8_t *buf, size_t bufSize)
         invPackRef.add(std::move(currItem));
     }
     invPackRef.setGrabbedItem(std::move(sdGB.item));
+    floatTouchItemAtPointer();
 }
 
 void ProcessRun::on_SM_GRABBELTERROR(const uint8_t *buf, size_t)

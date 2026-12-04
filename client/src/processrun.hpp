@@ -167,6 +167,30 @@ class ProcessRun: public Process
         bool m_leftHoldMove = false;
 
     private:
+        // touch only, a grabbed item floats at its own location, a stray tap can not drop it
+        //
+        //     1. press on the floating item and drag: moves it, it keeps floating after release
+        //     2. tap on the floating item: clicks at its location, i.e. drop on map, equip, or put in bag
+        //     3. press anywhere else: puts it back to bag
+        struct TouchItemPress
+        {
+            bool pickUp = false;  // this press grabbed the item, gui has its button down
+            bool onItem = false;  // press on the floating item, motion drags it
+            bool dragged = false; // finger moved out of touch slop, never a tap again
+
+            float pressX = 0.0f;
+            float pressY = 0.0f;
+            Uint64 pressTime = 0;
+
+            float itemX = 0.0f; // floating location when pressed, dragging keeps the offset to the finger
+            float itemY = 0.0f;
+        };
+
+        std::optional<TouchItemPress> m_touchItemPress;
+        std::optional<std::tuple<float, float>> m_touchItemLoc;
+        bool m_touchItemClick = false; // sending the click of a tap on the floating item
+
+    private:
         GUIManager m_guiManager;
 
     public:
@@ -210,6 +234,7 @@ class ProcessRun: public Process
         virtual void update(double) override;
         virtual void processEvent(const SDL_Event &) override;
         virtual bool processFinger(const SDL_Event &) override;
+        virtual void cancelMouse() override;
 
     public:
         std::tuple<int, int> fromPLoc2Grid(int pixelX, int pixelY) const
@@ -374,6 +399,20 @@ class ProcessRun: public Process
 
         // the joystick or the left button is pressed: drop targets and take the first step
         void beginHoldMove();
+
+    private:
+        bool processTouchItem(const SDL_Event &);       // true if the event is taken by the floating item
+        void beginTouchItemPickUp(const SDL_Event &);   // after gui took a press that grabbed an item
+
+    private:
+        bool touchItemCovers(float, float) const;
+        void clickTouchItem();
+        void returnTouchItem();
+
+    private:
+        // an item grabbed by server response, i.e. taken off from equipment or belt
+        // it floats at the pointer, where the slot was tapped, before the next touch moves the pointer
+        void floatTouchItemAtPointer();
 
     public:
         void addAscendStr(int, int, int, int);
