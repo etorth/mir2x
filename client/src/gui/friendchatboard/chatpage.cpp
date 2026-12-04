@@ -218,7 +218,7 @@ bool ChatPage::processEventDefault(const SDL_Event &event, bool valid, Widget::R
             }
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
             {
-                if(m.create(input.roi()).in(to_d(event.button.x), to_d(event.button.y))){
+                if(m.create(input.roi(this)).in(to_d(event.button.x), to_d(event.button.y))){
                     setFocus(false);
                     return input.consumeFocus(true, std::addressof(input.layout));
                 }

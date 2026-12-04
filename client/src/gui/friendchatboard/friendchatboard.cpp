@@ -826,16 +826,25 @@ bool FriendChatBoard::processEventDefault(const SDL_Event &event, bool valid, Wi
                 const auto mapYDiff = m.y - m.ro->y;
 
                 m_dragIndex = getEdgeDragIndex(to_d(event.button.x) - mapXDiff, to_d(event.button.y) - mapYDiff);
+                m_dragBoard = (event.button.button == SDL_BUTTON_LEFT) && m.in(to_d(event.button.x), to_d(event.button.y));
                 return consumeFocus(m.in(to_d(event.button.x), to_d(event.button.y)));
             }
         case SDL_EVENT_MOUSE_BUTTON_UP:
             {
+                // focus is decided by the button down
+                // don't take it here, the press may have given it to a descendant, i.e. the chat input
                 m_dragIndex.reset();
-                return consumeFocus(m.in(to_d(event.button.x), to_d(event.button.y)));
+                m_dragBoard = false;
+                return m.in(to_d(event.button.x), to_d(event.button.y));
             }
         case SDL_EVENT_MOUSE_MOTION:
             {
-                if(event.motion.state & SDL_BUTTON_LMASK){
+                // also clears the flag if the button up went to other widgets
+                if(!(event.motion.state & SDL_BUTTON_LMASK)){
+                    m_dragBoard = false;
+                }
+
+                if(m_dragBoard){
                     if(m_dragIndex.has_value()){
                         bool sizeChanged = false;
                         const auto fnAdjustW = [&sizeChanged, this](int dw, bool adjustOff)

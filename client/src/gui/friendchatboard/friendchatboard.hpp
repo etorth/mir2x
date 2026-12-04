@@ -48,6 +48,7 @@ class FriendChatBoard: public Widget
 
     private:
         std::optional<int> m_dragIndex {};
+        bool m_dragBoard = false; // left press landed on board's own area, not on its page, motion moves or resizes the board
 
     private:
         SDFriendList m_sdFriendList;
