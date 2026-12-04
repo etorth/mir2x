@@ -253,7 +253,7 @@ bool ChatItem::processEventDefault(const SDL_Event &event, bool valid, Widget::R
     if(true
             && event.type == SDL_EVENT_MOUSE_BUTTON_UP
             && event.button.button == SDL_BUTTON_RIGHT
-            && m.create(background.roi()).in(to_d(event.button.x), to_d(event.button.y))){
+            && m.create(background.roi(this)).in(to_d(event.button.x), to_d(event.button.y))){
 
         if(auto chatPage = hasParent<ChatPage>()){
             if(chatPage->menu){

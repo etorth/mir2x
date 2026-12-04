@@ -816,7 +816,7 @@ bool FriendChatBoard::processEventDefault(const SDL_Event &event, bool valid, Wi
             }
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
             {
-                if(m.create(m_uiPageList[m_uiPage].page->roi()).in(to_d(event.button.x), to_d(event.button.y))){
+                if(m.create(m_uiPageList[m_uiPage].page->roi(this)).in(to_d(event.button.x), to_d(event.button.y))){
                     if(m_uiPageList[m_uiPage].page->processEventParent(event, true, m)){
                         return consumeFocus(true, m_uiPageList[m_uiPage].page);
                     }
