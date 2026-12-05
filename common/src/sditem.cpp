@@ -27,6 +27,19 @@ std::u8string SDItem::getXMLLayout(const std::unordered_map<int, std::string> & 
     std::u8string xmlStr;
     xmlStr += str_printf(u8R"###( <layout> )###""\n");
 
+    // actions go first, a long layout can be taller than the window
+    if(params.contains(SDItem::XML_CONSUME) || params.contains(SDItem::XML_DROP)){
+        std::string actionStr;
+        for(const auto action: {SDItem::XML_CONSUME, SDItem::XML_DROP}){
+            if(const auto p = params.find(action); p != params.end()){
+                actionStr += str_printf(R"###(%s<event id='%d'>%s</event>)###", actionStr.empty() ? "" : "　　", static_cast<int>(action), p->second.c_str());
+            }
+        }
+
+        xmlStr += str_printf(u8R"###( <par>%s</par> )###""\n", actionStr.c_str());
+        xmlStr += str_printf(u8R"###( <par></par> )###""\n");
+    }
+
     if(layoutType == XMLLAYOUT_FULL){
         xmlStr += str_printf(u8R"###( <par>【名称】%s</par> )###""\n", ir.name);
         xmlStr += str_printf(u8R"###( <par>【类型】%s</par> )###""\n", ir.type);

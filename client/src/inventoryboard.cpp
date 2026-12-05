@@ -1,12 +1,16 @@
 #include <array>
 #include <limits>
+#include <string>
+#include <utility>
 #include "luaf.hpp"
+#include "mathf.hpp"
 #include "parserf.hpp"
 #include "xmlf.hpp"
 #include "pngtexdb.hpp"
 #include "progusedb.hpp"
 #include "sdldevice.hpp"
 #include "soundeffectdb.hpp"
+#include "touchrouter.hpp"
 #include "processrun.hpp"
 #include "inventoryboard.hpp"
 #include "inputstringboard.hpp"
@@ -23,6 +27,21 @@ InventoryBoard::InventoryBoard(InventoryBoard::InitArgs args)
           .y = args.y,
 
           .parent = std::move(args.parent),
+      }}
+
+    , m_itemText
+      {{
+          .lineWidth = 200,
+          .lineAlign = LALIGN_JUSTIFY,
+
+          .onClickText = [this](const std::unordered_map<std::string, std::string> &attrList, int event)
+          {
+              if(event == BEVENT_RELEASE){
+                  if(const auto idStr = LayoutBoard::findAttrValue(attrList, "id", nullptr)){
+                      onItemMenuClick(std::stoi(idStr)); // ids are written by SDItem::getXMLLayout()
+                  }
+              }
+          },
       }}
 
     , m_processRun(args.runProc)
@@ -79,6 +98,7 @@ InventoryBoard::InventoryBoard(InventoryBoard::InitArgs args)
           {
               setShow(false);
               m_sdInvOp.clear();
+              cancelTouch();
           },
 
           .parent{this},
@@ -248,6 +268,11 @@ void InventoryBoard::drawItem(int dstX, int dstY, size_t startRow, const PackBin
 void InventoryBoard::updateDefault(double fUpdateTime)
 {
     m_wmdAniBoard.update(fUpdateTime);
+    m_itemText.update(fUpdateTime);
+
+    if(m_touchPress.has_value() && SDL_GetTicksNS() >= m_touchPress->pressTime + TouchRouter::LONG_PRESS_TIME){
+        openItemMenu(std::exchange(m_touchPress, std::nullopt).value());
+    }
 }
 
 void InventoryBoard::drawDefault(Widget::ROIMap m) const
@@ -305,7 +330,10 @@ void InventoryBoard::drawDefault(Widget::ROIMap m) const
         }
     }
 
-    if(cursorOnIndex >= 0){
+    if(SDLDevice::touchInput()){
+        drawItemMenu();
+    }
+    else if(cursorOnIndex >= 0){
         drawItemHoverText(myHeroPtr->getInvPack().getPackBinList().at(cursorOnIndex));
     }
 }
@@ -318,6 +346,10 @@ bool InventoryBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
 
     if(!valid){
         return consumeFocus(false);
+    }
+
+    if(m_itemMenu.has_value() && processItemMenuEvent(event)){
+        return consumeFocus(true);
     }
 
     if(m_closeButton.processEventParent(event, valid, m)){
@@ -351,6 +383,7 @@ bool InventoryBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
                         {
                             setShow(false);
                             setFocus(false);
+                            cancelTouch();
                             return true;
                         }
                     default:
@@ -361,9 +394,19 @@ bool InventoryBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
             }
         case SDL_EVENT_MOUSE_MOTION:
             {
-                // also clears the flag if the button up went to other widgets
+                // also clears the flags if the button up went to other widgets
                 if(!(event.motion.state & SDL_BUTTON_LMASK)){
                     m_dragBoard = false;
+                    m_touchPress.reset();
+                }
+
+                if(m_touchPress.has_value()){
+                    const auto slop = g_sdlDevice->dpToLogical(TouchRouter::SLOP_DP);
+                    if(mathf::LDistance2<float>(event.motion.x, event.motion.y, m_touchPress->pressX, m_touchPress->pressY) > slop * slop){
+                        const auto press = std::exchange(m_touchPress, std::nullopt).value();
+                        pickUpItem(press.itemID, press.seqID);
+                    }
+                    return consumeFocus(true);
                 }
 
                 if(m_dragBoard){
@@ -387,12 +430,26 @@ bool InventoryBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
                     case SDL_BUTTON_LEFT:
                         {
                             m_dragBoard = false;
+                            m_touchPress.reset();
+
                             if(m.in(to_d(event.button.x), to_d(event.button.y))){
                                 const int selectedPackIndex = getPackBinIndex(to_d(event.button.x) - startXOff, to_d(event.button.y) - startYOff);
                                 m_dragBoard = (selectedPackIndex < 0) && !lastGrabbedItem;
 
                                 if(m_sdInvOp.invOp == INVOP_NONE){
-                                    if(selectedPackIndex >= 0){
+                                    if(selectedPackIndex >= 0 && SDLDevice::touchInput() && !lastGrabbedItem){
+                                        const auto &item = invPackRef.getPackBinList().at(selectedPackIndex).item;
+                                        m_touchPress = TouchPress
+                                        {
+                                            .itemID = item.itemID,
+                                            .seqID  = item.seqID,
+
+                                            .pressX = event.button.x,
+                                            .pressY = event.button.y,
+                                            .pressTime = event.button.timestamp,
+                                        };
+                                    }
+                                    else if(selectedPackIndex >= 0){
                                         auto selectedPackBin = invPackRef.getPackBinList().at(selectedPackIndex);
                                         invPackRef.setGrabbedItem(selectedPackBin.item);
                                         invPackRef.remove(selectedPackBin.item);
@@ -458,6 +515,16 @@ bool InventoryBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
             {
                 if(event.button.button == SDL_BUTTON_LEFT){
                     m_dragBoard = false;
+                    if(m_touchPress.has_value()){
+                        const auto press = std::exchange(m_touchPress, std::nullopt).value();
+                        if(event.button.timestamp < press.pressTime + TouchRouter::LONG_PRESS_TIME){
+                            pickUpItem(press.itemID, press.seqID);
+                        }
+                        else{
+                            openItemMenu(press); // update didn't run in time
+                        }
+                        return consumeFocus(true);
+                    }
                 }
                 return consumeFocus(false);
             }
@@ -539,26 +606,197 @@ std::tuple<int, int> InventoryBoard::getInvGrid(int locPDX, int locPDY) const
     };
 }
 
+void InventoryBoard::loadItemText(const SDItem &item) const
+{
+    if(m_itemTextKey == std::make_tuple(item.itemID, item.seqID)){
+        return;
+    }
+
+    std::unordered_map<int, std::string> params;
+    if(SDLDevice::touchInput()){
+        if(const auto label = packBinConsumeLabel(item.itemID)){
+            params.emplace(SDItem::XML_CONSUME, to_cstr(label));
+        }
+        params.emplace(SDItem::XML_DROP, to_cstr(u8"丢弃"));
+    }
+
+    m_itemText.loadXML(to_cstr(item.getXMLLayout(params).c_str()));
+    m_itemTextKey = std::make_tuple(item.itemID, item.seqID);
+}
+
+std::tuple<int, int> InventoryBoard::itemTextBoxSize() const
+{
+    return
+    {
+        std::max<int>(m_itemText.w(), 200) + 20,
+        m_itemText.h() + 20,
+    };
+}
+
 void InventoryBoard::drawItemHoverText(const PackBin &bin) const
 {
-    const LayoutBoard hoverTextBoard
-    {{
-        .lineWidth = 200,
-
-        .initXML = to_cstr(bin.item.getXMLLayout().c_str()),
-        .lineAlign = LALIGN_JUSTIFY,
-    }};
+    loadItemText(bin.item);
 
     const auto [mousePX, mousePY] = g_sdlDevice->getMousePLoc();
-    const auto textBoxW = std::max<int>(hoverTextBoard.w(), 200) + 20;
-    const auto textBoxH = hoverTextBoard.h() + 20;
+    const auto [textBoxW, textBoxH] = itemTextBoxSize();
 
     const auto drawBoardPX = mathf::bound<int>(mousePX, 0, g_sdlDevice->getWindowLogicalWidth () - textBoxW);
     const auto drawBoardPY = mathf::bound<int>(mousePY, 0, g_sdlDevice->getWindowLogicalHeight() - textBoxH);
 
     g_sdlDevice->fillRectangle(colorf::RGBA(  0,   0,   0, 200), drawBoardPX, drawBoardPY, textBoxW, textBoxH, 5);
     g_sdlDevice->drawRectangle(colorf::RGBA(231, 231, 189, 200), drawBoardPX, drawBoardPY, textBoxW, textBoxH, 5);
-    hoverTextBoard.draw({.x=drawBoardPX + 10, .y=drawBoardPY + 10});
+    m_itemText.draw({.x=drawBoardPX + 10, .y=drawBoardPY + 10});
+}
+
+void InventoryBoard::drawItemMenu() const
+{
+    if(!m_itemMenu.has_value()){
+        return;
+    }
+
+    const auto [textBoxW, textBoxH] = itemTextBoxSize();
+    g_sdlDevice->fillRectangle(colorf::RGBA(  0,   0,   0, 200), m_itemMenu->x, m_itemMenu->y, textBoxW, textBoxH, 5);
+    g_sdlDevice->drawRectangle(colorf::RGBA(231, 231, 189, 200), m_itemMenu->x, m_itemMenu->y, textBoxW, textBoxH, 5);
+    m_itemText.draw({.x=m_itemMenu->x + 10, .y=m_itemMenu->y + 10});
+}
+
+const PackBin *InventoryBoard::findPackBin(uint32_t itemID, uint32_t seqID) const
+{
+    for(const auto &bin: m_processRun->getMyHero()->getInvPack().getPackBinList()){
+        if(bin.item.itemID == itemID && bin.item.seqID == seqID){
+            return &bin;
+        }
+    }
+    return nullptr;
+}
+
+void InventoryBoard::pickUpItem(uint32_t itemID, uint32_t seqID)
+{
+    if(const auto bin = findPackBin(itemID, seqID)){
+        const auto item = bin->item; // remove() invalidates bin
+        auto &invPack = m_processRun->getMyHero()->getInvPack();
+
+        invPack.setGrabbedItem(item);
+        invPack.remove(item);
+    }
+}
+
+void InventoryBoard::openItemMenu(const TouchPress &press)
+{
+    const auto bin = findPackBin(press.itemID, press.seqID);
+    if(!bin){
+        return;
+    }
+
+    loadItemText(bin->item);
+
+    const auto [textBoxW, textBoxH] = itemTextBoxSize();
+    const auto [winW, winH] = g_sdlDevice->getWindowLogicalSize();
+
+    // beside the finger, not under it
+    const int gap = to_d(g_sdlDevice->dpToLogical(24.0f));
+    const int pressX = to_d(press.pressX);
+    const int pressY = to_d(press.pressY);
+
+    const int boxX = (pressX + gap + textBoxW <= winW) ? (pressX + gap) : (pressX - gap - textBoxW);
+    const int boxY = pressY - textBoxH / 2;
+
+    m_itemMenu = ItemMenu
+    {
+        .itemID = press.itemID,
+        .seqID  = press.seqID,
+
+        // top-left stays in window if the menu is bigger, actions are on top
+        .x = std::max<int>(0, std::min<int>(boxX, winW - textBoxW)),
+        .y = std::max<int>(0, std::min<int>(boxY, winH - textBoxH)),
+    };
+}
+
+bool InventoryBoard::processItemMenuEvent(const SDL_Event &event)
+{
+    switch(event.type){
+        case SDL_EVENT_MOUSE_MOTION:
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            {
+                break;
+            }
+        default:
+            {
+                return false;
+            }
+    }
+
+    // takes all pointer events while open
+    // a press outside closes it and does nothing else
+
+    const auto [eventPX, eventPY] = SDLDeviceHelper::getEventPLoc(event).value();
+    const auto [textBoxW, textBoxH] = itemTextBoxSize();
+
+    if(event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !mathf::pointInRectangle<int>(eventPX, eventPY, m_itemMenu->x, m_itemMenu->y, textBoxW, textBoxH)){
+        m_itemMenu.reset();
+        return true;
+    }
+
+    m_itemText.processEvent(event, true, {.x=m_itemMenu->x + 10, .y=m_itemMenu->y + 10}); // may close the menu
+    return true;
+}
+
+void InventoryBoard::onItemMenuClick(int action)
+{
+    if(!m_itemMenu.has_value()){
+        return; // PC hover text, or menu closed
+    }
+
+    const auto menu = std::exchange(m_itemMenu, std::nullopt).value();
+    const auto bin = findPackBin(menu.itemID, menu.seqID);
+
+    if(!bin){
+        return;
+    }
+
+    switch(action){
+        case SDItem::XML_CONSUME:
+            {
+                packBinConsume(*bin);
+                return;
+            }
+        case SDItem::XML_DROP:
+            {
+                m_processRun->requestDropItem(bin->item.itemID, bin->item.seqID, bin->item.count);
+                return;
+            }
+        default:
+            {
+                return;
+            }
+    }
+}
+
+void InventoryBoard::cancelTouch()
+{
+    m_touchPress.reset();
+    m_itemMenu.reset(); // a finger drifting on the menu may be on an action
+}
+
+const char8_t *InventoryBoard::packBinConsumeLabel(uint32_t itemID)
+{
+    // same item types as packBinConsume()
+    const auto &ir = DBCOM_ITEMRECORD(itemID);
+    fflassert(ir);
+
+    for(const auto type: {u8"恢复药水", u8"强化药水", u8"技能书"}){
+        if(to_u8sv(ir.type) == type){
+            return u8"使用";
+        }
+    }
+
+    for(const auto type: {u8"头盔", u8"武器", u8"衣服", u8"鞋", u8"项链", u8"手镯", u8"戒指"}){
+        if(to_u8sv(ir.type) == type){
+            return u8"装备";
+        }
+    }
+    return nullptr;
 }
 
 void InventoryBoard::packBinConsume(const PackBin &bin)
@@ -633,6 +871,7 @@ void InventoryBoard::clearInvOp()
 void InventoryBoard::startInvOp(SDStartInvOp sdSIOP)
 {
     m_sdInvOp = std::move(sdSIOP);
+    cancelTouch(); // a press in invOp selects the item for npc
 }
 
 void InventoryBoard::setInvOpCost(int mode, uint32_t itemID, uint32_t seqID, size_t cost)
@@ -776,6 +1015,10 @@ void InventoryBoard::removeItem(uint32_t itemID, uint32_t seqID, size_t count)
         }
     }
     else{
+        if(m_itemMenu.has_value() && m_itemMenu->itemID == itemID && m_itemMenu->seqID == seqID){
+            m_itemMenu.reset(); // consumed, dropped, or sold
+        }
+
         if(m_selectedIndex >= 0){
             const auto &selectedItem = m_processRun->getMyHero()->getInvPack().getPackBinList().at(m_selectedIndex);
             if(selectedItem.item.itemID == itemID && selectedItem.item.seqID == seqID){

@@ -1854,26 +1854,56 @@ void ProcessRun::beginTouchItemPickUp(const SDL_Event &event)
         return;
     }
 
-    if(event.type != SDL_EVENT_MOUSE_BUTTON_DOWN || event.button.button != SDL_BUTTON_LEFT){
-        return;
-    }
-
     if(!getMyHero()->getInvPack().getGrabbedItem()){
         return;
     }
 
-    // floats where it was picked up, until the finger drags it
-    m_touchItemLoc = std::make_tuple(event.button.x, event.button.y);
-    m_touchItemPress = TouchItemPress
+    // floats where it was picked up, the finger drags it if still down
+    // inventory board picks up when the finger is past the slop, or released as a tap
+
+    const auto fnPress = [&event, this](float x, float y, bool dragged)
     {
-        .pickUp = true,
-        .onItem = true,
-        .pressX = event.button.x,
-        .pressY = event.button.y,
-        .pressTime = event.button.timestamp,
-        .itemX = event.button.x,
-        .itemY = event.button.y,
+        m_touchItemLoc = std::make_tuple(x, y);
+        m_touchItemPress = TouchItemPress
+        {
+            .pickUp = true,
+            .onItem = true,
+            .dragged = dragged,
+            .pressX = x,
+            .pressY = y,
+            .pressTime = event.common.timestamp,
+            .itemX = x,
+            .itemY = y,
+        };
     };
+
+    switch(event.type){
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            {
+                if(event.button.button == SDL_BUTTON_LEFT){
+                    fnPress(event.button.x, event.button.y, false);
+                }
+                return;
+            }
+        case SDL_EVENT_MOUSE_MOTION:
+            {
+                if(event.motion.state & SDL_BUTTON_LMASK){
+                    fnPress(event.motion.x, event.motion.y, true);
+                }
+                return;
+            }
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            {
+                if(event.button.button == SDL_BUTTON_LEFT){
+                    m_touchItemLoc = std::make_tuple(event.button.x, event.button.y); // finger is up, nothing to track
+                }
+                return;
+            }
+        default:
+            {
+                return;
+            }
+    }
 }
 
 bool ProcessRun::touchItemCovers(float x, float y) const
@@ -1955,6 +1985,7 @@ void ProcessRun::cancelMouse()
     // the floating item stays
 
     m_touchItemPress.reset();
+    dynamic_cast<InventoryBoard *>(getWidget("InventoryBoard"))->cancelTouch();
 }
 
 bool ProcessRun::processFinger(const SDL_Event &event)

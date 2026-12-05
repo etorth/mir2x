@@ -402,7 +402,7 @@ class ProcessRun: public Process
 
     private:
         bool processTouchItem(const SDL_Event &);       // true if the event is taken by the floating item
-        void beginTouchItemPickUp(const SDL_Event &);   // after gui took a press that grabbed an item
+        void beginTouchItemPickUp(const SDL_Event &);   // after gui took an event that grabbed an item
 
     private:
         bool touchItemCovers(float, float) const;

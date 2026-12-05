@@ -39,6 +39,9 @@ struct SDItem
 
         XML_PRICE,
         XML_PRICECOLOR,
+
+        XML_CONSUME,
+        XML_DROP,
         XML_END,
     };
 
