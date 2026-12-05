@@ -198,13 +198,14 @@ void GUIManager::drawDefault(Widget::ROIMap m) const
         return;
     }
 
-    m_miniMapBoard.drawRoot({});
-    m_NPCChatBoard.drawRoot({});
-    m_controlBoard.drawRoot({});
-
+    // under all boards, as coveredAt() lets them take the finger first
     if(m_joystickBoard.show()){
         m_joystickBoard.drawRoot({});
     }
+
+    m_miniMapBoard.drawRoot({});
+    m_NPCChatBoard.drawRoot({});
+    m_controlBoard.drawRoot({});
 
     if(m_purchaseBoard.show()){
         m_purchaseBoard.drawRoot({});
