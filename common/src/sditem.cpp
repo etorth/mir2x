@@ -21,10 +21,12 @@ std::u8string SDItem::getXMLLayout(const std::unordered_map<int, std::string> & 
     const auto &ir = DBCOM_ITEMRECORD(itemID);
 
     fflassert(ir);
-    fflassert(layoutType >= XMLLAYOUT_BEGIN || layoutType < XMLLAYOUT_END, layoutType);
-    std::u8string xmlStr;
+    fflassert(layoutType >= XMLLAYOUT_BEGIN, layoutType);
+    fflassert(layoutType <  XMLLAYOUT_END  , layoutType);
 
+    std::u8string xmlStr;
     xmlStr += str_printf(u8R"###( <layout> )###""\n");
+
     if(layoutType == XMLLAYOUT_FULL){
         xmlStr += str_printf(u8R"###( <par>【名称】%s</par> )###""\n", ir.name);
         xmlStr += str_printf(u8R"###( <par>【类型】%s</par> )###""\n", ir.type);
