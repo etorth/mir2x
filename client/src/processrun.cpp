@@ -1964,8 +1964,24 @@ void ProcessRun::clickTouchItem()
 void ProcessRun::floatTouchItemAtPointer()
 {
     if(SDLDevice::touchInput()){
-        const auto [mouseX, mouseY] = g_sdlDevice->getMousePLoc();
+        const auto [mouseX, mouseY, mouseState] = g_sdlDevice->getMouseState();
         m_touchItemLoc = std::make_tuple(to_f(mouseX), to_f(mouseY));
+
+        // finger still down, i.e. dragged out of the slot before the server response came
+        // the item follows it, gui had the button down so the button up passes through
+        if(mouseState & SDL_BUTTON_LMASK){
+            m_touchItemPress = TouchItemPress
+            {
+                .pickUp = true,
+                .onItem = true,
+                .dragged = true,
+                .pressX = to_f(mouseX),
+                .pressY = to_f(mouseY),
+                .pressTime = SDL_GetTicksNS(),
+                .itemX = to_f(mouseX),
+                .itemY = to_f(mouseY),
+            };
+        }
     }
 }
 
@@ -1985,7 +2001,8 @@ void ProcessRun::cancelMouse()
     // the floating item stays
 
     m_touchItemPress.reset();
-    dynamic_cast<InventoryBoard *>(getWidget("InventoryBoard"))->cancelTouch();
+    dynamic_cast<InventoryBoard   *>(getWidget("InventoryBoard"  ))->cancelTouch();
+    dynamic_cast<QuickAccessBoard *>(getWidget("QuickAccessBoard"))->cancelTouch();
 }
 
 bool ProcessRun::processFinger(const SDL_Event &event)
@@ -3299,7 +3316,7 @@ void ProcessRun::requestEquipBelt(uint32_t itemID, uint32_t seqID, int slot)
     g_client->send({CM_REQUESTEQUIPBELT, cmREB});
 }
 
-void ProcessRun::requestGrabBelt(int slot)
+void ProcessRun::requestGrabBelt(int slot, bool toBag)
 {
     if(!(slot >= 0 && slot < 6)){
         throw fflpanic("invalid slot: {}", slot);
@@ -3308,6 +3325,8 @@ void ProcessRun::requestGrabBelt(int slot)
     if(!getMyHero()->getBelt(slot)){
         return;
     }
+
+    m_grabBeltToBag.at(slot) = toBag;
 
     CMRequestGrabBelt cmRGB;
     std::memset(&cmRGB, 0, sizeof(cmRGB));

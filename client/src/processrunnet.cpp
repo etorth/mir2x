@@ -1,5 +1,6 @@
 #include <memory>
 #include <cstring>
+#include <utility>
 #include "luaf.hpp"
 #include "strf.hpp"
 #include "log.hpp"
@@ -991,6 +992,11 @@ void ProcessRun::on_SM_GRABBELT(const uint8_t *buf, size_t bufSize)
     auto &invPackRef = myHeroPtr->getInvPack();
 
     myHeroPtr->setBelt(sdGB.slot, {});
+    if(std::exchange(m_grabBeltToBag.at(slot), false)){
+        invPackRef.add(std::move(sdGB.item));
+        return;
+    }
+
     if(auto currItem = invPackRef.getGrabbedItem()){
         invPackRef.add(std::move(currItem));
     }
@@ -1001,6 +1007,8 @@ void ProcessRun::on_SM_GRABBELT(const uint8_t *buf, size_t bufSize)
 void ProcessRun::on_SM_GRABBELTERROR(const uint8_t *buf, size_t)
 {
     const auto smGBE = ServerMsg::conv<SMGrabBeltError>(buf);
+    m_grabBeltToBag.fill(false); // error has no slot
+
     switch(smGBE.error){
         case GBERR_STALLSELLING:
             {

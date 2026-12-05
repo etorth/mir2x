@@ -2,6 +2,7 @@
 #include <set>
 #include <map>
 #include <list>
+#include <array>
 #include <tuple>
 #include <memory>
 #include <cstdint>
@@ -189,6 +190,11 @@ class ProcessRun: public Process
         std::optional<TouchItemPress> m_touchItemPress;
         std::optional<std::tuple<float, float>> m_touchItemLoc;
         bool m_touchItemClick = false; // sending the click of a tap on the floating item
+
+    private:
+        // server always puts a grabbed belt item into inventory
+        // client puts it to hand, or to bag if requested so, i.e. 取下 in belt slot menu
+        std::array<bool, 6> m_grabBeltToBag {};
 
     private:
         GUIManager m_guiManager;
@@ -565,7 +571,7 @@ class ProcessRun: public Process
         void requestEquipWear(uint32_t, uint32_t, int);
         void requestGrabWear(int);
         void requestEquipBelt(uint32_t, uint32_t, int);
-        void requestGrabBelt(int);
+        void requestGrabBelt(int, bool); // slot, true: the item goes to bag, false: to hand
         void requestConsumeBelt(int);
         void requestRevive();
         void requestLogout();
