@@ -27,8 +27,9 @@ TEST_CASE("Connection refusal reports an error once")
     int errors = 0;
     std::error_code error;
     net.start("127.0.0.1", std::to_string(reservedPort.local_endpoint().port()),
-            [](uint8_t, const uint8_t *, size_t, uint64_t){ FAIL("Unexpected message"); },
-            [&](std::error_code ec){ ++errors; error = ec; });
+            []{ FAIL("Unexpected connection"); },
+            [&](std::error_code ec){ ++errors; error = ec; },
+            [](uint8_t, const uint8_t *, size_t, uint64_t){ FAIL("Unexpected message"); });
 
     pollUntil([&]{ net.poll(); }, [&]{ return errors != 0; });
     REQUIRE(error == asio::error::connection_refused);
@@ -41,8 +42,9 @@ TEST_CASE("Resolution failure reports a connection error")
     NetIO net;
     std::error_code error;
     net.start("invalid host name", "12345",
-            [](uint8_t, const uint8_t *, size_t, uint64_t){ FAIL("Unexpected message"); },
-            [&](std::error_code ec){ error = ec; });
+            []{ FAIL("Unexpected connection"); },
+            [&](std::error_code ec){ error = ec; },
+            [](uint8_t, const uint8_t *, size_t, uint64_t){ FAIL("Unexpected message"); });
 
     pollUntil([&]{ net.poll(); }, [&]{ return bool(error); });
 }
@@ -76,8 +78,9 @@ TEST_CASE("Peer disconnect reports an error after connecting")
     int errors = 0;
     std::error_code error;
     net.start("127.0.0.1", std::to_string(listener.local_endpoint().port()),
-            [](uint8_t, const uint8_t *, size_t, uint64_t){ FAIL("Unexpected message"); },
-            [&](std::error_code ec){ ++errors; error = ec; });
+            []{},
+            [&](std::error_code ec){ ++errors; error = ec; },
+            [](uint8_t, const uint8_t *, size_t, uint64_t){ FAIL("Unexpected message"); });
 
     pollUntil([&]{ net.poll(); io.poll(); }, [&]{ return accepted || errors != 0; });
     INFO(error.message());
