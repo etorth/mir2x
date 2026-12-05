@@ -173,6 +173,11 @@ class InventoryBoard: public Widget
     public:
         void removeItem(uint32_t, uint32_t, size_t);
 
+    public:
+        // the item changed in place, i.e. repaired, keeps (itemID, seqID)
+        // its text reloads at the next draw
+        void reloadItemText(uint32_t, uint32_t);
+
     private:
         static std::u8string typeListString(const std::vector<std::u8string> &typeList);
 };

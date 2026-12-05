@@ -799,6 +799,8 @@ void ProcessRun::on_SM_UPDATEITEM(const uint8_t *buf, size_t bufSize)
     }
 
     const auto changed = getMyHero()->getInvPack().update(sdUI.item);
+    dynamic_cast<InventoryBoard *>(getWidget("InventoryBoard"))->reloadItemText(sdUI.item.itemID, sdUI.item.seqID);
+
     if(changed != 0){
         if(ir.packable()){
             addCBLog(CBLOG_SYS, u8"你%s了%d个%s", to_cstr((changed > 0) ? u8"获得" : u8"失去"), std::abs(changed), to_cstr(ir.name));

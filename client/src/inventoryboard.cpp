@@ -779,6 +779,13 @@ void InventoryBoard::cancelTouch()
     m_itemMenu.reset(); // a finger drifting on the menu may be on an action
 }
 
+void InventoryBoard::reloadItemText(uint32_t itemID, uint32_t seqID)
+{
+    if(m_itemTextKey == std::make_tuple(itemID, seqID)){
+        m_itemTextKey.reset();
+    }
+}
+
 const char8_t *InventoryBoard::packBinConsumeLabel(uint32_t itemID)
 {
     // same item types as packBinConsume()
