@@ -275,17 +275,12 @@ bool IMEBoard::processEventDefault(const SDL_Event &event, bool valid, Widget::R
         case SDL_EVENT_MOUSE_MOTION:
             {
                 if(event.motion.state & SDL_BUTTON_LMASK){
-                    const auto remapXDiff = m.x - m.ro->x;
-                    const auto remapYDiff = m.y - m.ro->y;
-
-                    const auto [winLogicalW, winLogicalH] = g_sdlDevice->getWindowLogicalSize();
-                    const int maxX = winLogicalW - w();
-                    const int maxY = winLogicalH - h();
-
-                    const int newX = std::max<int>(0, std::min<int>(maxX, remapXDiff + to_d(event.motion.xrel)));
-                    const int newY = std::max<int>(0, std::min<int>(maxY, remapYDiff + to_d(event.motion.yrel)));
-
-                    moveBy(newX - remapXDiff, newY - remapYDiff);
+                    if(const auto par = parent()){
+                        moveBy(to_d(event.motion.xrel), to_d(event.motion.yrel), par->roi());
+                    }
+                    else{
+                        moveBy(to_d(event.motion.xrel), to_d(event.motion.yrel), Widget::makeROI(0, 0, g_sdlDevice->getWindowLogicalSize()));
+                    }
                 }
                 else if(m.in(to_d(event.motion.x), to_d(event.motion.y))){
                     for(size_t i = m_startIndex; i < std::min<size_t>(m_startIndex + 9, m_candidateList.size()); ++i){

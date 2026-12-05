@@ -260,13 +260,12 @@ bool StallBoard::processEventDefault(const SDL_Event &event, bool valid, Widget:
         case SDL_EVENT_MOUSE_MOTION:
             {
                 if(m_dragging && (event.motion.state & SDL_BUTTON_LMASK)){
-                    const int remapX = m.x - m.ro->x;
-                    const int remapY = m.y - m.ro->y;
-                    const auto [winLogicalW, winLogicalH] = g_sdlDevice->getWindowLogicalSize();
-
-                    const int newX = std::clamp(remapX + to_d(event.motion.xrel), 0, winLogicalW - w());
-                    const int newY = std::clamp(remapY + to_d(event.motion.yrel), 0, winLogicalH - h());
-                    moveBy(newX - remapX, newY - remapY);
+                    if(const auto par = parent()){
+                        moveBy(to_d(event.motion.xrel), to_d(event.motion.yrel), par->roi());
+                    }
+                    else{
+                        moveBy(to_d(event.motion.xrel), to_d(event.motion.yrel), Widget::makeROI(0, 0, g_sdlDevice->getWindowLogicalSize()));
+                    }
                     return consumeFocus(true);
                 }
                 return false;
