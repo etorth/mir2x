@@ -38,6 +38,13 @@ GUIManager::GUIManager(ProcessRun *argProc)
           argProc,
       }
 
+    , m_magicSlotBoard
+      {
+          DIR_DOWNRIGHT,
+          []{ return g_sdlDevice->getWindowLogicalWidth() - 20; },
+          [this]{ return g_sdlDevice->getWindowLogicalHeight() - m_controlBoard.h() - 20; },
+      }
+
     , m_friendChatBoard
       {
           g_sdlDevice->getWindowLogicalWidth()  / 2 - 250,
@@ -201,6 +208,10 @@ void GUIManager::drawDefault(Widget::ROIMap m) const
     // under all boards, as coveredAt() lets them take the finger first
     if(m_joystickBoard.show()){
         m_joystickBoard.drawRoot({});
+    }
+
+    if(m_magicSlotBoard.show()){
+        m_magicSlotBoard.drawRoot({});
     }
 
     m_miniMapBoard.drawRoot({});

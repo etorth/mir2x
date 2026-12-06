@@ -13,6 +13,7 @@
 #include "gui/friendchatboard/friendchatboard.hpp"
 #include "gui/controlboard/controlboard.hpp"
 #include "gui/joystickboard/joystickboard.hpp"
+#include "gui/magicslotboard/magicslotboard.hpp"
 #include "gui/purchaseboard/purchaseboard.hpp"
 #include "gui/teamstateboard/teamstateboard.hpp"
 #include "inventoryboard.hpp"
@@ -33,6 +34,7 @@ class GUIManager: public Widget
         NPCChatBoard m_NPCChatBoard;
         ControlBoard m_controlBoard;
         JoystickBoard m_joystickBoard;
+        MagicSlotBoard m_magicSlotBoard;
 
     private:
         FriendChatBoard m_friendChatBoard;
