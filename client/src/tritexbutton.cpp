@@ -35,6 +35,7 @@ TritexButton::TritexButton(TritexButton::InitArgs args)
 
           .onClickDone = args.onClickDone,
           .radioMode   = args.radioMode,
+          .round       = args.round,
 
           .attrs  = std::move(args.attrs),
           .parent = std::move(args.parent),

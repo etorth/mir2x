@@ -33,6 +33,7 @@ ButtonBase::ButtonBase(ButtonBase::InitArgs args)
 
     , m_onClickDone(args.onClickDone)
     , m_radioMode  (args.radioMode  )
+    , m_round      (args.round      )
 
     , m_seff(std::move(args.seff))
     , m_offset
@@ -87,7 +88,7 @@ bool ButtonBase::processEventDefault(const SDL_Event &event, bool valid, Widget:
     switch(event.type){
         case SDL_EVENT_MOUSE_BUTTON_UP:
             {
-                if(m.in(to_d(event.button.x), to_d(event.button.y))){
+                if(inArea(m, to_d(event.button.x), to_d(event.button.y))){
                     switch(getState()){
                         case BEVENT_OFF:
                             {
@@ -133,7 +134,7 @@ bool ButtonBase::processEventDefault(const SDL_Event &event, bool valid, Widget:
             }
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
             {
-                if(m.in(to_d(event.button.x), to_d(event.button.y))){
+                if(inArea(m, to_d(event.button.x), to_d(event.button.y))){
                     switch(getState()){
                         case BEVENT_OFF:
                             {
@@ -174,7 +175,7 @@ bool ButtonBase::processEventDefault(const SDL_Event &event, bool valid, Widget:
             }
         case SDL_EVENT_MOUSE_MOTION:
             {
-                if(m.in(to_d(event.motion.x), to_d(event.motion.y))){
+                if(inArea(m, to_d(event.motion.x), to_d(event.motion.y))){
                     switch(getState()){
                         case BEVENT_OFF:
                             {
@@ -262,4 +263,24 @@ void ButtonBase::onTrigger(int clickCount)
 
 void ButtonBase::onBadEvent()
 {
+}
+
+bool ButtonBase::inArea(const Widget::ROIMap &m, int pixelX, int pixelY) const
+{
+    if(!m.in(pixelX, pixelY)){
+        return false;
+    }
+
+    if(!m_round){
+        return true;
+    }
+
+    // m is the visible part, the ellipse is of the whole button
+    const auto rx = w() / 2.0f;
+    const auto ry = h() / 2.0f;
+
+    const auto dx = (pixelX + 0.5f) - (m.x - m.ro->x + rx);
+    const auto dy = (pixelY + 0.5f) - (m.y - m.ro->y + ry);
+
+    return dx * dx * ry * ry + dy * dy * rx * rx <= rx * rx * ry * ry;
 }

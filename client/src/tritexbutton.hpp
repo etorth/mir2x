@@ -92,6 +92,7 @@ class TritexButton: public ButtonBase
 
             bool onClickDone = true;
             bool radioMode   = false;
+            bool round       = false;
 
             Widget::VarU32Opt modColor = std::nullopt;
 

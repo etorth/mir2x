@@ -38,6 +38,7 @@ class TrigfxButton: public ButtonBase
 
             bool onClickDone = true;
             bool radioMode   = false;
+            bool round       = false;
 
             Widget::InstAttrs attrs {};
             Widget::WADPair  parent {};

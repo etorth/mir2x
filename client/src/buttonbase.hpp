@@ -36,6 +36,7 @@ class ButtonBase: public Widget
 
             bool onClickDone = true;
             bool radioMode   = false;
+            bool round       = false; // only takes events in the inscribed circle or ellipse, size is still the rectangle
 
             Widget::InstAttrs attrs {};
             Widget::WADPair  parent {};
@@ -69,6 +70,7 @@ class ButtonBase: public Widget
     protected:
         const bool m_onClickDone;
         const bool m_radioMode;
+        const bool m_round;
 
     protected:
         const Button::SeffIDList m_seff;
@@ -126,4 +128,7 @@ class ButtonBase: public Widget
         void onClick(bool, int);
         void onTrigger(int);
         void onBadEvent();
+
+    private:
+        bool inArea(const Widget::ROIMap &, int, int) const;
 };
