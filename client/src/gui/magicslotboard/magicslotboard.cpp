@@ -1,3 +1,4 @@
+#include <cmath>
 #include "colorf.hpp"
 #include "totype.hpp"
 #include "dbcomid.hpp"
@@ -25,8 +26,8 @@ MagicSlotBoard::MagicSlotBoard(
           .x = std::move(argX),
           .y = std::move(argY),
 
-          .w = m_boardSize,
-          .h = m_boardSize,
+          .w = []{ return to_d(std::lround(g_sdlDevice->dpToLogical(m_boardW))); },
+          .h = []{ return to_d(std::lround(g_sdlDevice->dpToLogical(m_boardH))); },
 
           .attrs
           {
@@ -50,14 +51,14 @@ void MagicSlotBoard::drawDefault(Widget::ROIMap m) const
     const auto drawY = m.y - m.ro->y;
 
     for(size_t slot = 0; slot < m_slotLocList.size(); ++slot){
-        const auto &loc = m_slotLocList[slot];
+        const auto r = slotROI(m_slotLocList[slot]);
         if(const auto &button = m_buttonList[slot]){
-            drawAsChild(button.get(), DIR_UPLEFT, slotX(loc), slotY(loc), m);
-            m_processRun->drawMagicCoolDown(button->magicID(), drawX + slotX(loc), drawY + slotY(loc), loc.size, true);
+            drawAsChild(button.get(), DIR_UPLEFT, r.x, r.y, m);
+            m_processRun->drawMagicCoolDown(button->magicID(), drawX + r.x, drawY + r.y, r.w, true);
         }
         else if(auto texPtr = g_progUseDB->retrieve(m_emptySlotTexID)){
             const auto [texW, texH] = SDLDeviceHelper::getTextureSize(texPtr);
-            g_sdlDevice->drawTexture(texPtr, drawX + slotX(loc), drawY + slotY(loc), loc.size, loc.size, 0, 0, texW, texH);
+            g_sdlDevice->drawTexture(texPtr, drawX + r.x, drawY + r.y, r.w, r.h, 0, 0, texW, texH);
         }
     }
 }
@@ -71,8 +72,7 @@ bool MagicSlotBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
     bool took = false;
     for(size_t slot = 0; slot < m_slotLocList.size(); ++slot){
         if(const auto &button = m_buttonList[slot]){
-            const auto &loc = m_slotLocList[slot];
-            took |= button->processEvent(event, valid && !took, m.create(Widget::ROI{slotX(loc), slotY(loc), loc.size, loc.size}));
+            took |= button->processEvent(event, valid && !took, m.create(slotROI(m_slotLocList[slot])));
         }
     }
 
@@ -101,13 +101,13 @@ int MagicSlotBoard::slotAt(int pixelX, int pixelY) const
     }
 
     for(size_t slot = 0; slot < m_slotLocList.size(); ++slot){
-        const auto &loc = m_slotLocList[slot];
-        const auto r = loc.size / 2.0f;
+        const auto r = slotROI(m_slotLocList[slot]);
+        const auto radius = r.w / 2.0f;
 
-        const auto offX = (pixelX + 0.5f) - (dx() + m_centerX + loc.x);
-        const auto offY = (pixelY + 0.5f) - (dy() + m_centerY + loc.y);
+        const auto offX = (pixelX + 0.5f) - (dx() + r.x + radius);
+        const auto offY = (pixelY + 0.5f) - (dy() + r.y + radius);
 
-        if(offX * offX + offY * offY <= r * r){
+        if(offX * offX + offY * offY <= radius * radius){
             return to_d(slot);
         }
     }
@@ -116,11 +116,11 @@ int MagicSlotBoard::slotAt(int pixelX, int pixelY) const
 
 void MagicSlotBoard::drawDropHint(int slot) const
 {
-    const auto &loc = m_slotLocList.at(slot);
+    const auto r = slotROI(m_slotLocList.at(slot));
     if(auto texPtr = g_progUseDB->retrieve(m_emptySlotTexID)){
         const auto [texW, texH] = SDLDeviceHelper::getTextureSize(texPtr);
         const SDLDeviceHelper::EnableTextureModColor enableModColor(texPtr, colorf::RGBA(0, 255, 0, 255));
-        g_sdlDevice->drawTexture(texPtr, dx() + slotX(loc), dy() + slotY(loc), loc.size, loc.size, 0, 0, texW, texH);
+        g_sdlDevice->drawTexture(texPtr, dx() + r.x, dy() + r.y, r.w, r.h, 0, 0, texW, texH);
     }
 }
 
@@ -146,7 +146,7 @@ MagicIconRoundButton *MagicSlotBoard::makeButton(size_t slot, uint32_t magicID)
 {
     return new MagicIconRoundButton
     {{
-        .size = m_slotLocList.at(slot).size,
+        .size = [slot]{ return slotROI(m_slotLocList.at(slot)).w; },
         .magicID = magicID,
 
         .onTrigger = [magicID, this](int)
@@ -171,6 +171,20 @@ MagicIconRoundButton *MagicSlotBoard::makeButton(size_t slot, uint32_t magicID)
             },
         },
     }};
+}
+
+Widget::ROI MagicSlotBoard::slotROI(const SlotLoc &loc)
+{
+    const auto ratio = g_sdlDevice->dpToLogical(1.0f);
+    const auto size = to_d(std::lround(loc.size * ratio));
+
+    return Widget::ROI
+    {
+        to_d(std::lround((m_centerX + loc.x) * ratio)) - size / 2,
+        to_d(std::lround((m_centerY + loc.y) * ratio)) - size / 2,
+        size,
+        size,
+    };
 }
 
 void MagicSlotBoard::loadConfig()

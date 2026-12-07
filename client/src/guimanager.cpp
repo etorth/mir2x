@@ -1,3 +1,5 @@
+#include <cmath>
+#include "totype.hpp"
 #include "fflerror.hpp"
 #include "sdldevice.hpp"
 #include "imeboard.hpp"
@@ -30,19 +32,22 @@ GUIManager::GUIManager(ProcessRun *argProc)
           argProc,
       }
 
+    // joystick and magic slots in the middle of the two sides, where thumbs are when holding the phone
+    // stay there even with the control board on, margins to the window edges are in dp
+
     , m_joystickBoard
       {
-          DIR_DOWNLEFT,
-          20,
-          [this]{ return g_sdlDevice->getWindowLogicalHeight() - m_controlBoard.h() - 20; },
+          DIR_LEFT,
+          []{ return to_d(std::lround(g_sdlDevice->dpToLogical(16.0f))); },
+          []{ return g_sdlDevice->getWindowLogicalHeight() / 2; },
           argProc,
       }
 
     , m_magicSlotBoard
       {
-          DIR_DOWNRIGHT,
-          []{ return g_sdlDevice->getWindowLogicalWidth() - 20; },
-          [this]{ return g_sdlDevice->getWindowLogicalHeight() - m_controlBoard.h() - 20; },
+          DIR_RIGHT,
+          []{ return g_sdlDevice->getWindowLogicalWidth() - to_d(std::lround(g_sdlDevice->dpToLogical(16.0f))); },
+          []{ return g_sdlDevice->getWindowLogicalHeight() / 2; },
           argProc,
       }
 

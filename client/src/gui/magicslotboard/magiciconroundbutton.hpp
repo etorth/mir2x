@@ -16,7 +16,7 @@ class MagicIconRoundButton: public TrigfxButton
             Widget::VarInt x = 0;
             Widget::VarInt y = 0;
 
-            int size = 0; // diameter
+            Widget::VarSize size = 0; // diameter
 
             uint32_t magicID = 0;
 

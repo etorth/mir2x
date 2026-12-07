@@ -5,8 +5,9 @@
 #include "widget.hpp"
 #include "magiciconroundbutton.hpp"
 
-// android and iOS magic slots at the bottom-right corner, the counterpart of the joystick
-// one big slot at the corner, smaller slots around it
+// android and iOS magic slots at the right side, the counterpart of the joystick
+// one big slot at the right, two rings of smaller slots around its left half
+// sizes are in dp, the board keeps its physical size for fingers whatever the window scale
 // magics are put into slots by dragging their icons from the skill board, saved as RTCFG_MAGICSLOT
 
 class ProcessRun;
@@ -18,30 +19,44 @@ class MagicSlotBoard: public Widget
     private:
         struct SlotLoc
         {
-            int x;    // slot center, relative to the big slot center
+            int x;    // slot center relative to the big slot center, in dp
             int y;
-            int size; // texture is 74 x 74
+            int size; // diameter in dp, texture is 74 x 74
         };
 
-        // symmetric along the diagonal through the corner
-        constexpr static std::array<SlotLoc, 8> m_slotLocList
+        // symmetric along the horizontal line through the big slot
+        // every slot keeps a 6dp gap to the slots it leans on
+        //
+        //     inner ring: hugs the big slot, neighbors hug each other, radius 66, every 48.3 degrees
+        //     outer ring: one in each gap of the inner ring, radius 100, leaning on two inner slots
+        //                 one beyond each of the three ends of the inner ring, radius 114
+        //
+        constexpr static std::array<SlotLoc, 13> m_slotLocList
         {{
-            {   0,    0, 74}, // big slot at the corner
+            {   0,    0, 72}, // big slot
 
-            {  13,  -71, 48}, // inner ring: up, up-left, left
-            { -47,  -47, 48},
-            { -71,   13, 48},
+            {   8,  -66, 48}, // inner ring, top to bottom
+            { -44,  -49, 48},
+            { -66,    0, 48},
+            { -44,   49, 48},
+            {   8,   66, 48},
 
-            {  21, -125, 32}, // outer ring: beyond up, in the two gaps, beyond left
-            { -34,  -96, 32},
-            { -96,  -34, 32},
-            {-125,   21, 32},
+            {  13, -113, 36}, // outer ring, top to bottom
+            { -30,  -95, 36},
+            { -91,  -41, 36},
+            {-114,    0, 36},
+            { -91,   41, 36},
+            { -30,   95, 36},
+            {  13,  113, 36},
         }};
 
-        // big slot center in the board, the outer ring reaches 141 up and left, the big slot reaches 37 down and right
-        constexpr static int m_centerX = 141;
-        constexpr static int m_centerY = 141;
-        constexpr static int m_boardSize = m_centerX + 37;
+        // big slot center in the board in dp
+        // the outer ring reaches 132 left and 131 up and down, the big slot reaches 36 right
+        constexpr static int m_centerX = 132;
+        constexpr static int m_centerY = 131;
+
+        constexpr static int m_boardW = m_centerX + 36;
+        constexpr static int m_boardH = m_centerY * 2;
 
     private:
         ProcessRun *m_processRun;
@@ -80,9 +95,8 @@ class MagicSlotBoard: public Widget
         void loadConfig();
 
     private:
-        // slot top-left in the board
-        constexpr static int slotX(const SlotLoc &loc) { return m_centerX + loc.x - loc.size / 2; }
-        constexpr static int slotY(const SlotLoc &loc) { return m_centerY + loc.y - loc.size / 2; }
+        // slot top-left and diameter in the board, in logical pixels by the current window scale
+        static Widget::ROI slotROI(const SlotLoc &);
 
     private:
         MagicIconRoundButton *makeButton(size_t, uint32_t);

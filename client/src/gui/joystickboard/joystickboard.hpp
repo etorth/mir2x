@@ -6,6 +6,7 @@
 #include "widget.hpp"
 
 // android and iOS virtual joystick, driven by fingers from TouchRouter, never by mouse events
+// sizes are in dp, the joystick keeps its physical size for fingers whatever the window scale
 // the base and knob are drawn smaller than their textures
 
 class ProcessRun;
@@ -16,12 +17,8 @@ class JoystickBoard: public Widget
         constexpr static uint32_t m_knobTexID = 0X00003001;
 
     private:
-        constexpr static int m_baseSize = 160;
-        constexpr static int m_knobSize =  50; // textures are 384 and 120
-
-    private:
-        // the knob center stays within this distance to the base center
-        constexpr static int m_knobRange = (m_baseSize - m_knobSize) / 2;
+        constexpr static int m_baseSize = 160; // dp, textures are 384 and 120
+        constexpr static int m_knobSize =  50;
 
     private:
         ProcessRun *m_processRun;
@@ -53,4 +50,12 @@ class JoystickBoard: public Widget
 
     private:
         void setKnob(float, float);
+
+    private:
+        // in logical pixels by the current window scale
+        static int baseSize();
+        static int knobSize();
+
+        // the knob center stays within this distance to the base center
+        static int knobRange();
 };

@@ -25,8 +25,8 @@ JoystickBoard::JoystickBoard(
           .x = std::move(argX),
           .y = std::move(argY),
 
-          .w = m_baseSize,
-          .h = m_baseSize,
+          .w = []{ return baseSize(); },
+          .h = []{ return baseSize(); },
 
           .attrs
           {
@@ -49,7 +49,7 @@ bool JoystickBoard::processFinger(const SDL_Event &event)
                     return false;
                 }
 
-                if(mathf::LDistance2<float>(event.tfinger.x, event.tfinger.y, dx() + m_baseSize / 2.0f, dy() + m_baseSize / 2.0f) > (m_baseSize / 2.0f) * (m_baseSize / 2.0f)){
+                if(const auto r = baseSize() / 2.0f; mathf::LDistance2<float>(event.tfinger.x, event.tfinger.y, dx() + r, dy() + r) > r * r){
                     return false;
                 }
 
@@ -96,8 +96,10 @@ std::optional<std::tuple<int, bool>> JoystickBoard::getMoveDir() const
     // dead zone : within 20% of the range
     // walk only: within 60% of the range
 
+    const auto range = knobRange();
     const auto length2 = m_knobX * m_knobX + m_knobY * m_knobY;
-    if(length2 * 25 < m_knobRange * m_knobRange){
+
+    if(length2 * 25 < range * range){
         return std::nullopt;
     }
 
@@ -106,7 +108,7 @@ std::optional<std::tuple<int, bool>> JoystickBoard::getMoveDir() const
         return std::nullopt;
     }
 
-    return std::make_tuple(DIR_BEGIN + dirIndex, length2 * 25 >= m_knobRange * m_knobRange * 9);
+    return std::make_tuple(DIR_BEGIN + dirIndex, length2 * 25 >= range * range * 9);
 }
 
 void JoystickBoard::drawDefault(Widget::ROIMap m) const
@@ -127,18 +129,37 @@ void JoystickBoard::drawDefault(Widget::ROIMap m) const
         }
     };
 
-    fnDraw(m_baseTexID, drawX, drawY, m_baseSize);
-    fnDraw(m_knobTexID, drawX + (m_baseSize - m_knobSize) / 2 + m_knobX, drawY + (m_baseSize - m_knobSize) / 2 + m_knobY, m_knobSize);
+    const auto base = baseSize();
+    const auto knob = knobSize();
+
+    fnDraw(m_baseTexID, drawX, drawY, base);
+    fnDraw(m_knobTexID, drawX + (base - knob) / 2 + m_knobX, drawY + (base - knob) / 2 + m_knobY, knob);
 }
 
 void JoystickBoard::setKnob(float x, float y)
 {
-    const auto offX = x - (dx() + m_baseSize / 2.0f);
-    const auto offY = y - (dy() + m_baseSize / 2.0f);
+    const auto offX = x - (dx() + baseSize() / 2.0f);
+    const auto offY = y - (dy() + baseSize() / 2.0f);
 
+    const auto range = to_f(knobRange());
     const auto length = std::hypot(offX, offY);
-    const auto ratio = (length > m_knobRange) ? (m_knobRange / length) : 1.0f;
+    const auto ratio = (length > range) ? (range / length) : 1.0f;
 
     m_knobX = to_d(std::lround(offX * ratio));
     m_knobY = to_d(std::lround(offY * ratio));
+}
+
+int JoystickBoard::baseSize()
+{
+    return to_d(std::lround(g_sdlDevice->dpToLogical(m_baseSize)));
+}
+
+int JoystickBoard::knobSize()
+{
+    return to_d(std::lround(g_sdlDevice->dpToLogical(m_knobSize)));
+}
+
+int JoystickBoard::knobRange()
+{
+    return (baseSize() - knobSize()) / 2;
 }
