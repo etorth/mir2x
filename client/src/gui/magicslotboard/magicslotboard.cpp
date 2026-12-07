@@ -1,5 +1,3 @@
-#include <array>
-#include <type_traits>
 #include "colorf.hpp"
 #include "totype.hpp"
 #include "dbcomid.hpp"
@@ -12,49 +10,6 @@
 
 extern SDLDevice *g_sdlDevice;
 extern ProgUseDB *g_progUseDB;
-
-namespace
-{
-    struct SlotLoc
-    {
-        int x;    // slot center, relative to the big slot center
-        int y;
-        int size; // texture is 74 x 74
-    };
-
-    // symmetric along the diagonal through the corner
-    constexpr std::array<SlotLoc, 8> slotLocList
-    {{
-        {   0,    0, 74}, // big slot at the corner
-
-        {  13,  -71, 48}, // inner ring: up, up-left, left
-        { -47,  -47, 48},
-        { -71,   13, 48},
-
-        {  21, -125, 32}, // outer ring: beyond up, in the two gaps, beyond left
-        { -34,  -96, 32},
-        { -96,  -34, 32},
-        {-125,   21, 32},
-    }};
-
-    // big slot center in the board, the outer ring reaches 141 up and left, the big slot reaches 37 down and right
-    constexpr int centerX = 141;
-    constexpr int centerY = 141;
-    constexpr int boardSize = centerX + 37;
-
-    // slot top-left in the board
-    constexpr int slotX(const SlotLoc &loc) { return centerX + loc.x - loc.size / 2; }
-    constexpr int slotY(const SlotLoc &loc) { return centerY + loc.y - loc.size / 2; }
-
-    MagicIconRoundButton *makeButton(size_t slot, uint32_t magicID)
-    {
-        return new MagicIconRoundButton
-        {{
-            .size = slotLocList.at(slot).size,
-            .magicID = magicID,
-        }};
-    }
-}
 
 MagicSlotBoard::MagicSlotBoard(
         Widget::VarDir argDir,
@@ -70,8 +25,8 @@ MagicSlotBoard::MagicSlotBoard(
           .x = std::move(argX),
           .y = std::move(argY),
 
-          .w = boardSize,
-          .h = boardSize,
+          .w = m_boardSize,
+          .h = m_boardSize,
 
           .attrs
           {
@@ -83,9 +38,7 @@ MagicSlotBoard::MagicSlotBoard(
       }}
 
     , m_processRun(argProc)
-{
-    static_assert(std::tuple_size_v<decltype(m_buttonList)> == slotLocList.size());
-}
+{}
 
 void MagicSlotBoard::drawDefault(Widget::ROIMap m) const
 {
@@ -96,8 +49,8 @@ void MagicSlotBoard::drawDefault(Widget::ROIMap m) const
     const auto drawX = m.x - m.ro->x;
     const auto drawY = m.y - m.ro->y;
 
-    for(size_t slot = 0; slot < slotLocList.size(); ++slot){
-        const auto &loc = slotLocList[slot];
+    for(size_t slot = 0; slot < m_slotLocList.size(); ++slot){
+        const auto &loc = m_slotLocList[slot];
         if(const auto &button = m_buttonList[slot]){
             drawAsChild(button.get(), DIR_UPLEFT, slotX(loc), slotY(loc), m);
         }
@@ -114,12 +67,12 @@ int MagicSlotBoard::slotAt(int pixelX, int pixelY) const
         return -1;
     }
 
-    for(size_t slot = 0; slot < slotLocList.size(); ++slot){
-        const auto &loc = slotLocList[slot];
+    for(size_t slot = 0; slot < m_slotLocList.size(); ++slot){
+        const auto &loc = m_slotLocList[slot];
         const auto r = loc.size / 2.0f;
 
-        const auto offX = (pixelX + 0.5f) - (dx() + centerX + loc.x);
-        const auto offY = (pixelY + 0.5f) - (dy() + centerY + loc.y);
+        const auto offX = (pixelX + 0.5f) - (dx() + m_centerX + loc.x);
+        const auto offY = (pixelY + 0.5f) - (dy() + m_centerY + loc.y);
 
         if(offX * offX + offY * offY <= r * r){
             return to_d(slot);
@@ -130,7 +83,7 @@ int MagicSlotBoard::slotAt(int pixelX, int pixelY) const
 
 void MagicSlotBoard::drawDropHint(int slot) const
 {
-    const auto &loc = slotLocList.at(slot);
+    const auto &loc = m_slotLocList.at(slot);
     if(auto texPtr = g_progUseDB->retrieve(m_emptySlotTexID)){
         const auto [texW, texH] = SDLDeviceHelper::getTextureSize(texPtr);
         const SDLDeviceHelper::EnableTextureModColor enableModColor(texPtr, colorf::RGBA(0, 255, 0, 255));
