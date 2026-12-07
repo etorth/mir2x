@@ -14,6 +14,19 @@ MagicIconRoundButton::MagicIconRoundButton(MagicIconRoundButton::InitArgs args)
           .x = std::move(args.x),
           .y = std::move(args.y),
 
+          .gfxFunc = [this](int state) -> const Widget *
+          {
+              if(Widget::evalBool(m_keepDown, this)){
+                  return &m_down;
+              }
+
+              switch(state){
+                  case BEVENT_OFF: return &m_off;
+                  case BEVENT_ON : return &m_on;
+                  default        : return &m_down;
+              }
+          },
+
           .onOverIn  = std::move(args.onOverIn),
           .onOverOut = std::move(args.onOverOut),
 
@@ -23,6 +36,7 @@ MagicIconRoundButton::MagicIconRoundButton(MagicIconRoundButton::InitArgs args)
           .onClickDone = args.onClickDone,
           .round = true,
 
+          .attrs  = std::move(args.attrs),
           .parent = std::move(args.parent),
       }}
 
@@ -31,6 +45,7 @@ MagicIconRoundButton::MagicIconRoundButton(MagicIconRoundButton::InitArgs args)
                 && SkillBoard::getMagicIconGfx(args.magicID)))
 
     , m_iconID(SkillBoard::getMagicIconGfx(m_magicID)->magicIcon + 0X2000)
+    , m_keepDown(std::move(args.keepDown))
 
     , m_off
       {{
@@ -52,6 +67,4 @@ MagicIconRoundButton::MagicIconRoundButton(MagicIconRoundButton::InitArgs args)
           .h = args.size,
           .texLoadFunc = [this]{ return g_progUseDB->retrieve(m_iconID, 2); },
       }}
-{
-    setGfxList({&m_off, &m_on, &m_down});
-}
+{}

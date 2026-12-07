@@ -28,12 +28,19 @@ class MagicIconRoundButton: public TrigfxButton
 
             bool onClickDone = true;
 
-            Widget::WADPair parent {};
+            // draws the down frame whatever the state, like a pressed radio button
+            Widget::VarBool keepDown = false;
+
+            Widget::InstAttrs attrs {};
+            Widget::WADPair  parent {};
         };
 
     private:
         const uint32_t m_magicID;
         const uint32_t m_iconID;
+
+    private:
+        const Widget::VarBool m_keepDown;
 
     private:
         ImageBoard m_off;

@@ -155,6 +155,21 @@ MagicIconRoundButton *MagicSlotBoard::makeButton(size_t slot, uint32_t magicID)
         },
 
         .onClickDone = false, // casts on press
+
+        // a switch magic which is on, i.e. 烈火剑法, stays pressed
+        .keepDown = [magicID, this]
+        {
+            return m_processRun->getMyHero()->hasSwingMagic(magicID);
+        },
+
+        // deactivated while cooling down, unless it's a switch magic which is on
+        .attrs
+        {
+            .active = [magicID, this]
+            {
+                return m_processRun->getMyHero()->hasSwingMagic(magicID) || m_processRun->getMyHero()->getMagicCoolDownAngle(magicID) >= 360;
+            },
+        },
     }};
 }
 
