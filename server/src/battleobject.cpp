@@ -172,6 +172,7 @@ corof::awaitable<bool> BattleObject::requestJump(int nX, int nY, int nDirection)
                 std::memset(&amJOK, 0, sizeof(amJOK));
 
                 amJOK.uid = UID();
+                amJOK.masterUID = masterUID();
                 amJOK.mapUID = mapUID();
                 amJOK.viewRange = viewRange();
                 amJOK.action = ActionJump
@@ -294,6 +295,7 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
                 AMMoveOK amMOK;
                 std::memset(&amMOK, 0, sizeof(amMOK));
                 amMOK.uid = UID();
+                amMOK.masterUID = masterUID();
                 amMOK.mapUID = mapUID();
                 amMOK.viewRange = viewRange();
                 amMOK.action = ActionMove
@@ -391,6 +393,7 @@ corof::awaitable<bool> BattleObject::requestSpaceMove(int locX, int locY, bool s
                 std::memset(&amSMOK, 0, sizeof(amSMOK));
 
                 amSMOK.uid = UID();
+                amSMOK.masterUID = masterUID();
                 amSMOK.mapUID = mapUID();
                 amSMOK.viewRange = viewRange();
                 amSMOK.action = ActionSpaceMove
@@ -515,6 +518,7 @@ corof::awaitable<bool> BattleObject::requestMapSwitch(uint64_t argMapUID, int lo
 
     AMLeaveOK amLOK;
     std::memset(&amLOK, 0, sizeof(amLOK));
+    amLOK.masterUID = masterUID();
     amLOK.mapUID = mapUID(); // send new map UID to old map intentionally
     amLOK.viewRange = viewRange();
     amLOK.action = makeActionStand();
@@ -524,6 +528,7 @@ corof::awaitable<bool> BattleObject::requestMapSwitch(uint64_t argMapUID, int lo
 
     AMMapSwitchOK amMSOK;
     std::memset(&amMSOK, 0, sizeof(amMSOK));
+    amMSOK.masterUID = masterUID();
     amMSOK.viewRange = viewRange();
     amMSOK.action = makeActionStand();
 

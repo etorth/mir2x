@@ -61,6 +61,9 @@ class MagicSlotBoard: public Widget
         void drawDefault(Widget::ROIMap) const override;
 
     public:
+        bool processEventDefault(const SDL_Event &, bool, Widget::ROIMap) override;
+
+    public:
         // slot whose round area covers the point in the window, -1 if none
         int slotAt(int, int) const;
 
@@ -82,12 +85,5 @@ class MagicSlotBoard: public Widget
         constexpr static int slotY(const SlotLoc &loc) { return m_centerY + loc.y - loc.size / 2; }
 
     private:
-        static MagicIconRoundButton *makeButton(size_t slot, uint32_t magicID)
-        {
-            return new MagicIconRoundButton
-            {{
-                .size = m_slotLocList.at(slot).size,
-                .magicID = magicID,
-            }};
-        }
+        MagicIconRoundButton *makeButton(size_t, uint32_t);
 };

@@ -69,14 +69,14 @@ corof::awaitable<> Monster::on_AM_ADDBUFF(const ActorMsgPack &mpk)
     switch(const auto friendType = co_await checkFriend(amAB.fromUID); friendType){
         case FT_FRIEND:
             {
-                if(br.favor >= 0){
+                if(br.favor & FAVOR_FRIEND){
                     addBuff(amAB.fromUID, amAB.fromBuffSeq, amAB.id);
                 }
                 break;
             }
         case FT_ENEMY:
             {
-                if(br.favor <= 0){
+                if(br.favor & FAVOR_ENEMY){
                     addBuff(amAB.fromUID, amAB.fromBuffSeq, amAB.id);
                 }
                 break;

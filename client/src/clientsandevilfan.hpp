@@ -5,8 +5,8 @@
 class ClientSandEvilFan: public ClientMonster
 {
     public:
-        ClientSandEvilFan(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientMonster(uid, proc, action)
+        ClientSandEvilFan(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientMonster(uid, masterUID, proc, action)
         {
             fflassert(isMonster(u8"沙漠风魔"));
         }

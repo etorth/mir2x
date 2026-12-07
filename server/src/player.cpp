@@ -1119,7 +1119,7 @@ void Player::reportStand()
     reportAction(UID(), mapUID(), makeActionStand());
 }
 
-void Player::reportAction(uint64_t uid, uint64_t actionMapUID, const ActionNode &action)
+void Player::reportAction(uint64_t uid, uint64_t actionMapUID, const ActionNode &action, uint64_t masterUID)
 {
     fflassert(uid);
 
@@ -1130,6 +1130,7 @@ void Player::reportAction(uint64_t uid, uint64_t actionMapUID, const ActionNode 
     // this is used for CO map switch, client use it to remove left neighbors
 
     smA.UID = uid;
+    smA.masterUID = masterUID;
     smA.mapUID = actionMapUID;
     smA.action = action;
 
@@ -1935,21 +1936,21 @@ corof::awaitable<> Player::onCMActionSpell(CMAction cmA)
                         case UID_MON:
                         case UID_PLY:
                             {
-                                if(br.favor == 0){
+                                if((br.favor & FAVOR_FRIEND) && (br.favor & FAVOR_ENEMY)){
                                     sendBuff(cmA.action.aimUID, 0, buffID);
                                 }
                                 else{
                                     switch(const auto friendType = co_await checkFriend(cmA.action.aimUID); friendType){
                                         case FT_FRIEND:
                                             {
-                                                if(br.favor >= 0){
+                                                if(br.favor & FAVOR_FRIEND){
                                                     sendBuff(cmA.action.aimUID, 0, buffID);
                                                 }
                                                 co_return;
                                             }
                                         case FT_ENEMY:
                                             {
-                                                if(br.favor <= 0 && co_await canDamageTarget(cmA.action.aimUID)){
+                                                if((br.favor & FAVOR_ENEMY) && co_await canDamageTarget(cmA.action.aimUID)){
                                                     sendBuff(cmA.action.aimUID, 0, buffID);
                                                 }
                                                 co_return;
@@ -1973,7 +1974,7 @@ corof::awaitable<> Player::onCMActionSpell(CMAction cmA)
                             }
                     }
                 }
-                else if(br.favor >= 0){
+                else if(br.favor & FAVOR_SELF){
                     addBuff(UID(), 0, buffID);
                 }
                 break;

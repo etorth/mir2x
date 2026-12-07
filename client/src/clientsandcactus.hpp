@@ -6,7 +6,7 @@
 class ClientSandCactus: public ClientMonster
 {
     public:
-        ClientSandCactus(uint64_t, ProcessRun *, const ActionNode &);
+        ClientSandCactus(uint64_t, uint64_t, ProcessRun *, const ActionNode &);
 
     protected:
         bool onActionAttack(const ActionNode &) override;

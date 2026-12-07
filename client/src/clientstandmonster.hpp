@@ -12,8 +12,8 @@ class ClientStandMonster: public ClientMonster
         bool m_standMode = false;
 
     public:
-        ClientStandMonster(uint64_t uid, ProcessRun *proc)
-            : ClientMonster(uid, proc)
+        ClientStandMonster(uint64_t uid, uint64_t masterUID, ProcessRun *proc)
+            : ClientMonster(uid, masterUID, proc)
         {}
 
     protected:

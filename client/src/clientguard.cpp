@@ -3,8 +3,8 @@
 #include "processrun.hpp"
 #include "clientguard.hpp"
 
-ClientGuard::ClientGuard(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-    : ClientMonster(uid, proc)
+ClientGuard::ClientGuard(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+    : ClientMonster(uid, masterUID, proc)
 {
     switch(action.type){
         case ACTION_ATTACK:

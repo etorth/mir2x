@@ -4,8 +4,8 @@
 class ClientBombSpider: public ClientMonster
 {
     public:
-        ClientBombSpider(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientMonster(uid, proc, action)
+        ClientBombSpider(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientMonster(uid, masterUID, proc, action)
         {
             fflassert(isMonster(u8"爆裂蜘蛛"));
         }

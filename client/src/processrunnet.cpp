@@ -224,7 +224,7 @@ void ProcessRun::on_SM_ACTION(const uint8_t *bufPtr, size_t)
                 switch(smA.action.type){
                     case ACTION_SPAWN:
                         {
-                            onActionSpawn(smA.UID, smA.action);
+                            onActionSpawn(smA.UID, smA.masterUID, smA.action);
                             return;
                         }
                     default:
@@ -233,7 +233,7 @@ void ProcessRun::on_SM_ACTION(const uint8_t *bufPtr, size_t)
                                 case DBCOM_MONSTERID(u8"变异骷髅"):
                                     {
                                         if(!m_actionBlocker.contains(smA.UID)){
-                                            m_coList[smA.UID].reset(new ClientTaoSkeleton(smA.UID, this, smA.action));
+                                            m_coList[smA.UID].reset(new ClientTaoSkeleton(smA.UID, smA.masterUID, this, smA.action));
                                             queryUIDBuff(smA.UID);
                                         }
                                         return;
@@ -241,7 +241,7 @@ void ProcessRun::on_SM_ACTION(const uint8_t *bufPtr, size_t)
                                 case DBCOM_MONSTERID(u8"超强骷髅"):
                                     {
                                         if(!m_actionBlocker.contains(smA.UID)){
-                                            m_coList[smA.UID].reset(new ClientTaoSkeletonExt(smA.UID, this, smA.action));
+                                            m_coList[smA.UID].reset(new ClientTaoSkeletonExt(smA.UID, smA.masterUID, this, smA.action));
                                             queryUIDBuff(smA.UID);
                                         }
                                         return;
@@ -249,14 +249,14 @@ void ProcessRun::on_SM_ACTION(const uint8_t *bufPtr, size_t)
                                 case DBCOM_MONSTERID(u8"神兽"):
                                     {
                                         if(!m_actionBlocker.contains(smA.UID)){
-                                            m_coList[smA.UID].reset(new ClientTaoDog(smA.UID, this, smA.action));
+                                            m_coList[smA.UID].reset(new ClientTaoDog(smA.UID, smA.masterUID, this, smA.action));
                                             queryUIDBuff(smA.UID);
                                         }
                                         return;
                                     }
                                 default:
                                     {
-                                        m_coList[smA.UID].reset(ClientMonster::create(smA.UID, this, smA.action));
+                                        m_coList[smA.UID].reset(ClientMonster::create(smA.UID, smA.masterUID, this, smA.action));
                                         queryUIDBuff(smA.UID);
                                         return;
                                     }
@@ -315,7 +315,7 @@ void ProcessRun::on_SM_CORECORD(const uint8_t *bufPtr, size_t)
     switch(uidf::getUIDType(smCOR.UID)){
         case UID_MON:
             {
-                m_coList[smCOR.UID].reset(ClientMonster::create(smCOR.UID, this, smCOR.action));
+                m_coList[smCOR.UID].reset(ClientMonster::create(smCOR.UID, smCOR.Monster.masterUID, this, smCOR.action));
                 queryUIDBuff(smCOR.UID);
                 break;
             }

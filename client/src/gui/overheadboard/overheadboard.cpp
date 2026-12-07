@@ -24,7 +24,7 @@ class HPBuffIcon: public Widget
         struct InitArgs
         {
             uint32_t gfxID = SYS_U32NIL;
-            int      favor = 0;
+            int      favor = FAVOR_NONE;
 
             std::function<int()> rowIcons {};
             Widget::WADPair parent {};
@@ -79,9 +79,9 @@ class HPBuffIcon: public Widget
                   {
                       const auto color = [favor]
                       {
-                          if     (favor < 0){ return colorf::RED   ; }
-                          else if(favor > 0){ return colorf::GREEN ; }
-                          else              { return colorf::YELLOW; }
+                          if     ((favor & FAVOR_GOOD) && !(favor & FAVOR_BAD)){ return colorf::GREEN ; }
+                          else if((favor & FAVOR_BAD) && !(favor & FAVOR_GOOD)){ return colorf::RED   ; }
+                          else                                                 { return colorf::YELLOW; }
                       }();
 
                       const auto edgePixelCount = (buffIconDrawW + buffIconDrawH) * 2 - 4;

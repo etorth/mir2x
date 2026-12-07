@@ -381,7 +381,7 @@ class Player final: public BattleObject
         void reportSecuredItemList();
 
     protected:
-        void reportAction(uint64_t, uint64_t, const ActionNode &);
+        void reportAction(uint64_t, uint64_t, const ActionNode &, uint64_t = 0); // uid, map uid, action, master uid
 
     protected:
         corof::awaitable<bool> followTeamLeader();

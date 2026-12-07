@@ -262,7 +262,7 @@ bool SkillBoard::processEventDefault(const SDL_Event &event, bool valid, Widget:
     if(m_pageCanvas.processEventParent(event, valid, m)){
         if(SDLDevice::touchInput() && event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT){
             for(const auto button: m_skillPageList.at(m_selectedTabIndex)->getMagicIconButtonList()){
-                if(button->cursorOn() && m_config.hasMagicID(button->magicID()) && !getMagicIconGfx(button->magicID())->passive){
+                if(button->cursorOn() && m_config.hasMagicID(button->magicID()) && !DBCOM_MAGICRECORD(button->magicID()).passive){
                     m_magicDrag = MagicDrag
                     {
                         .magicID = button->magicID(),

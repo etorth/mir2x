@@ -94,14 +94,14 @@ corof::awaitable<> BaseBuffActAura::transmit(uint64_t targetUID)
                 switch(friendType){
                     case FT_FRIEND:
                         {
-                            if(favor >= 0){
+                            if(favor & FAVOR_FRIEND){
                                 bo->sendBuff(targetUID, buffSeq, auraBuffID);
                             }
                             break;
                         }
                     case FT_ENEMY:
                         {
-                            if(favor <= 0){
+                            if(favor & FAVOR_ENEMY){
                                 bo->sendBuff(targetUID, buffSeq, auraBuffID);
                             }
                             break;

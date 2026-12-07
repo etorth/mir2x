@@ -203,7 +203,7 @@ corof::awaitable<> Player::on_AM_ACTION(const ActorMsgPack &mpk)
     }
 
     // always need to notify client for CO gets added/moved/removed
-    reportAction(amA.UID, amA.mapUID, amA.action);
+    reportAction(amA.UID, amA.mapUID, amA.action, amA.masterUID);
 
     // send removal after the final action, which could otherwise recreate the CO on the client.
     if(addedInView < 0){
@@ -380,14 +380,14 @@ corof::awaitable<> Player::on_AM_ADDBUFF(const ActorMsgPack &mpk)
     switch(const auto friendType = co_await checkFriend(amAB.fromUID); friendType){
         case FT_FRIEND:
             {
-                if(br.favor >= 0){
+                if(br.favor & FAVOR_FRIEND){
                     addBuff(amAB.fromUID, amAB.fromBuffSeq, amAB.id);
                 }
                 break;
             }
         case FT_ENEMY:
             {
-                if(br.favor <= 0){
+                if(br.favor & FAVOR_ENEMY){
                     addBuff(amAB.fromUID, amAB.fromBuffSeq, amAB.id);
                 }
                 break;
@@ -644,6 +644,7 @@ corof::awaitable<> Player::on_AM_CORECORD(const ActorMsgPack &mpk)
         case UID_MON:
             {
                 smCOR.Monster.MonsterID = amCOR.Monster.MonsterID;
+                smCOR.Monster.masterUID = amCOR.Monster.masterUID;
                 break;
             }
         default:

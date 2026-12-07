@@ -415,6 +415,7 @@ struct AMAllowLeave
 
 struct AMLeaveOK
 {
+    uint64_t masterUID;
     uint64_t mapUID;
     int viewRange;
     ActionNode action;
@@ -484,6 +485,7 @@ struct AMAllowSpaceMove
 struct AMSpaceMoveOK
 {
     uint64_t uid;
+    uint64_t masterUID;
     uint64_t mapUID;
     int viewRange;
     ActionNode action;
@@ -519,6 +521,7 @@ struct AMAllowMove
 struct AMMoveOK
 {
     uint64_t uid;
+    uint64_t masterUID;
     uint64_t mapUID;
     int viewRange;
     ActionNode action;
@@ -545,6 +548,7 @@ struct AMAllowJump
 struct AMJumpOK
 {
     uint64_t uid;
+    uint64_t masterUID;
     uint64_t mapUID;
     int viewRange;
     ActionNode action;
@@ -574,6 +578,7 @@ struct AMRebindChannel
 struct AMAction
 {
     uint64_t UID;
+    uint64_t masterUID; // client creates monster with it
     uint64_t mapUID;
     int viewRange;
     ActionNode action;
@@ -607,6 +612,7 @@ struct AMAllowMapSwitch
 
 struct AMMapSwitchOK
 {
+    uint64_t masterUID;
     int viewRange;
     ActionNode action;
 };
@@ -841,6 +847,7 @@ struct AMCORecord
     struct _AMCORecord_Monster
     {
         uint32_t MonsterID;
+        uint64_t masterUID;
     };
 
     struct _AMCORecord_Player

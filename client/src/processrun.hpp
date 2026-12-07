@@ -487,7 +487,7 @@ class ProcessRun: public Process
 
     public:
         void queryCORecord(uint64_t) const;
-        void onActionSpawn(uint64_t, const ActionNode &);
+        void onActionSpawn(uint64_t, uint64_t, const ActionNode &); // uid, master uid, action
 
     public:
         void queryUIDBuff(uint64_t) const;
@@ -520,6 +520,33 @@ class ProcessRun: public Process
 
     private:
         void checkMagicSpell(const SDL_Event &);
+
+    public:
+        // by a key on PC, by a magic slot on mobile
+        void castMagic(uint32_t);
+
+    private:
+        // mobile has no pointer, picks by the magic's favor bits, 0 if nothing fits
+        //
+        //     1. the selected creature, if the magic can go to it
+        //     2. the nearest enemy, which then gets selected
+        //     3. my hero
+        uint64_t pickMagicTarget(uint32_t);
+
+    private:
+        // mobile magic targets
+        //
+        //     enemy : monsters, except pets of players
+        //     friend: players, and pets of players
+        //
+        // NPCs are neither
+        bool isMagicEnemy (uint64_t) const;
+        bool isMagicFriend(uint64_t) const;
+
+    private:
+        // where a magic aims without a target, the pointer on PC
+        // mobile has no pointer: the aim creature, or some grids ahead of my hero
+        std::tuple<int, int> getMagicAimGLoc(uint64_t) const;
 
     public:
         std::tuple<int, int> getACNum(const std::string &) const;

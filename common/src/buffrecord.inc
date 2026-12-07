@@ -1,7 +1,7 @@
 {},
 
 {   .name = u8"治愈术",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .dispellable = 1,
     .icon
     {
@@ -32,7 +32,7 @@
 },
 
 {   .name = u8"施毒术",
-    .favor = -1,
+    .favor = FAVOR_ENEMY_BAD,
     .dispellable = 1,
     .icon
     {
@@ -63,7 +63,7 @@
 },
 
 {   .name = u8"龙纹圣光",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .actList
     {
         {   .name = u8"恢复光环使能",
@@ -81,7 +81,7 @@
 },
 
 {   .name = u8"恢复光环",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .icon
     {
         .show = 1,
@@ -100,7 +100,7 @@
 },
 
 {   .name = u8"死亡威慑",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .actList
     {
         {   .name = u8"战栗使能",
@@ -113,7 +113,7 @@
 },
 
 {   .name = u8"战栗",
-    .favor = 0,
+    .favor = FAVOR_SELF_BAD | FAVOR_FRIEND_BAD | FAVOR_ENEMY_BAD,
     .icon
     {
         .show = 1,
@@ -135,7 +135,7 @@
 },
 
 {   .name = u8"吸血鬼的诅咒",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .actList
     {
         {   .name = u8"吸血光环使能",
@@ -153,7 +153,7 @@
 },
 
 {   .name = u8"吸血光环",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .icon
     {
         .show = 1,
@@ -172,7 +172,7 @@
 },
 
 {   .name = u8"幽灵盾",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .dispellable = 1,
     .icon
     {
@@ -201,7 +201,7 @@
 },
 
 {   .name = u8"神圣战甲术",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .dispellable = 1,
     .icon
     {
@@ -230,7 +230,7 @@
 },
 
 {   .name = u8"金创药（小）",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .stackReplace = 1,
     .actList
     {
@@ -255,7 +255,7 @@
 },
 
 {   .name = u8"金创药（中）",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .stackReplace = 1,
     .actList
     {
@@ -280,7 +280,7 @@
 },
 
 {   .name = u8"金创药（大）",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .stackReplace = 1,
     .actList
     {
@@ -305,7 +305,7 @@
 },
 
 {   .name = u8"金创药（特）",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .stackReplace = 1,
     .actList
     {
@@ -330,7 +330,7 @@
 },
 
 {   .name = u8"魔法药（小）",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .stackReplace = 1,
     .actList
     {
@@ -355,7 +355,7 @@
 },
 
 {   .name = u8"魔法药（中）",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .stackReplace = 1,
     .actList
     {
@@ -380,7 +380,7 @@
 },
 
 {   .name = u8"魔法药（大）",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .stackReplace = 1,
     .actList
     {
@@ -405,7 +405,7 @@
 },
 
 {   .name = u8"魔法药（特）",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .stackReplace = 1,
     .actList
     {
@@ -430,7 +430,7 @@
 },
 
 {   .name = u8"太阳水",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .stackReplace = 1,
     .actList
     {
@@ -453,7 +453,7 @@
 },
 
 {   .name = u8"强效太阳水",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .stackReplace = 1,
     .actList
     {
@@ -476,7 +476,7 @@
 },
 
 {   .name = u8"万年雪霜",
-    .favor = 1,
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .stackReplace = 1,
     .actList
     {

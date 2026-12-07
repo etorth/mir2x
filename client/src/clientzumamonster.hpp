@@ -7,7 +7,7 @@
 class ClientZumaMonster: public ClientStandMonster
 {
     public:
-        ClientZumaMonster(uint64_t, ProcessRun *, const ActionNode &);
+        ClientZumaMonster(uint64_t, uint64_t, ProcessRun *, const ActionNode &);
 
     public:
         MonsterFrameGfxSeq getFrameGfxSeq(int motion, int dir) const override

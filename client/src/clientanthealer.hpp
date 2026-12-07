@@ -5,8 +5,8 @@
 class ClientAntHealer: public ClientMonster
 {
     public:
-        ClientAntHealer(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientMonster(uid, proc, action)
+        ClientAntHealer(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientMonster(uid, masterUID, proc, action)
         {
             fflassert(isMonster(u8"蚂蚁道士"));
         }

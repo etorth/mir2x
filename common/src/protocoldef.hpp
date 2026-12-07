@@ -457,6 +457,41 @@ enum BuffStateType: int
     BFS_END,
 };
 
+// magic or buff effect on the target, by the target's relation to the caster
+// XXX_SE: side effect on who is not the target
+//
+//     1. SELF_SE  : the caster, i.e. a magic kills a friend to heal the caster
+//     2. FRIEND_SE: friends around, i.e. an attack heals friends around the enemy
+//     3. ENEMY_SE : enemies around, i.e. 抗拒火环 pushes enemies around the caster
+//
+// same effect on more targets is not side effect, i.e. 群体治愈术 is FRIEND_GOOD
+// 0: no creature target, i.e. 召唤骷髅
+enum FavorBitType: int
+{
+    FAVOR_NONE           = 0,
+    FAVOR_SELF_GOOD      = 1 <<  0, // the caster can be the target
+    FAVOR_SELF_BAD       = 1 <<  1,
+    FAVOR_FRIEND_GOOD    = 1 <<  2,
+    FAVOR_FRIEND_BAD     = 1 <<  3,
+    FAVOR_ENEMY_GOOD     = 1 <<  4,
+    FAVOR_ENEMY_BAD      = 1 <<  5,
+    FAVOR_SELF_SE_GOOD   = 1 <<  6,
+    FAVOR_SELF_SE_BAD    = 1 <<  7, // i.e. a magic paid with the caster's HP
+    FAVOR_FRIEND_SE_GOOD = 1 <<  8,
+    FAVOR_FRIEND_SE_BAD  = 1 <<  9,
+    FAVOR_ENEMY_SE_GOOD  = 1 << 10,
+    FAVOR_ENEMY_SE_BAD   = 1 << 11,
+
+    // who can be the target
+    FAVOR_SELF   = FAVOR_SELF_GOOD   | FAVOR_SELF_BAD,
+    FAVOR_FRIEND = FAVOR_FRIEND_GOOD | FAVOR_FRIEND_BAD,
+    FAVOR_ENEMY  = FAVOR_ENEMY_GOOD  | FAVOR_ENEMY_BAD,
+
+    // what the target gets
+    FAVOR_GOOD = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD | FAVOR_ENEMY_GOOD,
+    FAVOR_BAD  = FAVOR_SELF_BAD  | FAVOR_FRIEND_BAD  | FAVOR_ENEMY_BAD,
+};
+
 enum InvOpType: int
 {
     INVOP_NONE  = 0,

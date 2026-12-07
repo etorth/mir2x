@@ -87,7 +87,7 @@ class Monster: public BattleObject
     protected:
         // don't expose it to public
         // master may change by time or by magic
-        uint64_t masterUID() const
+        uint64_t masterUID() const override
         {
             return m_masterUID;
         }

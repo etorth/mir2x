@@ -61,6 +61,38 @@ void MagicSlotBoard::drawDefault(Widget::ROIMap m) const
     }
 }
 
+bool MagicSlotBoard::processEventDefault(const SDL_Event &event, bool valid, Widget::ROIMap m)
+{
+    if(!m.calibrate(this)){
+        return false;
+    }
+
+    bool took = false;
+    for(size_t slot = 0; slot < m_slotLocList.size(); ++slot){
+        if(const auto &button = m_buttonList[slot]){
+            const auto &loc = m_slotLocList[slot];
+            took |= button->processEvent(event, valid && !took, m.create(Widget::ROI{slotX(loc), slotY(loc), loc.size, loc.size}));
+        }
+    }
+
+    // an empty slot takes the tap too, the hero doesn't walk there
+    if(!took && valid){
+        switch(event.type){
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            case SDL_EVENT_MOUSE_BUTTON_UP:
+                {
+                    took = slotAt(to_d(event.button.x), to_d(event.button.y)) >= 0;
+                    break;
+                }
+            default:
+                {
+                    break;
+                }
+        }
+    }
+    return took;
+}
+
 int MagicSlotBoard::slotAt(int pixelX, int pixelY) const
 {
     if(!show()){
@@ -107,6 +139,22 @@ void MagicSlotBoard::setSlotMagic(int slot, uint32_t magicID)
 
     m_buttonList.at(slot).reset(makeButton(to_uz(slot), magicID));
     cfgBoard->setMagicSlot(to_uz(slot), magicID);
+}
+
+MagicIconRoundButton *MagicSlotBoard::makeButton(size_t slot, uint32_t magicID)
+{
+    return new MagicIconRoundButton
+    {{
+        .size = m_slotLocList.at(slot).size,
+        .magicID = magicID,
+
+        .onTrigger = [magicID, this](int)
+        {
+            m_processRun->castMagic(magicID);
+        },
+
+        .onClickDone = false, // casts on press
+    }};
 }
 
 void MagicSlotBoard::loadConfig()

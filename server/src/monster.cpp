@@ -578,6 +578,7 @@ void Monster::reportCO(uint64_t toUID)
     amCOR.mapUID = mapUID();
     amCOR.action = makeActionStand();
     amCOR.Monster.MonsterID = monsterID();
+    amCOR.Monster.masterUID = masterUID();
     m_actorPod->post(toUID, {AM_CORECORD, amCOR});
 }
 

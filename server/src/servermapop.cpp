@@ -119,6 +119,7 @@ corof::awaitable<> ServerMap::on_AM_TRYSPACEMOVE(const ActorMsgPack &mpk)
                 std::memset(&amA, 0, sizeof(amA));
 
                 amA.UID = fromUID;
+                amA.masterUID = amSMOK.masterUID;
                 amA.mapUID = amSMOK.mapUID;
                 amA.viewRange = amSMOK.viewRange;
                 amA.action = amSMOK.action;
@@ -202,6 +203,7 @@ corof::awaitable<> ServerMap::on_AM_TRYJUMP(const ActorMsgPack &mpk)
                 std::memset(&amA, 0, sizeof(amA));
 
                 amA.UID = amJOK.uid;
+                amA.masterUID = amJOK.masterUID;
                 amA.mapUID = amJOK.mapUID;
                 amA.viewRange = amJOK.viewRange;
                 amA.action = amJOK.action;
@@ -372,6 +374,7 @@ corof::awaitable<> ServerMap::on_AM_TRYMOVE(const ActorMsgPack &rstMPK)
                 std::memset(&amA, 0, sizeof(amA));
 
                 amA.UID = amMOK.uid;
+                amA.masterUID = amMOK.masterUID;
                 amA.mapUID = amMOK.mapUID;
                 amA.viewRange = amMOK.viewRange;
                 amA.action = amMOK.action;
@@ -515,6 +518,7 @@ corof::awaitable<> ServerMap::on_AM_TRYLEAVE(const ActorMsgPack &mpk)
     AMAction amA;
     std::memset(&amA, 0, sizeof(amA));
     amA.UID = rmpk.from();
+    amA.masterUID = amLOK.masterUID;
     amA.mapUID = amLOK.mapUID; // new map CO that switched into
     amA.viewRange = amLOK.viewRange;
     amA.action = amLOK.action;
@@ -557,6 +561,7 @@ corof::awaitable<> ServerMap::on_AM_TRYMAPSWITCH(const ActorMsgPack &mpk)
                 std::memset(&amA, 0, sizeof(amA));
 
                 amA.UID = fromUID;
+                amA.masterUID = amMSOK.masterUID;
                 amA.mapUID = UID();
                 amA.viewRange = amMSOK.viewRange;
                 amA.action = amMSOK.action;

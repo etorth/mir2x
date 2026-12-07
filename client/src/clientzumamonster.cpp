@@ -3,8 +3,8 @@
 #include "processrun.hpp"
 #include "clientzumamonster.hpp"
 
-ClientZumaMonster::ClientZumaMonster(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-    : ClientStandMonster(uid, proc)
+ClientZumaMonster::ClientZumaMonster(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+    : ClientStandMonster(uid, masterUID, proc)
 {
     fflassert(isMonster(u8"祖玛雕像") || isMonster(u8"祖玛卫士"));
     switch(action.type){

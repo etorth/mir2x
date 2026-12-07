@@ -5,8 +5,8 @@
 class ClientTaoSkeleton: public ClientMonster
 {
     public:
-        ClientTaoSkeleton(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientMonster(uid, proc)
+        ClientTaoSkeleton(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientMonster(uid, masterUID, proc)
         {
             fflassert(isMonster(u8"变异骷髅"));
             m_currMotion.reset(new MotionNode

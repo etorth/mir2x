@@ -201,6 +201,7 @@ struct SMOnlineError
 struct SMAction
 {
     uint64_t UID;
+    uint64_t masterUID; // client creates monster with it
     uint64_t mapUID;
     ActionNode action;
 };
@@ -215,6 +216,7 @@ struct SMCORecord
     struct _SMCORecord_Monster
     {
         uint32_t MonsterID;
+        uint64_t masterUID;
     };
 
     struct _SMCORecord_Player

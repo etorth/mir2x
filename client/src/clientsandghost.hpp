@@ -8,8 +8,8 @@
 class ClientSandGhost: public ClientStandMonster
 {
     public:
-        ClientSandGhost(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientStandMonster(uid, proc)
+        ClientSandGhost(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientStandMonster(uid, masterUID, proc)
         {
             fflassert(isMonster(u8"沙鬼"));
             switch(action.type){

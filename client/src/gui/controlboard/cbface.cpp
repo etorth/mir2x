@@ -189,14 +189,14 @@ void CBFace::drawBuffIDList(int drawDstX, int drawDstY, int, int drawDstH) const
 
                 const auto baseColor = [&br]() -> uint32_t
                 {
-                    if(br.favor > 0){
+                    if((br.favor & FAVOR_GOOD) && !(br.favor & FAVOR_BAD)){
                         return colorf::GREEN;
                     }
-                    else if(br.favor == 0){
-                        return colorf::YELLOW;
+                    else if((br.favor & FAVOR_BAD) && !(br.favor & FAVOR_GOOD)){
+                        return colorf::RED;
                     }
                     else{
-                        return colorf::RED;
+                        return colorf::YELLOW;
                     }
                 }();
 

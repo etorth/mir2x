@@ -293,6 +293,8 @@ bool GUIManager::processEventDefault(const SDL_Event &event, bool valid, Widget:
     fnProcEventRoot(&m_NPCChatBoard , otherValid);
     fnProcEventRoot(&m_miniMapBoard , otherValid);
 
+    fnProcEventRoot(&m_magicSlotBoard, otherValid); // under all boards
+
     return tookEvent || modalEnabled;
 }
 

@@ -6,8 +6,8 @@
 class ClientDarkWarrior: public ClientMonster
 {
     public:
-        ClientDarkWarrior(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientMonster(uid, proc, action)
+        ClientDarkWarrior(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientMonster(uid, masterUID, proc, action)
         {
             fflassert(isMonster(u8"暗黑战士"));
         }

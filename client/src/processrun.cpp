@@ -665,12 +665,24 @@ void ProcessRun::processEvent(const SDL_Event &event)
                                             switch(uidf::getUIDType(uid)){
                                                 case UID_MON:
                                                     {
+                                                        // mobile: one tap selects the magic target, a quick second tap also attacks it
+                                                        if(SDLDevice::touchInput()){
+                                                            setFocusUID(FOCUS_MAGIC, uid);
+                                                            if(event.button.clicks < 2){
+                                                                break;
+                                                            }
+                                                        }
+
                                                         setFocusUID(FOCUS_ATTACK, uid);
                                                         trackAttack(true, uid);
                                                         break;
                                                     }
                                                 case UID_PLY:
                                                     {
+                                                        if(SDLDevice::touchInput() && uid != getMyHeroUID()){
+                                                            setFocusUID(FOCUS_MAGIC, uid); // to heal or buff
+                                                        }
+
                                                         if(forceAttack && uid != getMyHeroUID()){
                                                             setFocusUID(FOCUS_ATTACK, uid);
                                                             trackAttack(true, uid);
@@ -2555,7 +2567,7 @@ void ProcessRun::queryCORecord(uint64_t nUID) const
     g_client->send({CM_QUERYCORECORD, cmQCOR});
 }
 
-void ProcessRun::onActionSpawn(uint64_t uid, const ActionNode &action)
+void ProcessRun::onActionSpawn(uint64_t uid, uint64_t masterUID, const ActionNode &action)
 {
     fflassert(uid);
     fflassert(action.type == ACTION_SPAWN);
@@ -2577,7 +2589,7 @@ void ProcessRun::onActionSpawn(uint64_t uid, const ActionNode &action)
                     action.x,
                     action.y,
 
-                }))->addTrigger([action, uid, this](BaseMagic *magicPtr) -> bool
+                }))->addTrigger([action, uid, masterUID, this](BaseMagic *magicPtr) -> bool
                 {
                     if(magicPtr->frame() < 10){
                         return false;
@@ -2587,7 +2599,7 @@ void ProcessRun::onActionSpawn(uint64_t uid, const ActionNode &action)
                         return true;
                     }
 
-                    m_coList[uid].reset(new ClientTaoSkeleton(uid, this, ActionStand
+                    m_coList[uid].reset(new ClientTaoSkeleton(uid, masterUID, this, ActionStand
                     {
                         .direction = DIR_DOWNLEFT,
                         .x = action.x,
@@ -2613,7 +2625,7 @@ void ProcessRun::onActionSpawn(uint64_t uid, const ActionNode &action)
                     action.x,
                     action.y,
 
-                }))->addTrigger([action, uid, this](BaseMagic *magicPtr) -> bool
+                }))->addTrigger([action, uid, masterUID, this](BaseMagic *magicPtr) -> bool
                 {
                     if(magicPtr->frame() < 10){
                         return false;
@@ -2623,7 +2635,7 @@ void ProcessRun::onActionSpawn(uint64_t uid, const ActionNode &action)
                         return true;
                     }
 
-                    m_coList[uid].reset(new ClientTaoSkeletonExt(uid, this, ActionStand
+                    m_coList[uid].reset(new ClientTaoSkeletonExt(uid, masterUID, this, ActionStand
                     {
                         .direction = DIR_DOWNLEFT,
                         .x = action.x,
@@ -2641,7 +2653,7 @@ void ProcessRun::onActionSpawn(uint64_t uid, const ActionNode &action)
         case DBCOM_MONSTERID(u8"神兽"):
             {
                 addCBLog(CBLOG_SYS, u8"使用魔法: 召唤神兽");
-                m_coList[uid].reset(new ClientTaoDog(uid, this, action));
+                m_coList[uid].reset(new ClientTaoDog(uid, masterUID, this, action));
 
                 queryUIDBuff(uid);
                 queryCORecord(uid);
@@ -2649,7 +2661,7 @@ void ProcessRun::onActionSpawn(uint64_t uid, const ActionNode &action)
             }
         default:
             {
-                m_coList[uid].reset(ClientMonster::create(uid, this, action));
+                m_coList[uid].reset(ClientMonster::create(uid, masterUID, this, action));
 
                 queryUIDBuff(uid);
                 queryCORecord(uid);
@@ -2924,20 +2936,24 @@ void ProcessRun::checkMagicSpell(const SDL_Event &event)
         return;
     }
 
-    const auto magicID = dynamic_cast<SkillBoard *>(getWidget("SkillBoard"))->getConfig().key2MagicID(key);
-    if(!magicID){
-        return;
+    if(const auto magicID = dynamic_cast<SkillBoard *>(getWidget("SkillBoard"))->getConfig().key2MagicID(key)){
+        castMagic(magicID);
     }
+}
 
-    // always setup the target UID
+void ProcessRun::castMagic(uint32_t magicID)
+{
+    // PC: always setup the target UID
     // even the magic itself is cooling down
 
-    if(auto uid = getFocusUID(FOCUS_MOUSE)){
-        setFocusUID(FOCUS_MAGIC, uid);
-    }
-    else{
-        if(!findUID(getFocusUID(FOCUS_MAGIC))){
-            setFocusUID(FOCUS_MAGIC, 0);
+    if(!SDLDevice::touchInput()){
+        if(auto uid = getFocusUID(FOCUS_MOUSE)){
+            setFocusUID(FOCUS_MAGIC, uid);
+        }
+        else{
+            if(!findUID(getFocusUID(FOCUS_MAGIC))){
+                setFocusUID(FOCUS_MAGIC, 0);
+            }
         }
     }
 
@@ -2946,23 +2962,29 @@ void ProcessRun::checkMagicSpell(const SDL_Event &event)
         return;
     }
 
+    // mobile has no pointer, only magics aimed at a creature or the ground pick their target
+    const auto fnAimUID = [magicID, this]() -> uint64_t
+    {
+        return SDLDevice::touchInput() ? pickMagicTarget(magicID) : getFocusUID(FOCUS_MAGIC);
+    };
+
     switch(magicID){
         case DBCOM_MAGICID(u8"空拳刀法"):
             {
                 getMyHero()->brakeMove();
-                if(const auto uid = getFocusUID(FOCUS_MAGIC)){
+                if(const auto aimUID = fnAimUID()){
                     getMyHero()->emplaceAction(ActionSpinKick
                     {
                         .x = getMyHero()->currMotion()->endX,
                         .y = getMyHero()->currMotion()->endY,
-                        .aimUID = uid,
+                        .aimUID = aimUID,
                     });
                 }
                 else{
                     // even there is no target UID
                     // we still cast the magic to show gfx
 
-                    const auto [aimX, aimY] = getMouseGLoc();
+                    const auto [aimX, aimY] = getMagicAimGLoc(aimUID);
                     getMyHero()->emplaceAction(ActionSpinKick
                     {
                         .x = getMyHero()->currMotion()->endX,
@@ -3016,12 +3038,12 @@ void ProcessRun::checkMagicSpell(const SDL_Event &event)
         case DBCOM_MAGICID(u8"诱惑之光"):
             {
                 getMyHero()->brakeMove();
-                if(const auto uid = getFocusUID(FOCUS_MAGIC)){
+                if(const auto aimUID = fnAimUID()){
                     getMyHero()->emplaceAction(ActionSpell
                     {
                         .x = getMyHero()->currMotion()->endX,
                         .y = getMyHero()->currMotion()->endY,
-                        .aimUID = uid,
+                        .aimUID = aimUID,
                         .extParam
                         {
                             .magicID = magicID,
@@ -3032,7 +3054,7 @@ void ProcessRun::checkMagicSpell(const SDL_Event &event)
                     // even there is no target UID
                     // we still cast the magic to show gfx
 
-                    const auto [aimX, aimY] = getMouseGLoc();
+                    const auto [aimX, aimY] = getMagicAimGLoc(aimUID);
                     getMyHero()->emplaceAction(ActionSpell
                     {
                         .x = getMyHero()->currMotion()->endX,
@@ -3057,7 +3079,7 @@ void ProcessRun::checkMagicSpell(const SDL_Event &event)
         case DBCOM_MAGICID(u8"瞬息移动"):
         case DBCOM_MAGICID(u8"异形换位"):
             {
-                const auto [aimX, aimY] = getMouseGLoc();
+                const auto [aimX, aimY] = getMagicAimGLoc(fnAimUID());
                 getMyHero()->brakeMove();
                 getMyHero()->emplaceAction(ActionSpell
                 {
@@ -3102,6 +3124,93 @@ void ProcessRun::checkMagicSpell(const SDL_Event &event)
                 break;
             }
     }
+}
+
+uint64_t ProcessRun::pickMagicTarget(uint32_t magicID)
+{
+    // FAVOR_SELF_SE_XXX is not about the target, ignored
+    // a friend is never auto-picked, i.e. a magic hurts friends only goes to a selected one
+
+    const auto &mr = DBCOM_MAGICRECORD(magicID);
+    const auto focusUID = getFocusUID(FOCUS_MAGIC);
+
+    if(((mr.favor & FAVOR_FRIEND) && isMagicFriend(focusUID)) || ((mr.favor & FAVOR_ENEMY) && isMagicEnemy(focusUID))){
+        return focusUID;
+    }
+
+    if(mr.favor & FAVOR_ENEMY){
+        const auto heroX = getMyHero()->currMotion()->endX;
+        const auto heroY = getMyHero()->currMotion()->endY;
+        const auto [winW, winH] = g_sdlDevice->getWindowLogicalSize();
+
+        uint64_t nearestUID = 0;
+        int nearestDistance2 = 0;
+
+        for(const auto &[uid, coPtr]: m_coList){
+            if(!isMagicEnemy(uid)){
+                continue;
+            }
+
+            const auto x = coPtr->currMotion()->endX;
+            const auto y = coPtr->currMotion()->endY;
+
+            if(!mathf::pointInRectangle<int>(x * SYS_MAPGRIDXP - m_viewX, y * SYS_MAPGRIDYP - m_viewY, 0, 0, winW, winH)){
+                continue;
+            }
+
+            if(mr.castRange && !pathf::inDCCastRange(mr.castRange, heroX, heroY, x, y)){
+                continue;
+            }
+
+            if(const auto distance2 = mathf::LDistance2<int>(heroX, heroY, x, y); !nearestUID || distance2 < nearestDistance2){
+                nearestUID = uid;
+                nearestDistance2 = distance2;
+            }
+        }
+
+        // keep the selection if no enemy around, i.e. a selected friend
+        if(nearestUID){
+            setFocusUID(FOCUS_MAGIC, nearestUID);
+            return nearestUID;
+        }
+    }
+    return (mr.favor & FAVOR_SELF) ? getMyHeroUID() : 0;
+}
+
+bool ProcessRun::isMagicEnemy(uint64_t uid) const
+{
+    if(uidf::getUIDType(uid) != UID_MON){
+        return false;
+    }
+
+    if(const auto coPtr = findUID(uid); coPtr && coPtr->alive()){
+        return !uidf::isPlayer(dynamic_cast<const ClientMonster *>(coPtr)->masterUID());
+    }
+    return false;
+}
+
+bool ProcessRun::isMagicFriend(uint64_t uid) const
+{
+    if(const auto coPtr = findUID(uid)){
+        switch(uidf::getUIDType(uid)){
+            case UID_PLY: return true;
+            case UID_MON: return uidf::isPlayer(dynamic_cast<const ClientMonster *>(coPtr)->masterUID());
+            default     : return false;
+        }
+    }
+    return false;
+}
+
+std::tuple<int, int> ProcessRun::getMagicAimGLoc(uint64_t aimUID) const
+{
+    if(!SDLDevice::touchInput()){
+        return getMouseGLoc();
+    }
+
+    if(const auto coPtr = findUID(aimUID)){
+        return {coPtr->currMotion()->endX, coPtr->currMotion()->endY};
+    }
+    return pathf::getFrontGLoc(getMyHero()->currMotion()->endX, getMyHero()->currMotion()->endY, getMyHero()->currMotion()->direction, 3);
 }
 
 void ProcessRun::requestPickUp()

@@ -72,8 +72,9 @@ std::optional<std::tuple<uint32_t, int>> MonsterFrameGfxSeq::gfxID(const ClientM
     return {};
 }
 
-ClientMonster::ClientMonster(uint64_t uid, ProcessRun *proc)
+ClientMonster::ClientMonster(uint64_t uid, uint64_t masterUID, ProcessRun *proc)
     : CreatureMovable(uid, proc)
+    , m_masterUID(masterUID)
 {
     fflassert(uidf::isMonster(uid), uidf::getUIDString(uid));
     fflassert(getMR());
@@ -745,147 +746,147 @@ int ClientMonster::currStep() const
     }
 }
 
-ClientMonster *ClientMonster::create(uint64_t uid, ProcessRun *proc, const ActionNode &action)
+ClientMonster *ClientMonster::create(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
 {
     switch(const auto monID = uidf::getMonsterID(uid)){
         case DBCOM_MONSTERID(u8"蚂蚁道士"):
             {
-                return new ClientAntHealer(uid, proc, action);
+                return new ClientAntHealer(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"诺玛法老"):
         case DBCOM_MONSTERID(u8"诺玛大法老"):
             {
-                return new ClientNumaWizard(uid, proc, action);
+                return new ClientNumaWizard(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"红衣法师"):
             {
-                return new ClientRedClothWizard(uid, proc, action);
+                return new ClientRedClothWizard(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"洞蛆"):
             {
-                return new ClientCaveMaggot(uid, proc, action);
+                return new ClientCaveMaggot(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"火焰沃玛"):
             {
-                return new ClientWoomaFlamingWarrior(uid, proc, action);
+                return new ClientWoomaFlamingWarrior(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"沃玛教主"):
             {
-                return new ClientWoomaTaurus(uid, proc, action);
+                return new ClientWoomaTaurus(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"暗黑战士"):
             {
-                return new ClientDarkWarrior(uid, proc, action);
+                return new ClientDarkWarrior(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"粪虫"):
             {
-                return new ClientDung(uid, proc, action);
+                return new ClientDung(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"触龙神"):
             {
-                return new ClientEvilCentipede(uid, proc, action);
+                return new ClientEvilCentipede(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"祖玛弓箭手"):
             {
-                return new ClientZumaArcher(uid, proc, action);
+                return new ClientZumaArcher(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"祖玛雕像"):
         case DBCOM_MONSTERID(u8"祖玛卫士"):
             {
-                return new ClientZumaMonster(uid, proc, action);
+                return new ClientZumaMonster(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"祖玛教主"):
             {
-                return new ClientZumaTaurus(uid, proc, action);
+                return new ClientZumaTaurus(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"爆毒蚂蚁"):
             {
-                return new ClientGasAnt(uid, proc, action);
+                return new ClientGasAnt(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"沙漠风魔"):
             {
-                return new ClientSandEvilFan(uid, proc, action);
+                return new ClientSandEvilFan(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"爆裂蜘蛛"):
             {
-                return new ClientBombSpider(uid, proc, action);
+                return new ClientBombSpider(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"霸王教主"):
             {
-                return new ClientShipwreckLord(uid, proc, action);
+                return new ClientShipwreckLord(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"潘夜左护卫"):
         case DBCOM_MONSTERID(u8"潘夜右护卫"):
             {
-                return new ClientMinotaurGuardian(uid, proc, action);
+                return new ClientMinotaurGuardian(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"变异骷髅"):
             {
-                return new ClientTaoSkeleton(uid, proc, action);
+                return new ClientTaoSkeleton(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"超强骷髅"):
             {
-                return new ClientTaoSkeletonExt(uid, proc, action);
+                return new ClientTaoSkeletonExt(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"神兽"):
             {
-                return new ClientTaoDog(uid, proc, action);
+                return new ClientTaoDog(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"食人花"):
             {
-                return new ClientCannibalPlant(uid, proc, action);
+                return new ClientCannibalPlant(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"角蝇"):
             {
-                return new ClientBugbatMaggot(uid, proc, action);
+                return new ClientBugbatMaggot(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"沙漠树魔"):
             {
-                return new ClientSandCactus(uid, proc, action);
+                return new ClientSandCactus(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"掷斧骷髅"):
             {
-                return new ClientDualAxeSkeleton(uid, proc, action);
+                return new ClientDualAxeSkeleton(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"楔蛾"):
             {
-                return new ClientWedgeMoth(uid, proc, action);
+                return new ClientWedgeMoth(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"沙鬼"):
             {
-                return new ClientSandGhost(uid, proc, action);
+                return new ClientSandGhost(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"沙漠石人"):
             {
-                return new ClientSandStoneMan(uid, proc, action);
+                return new ClientSandStoneMan(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"雷电僵尸"):
             {
-                return new ClientLightBoltZombie(uid, proc, action);
+                return new ClientLightBoltZombie(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"僧侣僵尸"):
             {
-                return new ClientMonkZombie(uid, proc, action);
+                return new ClientMonkZombie(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"僵尸_1"):
         case DBCOM_MONSTERID(u8"僵尸_2"):
         case DBCOM_MONSTERID(u8"腐僵"):
             {
-                return new ClientRebornZombie(uid, proc, action);
+                return new ClientRebornZombie(uid, masterUID, proc, action);
             }
         case DBCOM_MONSTERID(u8"栗子树"):
         case DBCOM_MONSTERID(u8"圣诞树"):
         case DBCOM_MONSTERID(u8"圣诞树1"):
             {
-                return new ClientTree(uid, proc, action);
+                return new ClientTree(uid, masterUID, proc, action);
             }
         default:
             {
                 if(DBCOM_MONSTERRECORD(monID).behaveMode == BM_GUARD){
-                    return new ClientGuard(uid, proc, action);
+                    return new ClientGuard(uid, masterUID, proc, action);
                 }
                 else{
-                    return new ClientMonster(uid, proc, action);
+                    return new ClientMonster(uid, masterUID, proc, action);
                 }
             }
     }

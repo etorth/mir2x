@@ -237,6 +237,7 @@
 
 {   .name = u8"雷电术",
     .elem = u8"雷",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {16, 18, 20},
@@ -272,6 +273,7 @@
 
 {   .name = u8"魔法盾",
     .elem = u8"风",
+    .favor = FAVOR_SELF_GOOD,
     .req
     {
         .level = {29, 31, 33},
@@ -350,6 +352,7 @@
 
 {   .name = u8"火球术",
     .elem = u8"火",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {7, 9, 11},
@@ -392,6 +395,7 @@
 
 {   .name = u8"大火球",
     .elem = u8"火",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {15, 17, 19},
@@ -435,6 +439,7 @@
 
 {   .name = u8"治愈术",
     .elem = u8"神圣",
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .req
     {
         .level = {7, 9, 11},
@@ -466,6 +471,8 @@
 },
 
 {   .name = u8"基本剑术",
+    .passive = true,
+    .favor = FAVOR_SELF_GOOD,
     .req
     {
         .level = {7, 9, 11},
@@ -475,6 +482,8 @@
 },
 
 {   .name = u8"精神力战法",
+    .passive = true,
+    .favor = FAVOR_SELF_GOOD,
     .req
     {
         .level = {8, 10, 12},
@@ -485,6 +494,7 @@
 
 {   .name = u8"施毒术",
     .elem = u8"暗黑",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {12, 14, 16},
@@ -515,6 +525,8 @@
 },
 
 {   .name = u8"攻杀剑术",
+    .passive = true,
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {14, 16, 18},
@@ -536,6 +548,7 @@
 
 {   .name = u8"抗拒火环",
     .elem = u8"风",
+    .favor = FAVOR_ENEMY_SE_BAD,
     .req
     {
         .level = {12, 14, 16},
@@ -562,6 +575,7 @@
 
 {   .name = u8"疾光电影",
     .elem = u8"雷",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {21, 23, 25},
@@ -596,6 +610,7 @@
 },
 
 {   .name = u8"刺杀剑术",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {19, 21, 23},
@@ -617,6 +632,7 @@
 
 {   .name = u8"灵魂火符",
     .elem = u8"暗黑",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {13, 15, 17},
@@ -660,6 +676,7 @@
 
 {   .name = u8"幽灵盾",
     .elem = u8"暗黑",
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .req
     {
         .level = {21, 23, 25},
@@ -700,6 +717,7 @@
 
 {   .name = u8"神圣战甲术",
     .elem = u8"暗黑",
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .req
     {
         .level = {25, 27, 29},
@@ -740,6 +758,7 @@
 
 {   .name = u8"困魔咒",
     .elem = u8"暗黑",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {27, 29, 31},
@@ -773,6 +792,7 @@
 
 {   .name = u8"隐身术",
     .elem = u8"暗黑",
+    .favor = FAVOR_SELF_GOOD,
     .req
     {
         .level = {20, 22, 24},
@@ -798,6 +818,7 @@
 
 {   .name = u8"集体隐身术",
     .elem = u8"暗黑",
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .req
     {
         .level = {23, 25, 27},
@@ -837,6 +858,7 @@
 
 {   .name = u8"诱惑之光",
     .elem = u8"幻影",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {13, 15, 17},
@@ -868,6 +890,7 @@
 
 {   .name = u8"瞬息移动",
     .elem = u8"幻影",
+    .favor = FAVOR_SELF_GOOD,
     .req
     {
         .level = {14, 16, 18},
@@ -899,6 +922,7 @@
 
 {   .name = u8"火墙",
     .elem = u8"火",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {24, 26, 28},
@@ -936,6 +960,7 @@
 
 {   .name = u8"地狱火",
     .elem = u8"火",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {20, 22, 24},
@@ -973,6 +998,7 @@
 
 {   .name = u8"爆裂火焰",
     .elem = u8"火",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {32, 34, 36},
@@ -1009,6 +1035,7 @@
 
 {   .name = u8"地狱雷光",
     .elem = u8"雷",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {33, 35, 37},
@@ -1043,6 +1070,7 @@
 },
 
 {   .name = u8"半月弯刀",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {24, 26, 28},
@@ -1064,6 +1092,7 @@
 },
 
 {   .name = u8"烈火剑法",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {32, 34, 36},
@@ -1086,6 +1115,7 @@
 },
 
 {   .name = u8"野蛮冲撞",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {27, 29, 31},
@@ -1098,6 +1128,7 @@
 
 {   .name = u8"群体治愈术",
     .elem = u8"神圣",
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .req
     {
         .level = {31, 33, 35},
@@ -1158,6 +1189,7 @@
 
 {   .name = u8"圣言术",
     .elem = u8"幻影",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {26, 28, 30},
@@ -1190,6 +1222,7 @@
 
 {   .name = u8"冰咆哮",
     .elem = u8"冰",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {34, 36, 38},
@@ -1225,6 +1258,7 @@
 },
 
 {   .name = u8"莲月剑法",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {38, 40, 42},
@@ -1247,6 +1281,7 @@
 },
 
 {   .name = u8"翔空剑法",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {35, 37, 39},
@@ -1282,6 +1317,7 @@
 },
 
 {   .name = u8"空拳刀法",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {28, 30, 32},
@@ -1296,6 +1332,7 @@
 
 {   .name = u8"月魂断玉",
     .elem = u8"神圣",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {14, 16, 18},
@@ -1341,6 +1378,7 @@
 
 {   .name = u8"月魂灵波",
     .elem = u8"神圣",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {24, 26, 28},
@@ -1385,6 +1423,7 @@
 
 {   .name = u8"冰月神掌",
     .elem = u8"冰",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {9, 11, 13},
@@ -1429,6 +1468,7 @@
 
 {   .name = u8"冰月震天",
     .elem = u8"冰",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {17, 19, 21},
@@ -1474,6 +1514,7 @@
 
 {   .name = u8"霹雳掌",
     .elem = u8"雷",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {8, 10, 12},
@@ -1518,6 +1559,7 @@
 
 {   .name = u8"冰沙掌",
     .elem = u8"冰",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {22, 24, 26},
@@ -1553,6 +1595,7 @@
 
 {   .name = u8"风掌",
     .elem = u8"风",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {10, 12, 14},
@@ -1600,6 +1643,7 @@
 
 {   .name = u8"龙卷风",
     .elem = u8"风",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {35, 37, 39},
@@ -1636,6 +1680,7 @@
 
 {   .name = u8"风震天",
     .elem = u8"风",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {23, 25, 27},
@@ -1682,6 +1727,7 @@
 
 {   .name = u8"击风",
     .elem = u8"风",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {18, 20, 22},
@@ -1726,6 +1772,7 @@
 
 {   .name = u8"回生术",
     .elem = u8"神圣",
+    .favor = FAVOR_FRIEND_GOOD,
     .req
     {
         .level = {35, 37, 39},
@@ -1758,6 +1805,7 @@
 
 {   .name = u8"强魔震法",
     .elem = u8"暗黑",
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .req
     {
         .level = {29, 31, 33},
@@ -1798,6 +1846,7 @@
 
 {   .name = u8"猛虎强势",
     .elem = u8"暗黑",
+    .favor = FAVOR_SELF_GOOD | FAVOR_FRIEND_GOOD,
     .req
     {
         .level = {34, 36, 38},
@@ -1837,6 +1886,7 @@
 },
 
 {   .name = u8"铁布衫",
+    .favor = FAVOR_SELF_GOOD,
     .req
     {
         .level = {44, 47, 50},
@@ -1865,6 +1915,7 @@
 },
 
 {   .name = u8"十方斩",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {40, 43, 46},
@@ -1887,6 +1938,7 @@
 
 {   .name = u8"异形换位",
     .elem = u8"幻影",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {27, 29, 31},
@@ -1952,6 +2004,7 @@
 },
 
 {   .name = u8"破血狂杀",
+    .favor = FAVOR_SELF_GOOD,
     .req
     {
         .level = {48, 51, 54},
@@ -1980,6 +2033,7 @@
 },
 
 {   .name = u8"乾坤大挪移",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {42, 45, 48},
@@ -2013,6 +2067,7 @@
 },
 
 {   .name = u8"斗转星移",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {46, 49, 52},
@@ -2038,6 +2093,7 @@
 
 {   .name = u8"魄冰刺",
     .elem = u8"冰",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {38, 41, 44},
@@ -2065,6 +2121,7 @@
 
 {   .name = u8"怒神霹雳",
     .elem = u8"雷",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {40, 42, 44},
@@ -2100,6 +2157,7 @@
 
 {   .name = u8"凝血离魂",
     .elem = u8"幻影",
+    .favor = FAVOR_SELF_GOOD,
     .req
     {
         .level = {46, 48, 50},
@@ -2127,6 +2185,7 @@
 
 {   .name = u8"焰天火雨",
     .elem = u8"火",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {43, 45, 47},
@@ -2170,6 +2229,7 @@
 
 {   .name = u8"云寂术",
     .elem = u8"神圣",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {38, 41, 44},
@@ -2202,6 +2262,7 @@
 
 {   .name = u8"妙影无踪",
     .elem = u8"暗黑",
+    .favor = FAVOR_SELF_GOOD,
     .req
     {
         .level = {43, 45, 47},
@@ -2227,6 +2288,7 @@
 
 {   .name = u8"阴阳法环",
     .elem = u8"神圣",
+    .favor = FAVOR_SELF_GOOD,
     .req
     {
         .level = {46, 48, 50},
@@ -2278,6 +2340,7 @@
 
 {   .name = u8"移花接玉",
     .elem = u8"幻影",
+    .favor = FAVOR_ENEMY_BAD,
     .req
     {
         .level = {40, 42, 44},

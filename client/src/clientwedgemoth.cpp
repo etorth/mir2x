@@ -4,8 +4,8 @@
 #include "processrun.hpp"
 #include "clientwedgemoth.hpp"
 
-ClientWedgeMoth::ClientWedgeMoth(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-    : ClientMonster(uid, proc, action)
+ClientWedgeMoth::ClientWedgeMoth(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+    : ClientMonster(uid, masterUID, proc, action)
 {
     fflassert(isMonster(u8"楔蛾"));
     switch(action.type){

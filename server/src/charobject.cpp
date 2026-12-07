@@ -291,6 +291,7 @@ void CharObject::dispatchAction(const ActionNode &action)
     std::memset(&amA, 0, sizeof(amA));
 
     amA.UID = UID();
+    amA.masterUID = masterUID();
     amA.mapUID = mapUID();
     amA.viewRange = viewRange();
     amA.action = action;
@@ -329,6 +330,7 @@ void CharObject::dispatchAction(uint64_t uid, const ActionNode &action)
     std::memset(&amA, 0, sizeof(amA));
 
     amA.UID = UID();
+    amA.masterUID = masterUID();
     amA.mapUID = mapUID();
     amA.viewRange = viewRange();
     amA.action = action;

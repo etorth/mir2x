@@ -6,8 +6,8 @@
 class ClientNumaWizard: public ClientMonster
 {
     public:
-        ClientNumaWizard(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientMonster(uid, proc, action)
+        ClientNumaWizard(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientMonster(uid, masterUID, proc, action)
         {
             fflassert(isMonster(u8"诺玛法老") || isMonster(u8"诺玛大法老"));
         }

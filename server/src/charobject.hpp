@@ -105,6 +105,13 @@ class CharObject: public ServerObject
         virtual void reportCO(uint64_t) = 0;
 
     protected:
+        // only monsters can have a master
+        virtual uint64_t masterUID() const
+        {
+            return 0;
+        }
+
+    protected:
         virtual void dispatchAction(          const ActionNode &);
         virtual void dispatchAction(uint64_t, const ActionNode &);
 

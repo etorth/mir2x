@@ -5,8 +5,8 @@
 class ClientWoomaFlamingWarrior: public ClientMonster
 {
     public:
-        ClientWoomaFlamingWarrior(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientMonster(uid, proc, action)
+        ClientWoomaFlamingWarrior(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientMonster(uid, masterUID, proc, action)
         {
             fflassert(isMonster(u8"火焰沃玛"));
         }

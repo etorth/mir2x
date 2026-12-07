@@ -2,8 +2,8 @@
 class ClientTree: public ClientMonster
 {
     public:
-        ClientTree(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientMonster(uid, proc)
+        ClientTree(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientMonster(uid, masterUID, proc)
         {
             switch(action.type){
                 case ACTION_HITTED:

@@ -30,9 +30,12 @@ struct MonsterFrameGfxSeq final
 
 class ClientMonster: public CreatureMovable
 {
+    private:
+        const uint64_t m_masterUID; // 0 if no master
+
     public:
-        ClientMonster(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientMonster(uid, proc)
+        ClientMonster(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientMonster(uid, masterUID, proc)
         {
             switch(action.type){
                 case ACTION_DIE:
@@ -69,7 +72,7 @@ class ClientMonster: public CreatureMovable
         }
 
     protected:
-        ClientMonster(uint64_t, ProcessRun *);
+        ClientMonster(uint64_t, uint64_t, ProcessRun *); // uid, master uid, proc
 
     public:
         bool update(double) override;
@@ -96,6 +99,12 @@ class ClientMonster: public CreatureMovable
         int lookID() const
         {
             return getMR().lookID;
+        }
+
+    public:
+        uint64_t masterUID() const
+        {
+            return m_masterUID;
         }
 
     public:
@@ -153,5 +162,5 @@ class ClientMonster: public CreatureMovable
         bool deadFadeOut() override;
 
     public:
-        static ClientMonster *create(uint64_t, ProcessRun *, const ActionNode &);
+        static ClientMonster *create(uint64_t, uint64_t, ProcessRun *, const ActionNode &); // uid, master uid, proc, action
 };

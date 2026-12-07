@@ -7,7 +7,7 @@
 class ClientEvilCentipede: public ClientStandMonster
 {
     public:
-        ClientEvilCentipede(uint64_t, ProcessRun *, const ActionNode &);
+        ClientEvilCentipede(uint64_t, uint64_t, ProcessRun *, const ActionNode &);
 
     public:
         MonsterFrameGfxSeq getFrameGfxSeq(int motion, int) const override

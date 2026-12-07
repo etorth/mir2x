@@ -6,6 +6,7 @@
 #include "sysconst.hpp"
 #include "motion.hpp"
 #include "colorf.hpp"
+#include "protocoldef.hpp"
 
 enum MagicElemType: int
 {
@@ -282,6 +283,9 @@ struct MagicRecord
 {
     const char8_t *name = nullptr;
     const char8_t *elem = nullptr;
+
+    const bool passive = false;      // works by itself once learnt, can't be cast
+    const int  favor   = FAVOR_NONE; // FavorBitType bits
 
     const struct MagicReq
     {

@@ -6,8 +6,8 @@
 class ClientMonkZombie: public ClientMonster
 {
     public:
-        ClientMonkZombie(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientMonster(uid, proc)
+        ClientMonkZombie(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientMonster(uid, masterUID, proc)
         {
             fflassert(isMonster(u8"僧侣僵尸"));
             switch(action.type){

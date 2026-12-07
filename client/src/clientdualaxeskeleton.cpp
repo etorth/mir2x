@@ -3,8 +3,8 @@
 #include "processrun.hpp"
 #include "clientdualaxeskeleton.hpp"
 
-ClientDualAxeSkeleton::ClientDualAxeSkeleton(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-    : ClientMonster(uid, proc, action)
+ClientDualAxeSkeleton::ClientDualAxeSkeleton(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+    : ClientMonster(uid, masterUID, proc, action)
 {
     fflassert(isMonster(u8"掷斧骷髅"));
     switch(action.type){

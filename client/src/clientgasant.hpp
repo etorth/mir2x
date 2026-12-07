@@ -6,8 +6,8 @@
 class ClientGasAnt: public ClientMonster
 {
     public:
-        ClientGasAnt(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientMonster(uid, proc, action)
+        ClientGasAnt(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientMonster(uid, masterUID, proc, action)
         {
             fflassert(isMonster(u8"爆毒蚂蚁"));
         }

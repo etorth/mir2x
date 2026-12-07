@@ -7,8 +7,8 @@
 class ClientLightBoltZombie: public ClientMonster
 {
     public:
-        ClientLightBoltZombie(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientMonster(uid, proc, action)
+        ClientLightBoltZombie(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientMonster(uid, masterUID, proc, action)
         {
             fflassert(isMonster(u8"雷电僵尸"));
             switch(action.type){

@@ -3,8 +3,8 @@
 #include "processrun.hpp"
 #include "clienttaodog.hpp"
 
-ClientTaoDog::ClientTaoDog(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-    : ClientStandMonster(uid, proc)
+ClientTaoDog::ClientTaoDog(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+    : ClientStandMonster(uid, masterUID, proc)
 {
     fflassert(isMonster(u8"神兽"));
     switch(action.type){

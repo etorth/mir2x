@@ -8,8 +8,8 @@
 class ClientRebornZombie: public ClientStandMonster
 {
     public:
-        ClientRebornZombie(uint64_t uid, ProcessRun *proc, const ActionNode &action)
-            : ClientStandMonster(uid, proc)
+        ClientRebornZombie(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
+            : ClientStandMonster(uid, masterUID, proc)
         {
             switch(action.type){
                 case ACTION_SPAWN:

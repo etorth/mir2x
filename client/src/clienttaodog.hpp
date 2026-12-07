@@ -7,7 +7,7 @@
 class ClientTaoDog: public ClientStandMonster
 {
     public:
-        ClientTaoDog(uint64_t, ProcessRun *, const ActionNode &);
+        ClientTaoDog(uint64_t, uint64_t, ProcessRun *, const ActionNode &);
 
     public:
         MonsterFrameGfxSeq getFrameGfxSeq(int motion, int) const override
