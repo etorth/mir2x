@@ -525,6 +525,11 @@ class ProcessRun: public Process
         // by a key on PC, by a magic slot on mobile
         void castMagic(uint32_t);
 
+    public:
+        // pie over a magic icon filling clockwise as the cooldown passes, red to green, faint green when ready
+        // a square icon gets a bigger pie reaching its corners, only the middle square drawn
+        void drawMagicCoolDown(uint32_t, int, int, int, bool) const;
+
     private:
         // mobile has no pointer, picks by the magic's favor bits, 0 if nothing fits
         //

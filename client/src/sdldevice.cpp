@@ -1001,7 +1001,7 @@ SDL_Texture *SDLDevice::getCover(int r, int angle)
     fflassert(r > 0);
     fflassert(angle >= 0 && angle <= 360);
 
-    const int key = r * 360 + angle;
+    const int key = r * 361 + angle; // angle takes 361 values, [0, 360]
     if(auto p = m_cover.find(key); p != m_cover.end()){
         if(p->second){
             return p->second;

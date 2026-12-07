@@ -53,6 +53,7 @@ void MagicSlotBoard::drawDefault(Widget::ROIMap m) const
         const auto &loc = m_slotLocList[slot];
         if(const auto &button = m_buttonList[slot]){
             drawAsChild(button.get(), DIR_UPLEFT, slotX(loc), slotY(loc), m);
+            m_processRun->drawMagicCoolDown(button->magicID(), drawX + slotX(loc), drawY + slotY(loc), loc.size, true);
         }
         else if(auto texPtr = g_progUseDB->retrieve(m_emptySlotTexID)){
             const auto [texW, texH] = SDLDeviceHelper::getTextureSize(texPtr);

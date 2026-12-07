@@ -470,21 +470,9 @@ void ProcessRun::draw() const
         for(const auto &[magicID, magicKey]: dynamic_cast<const SkillBoard *>(this->getWidget("SkillBoard"))->getConfig().getMagicKeyList()){
             if(const auto iconGfx = SkillBoard::getMagicIconGfx(magicID); iconGfx && iconGfx->magicIcon != SYS_U32NIL){
                 if(auto texPtr = g_progUseDB->retrieve(iconGfx->magicIcon + to_u32(0X00001000))){
-                    g_sdlDevice->drawTexture(texPtr, magicKeyOffX, 0);
-                    const auto coolDownAngle = getMyHero()->getMagicCoolDownAngle(magicID);
-                    const auto colorRatio = [coolDownAngle]() -> float
-                    {
-                        const float r = to_f(coolDownAngle) / 360.0;
-                        return r * r * r * r;
-                    }();
-
                     const auto texW = SDLDeviceHelper::getTextureWidth(texPtr);
-                    const auto coverTexW = std::lround(1.41421356237309504880 * texW);
-                    auto coverTexPtr = g_sdlDevice->getCover(coverTexW / 2, coolDownAngle);
-                    SDLDeviceHelper::EnableTextureModColor enableModColor(coverTexPtr, colorf::fadeRGBA(colorf::RGBA(255, 51, 51, 255), colorf::GREEN + colorf::A_SHF(80), colorRatio));
-
-                    const auto offCoverX = (coverTexW - texW) / 2;
-                    g_sdlDevice->drawTexture(coverTexPtr, magicKeyOffX, 0, offCoverX, offCoverX, texW, texW);
+                    g_sdlDevice->drawTexture(texPtr, magicKeyOffX, 0);
+                    drawMagicCoolDown(magicID, magicKeyOffX, 0, texW, false);
                     magicKeyOffX += texW;
                 }
             }
@@ -2927,6 +2915,33 @@ void ProcessRun::drawFPS() const
     g_sdlDevice->fillRectangle(colorf::BLACK + colorf::A_SHF(200), fpsBoard.dx() - 1, fpsBoard.dy(), fpsBoard.w() + 1, fpsBoard.h());
     g_sdlDevice->drawRectangle(colorf::BLUE  + colorf::A_SHF(255), fpsBoard.dx() - 1, fpsBoard.dy(), fpsBoard.w() + 1, fpsBoard.h());
     fpsBoard.drawRoot({});
+}
+
+void ProcessRun::drawMagicCoolDown(uint32_t magicID, int drawX, int drawY, int size, bool round) const
+{
+    const auto coolDownAngle = getMyHero()->getMagicCoolDownAngle(magicID);
+    const auto colorRatio = [coolDownAngle]() -> float
+    {
+        const float r = to_f(coolDownAngle) / 360.0;
+        return r * r * r * r;
+    }();
+
+    const auto coverColor = colorf::fadeRGBA(colorf::RGBA(255, 51, 51, 255), colorf::GREEN + colorf::A_SHF(80), colorRatio);
+    if(round){
+        auto coverTexPtr = g_sdlDevice->getCover((size + 1) / 2, coolDownAngle);
+        SDLDeviceHelper::EnableTextureModColor enableModColor(coverTexPtr, coverColor);
+
+        const auto coverTexW = SDLDeviceHelper::getTextureWidth(coverTexPtr); // size - 1 for even size
+        g_sdlDevice->drawTexture(coverTexPtr, drawX, drawY, size, size, 0, 0, coverTexW, coverTexW);
+    }
+    else{
+        const auto coverTexW = std::lround(1.41421356237309504880 * size);
+        auto coverTexPtr = g_sdlDevice->getCover(coverTexW / 2, coolDownAngle);
+        SDLDeviceHelper::EnableTextureModColor enableModColor(coverTexPtr, coverColor);
+
+        const auto offCoverX = (coverTexW - size) / 2;
+        g_sdlDevice->drawTexture(coverTexPtr, drawX, drawY, offCoverX, offCoverX, size, size);
+    }
 }
 
 void ProcessRun::checkMagicSpell(const SDL_Event &event)
