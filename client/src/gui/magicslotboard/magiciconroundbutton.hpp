@@ -32,6 +32,7 @@ class MagicIconRoundButton: public TrigfxButton
         };
 
     private:
+        const uint32_t m_magicID;
         const uint32_t m_iconID;
 
     private:
@@ -41,4 +42,10 @@ class MagicIconRoundButton: public TrigfxButton
 
     public:
         MagicIconRoundButton(MagicIconRoundButton::InitArgs);
+
+    public:
+        uint32_t magicID() const
+        {
+            return m_magicID;
+        }
 };

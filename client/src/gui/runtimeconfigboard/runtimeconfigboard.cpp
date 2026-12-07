@@ -1050,6 +1050,12 @@ void RuntimeConfigBoard::setDropItemRule(uint32_t itemID, uint32_t flag, bool en
     reportRuntimeConfig<RTCFG_DROPITEMRULE>(itemID);
 }
 
+void RuntimeConfigBoard::setMagicSlot(size_t slot, uint32_t magicID)
+{
+    SDRuntimeConfig_setConfig<RTCFG_MAGICSLOT>(m_sdRuntimeConfig, slot, magicID);
+    reportRuntimeConfig<RTCFG_MAGICSLOT>(slot);
+}
+
 void RuntimeConfigBoard::updateWindowGeometry(std::optional<std::tuple<int, int>> pixelSize)
 {
     const auto scale = SDRuntimeConfig_getConfig<RTCFG_WINDOWSCALE>(m_sdRuntimeConfig);

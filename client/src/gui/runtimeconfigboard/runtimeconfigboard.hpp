@@ -91,6 +91,9 @@ class RuntimeConfigBoard: public Widget
         void     setDropItemRule(uint32_t, uint32_t, bool);
 
     public:
+        void setMagicSlot(size_t, uint32_t); // slot, magicID, 0 clears the slot
+
+    public:
         //和平 ->
         //编队 ->
         //行会 ->

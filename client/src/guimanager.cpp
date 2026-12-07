@@ -43,6 +43,7 @@ GUIManager::GUIManager(ProcessRun *argProc)
           DIR_DOWNRIGHT,
           []{ return g_sdlDevice->getWindowLogicalWidth() - 20; },
           [this]{ return g_sdlDevice->getWindowLogicalHeight() - m_controlBoard.h() - 20; },
+          argProc,
       }
 
     , m_friendChatBoard
@@ -350,6 +351,10 @@ Widget *GUIManager::getWidget(const std::string_view &name)
 
     else if(name == "JoystickBoard"){
         return &m_joystickBoard;
+    }
+
+    else if(name == "MagicSlotBoard"){
+        return &m_magicSlotBoard;
     }
 
     else if(name == "FriendChatBoard"){

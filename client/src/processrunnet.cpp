@@ -83,6 +83,7 @@ void ProcessRun::on_SM_PLAYERCONFIG(const uint8_t *buf, size_t bufSize)
 {
     const auto sdPC = cerealf::deserialize<SDPlayerConfig>(buf, bufSize);
     dynamic_cast<RuntimeConfigBoard *>(getWidget("RuntimeConfigBoard"))->setConfig(sdPC.runtimeConfig);
+    dynamic_cast<MagicSlotBoard     *>(getWidget("MagicSlotBoard"    ))->loadConfig();
 
     for(const auto &[magicID, key]: sdPC.magicKeyList.keyList){
         dynamic_cast<SkillBoard *>(getWidget("SkillBoard"))->getConfig().setMagicKey(magicID, key);

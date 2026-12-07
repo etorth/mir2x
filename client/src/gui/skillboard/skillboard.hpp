@@ -2,6 +2,8 @@
 #include <list>
 #include <array>
 #include <memory>
+#include <cstdint>
+#include <optional>
 #include "strf.hpp"
 #include "mathf.hpp"
 #include "raiitimer.hpp"
@@ -148,6 +150,23 @@ class SkillBoard: public Widget
     private:
         TritexButton m_closeButton;
 
+    private:
+        // mobile, a press on the icon of a learnt active magic
+        // drag it past the slop and release on a magic slot puts the magic there
+        struct MagicDrag
+        {
+            uint32_t magicID = 0;
+
+            float pressX = 0.0f;
+            float pressY = 0.0f;
+
+            bool dragged = false;
+
+            float x = 0.0f; // finger
+            float y = 0.0f;
+        };
+        std::optional<MagicDrag> m_magicDrag;
+
     public:
         SkillBoard(int, int, ProcessRun *, Widget * = nullptr, bool = false);
 
@@ -157,6 +176,13 @@ class SkillBoard: public Widget
 
     public:
         bool processEventDefault(const SDL_Event &, bool, Widget::ROIMap) override;
+
+    private:
+        bool processMagicDragEvent(const SDL_Event &, Widget::ROIMap);
+
+    public:
+        // drops the dragged magic icon, the following button up doesn't put it into a slot
+        void cancelTouch();
 
     private:
         static Widget::ROI getPageRectange()

@@ -1,7 +1,10 @@
+#include <utility>
 #include "dbcomid.hpp"
 #include "progusedb.hpp"
 #include "sdldevice.hpp"
+#include "touchrouter.hpp"
 #include "processrun.hpp"
+#include "gui/magicslotboard/magicslotboard.hpp"
 #include "skillpage.hpp"
 #include "skillboard.hpp"
 #include "tritexbutton.hpp"
@@ -208,6 +211,20 @@ void SkillBoard::drawDefault(Widget::ROIMap m) const
     }
 
     drawChild(&m_pageCanvas, m);
+
+    if(m_magicDrag.has_value() && m_magicDrag->dragged){
+        const auto fingerX = to_d(m_magicDrag->x);
+        const auto fingerY = to_d(m_magicDrag->y);
+
+        const auto slotBoard = dynamic_cast<const MagicSlotBoard *>(m_processRun->getWidget("MagicSlotBoard"));
+        if(const auto slot = slotBoard->slotAt(fingerX, fingerY); slot >= 0){
+            slotBoard->drawDropHint(slot);
+        }
+
+        if(auto texPtr = g_progUseDB->retrieve(getMagicIconGfx(m_magicDrag->magicID)->magicIcon)){
+            g_sdlDevice->drawTexture(texPtr, DIR_NONE, fingerX, fingerY);
+        }
+    }
 }
 
 bool SkillBoard::processEventDefault(const SDL_Event &event, bool valid, Widget::ROIMap m)
@@ -218,6 +235,10 @@ bool SkillBoard::processEventDefault(const SDL_Event &event, bool valid, Widget:
 
     if(!valid){
         return consumeFocus(false);
+    }
+
+    if(m_magicDrag.has_value() && processMagicDragEvent(event, m)){
+        return consumeFocus(true);
     }
 
     if(m_closeButton.processEventParent(event, valid, m)){
@@ -239,6 +260,23 @@ bool SkillBoard::processEventDefault(const SDL_Event &event, bool valid, Widget:
     }
 
     if(m_pageCanvas.processEventParent(event, valid, m)){
+        if(SDLDevice::touchInput() && event.type == SDL_EVENT_MOUSE_BUTTON_DOWN && event.button.button == SDL_BUTTON_LEFT){
+            for(const auto button: m_skillPageList.at(m_selectedTabIndex)->getMagicIconButtonList()){
+                if(button->cursorOn() && m_config.hasMagicID(button->magicID()) && !getMagicIconGfx(button->magicID())->passive){
+                    m_magicDrag = MagicDrag
+                    {
+                        .magicID = button->magicID(),
+
+                        .pressX = event.button.x,
+                        .pressY = event.button.y,
+
+                        .x = event.button.x,
+                        .y = event.button.y,
+                    };
+                    break;
+                }
+            }
+        }
         return consumeFocus(true);
     }
 
@@ -276,6 +314,58 @@ bool SkillBoard::processEventDefault(const SDL_Event &event, bool valid, Widget:
                 return consumeFocus(false);
             }
     }
+}
+
+bool SkillBoard::processMagicDragEvent(const SDL_Event &event, Widget::ROIMap m)
+{
+    switch(event.type){
+        case SDL_EVENT_MOUSE_MOTION:
+            {
+                if(!(event.motion.state & SDL_BUTTON_LMASK)){
+                    m_magicDrag.reset(); // the button up went to other widgets
+                    return false;
+                }
+
+                m_magicDrag->x = event.motion.x;
+                m_magicDrag->y = event.motion.y;
+
+                if(!m_magicDrag->dragged){
+                    const auto slop = g_sdlDevice->dpToLogical(TouchRouter::SLOP_DP);
+                    m_magicDrag->dragged = mathf::LDistance2<float>(event.motion.x, event.motion.y, m_magicDrag->pressX, m_magicDrag->pressY) > slop * slop;
+                }
+                return true; // the board doesn't move
+            }
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            {
+                if(event.button.button != SDL_BUTTON_LEFT){
+                    return false;
+                }
+
+                if(const auto drag = std::exchange(m_magicDrag, std::nullopt).value(); drag.dragged){
+                    auto slotBoard = dynamic_cast<MagicSlotBoard *>(m_processRun->getWidget("MagicSlotBoard"));
+                    if(const auto slot = slotBoard->slotAt(to_d(event.button.x), to_d(event.button.y)); slot >= 0){
+                        slotBoard->setSlotMagic(slot, drag.magicID);
+                    }
+                }
+
+                m_pageCanvas.processEventParent(event, true, m); // the icon leaves its pressed state
+                return true;
+            }
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            {
+                m_magicDrag.reset();
+                return false;
+            }
+        default:
+            {
+                return false;
+            }
+    }
+}
+
+void SkillBoard::cancelTouch()
+{
+    m_magicDrag.reset();
 }
 
 void SkillBoard::drawTabName(Widget::ROIMap m) const

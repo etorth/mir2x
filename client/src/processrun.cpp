@@ -2003,6 +2003,7 @@ void ProcessRun::cancelMouse()
     m_touchItemPress.reset();
     dynamic_cast<InventoryBoard   *>(getWidget("InventoryBoard"  ))->cancelTouch();
     dynamic_cast<QuickAccessBoard *>(getWidget("QuickAccessBoard"))->cancelTouch();
+    dynamic_cast<SkillBoard       *>(getWidget("SkillBoard"      ))->cancelTouch();
 }
 
 bool ProcessRun::processFinger(const SDL_Event &event)

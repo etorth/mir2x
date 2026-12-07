@@ -26,10 +26,11 @@ MagicIconRoundButton::MagicIconRoundButton(MagicIconRoundButton::InitArgs args)
           .parent = std::move(args.parent),
       }}
 
-      // round icons pair with the skill board's square icons: 0X05001xxx -> 0X05003xxx
-    , m_iconID(SkillBoard::getMagicIconGfx(fflcheck(args.magicID, true
+    , m_magicID(fflcheck(args.magicID, true
                 && DBCOM_MAGICRECORD(args.magicID)
-                && SkillBoard::getMagicIconGfx(args.magicID)))->magicIcon + 0X2000)
+                && SkillBoard::getMagicIconGfx(args.magicID)))
+
+    , m_iconID(SkillBoard::getMagicIconGfx(m_magicID)->magicIcon + 0X2000)
 
     , m_off
       {{
