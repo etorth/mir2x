@@ -32,7 +32,8 @@ std::u8string SDItem::getXMLLayout(const std::unordered_map<int, std::string> & 
         std::string actionStr;
         for(const auto action: {SDItem::XML_CONSUME, SDItem::XML_DROP}){
             if(const auto p = params.find(action); p != params.end()){
-                actionStr += str_printf(R"###(%s<event id='%d'>%s</event>)###", actionStr.empty() ? "" : " ", static_cast<int>(action), p->second.c_str());
+                // tinyxml2 drops a blank between tags, keeps it inside <t>
+                actionStr += str_printf(R"###(%s<event id='%d'>%s</event>)###", actionStr.empty() ? "" : "<t> </t>", static_cast<int>(action), p->second.c_str());
             }
         }
 

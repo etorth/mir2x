@@ -78,7 +78,7 @@ QuickAccessBoard::QuickAccessBoard(
 
     , m_menuText
       {{
-          .initXML = "<layout><par><event id='use'>使用</event> <event id='takeoff'>取下</event></par></layout>",
+          .initXML = "<layout><par><event id='use'>使用</event><t> </t><event id='takeoff'>取下</event></par></layout>", // tinyxml2 drops a blank between tags, keeps it inside <t>
           .onClickText = [this](const std::unordered_map<std::string, std::string> &attrList, int event)
           {
               if(event == BEVENT_RELEASE){
