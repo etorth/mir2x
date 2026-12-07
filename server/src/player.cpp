@@ -1931,7 +1931,7 @@ corof::awaitable<> Player::onCMActionSpell(CMAction cmA)
                 fflassert(buffID);
                 fflassert(br);
 
-                if(cmA.action.aimUID){
+                if(cmA.action.aimUID && cmA.action.aimUID != UID()){
                     switch(uidf::getUIDType(cmA.action.aimUID)){
                         case UID_MON:
                         case UID_PLY:
