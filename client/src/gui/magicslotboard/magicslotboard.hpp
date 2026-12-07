@@ -17,6 +17,12 @@ class MagicSlotBoard: public Widget
         constexpr static uint32_t m_emptySlotTexID = 0X05010000;
 
     private:
+        // every round magic icon texture is 74 x 74, a bronze ring around an inner disc
+        // the ring with its transparent margin takes 9 pixels from the edge, leaves a disc of diameter 56
+        constexpr static int m_iconTexSize  = 74;
+        constexpr static int m_iconRingSize =  9;
+
+    private:
         struct SlotLoc
         {
             int x;    // slot center relative to the big slot center, in dp
@@ -28,10 +34,11 @@ class MagicSlotBoard: public Widget
         // every slot keeps a 6dp gap to the slots it leans on
         //
         //     inner ring: hugs the big slot, neighbors hug each other, radius 66, every 48.3 degrees
-        //     outer ring: one in each gap of the inner ring, radius 100, leaning on two inner slots
-        //                 one beyond each of the three ends of the inner ring, radius 114
+        //     outer ring: only above and below, the left side stays open
+        //                 one in the top gap and one in the bottom gap of the inner ring, radius 100, leaning on two inner slots
+        //                 one beyond the top end and one beyond the bottom end of the inner ring, radius 114
         //
-        constexpr static std::array<SlotLoc, 13> m_slotLocList
+        constexpr static std::array<SlotLoc, 10> m_slotLocList
         {{
             {   0,    0, 72}, // big slot
 
@@ -43,20 +50,17 @@ class MagicSlotBoard: public Widget
 
             {  13, -113, 36}, // outer ring, top to bottom
             { -30,  -95, 36},
-            { -91,  -41, 36},
-            {-114,    0, 36},
-            { -91,   41, 36},
             { -30,   95, 36},
             {  13,  113, 36},
         }};
 
         // big slot center in the board in dp
-        // the outer ring reaches 132 left and 131 up and down, the big slot reaches 36 right
-        constexpr static int m_centerX = 132;
+        // the inner ring reaches 90 left, the outer ring reaches 131 up and down, the big slot reaches 36 right
+        constexpr static int m_centerX = 90;
         constexpr static int m_centerY = 131;
 
         constexpr static int m_boardW = m_centerX + 36;
-        constexpr static int m_boardH = m_centerY * 2;
+        constexpr static int m_boardH = m_centerY *  2;
 
     private:
         ProcessRun *m_processRun;

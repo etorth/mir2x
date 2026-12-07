@@ -17,8 +17,8 @@ class JoystickBoard: public Widget
         constexpr static uint32_t m_knobTexID = 0X00003001;
 
     private:
-        constexpr static int m_baseSize = 160; // dp, textures are 384 and 120
-        constexpr static int m_knobSize =  50;
+        constexpr static int m_baseSize = 128; // dp, textures are 384 and 120
+        constexpr static int m_knobSize =  40;
 
     private:
         ProcessRun *m_processRun;

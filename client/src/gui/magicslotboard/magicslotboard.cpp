@@ -54,7 +54,14 @@ void MagicSlotBoard::drawDefault(Widget::ROIMap m) const
         const auto r = slotROI(m_slotLocList[slot]);
         if(const auto &button = m_buttonList[slot]){
             drawAsChild(button.get(), DIR_UPLEFT, r.x, r.y, m);
-            m_processRun->drawMagicCoolDown(button->magicID(), drawX + r.x, drawY + r.y, r.w, true);
+
+            // the pie covers only the inner disc while cooling down, nothing once ready
+            // same ring width on both sides keeps the disc centered
+
+            if(m_processRun->getMyHero()->getMagicCoolDownAngle(button->magicID()) < 360){
+                const auto ringSize = to_d(std::lround(to_f(r.w) * m_iconRingSize / m_iconTexSize));
+                m_processRun->drawMagicCoolDown(button->magicID(), drawX + r.x + ringSize, drawY + r.y + ringSize, r.w - ringSize * 2, true);
+            }
         }
         else if(auto texPtr = g_progUseDB->retrieve(m_emptySlotTexID)){
             const auto [texW, texH] = SDLDeviceHelper::getTextureSize(texPtr);
