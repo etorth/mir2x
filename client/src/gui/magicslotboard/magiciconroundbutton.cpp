@@ -16,7 +16,7 @@ MagicIconRoundButton::MagicIconRoundButton(MagicIconRoundButton::InitArgs args)
 
           .gfxFunc = [this](int state) -> const Widget *
           {
-              if(Widget::evalBool(m_keepDown, this)){
+              if(Widget::evalBool(m_showDown, this)){
                   return &m_down;
               }
 
@@ -45,7 +45,7 @@ MagicIconRoundButton::MagicIconRoundButton(MagicIconRoundButton::InitArgs args)
                 && SkillBoard::getMagicIconGfx(args.magicID)))
 
     , m_iconID(SkillBoard::getMagicIconGfx(m_magicID)->magicIcon + 0X2000)
-    , m_keepDown(std::move(args.keepDown))
+    , m_showDown(std::move(args.showDown))
 
     , m_off
       {{
