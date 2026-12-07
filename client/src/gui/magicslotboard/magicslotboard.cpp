@@ -151,10 +151,10 @@ MagicIconRoundButton *MagicSlotBoard::makeButton(size_t slot, uint32_t magicID)
 
         .onTrigger = [magicID, this](int)
         {
-            m_processRun->castMagic(magicID);
+            m_processRun->useMagic(magicID);
         },
 
-        .onClickDone = false, // casts on press
+        .onClickDone = false, // uses on press
 
         // a switch magic which is on, i.e. 烈火剑法, stays pressed
         .showDown = [magicID, this]

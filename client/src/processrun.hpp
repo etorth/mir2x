@@ -523,7 +523,8 @@ class ProcessRun: public Process
 
     public:
         // by a key on PC, by a magic slot on mobile
-        void castMagic(uint32_t);
+        // casts, arms or toggles the magic by its MagicCastType
+        void useMagic(uint32_t);
 
     public:
         // pie over a magic icon filling clockwise as the cooldown passes, red to green, faint green when ready

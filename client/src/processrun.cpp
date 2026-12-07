@@ -2952,11 +2952,11 @@ void ProcessRun::checkMagicSpell(const SDL_Event &event)
     }
 
     if(const auto magicID = dynamic_cast<SkillBoard *>(getWidget("SkillBoard"))->getConfig().key2MagicID(key)){
-        castMagic(magicID);
+        useMagic(magicID);
     }
 }
 
-void ProcessRun::castMagic(uint32_t magicID)
+void ProcessRun::useMagic(uint32_t magicID)
 {
     // PC: always setup the target UID
     // even the magic itself is cooling down
