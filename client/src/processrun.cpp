@@ -2977,6 +2977,12 @@ void ProcessRun::castMagic(uint32_t magicID)
         return;
     }
 
+    // switched here, the next strike in trackAttack() uses it
+    if(const auto castType = DBCOM_MAGICRECORD(magicID).castType; castType == MCT_ONESTRIKE || castType == MCT_TOGGLE){
+        getMyHero()->toggleSwingMagic(magicID);
+        return;
+    }
+
     // mobile has no pointer, only magics aimed at a creature or the ground pick their target
     const auto fnAimUID = [magicID, this]() -> uint64_t
     {
@@ -3008,15 +3014,6 @@ void ProcessRun::castMagic(uint32_t magicID)
                         .aimY = aimY,
                     });
                 }
-                break;
-            }
-        case DBCOM_MAGICID(u8"烈火剑法"):
-        case DBCOM_MAGICID(u8"翔空剑法"):
-        case DBCOM_MAGICID(u8"莲月剑法"):
-        case DBCOM_MAGICID(u8"半月弯刀"):
-        case DBCOM_MAGICID(u8"十方斩"):
-            {
-                getMyHero()->toggleSwingMagic(magicID);
                 break;
             }
         case DBCOM_MAGICID(u8"圣言术"):

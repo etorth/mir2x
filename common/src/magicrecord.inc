@@ -471,7 +471,7 @@
 },
 
 {   .name = u8"基本剑术",
-    .passive = true,
+    .castType = MCT_PASSIVE,
     .favor = FAVOR_SELF_GOOD,
     .req
     {
@@ -482,7 +482,7 @@
 },
 
 {   .name = u8"精神力战法",
-    .passive = true,
+    .castType = MCT_PASSIVE,
     .favor = FAVOR_SELF_GOOD,
     .req
     {
@@ -525,7 +525,7 @@
 },
 
 {   .name = u8"攻杀剑术",
-    .passive = true,
+    .castType = MCT_PASSIVE,
     .favor = FAVOR_ENEMY_BAD,
     .req
     {
@@ -610,6 +610,7 @@
 },
 
 {   .name = u8"刺杀剑术",
+    .castType = MCT_TOGGLE, // no strike uses it yet, see ProcessRun::trackAttack()
     .favor = FAVOR_ENEMY_BAD,
     .req
     {
@@ -1070,6 +1071,7 @@
 },
 
 {   .name = u8"半月弯刀",
+    .castType = MCT_TOGGLE,
     .favor = FAVOR_ENEMY_BAD,
     .req
     {
@@ -1092,6 +1094,7 @@
 },
 
 {   .name = u8"烈火剑法",
+    .castType = MCT_ONESTRIKE,
     .favor = FAVOR_ENEMY_BAD,
     .req
     {
@@ -1258,6 +1261,7 @@
 },
 
 {   .name = u8"莲月剑法",
+    .castType = MCT_ONESTRIKE,
     .favor = FAVOR_ENEMY_BAD,
     .req
     {
@@ -1281,6 +1285,7 @@
 },
 
 {   .name = u8"翔空剑法",
+    .castType = MCT_ONESTRIKE,
     .favor = FAVOR_ENEMY_BAD,
     .req
     {
@@ -1915,6 +1920,7 @@
 },
 
 {   .name = u8"十方斩",
+    .castType = MCT_TOGGLE,
     .favor = FAVOR_ENEMY_BAD,
     .req
     {

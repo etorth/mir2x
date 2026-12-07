@@ -43,7 +43,7 @@ void SkillBoardConfig::setMagicKey(uint32_t magicID, std::optional<char> key)
     fflassert(SkillBoard::getMagicIconGfx(magicID));
 
     fflassert(hasMagicID(magicID));
-    fflassert(!DBCOM_MAGICRECORD(magicID).passive);
+    fflassert(DBCOM_MAGICRECORD(magicID).castType != MCT_PASSIVE);
     fflassert(!key.has_value() || SDMagicKeyList::validKey(key.value()));
 
     m_learnedMagicList[magicID].key = key;

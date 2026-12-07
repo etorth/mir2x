@@ -457,6 +457,18 @@ enum BuffStateType: int
     BFS_END,
 };
 
+// how a player uses a learnt magic
+enum MagicCastType: int
+{
+    MCT_NONE      = 0,
+    MCT_BEGIN     = 1,
+    MCT_CAST      = 1, // tap or key to cast once cooled down, i.e. 火球术
+    MCT_ONESTRIKE,     // tap to arm the next strike, cleared by the strike or another tap, i.e. 烈火剑法
+    MCT_TOGGLE,        // tap to switch on, stays on until tapped again, i.e. 半月弯刀
+    MCT_PASSIVE,       // works by itself once learnt, can't be used by hand, i.e. 基本剑术
+    MCT_END,
+};
+
 // magic or buff effect on the target, by the target's relation to the caster
 // XXX_SE: side effect on who is not the target
 //

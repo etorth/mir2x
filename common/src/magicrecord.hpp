@@ -284,8 +284,8 @@ struct MagicRecord
     const char8_t *name = nullptr;
     const char8_t *elem = nullptr;
 
-    const bool passive = false;      // works by itself once learnt, can't be cast
-    const int  favor   = FAVOR_NONE; // FavorBitType bits
+    const int castType = MCT_CAST;   // MagicCastType
+    const int favor    = FAVOR_NONE; // FavorBitType bits
 
     const struct MagicReq
     {
