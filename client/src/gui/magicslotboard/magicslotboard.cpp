@@ -162,12 +162,12 @@ MagicIconRoundButton *MagicSlotBoard::makeButton(size_t slot, uint32_t magicID)
             return m_processRun->getMyHero()->hasSwingMagic(magicID);
         },
 
-        // deactivated while cooling down, unless it's a switch magic which is on
+        // deactivated while cooling down, except a MCT_TOGGLE magic which can be switched any time
         .attrs
         {
             .active = [magicID, this]
             {
-                return m_processRun->getMyHero()->hasSwingMagic(magicID) || m_processRun->getMyHero()->getMagicCoolDownAngle(magicID) >= 360;
+                return DBCOM_MAGICRECORD(magicID).castType == MCT_TOGGLE || m_processRun->getMyHero()->getMagicCoolDownAngle(magicID) >= 360;
             },
         },
     }};

@@ -1728,26 +1728,33 @@ bool ProcessRun::trackAttack(bool bForce, uint64_t nUID)
                 {
                     .magicID = [this]() -> uint32_t
                     {
+                        // a switch magic strikes only when it's on and cooled down
+                        // the strike starts its cooldown, a toggle stays on and waits for the next ready strike
+                        const auto fnReady = [this](uint32_t magicID)
+                        {
+                            return getMyHero()->hasSwingMagic(magicID) && getMyHero()->getMagicCoolDownAngle(magicID) >= 360;
+                        };
+
                         if(getMyHero()->getNextStrike()){
                             getMyHero()->setNextStrike(false);
                             return DBCOM_MAGICID(u8"攻杀剑术");
                         }
-                        else if(getMyHero()->hasSwingMagic(DBCOM_MAGICID(u8"莲月剑法"))){
+                        else if(fnReady(DBCOM_MAGICID(u8"莲月剑法"))){
                             getMyHero()->toggleSwingMagic(DBCOM_MAGICID(u8"莲月剑法"), false);
                             return DBCOM_MAGICID(u8"莲月剑法");
                         }
-                        else if(getMyHero()->hasSwingMagic(DBCOM_MAGICID(u8"翔空剑法"))){
+                        else if(fnReady(DBCOM_MAGICID(u8"翔空剑法"))){
                             getMyHero()->toggleSwingMagic(DBCOM_MAGICID(u8"翔空剑法"), false);
                             return DBCOM_MAGICID(u8"翔空剑法");
                         }
-                        else if(getMyHero()->hasSwingMagic(DBCOM_MAGICID(u8"烈火剑法"))){
+                        else if(fnReady(DBCOM_MAGICID(u8"烈火剑法"))){
                             getMyHero()->toggleSwingMagic(DBCOM_MAGICID(u8"烈火剑法"), false);
                             return DBCOM_MAGICID(u8"烈火剑法");
                         }
-                        else if(getMyHero()->hasSwingMagic(DBCOM_MAGICID(u8"十方斩"))){
+                        else if(fnReady(DBCOM_MAGICID(u8"十方斩"))){
                             return DBCOM_MAGICID(u8"十方斩");
                         }
-                        else if(getMyHero()->hasSwingMagic(DBCOM_MAGICID(u8"半月弯刀"))){
+                        else if(fnReady(DBCOM_MAGICID(u8"半月弯刀"))){
                             return DBCOM_MAGICID(u8"半月弯刀");
                         }
                         else{
@@ -2972,13 +2979,20 @@ void ProcessRun::useMagic(uint32_t magicID)
         }
     }
 
+    // switched any time, the cooldown only keeps strikes in trackAttack() from using it
+    const auto castType = DBCOM_MAGICRECORD(magicID).castType;
+    if(castType == MCT_TOGGLE){
+        getMyHero()->toggleSwingMagic(magicID);
+        return;
+    }
+
     if(getMyHero()->getMagicCoolDownAngle(magicID) < 360){
         addCBLog(CBLOG_ERR, u8"%s尚未冷却", to_cstr(DBCOM_MAGICRECORD(magicID).name));
         return;
     }
 
-    // switched here, the next strike in trackAttack() uses it
-    if(const auto castType = DBCOM_MAGICRECORD(magicID).castType; castType == MCT_ONESTRIKE || castType == MCT_TOGGLE){
+    // armed once cooled down, the strike in trackAttack() clears it and starts the cooldown
+    if(castType == MCT_ONESTRIKE){
         getMyHero()->toggleSwingMagic(magicID);
         return;
     }

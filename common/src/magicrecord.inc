@@ -1103,6 +1103,7 @@
         .job = u8"战士",
         .prior = u8"半月弯刀",
     },
+    .coolDown = 10000,
     .mp = 2,
     .mpInc = 7,
     .gfxList
@@ -1270,6 +1271,7 @@
         .job = u8"战士",
         .prior = u8"烈火剑法",
     },
+    .coolDown = 10000,
     .mp = 3,
     .mpInc = 9,
     .gfxList
@@ -1294,6 +1296,7 @@
         .job = u8"战士",
         .prior = u8"半月弯刀",
     },
+    .coolDown = 10000,
     .mp = 2,
     .mpInc = 8,
     .gfxList
