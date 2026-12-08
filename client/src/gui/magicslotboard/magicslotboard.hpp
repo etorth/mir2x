@@ -31,35 +31,36 @@ class MagicSlotBoard: public Widget
         };
 
         // symmetric along the horizontal line through the big slot
-        // every slot keeps a 6dp gap to the slots it leans on
+        // every slot touches the slots it leans on, the transparent texture margins leave the visible gap
+        // the outer ring is less used, its slots are smaller
         //
-        //     inner ring: hugs the big slot, neighbors hug each other, radius 66, every 48.3 degrees
+        //     inner ring: hugs the big slot, neighbors hug each other, radius 54, every 48.1 degrees
         //     outer ring: only above and below, the left side stays open
-        //                 one in the top gap and one in the bottom gap of the inner ring, radius 100, leaning on two inner slots
-        //                 one beyond the top end and one beyond the bottom end of the inner ring, radius 114
+        //                 one in the top gap and one in the bottom gap of the inner ring, leaning on two inner slots
+        //                 one beyond the top end and one beyond the bottom end of the inner ring, leaning on the inner end slot and the gap slot
         //
         constexpr static std::array<SlotLoc, 10> m_slotLocList
         {{
-            {   0,    0, 72}, // big slot
+            {   0,   0, 64}, // big slot
 
-            {   8,  -66, 48}, // inner ring, top to bottom
-            { -44,  -49, 48},
-            { -66,    0, 48},
-            { -44,   49, 48},
-            {   8,   66, 48},
+            {   6, -54, 44}, // inner ring, top to bottom
+            { -36, -40, 44},
+            { -54,   0, 44},
+            { -36,  40, 44},
+            {   6,  54, 44},
 
-            {  13, -113, 36}, // outer ring, top to bottom
-            { -30,  -95, 36},
-            { -30,   95, 36},
-            {  13,  113, 36},
+            {   4, -92, 32}, // outer ring, top to bottom
+            { -25, -76, 32},
+            { -25,  76, 32},
+            {   4,  92, 32},
         }};
 
         // big slot center in the board in dp
-        // the inner ring reaches 90 left, the outer ring reaches 131 up and down, the big slot reaches 36 right
-        constexpr static int m_centerX = 90;
-        constexpr static int m_centerY = 131;
+        // the inner ring reaches 76 left, the outer ring reaches 108 up and down, the big slot reaches 32 right
+        constexpr static int m_centerX = 76;
+        constexpr static int m_centerY = 108;
 
-        constexpr static int m_boardW = m_centerX + 36;
+        constexpr static int m_boardW = m_centerX + 32;
         constexpr static int m_boardH = m_centerY *  2;
 
     private:
