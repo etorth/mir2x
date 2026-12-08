@@ -1,4 +1,5 @@
 #pragma once
+#include "platform.hpp"
 #include "widget.hpp"
 #include "imageboard.hpp"
 #include "texaniboard.hpp"
@@ -19,7 +20,7 @@ class CBTitle: public Widget
 {
     public:
         constexpr static int UP_HEIGHT = 21;
-        constexpr static int UP_HEIGHT_EXTRA = 3;
+        constexpr static int UP_HEIGHT_EXTRA = MIR2X_PLATFORM_MOBILE ? 10 : 5;
 
     private:
         [[maybe_unused]] ProcessRun *m_processRun;
