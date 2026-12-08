@@ -115,6 +115,12 @@ class ProcessRun: public Process
         std::array<uint64_t, FOCUS_END> m_focusUIDTable {};
 
     private:
+        // mobile repeat spell toggle, off after login
+        // m_repeatMagicID is the last magic that can repeat, recorded whether the toggle is on or off, 0 before the first one
+        bool m_repeatSpell = false;
+        uint32_t m_repeatMagicID = 0;
+
+    private:
         int m_viewX = 0;
         int m_viewY = 0;
 
@@ -538,6 +544,20 @@ class ProcessRun: public Process
         //     2. the nearest enemy, which then gets selected
         //     3. my hero
         uint64_t pickMagicTarget(uint32_t);
+
+    public:
+        // mobile cycle target button, selects the next enemy on screen by the distance to my hero
+        // goes back to the nearest after the farthest, enemies are the ones isMagicEnemy() takes
+        void cycleMagicTarget();
+
+    public:
+        bool repeatSpell() const
+        {
+            return m_repeatSpell;
+        }
+
+        void flipRepeatSpell(std::optional<bool> = std::nullopt);
+        bool repeatMagic();
 
     private:
         // mobile magic targets

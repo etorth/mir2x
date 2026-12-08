@@ -40,6 +40,7 @@ class OverHeadBoard: public Widget
         MessageStackBoard m_sayBoard;
 
     private:
+        TexAniBoard m_targetMarker; // over the magic target
         TexAniBoard m_teamToken;
 
     private:

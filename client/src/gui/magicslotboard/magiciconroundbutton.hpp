@@ -1,9 +1,10 @@
 #pragma once
 #include <cstdint>
+#include "sysconst.hpp"
 #include "imageboard.hpp"
 #include "trigfxbutton.hpp"
 
-// round magic icon, takes events only inside the circle
+// round icon of a magic, or of a function like repeat spell, takes events only inside the circle
 // the icon has 3 frames for off, on and down, scaled to the button size
 
 class MagicIconRoundButton: public TrigfxButton
@@ -18,7 +19,8 @@ class MagicIconRoundButton: public TrigfxButton
 
             Widget::VarSize size = 0; // diameter
 
-            uint32_t magicID = 0;
+            uint32_t magicID   = 0; // 0 for a function button
+            uint32_t iconTexID = SYS_U32NIL;
 
             Button::OverCBFunc onOverIn  = nullptr;
             Button::OverCBFunc onOverOut = nullptr;
@@ -38,7 +40,7 @@ class MagicIconRoundButton: public TrigfxButton
 
     private:
         const uint32_t m_magicID;
-        const uint32_t m_iconID;
+        const uint32_t m_iconTexID;
 
     private:
         const Widget::VarBool m_showDown;

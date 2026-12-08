@@ -9,12 +9,15 @@
 // one big slot at the right, two rings of smaller slots around its left half
 // sizes are in dp, the board keeps its physical size for fingers whatever the window scale
 // magics are put into slots by dragging their icons from the skill board, saved as RTCFG_MAGICSLOT
+// the two bottom places of the outer ring are function buttons, cycle target and repeat spell, no magic goes there
 
 class ProcessRun;
 class MagicSlotBoard: public Widget
 {
     private:
-        constexpr static uint32_t m_emptySlotTexID = 0X05010000;
+        constexpr static uint32_t m_emptySlotTexID   = 0X05010000;
+        constexpr static uint32_t m_cycleTargetTexID = 0X05011002;
+        constexpr static uint32_t m_repeatSpellTexID = 0X05011000;
 
     private:
         // every round magic icon texture is 74 x 74, a bronze ring around an inner disc
@@ -38,8 +41,9 @@ class MagicSlotBoard: public Widget
         //     outer ring: only above and below, the left side stays open
         //                 one in the top gap and one in the bottom gap of the inner ring, leaning on two inner slots
         //                 one beyond the top end and one beyond the bottom end of the inner ring, leaning on the inner end slot and the gap slot
+        //                 the bottom two are the function buttons
         //
-        constexpr static std::array<SlotLoc, 10> m_slotLocList
+        constexpr static std::array<SlotLoc, 8> m_slotLocList
         {{
             {   0,   0, 64}, // big slot
 
@@ -49,11 +53,12 @@ class MagicSlotBoard: public Widget
             { -36,  40, 44},
             {   6,  54, 44},
 
-            {   4, -92, 32}, // outer ring, top to bottom
+            {   4, -92, 32}, // outer ring, top two
             { -25, -76, 32},
-            { -25,  76, 32},
-            {   4,  92, 32},
         }};
+
+        constexpr static SlotLoc m_cycleTargetLoc { -25, 76, 32}; // outer ring bottom gap, used more, closer to the big slot
+        constexpr static SlotLoc m_repeatSpellLoc {   4, 92, 32}; // outer ring bottom end
 
         // big slot center in the board in dp
         // the inner ring reaches 76 left, the outer ring reaches 108 up and down, the big slot reaches 32 right
@@ -69,6 +74,10 @@ class MagicSlotBoard: public Widget
     private:
         // not children, the board is not in the gui tree and never purges
         std::array<std::unique_ptr<MagicIconRoundButton>, m_slotLocList.size()> m_buttonList;
+
+    private:
+        MagicIconRoundButton m_cycleTargetButton;
+        MagicIconRoundButton m_repeatSpellButton; // stays pressed while on
 
     public:
         MagicSlotBoard(Widget::VarDir,

@@ -2,6 +2,7 @@
 #include "colorf.hpp"
 #include "totype.hpp"
 #include "dbcomid.hpp"
+#include "fflerror.hpp"
 #include "sdldevice.hpp"
 #include "progusedb.hpp"
 #include "processrun.hpp"
@@ -39,6 +40,36 @@ MagicSlotBoard::MagicSlotBoard(
       }}
 
     , m_processRun(argProc)
+
+    , m_cycleTargetButton
+      {{
+          .size = []{ return slotROI(m_cycleTargetLoc).w; },
+          .iconTexID = m_cycleTargetTexID,
+
+          .onTrigger = [this](int)
+          {
+              m_processRun->cycleMagicTarget();
+          },
+
+          .onClickDone = false, // uses on press
+      }}
+
+    , m_repeatSpellButton
+      {{
+          .size = []{ return slotROI(m_repeatSpellLoc).w; },
+          .iconTexID = m_repeatSpellTexID,
+
+          .onTrigger = [this](int)
+          {
+              m_processRun->flipRepeatSpell();
+          },
+
+          .onClickDone = false, // uses on press
+          .showDown = [this]
+          {
+              return m_processRun->repeatSpell();
+          },
+      }}
 {}
 
 void MagicSlotBoard::drawDefault(Widget::ROIMap m) const
@@ -68,6 +99,12 @@ void MagicSlotBoard::drawDefault(Widget::ROIMap m) const
             g_sdlDevice->drawTexture(texPtr, drawX + r.x, drawY + r.y, r.w, r.h, 0, 0, texW, texH);
         }
     }
+
+    const auto cycleTargetROI = slotROI(m_cycleTargetLoc);
+    const auto repeatSpellROI = slotROI(m_repeatSpellLoc);
+
+    drawAsChild(&m_cycleTargetButton, DIR_UPLEFT, cycleTargetROI.x, cycleTargetROI.y, m);
+    drawAsChild(&m_repeatSpellButton, DIR_UPLEFT, repeatSpellROI.x, repeatSpellROI.y, m);
 }
 
 bool MagicSlotBoard::processEventDefault(const SDL_Event &event, bool valid, Widget::ROIMap m)
@@ -82,6 +119,9 @@ bool MagicSlotBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
             took |= button->processEvent(event, valid && !took, m.create(slotROI(m_slotLocList[slot])));
         }
     }
+
+    took |= m_cycleTargetButton.processEvent(event, valid && !took, m.create(slotROI(m_cycleTargetLoc)));
+    took |= m_repeatSpellButton.processEvent(event, valid && !took, m.create(slotROI(m_repeatSpellLoc)));
 
     // an empty slot takes the tap too, the hero doesn't walk there
     if(!took && valid){
@@ -154,7 +194,9 @@ MagicIconRoundButton *MagicSlotBoard::makeButton(size_t slot, uint32_t magicID)
     return new MagicIconRoundButton
     {{
         .size = [slot]{ return slotROI(m_slotLocList.at(slot)).w; },
+
         .magicID = magicID,
+        .iconTexID = fflcheck(SkillBoard::getMagicIconGfx(magicID))->magicIcon + 0X2000, // round icons are 0X2000 after the square ones
 
         .onTrigger = [magicID, this](int)
         {

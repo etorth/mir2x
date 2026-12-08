@@ -1,8 +1,10 @@
 #include <cmath>
 #include <ranges>
+#include <tuple>
 #include <memory>
 #include <vector>
 #include <numeric>
+#include <iterator>
 #include <cstring>
 #include <algorithm>
 #include "client.hpp"
@@ -2997,6 +2999,13 @@ void ProcessRun::useMagic(uint32_t magicID)
         return;
     }
 
+    // recorded even with repeat spell off
+    // turning it on repeats this one
+
+    if(castType == MCT_CAST && (DBCOM_MAGICRECORD(magicID).favor & FAVOR_ENEMY)){
+        m_repeatMagicID = magicID;
+    }
+
     // mobile has no pointer, only magics aimed at a creature or the ground pick their target
     const auto fnAimUID = [magicID, this]() -> uint64_t
     {
@@ -3201,6 +3210,66 @@ uint64_t ProcessRun::pickMagicTarget(uint32_t magicID)
         }
     }
     return (mr.favor & FAVOR_SELF) ? getMyHeroUID() : 0;
+}
+
+void ProcessRun::cycleMagicTarget()
+{
+    const auto heroX = getMyHero()->currMotion()->endX;
+    const auto heroY = getMyHero()->currMotion()->endY;
+    const auto [winW, winH] = g_sdlDevice->getWindowLogicalSize();
+
+    std::vector<std::tuple<int, uint64_t>> enemyList;
+    for(const auto &[uid, coPtr]: m_coList){
+        if(!isMagicEnemy(uid)){
+            continue;
+        }
+
+        const auto x = coPtr->currMotion()->endX;
+        const auto y = coPtr->currMotion()->endY;
+
+        if(!mathf::pointInRectangle<int>(x * SYS_MAPGRIDXP - m_viewX, y * SYS_MAPGRIDYP - m_viewY, 0, 0, winW, winH)){
+            continue;
+        }
+        enemyList.emplace_back(mathf::LDistance2<int>(heroX, heroY, x, y), uid);
+    }
+
+    if(enemyList.empty()){
+        addCBLog(CBLOG_ERR, u8"没有目标");
+        return;
+    }
+
+    std::ranges::sort(enemyList);
+    const auto p = std::ranges::find(enemyList, getFocusUID(FOCUS_MAGIC), [](const auto &enemy){ return std::get<1>(enemy); });
+    const auto next = (p == enemyList.end() || std::next(p) == enemyList.end()) ? enemyList.begin() : std::next(p);
+
+    setFocusUID(FOCUS_MAGIC, std::get<1>(*next));
+}
+
+void ProcessRun::flipRepeatSpell(std::optional<bool> repeatSpell)
+{
+    m_repeatSpell = repeatSpell.value_or(!m_repeatSpell);
+}
+
+bool ProcessRun::repeatMagic()
+{
+    if(!m_repeatSpell || !m_repeatMagicID){
+        return false;
+    }
+
+    if(!getMyHero()->stayIdle()){
+        return false;
+    }
+
+    if(getMyHero()->getMagicCoolDownAngle(m_repeatMagicID) < 360){
+        return false;
+    }
+
+    if(!pickMagicTarget(m_repeatMagicID)){
+        return false;
+    }
+
+    useMagic(m_repeatMagicID);
+    return !getMyHero()->stayIdle();
 }
 
 bool ProcessRun::isMagicEnemy(uint64_t uid) const

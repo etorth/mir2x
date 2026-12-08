@@ -28,7 +28,8 @@ bool MyHero::queueActionOnIdle()
     if(const auto action = m_processRun->getHoldMoveAction()){
         return emplaceAction(action.value());
     }
-    return false;
+
+    return m_processRun->repeatMagic();
 }
 
 bool MyHero::moveNextMotion()

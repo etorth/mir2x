@@ -1,7 +1,6 @@
 #include "fflerror.hpp"
 #include "dbcomid.hpp"
 #include "progusedb.hpp"
-#include "gui/skillboard/skillboard.hpp"
 #include "magiciconroundbutton.hpp"
 
 extern ProgUseDB *g_progUseDB;
@@ -40,31 +39,28 @@ MagicIconRoundButton::MagicIconRoundButton(MagicIconRoundButton::InitArgs args)
           .parent = std::move(args.parent),
       }}
 
-    , m_magicID(fflcheck(args.magicID, true
-                && DBCOM_MAGICRECORD(args.magicID)
-                && SkillBoard::getMagicIconGfx(args.magicID)))
-
-    , m_iconID(SkillBoard::getMagicIconGfx(m_magicID)->magicIcon + 0X2000)
+    , m_magicID(fflcheck(args.magicID, (args.magicID == 0) || DBCOM_MAGICRECORD(args.magicID)))
+    , m_iconTexID(fflcheck(args.iconTexID, args.iconTexID != SYS_U32NIL))
     , m_showDown(std::move(args.showDown))
 
     , m_off
       {{
           .w = args.size,
           .h = args.size,
-          .texLoadFunc = [this]{ return g_progUseDB->retrieve(m_iconID, 0); },
+          .texLoadFunc = [this]{ return g_progUseDB->retrieve(m_iconTexID, 0); },
       }}
 
     , m_on
       {{
           .w = args.size,
           .h = args.size,
-          .texLoadFunc = [this]{ return g_progUseDB->retrieve(m_iconID, 1); },
+          .texLoadFunc = [this]{ return g_progUseDB->retrieve(m_iconTexID, 1); },
       }}
 
     , m_down
       {{
           .w = args.size,
           .h = args.size,
-          .texLoadFunc = [this]{ return g_progUseDB->retrieve(m_iconID, 2); },
+          .texLoadFunc = [this]{ return g_progUseDB->retrieve(m_iconTexID, 2); },
       }}
 {}

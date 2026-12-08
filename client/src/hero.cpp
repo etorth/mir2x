@@ -1136,6 +1136,10 @@ bool Hero::parseAction(const ActionNode &action)
                         if(UID() == m_processRun->getMyHeroUID()){
                             m_motionQueue.back()->addTrigger(false, [aimUID = action.aimUID, this](MotionNode *)
                             {
+                                if(m_processRun->repeatMagic()){
+                                    return true;
+                                }
+
                                 if(auto p = m_processRun->findUID(aimUID); p && p->alive()){
                                     m_processRun->trackAttack(false, aimUID);
                                 }

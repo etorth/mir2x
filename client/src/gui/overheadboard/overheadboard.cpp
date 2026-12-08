@@ -139,6 +139,11 @@ OverHeadBoard::OverHeadBoard(OverHeadBoard::InitArgs args)
           .bgColor = colorf::RGBA(0, 0, 0, 128),
       }}
 
+    , m_targetMarker
+      {{
+          .texAniID = 0X00000218,
+      }}
+
     , m_teamToken
       {{
           .texAniID = 0X00000220,
@@ -260,9 +265,10 @@ OverHeadBoard::OverHeadBoard(OverHeadBoard::InitArgs args)
           .align = ItemAlign::CENTER,
           .childList
           {
-              {std::addressof(m_sayBoard ), false},
-              {std::addressof(m_teamToken), false},
-              {std::addressof(m_iconArea ), false},
+              {std::addressof(m_sayBoard    ), false},
+              {std::addressof(m_targetMarker), false},
+              {std::addressof(m_teamToken   ), false},
+              {std::addressof(m_iconArea    ), false},
 
               {new GfxCenterBoard
               {{
@@ -303,6 +309,11 @@ OverHeadBoard::OverHeadBoard(OverHeadBoard::InitArgs args)
     m_sayBoard.setShow([this]
     {
         return !m_sayBoard.empty();
+    });
+
+    m_targetMarker.setShow([this]
+    {
+        return m_creature->alive() && m_runProc->getFocusUID(FOCUS_MAGIC) == m_creature->UID();
     });
 
     m_teamToken.setShow([this]
