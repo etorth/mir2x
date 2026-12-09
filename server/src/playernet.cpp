@@ -28,7 +28,7 @@ corof::awaitable<> Player::net_CM_ACTION(uint8_t, const uint8_t *pBuf, size_t, u
     // keep the front when dropping the waiting ones
     // an empty queue means no loop running, a second loop would start
 
-    if(m_cmActionQueue.size() > m_maxCMActionWait){
+    if(const auto maxSize = g_serverArgParser->sharedConfig().maxActionQueueSize; maxSize > 0 && m_cmActionQueue.size() >= to_uz(maxSize)){
         m_cmActionQueue.erase(m_cmActionQueue.begin() + 1, m_cmActionQueue.end());
         reportStand();
         co_return;

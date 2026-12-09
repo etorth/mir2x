@@ -127,7 +127,6 @@ class Player final: public BattleObject
         bool m_pickUpLock = false;
 
     private:
-        constexpr static size_t m_maxCMActionWait = 4;
         std::deque<CMAction> m_cmActionQueue; // front is the one being handled, it stays till done
 
     private:

@@ -66,6 +66,7 @@ class ServerArgParser
 
             int logicalFPS;                             // "--logical-fps"
             int summonCount;                            // "--summon-count"
+            int maxActionQueueSize;                     // "--max-action-queue-size"
 
             bool lightMasterServer;                     // "--light-master-server"
 
@@ -90,7 +91,7 @@ class ServerArgParser
 
             template<typename Archive> void serialize(Archive & ar)
             {
-                ar(logicalFPS, summonCount, lightMasterServer, disableLearnMagicCheckJob, disableLearnMagicCheckLevel, disableLearnMagicCheckPrior, traceActorMessage, traceActorMessageCount, enableUniqueActorMessageID, disablePetSpawn, disableGuardSpawn, disableMonsterSpawn, disableNPCSpawn, disableMapScript, disableNextMoveTime, disableMonsterIdleWait, showStrikeGrid);
+                ar(logicalFPS, summonCount, maxActionQueueSize, lightMasterServer, disableLearnMagicCheckJob, disableLearnMagicCheckLevel, disableLearnMagicCheckPrior, traceActorMessage, traceActorMessageCount, enableUniqueActorMessageID, disablePetSpawn, disableGuardSpawn, disableMonsterSpawn, disableNPCSpawn, disableMapScript, disableNextMoveTime, disableMonsterIdleWait, showStrikeGrid);
             }
         };
 
@@ -162,6 +163,7 @@ class ServerArgParser
                   {
                       .logicalFPS                  = (argf::parseInteger<int> (parseString(parser, "--logical-fps",                     this->slave, argf::OPT, argf::BAN            ), "logical-fps",                     argf::checkPositive,             1).first),
                       .summonCount                 = (argf::parseInteger<int> (parseString(parser, "--summon-count",                    this->slave, argf::OPT, argf::BAN            ), "summon-count",                    argf::checkPositive,             1).first),
+                      .maxActionQueueSize          = (argf::parseInteger<int> (parseString(parser, "--max-action-queue-size",           this->slave, argf::OPT, argf::BAN            ), "max-action-queue-size",           argf::checkNonNegative,          5).first),
                       .lightMasterServer           = (argf::parseInteger<bool>(parseString(parser, "--light-master-server",             this->slave, argf::OPT, argf::BAN, true, true), "light-master-server",             argf::checkPass<bool>, false, true).first),
                       .disableLearnMagicCheckJob   = (argf::parseInteger<bool>(parseString(parser, "--disable-learn-magic-check-job",   this->slave, argf::OPT, argf::BAN, true, true), "disable-learn-magic-check-job",   argf::checkPass<bool>, false, true).first),
                       .disableLearnMagicCheckLevel = (argf::parseInteger<bool>(parseString(parser, "--disable-learn-magic-check-level", this->slave, argf::OPT, argf::BAN, true, true), "disable-learn-magic-check-level", argf::checkPass<bool>, false, true).first),
