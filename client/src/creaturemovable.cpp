@@ -1,4 +1,5 @@
 #include <vector>
+#include <cstdlib>
 #include <algorithm>
 #include "log.hpp"
 #include "pathf.hpp"
@@ -336,14 +337,33 @@ void CreatureMovable::flushForcedMotion()
 
 std::tuple<int, int> CreatureMovable::location() const
 {
-    // nearest grid to where it's drawn
-    // a creature crossing grids, or standing off its grid center, belongs to the grid it's closer to
-    // round the shift, not the absolute location, a move half way switches to the next grid whichever direction it goes
+    // a hop: the grid of its path nearest to where it's drawn, on a tie the one nearer the end, a move half way switches to the next grid
+    // only grids of the path, a hop starting off its grid center reaches half a grid on x and y on different frames
+    // rounding x and y one by one gives a grid beside a diagonal path there, the server can't move the player back to it after a cut
+    // anything else stays on its grid, the start shift is only drawn
 
-    const auto [shiftX, shiftY] = getShift(currMotion()->frame);
-    return
+    const auto motion = currMotion();
+    if(!hopMotion(motion->type)){
+        return {motion->x, motion->y};
+    }
+
+    const auto dx = (motion->endX > motion->x) - (motion->endX < motion->x);
+    const auto dy = (motion->endY > motion->y) - (motion->endY < motion->y);
+    const auto hopSize = std::max<int>(std::abs(motion->endX - motion->x), std::abs(motion->endY - motion->y));
+
+    const auto [shiftX, shiftY] = getShift(motion->frame);
+    const auto fnDistance2 = [shiftX, shiftY, dx, dy](int step)
     {
-        currMotion()->x + to_d(std::lround(to_df(shiftX) / SYS_MAPGRIDXP)),
-        currMotion()->y + to_d(std::lround(to_df(shiftY) / SYS_MAPGRIDYP)),
+        const auto offX = shiftX - step * dx * SYS_MAPGRIDXP;
+        const auto offY = shiftY - step * dy * SYS_MAPGRIDYP;
+        return offX * offX + offY * offY;
     };
+
+    int nearest = 0;
+    for(int step = 1; step <= hopSize; ++step){
+        if(fnDistance2(step) <= fnDistance2(nearest)){
+            nearest = step;
+        }
+    }
+    return {motion->x + nearest * dx, motion->y + nearest * dy};
 }
