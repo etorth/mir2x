@@ -1320,15 +1320,6 @@ HeroFrameGfxSeq Hero::getFrameGfxSeq(int motion, int direction) const
     }
 }
 
-bool Hero::moving()
-{
-    return false
-        || m_currMotion->type == MOTION_RUN
-        || m_currMotion->type == MOTION_WALK
-        || m_currMotion->type == MOTION_ONHORSERUN
-        || m_currMotion->type == MOTION_ONHORSEWALK;
-}
-
 std::optional<int> Hero::weaponOrder(int nMotion, int nDirection, int nFrame)
 {
     // for player there are 33 motions, each motion has 8 directions
@@ -1612,6 +1603,9 @@ void Hero::jumpLoc(int x, int y, int direction)
         .x = x,
         .y = y,
     });
+
+    m_startShiftX = 0;
+    m_startShiftY = 0;
 }
 
 bool Hero::deadFadeOut()

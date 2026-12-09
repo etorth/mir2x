@@ -190,6 +190,11 @@ bool CreatureMovable::motionQueueValid() const
 
 bool CreatureMovable::moveNextMotion()
 {
+    if(hopMotion(m_currMotion->type)){
+        m_startShiftX = 0;
+        m_startShiftY = 0;
+    }
+
     if(!m_forcedMotionQueue.empty()){
         m_currMotion = std::move(m_forcedMotionQueue.front());
         m_forcedMotionQueue.pop_front();
@@ -215,19 +220,8 @@ bool CreatureMovable::moveNextMotion()
 
 std::tuple<int, int> CreatureMovable::getShift(int frame) const
 {
-    switch(m_currMotion->type){
-        case MOTION_WALK:           // human
-        case MOTION_RUN:            // human
-        case MOTION_ONHORSEWALK:    // human
-        case MOTION_ONHORSERUN:     // human
-        case MOTION_MON_WALK:       // monster
-            {
-                break;
-            }
-        default:
-            {
-                return {0, 0};
-            }
+    if(!hopMotion(m_currMotion->type)){
+        return {m_startShiftX, m_startShiftY};
     }
 
     const auto currStepCount = currStep();
@@ -246,8 +240,9 @@ std::tuple<int, int> CreatureMovable::getShift(int frame) const
 
     const auto frameCount = getFrameCountEx(m_currMotion.get());
 
-    const float shiftDX = 1.0f * SYS_MAPGRIDXP * currStepCount / to_f(frameCount);
-    const float shiftDY = 1.0f * SYS_MAPGRIDYP * currStepCount / to_f(frameCount);
+    // linearly from the start shift to the end grid center
+    const float shiftDX = 1.0f * ((m_currMotion->endX - m_currMotion->x) * SYS_MAPGRIDXP - m_startShiftX) / to_f(frameCount);
+    const float shiftDY = 1.0f * ((m_currMotion->endY - m_currMotion->y) * SYS_MAPGRIDYP - m_startShiftY) / to_f(frameCount);
 
     // stepped: frame k shows shift (k + 1), the first frame already has offset, the last frame is on target
     // glide  : shift by elapsed time of the whole motion, starts at start point when motion begins, reaches target when motion ends
@@ -259,20 +254,11 @@ std::tuple<int, int> CreatureMovable::getShift(int frame) const
         return frame + 1;
     }();
 
-    const int shiftX = to_d(std::lround(shiftDX * framePos));
-    const int shiftY = to_d(std::lround(shiftDY * framePos));
-
-    switch(m_currMotion->direction){
-        case DIR_UP       : return {      0, -shiftY};
-        case DIR_UPRIGHT  : return { shiftX, -shiftY};
-        case DIR_RIGHT    : return { shiftX,       0};
-        case DIR_DOWNRIGHT: return { shiftX,  shiftY};
-        case DIR_DOWN     : return {      0,  shiftY};
-        case DIR_DOWNLEFT : return {-shiftX,  shiftY};
-        case DIR_LEFT     : return {-shiftX,       0};
-        case DIR_UPLEFT   : return {-shiftX, -shiftY};
-        default           : return {      0,       0};
-    }
+    return
+    {
+        m_startShiftX + to_d(std::lround(shiftDX * framePos)),
+        m_startShiftY + to_d(std::lround(shiftDY * framePos)),
+    };
 }
 
 bool CreatureMovable::glideMove() const
@@ -340,6 +326,23 @@ void CreatureMovable::flushForcedMotion()
 
     m_motionQueue.clear();
     m_currMotion = makeIdleMotion();
+
+    m_startShiftX = 0;
+    m_startShiftY = 0;
+}
+
+std::tuple<int, int> CreatureMovable::location() const
+{
+    // nearest grid to where it's drawn
+    // a creature crossing grids, or standing off its grid center, belongs to the grid it's closer to
+    // round the shift, not the absolute location, a move half way switches to the next grid whichever direction it goes
+
+    const auto [shiftX, shiftY] = getShift(currMotion()->frame);
+    return
+    {
+        currMotion()->x + to_d(std::lround(to_df(shiftX) / SYS_MAPGRIDXP)),
+        currMotion()->y + to_d(std::lround(to_df(shiftY) / SYS_MAPGRIDYP)),
+    };
 }
 
 std::array<std::tuple<int, int>, 3> CreatureMovable::getGLoc() const

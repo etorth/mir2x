@@ -15,6 +15,29 @@ class CreatureMovable: public ClientCreature
         std::deque<std::unique_ptr<MotionNode>> m_forcedMotionQueue;
 
     protected:
+        int m_startShiftX = 0;
+        int m_startShiftY = 0;
+
+    protected:
+        static bool hopMotion(int motion)
+        {
+            switch(motion){
+                case MOTION_WALK:           // human
+                case MOTION_RUN:            // human
+                case MOTION_ONHORSEWALK:    // human
+                case MOTION_ONHORSERUN:     // human
+                case MOTION_MON_WALK:       // monster
+                    {
+                        return true;
+                    }
+                default:
+                    {
+                        return false;
+                    }
+            }
+        }
+
+    protected:
         CreatureMovable(uint64_t uid, ProcessRun *pRun)
             : ClientCreature(uid, pRun)
         {}
@@ -24,10 +47,7 @@ class CreatureMovable: public ClientCreature
         virtual int currStep() const = 0;
 
     public:
-        std::tuple<int, int> location() const override
-        {
-            return getGLoc()[1];
-        }
+        std::tuple<int, int> location() const override;
 
     protected:
         std::array<std::tuple<int, int>, 3> getGLoc() const;

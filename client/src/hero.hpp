@@ -125,9 +125,6 @@ class Hero: public CreatureMovable
         }
 
     public:
-        bool moving();
-
-    public:
         HeroFrameGfxSeq getFrameGfxSeq(int, int) const;
 
     public:

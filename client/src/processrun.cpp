@@ -112,40 +112,6 @@ ProcessRun::ProcessRun(const SMOnlineOK &smOOK)
     RegisterUserCommand();
 }
 
-void ProcessRun::scrollMap()
-{
-    const auto [winLogicalW, winLogicalH] = g_sdlDevice->getWindowLogicalSize();
-
-    const auto showWindowW = winLogicalW;
-    const auto showWindowH = winLogicalH - dynamic_cast<ControlBoard *>(getWidget("ControlBoard"))->shiftHeight();
-
-    const int nViewX = getMyHero()->x() * SYS_MAPGRIDXP - showWindowW / 2;
-    const int nViewY = getMyHero()->y() * SYS_MAPGRIDYP - showWindowH / 2;
-
-    const int nDViewX = nViewX - m_viewX;
-    const int nDViewY = nViewY - m_viewY;
-
-    if(m_mapScrolling
-            ||  (std::abs(nDViewX) > showWindowW / 6)
-            ||  (std::abs(nDViewY) > showWindowH / 6)){
-
-        m_mapScrolling = true;
-
-        m_viewX += to_d(std::lround(std::copysign((std::min<int>)(3, std::abs(nDViewX)), nDViewX)));
-        m_viewY += to_d(std::lround(std::copysign((std::min<int>)(2, std::abs(nDViewY)), nDViewY)));
-
-        m_viewX = (std::max<int>)(0, m_viewX);
-        m_viewY = (std::max<int>)(0, m_viewY);
-    }
-
-    // stop rolling the map when
-    //   1. the hero is at the required position
-    //   2. the hero is not moving
-    if((nDViewX == 0) && (nDViewY == 0) && !getMyHero()->moving()){
-        m_mapScrolling = false;
-    }
-}
-
 void ProcessRun::update(double fUpdateTime)
 {
     m_accuUpdateTime += fUpdateTime;
@@ -154,7 +120,6 @@ void ProcessRun::update(double fUpdateTime)
     m_teamFlag.update(fUpdateTime);
     m_aniTimer.update(std::lround(fUpdateTime));
 
-    scrollMap();
     m_guiManager.update(fUpdateTime);
     m_delayCmdQ.exec();
 
@@ -215,9 +180,7 @@ void ProcessRun::update(double fUpdateTime)
         }
     }
 
-    if(true){
-        centerMyHero();
-    }
+    centerMyHero();
 
     m_starRatio = std::fmod(m_starRatio + 0.05, 2.50);
     m_iconRatio = std::fmod(m_iconRatio + 0.05, 1.00);
@@ -813,11 +776,6 @@ void ProcessRun::processEvent(const SDL_Event &event)
         case SDL_EVENT_KEY_DOWN:
             {
                 switch(event.key.key){
-                    case SDLK_ESCAPE:
-                        {
-                            centerMyHero();
-                            break;
-                        }
                     case SDLK_TAB:
                         {
                             requestPickUp();
@@ -2119,68 +2077,16 @@ void ProcessRun::addAscendStr(int nType, int nValue, int nX, int nY)
 
 void ProcessRun::centerMyHero()
 {
-    const auto nMotion     = getMyHero()->currMotion()->type;
-    const auto nX          = getMyHero()->currMotion()->x;
-    const auto nY          = getMyHero()->currMotion()->y;
-    const auto frameCount  = getMyHero()->getFrameCount(getMyHero()->currMotion());
+    const auto [winLogicalWidth, winLogicalHeight] = g_sdlDevice->getWindowLogicalSize();
 
-    if(frameCount <= 0){
-        throw fflpanic("invalid frame count: {}", frameCount);
-    }
+    const auto showWindowW = winLogicalWidth;
+    const auto showWindowH = winLogicalHeight - dynamic_cast<ControlBoard *>(getWidget("ControlBoard"))->shiftHeight();
 
-    const auto fnSetOff = [this, nX, nY](int stepLen)
-    {
-        const auto [winLogicalWidth, winLogicalHeight] = g_sdlDevice->getWindowLogicalSize();
+    // not only for moves, a motion can stand off its grid center after a hop is cut short
+    const auto [shiftX, shiftY] = getMyHero()->getShift(getMyHero()->currMotion()->frame);
 
-        const auto showWindowW = winLogicalWidth;
-        const auto showWindowH = winLogicalHeight - dynamic_cast<ControlBoard *>(getWidget("ControlBoard"))->shiftHeight();
-
-        switch(stepLen){
-            case 0:
-                {
-                    m_viewX = nX * SYS_MAPGRIDXP - showWindowW / 2;
-                    m_viewY = nY * SYS_MAPGRIDYP - showWindowH / 2;
-                    return;
-                }
-            case 1:
-            case 2:
-            case 3:
-                {
-                    const auto [shiftX, shiftY] = getMyHero()->getShift(getMyHero()->currMotion()->frame);
-                    m_viewX = nX * SYS_MAPGRIDXP + shiftX - showWindowW / 2;
-                    m_viewY = nY * SYS_MAPGRIDYP + shiftY - showWindowH / 2;
-                    return;
-                }
-            default:
-                {
-                    return;
-                }
-        }
-    };
-
-    switch(nMotion){
-        case MOTION_WALK:
-        case MOTION_ONHORSEWALK:
-            {
-                fnSetOff(1);
-                break;
-            }
-        case MOTION_RUN:
-            {
-                fnSetOff(2);
-                break;
-            }
-        case MOTION_ONHORSERUN:
-            {
-                fnSetOff(3);
-                break;
-            }
-        default:
-            {
-                fnSetOff(0);
-                break;
-            }
-    }
+    m_viewX = getMyHero()->currMotion()->x * SYS_MAPGRIDXP + shiftX - showWindowW / 2;
+    m_viewY = getMyHero()->currMotion()->y * SYS_MAPGRIDYP + shiftY - showWindowH / 2;
 }
 
 std::tuple<int, int> ProcessRun::getRandLoc(uint32_t reqMapID, size_t tryCount)

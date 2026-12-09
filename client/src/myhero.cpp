@@ -34,6 +34,11 @@ bool MyHero::queueActionOnIdle()
 
 bool MyHero::moveNextMotion()
 {
+    if(hopMotion(m_currMotion->type)){
+        m_startShiftX = 0;
+        m_startShiftY = 0;
+    }
+
     if(!m_forcedMotionQueue.empty()){
         m_currMotion = std::move(m_forcedMotionQueue.front());
         m_forcedMotionQueue.pop_front();

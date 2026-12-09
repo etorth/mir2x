@@ -125,9 +125,6 @@ class ProcessRun: public Process
         int m_viewY = 0;
 
     private:
-        bool m_mapScrolling = false;
-
-    private:
         WilAniTimer m_aniTimer;
 
     private:
@@ -207,9 +204,6 @@ class ProcessRun: public Process
 
     public:
         ProcessRun(const SMOnlineOK &);
-
-    private:
-        void scrollMap();
 
     private:
         void preloadMapBin(uint64_t);
