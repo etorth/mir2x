@@ -789,7 +789,7 @@ bool MyHero::cutHop()
         return false;
     }
 
-    const auto [x, y] = location();
+    const auto [x, y] = locationHop();
     const auto [shiftX, shiftY] = getShift(m_currMotion->frame);
 
     const auto direction = m_currMotion->direction;
@@ -874,10 +874,10 @@ bool MyHero::turnMove(int dir, std::optional<ActionNode> next)
 
 bool MyHero::queueActionOnMove()
 {
-    // hold-move turned, the hop is cut short at its nearest grid
+    // hold-move turned, the hop is cut short at its nearest grid on the path
     // releasing it finishes the hop
 
-    const auto [x, y] = location();
+    const auto [x, y] = locationHop();
     if(const auto moveDir = m_processRun->getHoldMoveDir(x, y)){
         return turnMove(std::get<0>(moveDir.value()));
     }
@@ -886,7 +886,7 @@ bool MyHero::queueActionOnMove()
 
 void MyHero::moveTo(int aimX, int aimY)
 {
-    const auto [x, y] = location();
+    const auto [x, y] = locationHop();
     if(hopMotion(m_currMotion->type)){
         if(std::make_tuple(x, y) == std::make_tuple(aimX, aimY)){
             if(cutHop()){

@@ -337,10 +337,24 @@ void CreatureMovable::flushForcedMotion()
 
 std::tuple<int, int> CreatureMovable::location() const
 {
-    // a hop: the grid of its path nearest to where it's drawn, on a tie the one nearer the end, a move half way switches to the next grid
-    // only grids of the path, a hop starting off its grid center reaches half a grid on x and y on different frames
-    // rounding x and y one by one gives a grid beside a diagonal path there, the server can't move the player back to it after a cut
-    // anything else stays on its grid, the start shift is only drawn
+    // nearest grid to where it's drawn
+    // a creature crossing grids, or standing off its grid center, belongs to the grid it's closer to
+    // round the shift, not the absolute location, a move half way switches to the next grid whichever direction it goes
+
+    const auto [shiftX, shiftY] = getShift(currMotion()->frame);
+    return
+    {
+        currMotion()->x + to_d(std::lround(to_df(shiftX) / SYS_MAPGRIDXP)),
+        currMotion()->y + to_d(std::lround(to_df(shiftY) / SYS_MAPGRIDYP)),
+    };
+}
+
+std::tuple<int, int> CreatureMovable::locationHop() const
+{
+    // a hop: the grid of its path nearest to where it's drawn, on a tie the one nearer the end
+    // location() rounds x and y one by one, a hop starting off its grid center reaches half a grid on x and y on different frames
+    // it gives a grid beside a diagonal path there, a cut must land on the path, the server moves the player back along it
+    // anything else: its grid
 
     const auto motion = currMotion();
     if(!hopMotion(motion->type)){
