@@ -733,24 +733,7 @@ void ProcessRun::processEvent(const SDL_Event &event)
                                         }
 
                                         else if(getRuntimeConfig<RTCFG_点击右键移动>() && mathf::LDistance2(getMyHero()->currMotion()->endX, getMyHero()->currMotion()->endY, mouseGridX, mouseGridY)){
-                                            // we get a valid dst to go
-                                            // provide myHero with new move action command
-
-                                            // when post move action don't use X() and Y()
-                                            // since if clicks during hero moving then X() may not equal to EndX
-
-                                            getMyHero()->emplaceAction(ActionMove
-                                            {
-                                                .speed = SYS_DEFSPEED,
-                                                .x = getMyHero()->currMotion()->endX,
-                                                .y = getMyHero()->currMotion()->endY,
-                                                .aimX = mouseGridX,
-                                                .aimY = mouseGridY,
-                                                .extParam
-                                                {
-                                                    .onHorse = getMyHero()->onHorse(),
-                                                },
-                                            });
+                                            getMyHero()->moveTo(mouseGridX, mouseGridY);
                                         }
                                         break;
                                     }
@@ -1994,31 +1977,31 @@ void ProcessRun::beginHoldMove()
     }
 }
 
+std::optional<std::tuple<int, bool>> ProcessRun::getHoldMoveDir(int x, int y) const
+{
+    if(const auto joystickDir = dynamic_cast<const JoystickBoard *>(getWidget("JoystickBoard"))->getMoveDir()){
+        return joystickDir;
+    }
+
+    if(!m_leftHoldMove || getMouseGLoc() == std::make_tuple(x, y)){
+        return std::nullopt;
+    }
+
+    const auto [mouseWinPX, mouseWinPY] = g_sdlDevice->getMousePLoc();
+    const auto dirIndex = pathf::getDir8(mouseWinPX + m_viewX - (x * SYS_MAPGRIDXP + SYS_MAPGRIDXP / 2),
+                                         mouseWinPY + m_viewY - (y * SYS_MAPGRIDYP + SYS_MAPGRIDYP / 2));
+    if(dirIndex < 0){
+        return std::nullopt;
+    }
+    return std::make_tuple(DIR_BEGIN + dirIndex, true);
+}
+
 std::optional<ActionNode> ProcessRun::getHoldMoveAction() const
 {
     const auto x = getMyHero()->currMotion()->endX;
     const auto y = getMyHero()->currMotion()->endY;
 
-    // direction, and if running is allowed
-    const auto moveDir = [x, y, this]() -> std::optional<std::tuple<int, bool>>
-    {
-        if(const auto joystickDir = dynamic_cast<const JoystickBoard *>(getWidget("JoystickBoard"))->getMoveDir()){
-            return joystickDir;
-        }
-
-        if(!m_leftHoldMove || getMouseGLoc() == std::make_tuple(x, y)){
-            return std::nullopt;
-        }
-
-        const auto [mouseWinPX, mouseWinPY] = g_sdlDevice->getMousePLoc();
-        const auto dirIndex = pathf::getDir8(mouseWinPX + m_viewX - (x * SYS_MAPGRIDXP + SYS_MAPGRIDXP / 2),
-                                             mouseWinPY + m_viewY - (y * SYS_MAPGRIDYP + SYS_MAPGRIDYP / 2));
-        if(dirIndex < 0){
-            return std::nullopt;
-        }
-        return std::make_tuple(DIR_BEGIN + dirIndex, true);
-    }();
-
+    const auto moveDir = getHoldMoveDir(x, y);
     if(!moveDir.has_value()){
         return std::nullopt;
     }
@@ -2921,7 +2904,7 @@ void ProcessRun::useMagic(uint32_t magicID)
     switch(magicID){
         case DBCOM_MAGICID(u8"空拳刀法"):
             {
-                getMyHero()->brakeMove();
+                getMyHero()->cutMove();
                 if(const auto aimUID = fnAimUID()){
                     getMyHero()->emplaceAction(ActionSpinKick
                     {
@@ -2978,7 +2961,7 @@ void ProcessRun::useMagic(uint32_t magicID)
         case DBCOM_MAGICID(u8"移花接玉"):
         case DBCOM_MAGICID(u8"诱惑之光"):
             {
-                getMyHero()->brakeMove();
+                getMyHero()->cutMove();
                 if(const auto aimUID = fnAimUID()){
                     getMyHero()->emplaceAction(ActionSpell
                     {
@@ -3021,7 +3004,7 @@ void ProcessRun::useMagic(uint32_t magicID)
         case DBCOM_MAGICID(u8"异形换位"):
             {
                 const auto [aimX, aimY] = getMagicAimGLoc(fnAimUID());
-                getMyHero()->brakeMove();
+                getMyHero()->cutMove();
                 getMyHero()->emplaceAction(ActionSpell
                 {
                     .x = getMyHero()->currMotion()->endX,
@@ -3047,7 +3030,7 @@ void ProcessRun::useMagic(uint32_t magicID)
         case DBCOM_MAGICID(u8"超强召唤骷髅"):
         case DBCOM_MAGICID(u8"召唤神兽"):
             {
-                getMyHero()->brakeMove();
+                getMyHero()->cutMove();
                 getMyHero()->emplaceAction(ActionSpell
                 {
                     .x = getMyHero()->currMotion()->endX,

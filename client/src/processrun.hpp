@@ -403,6 +403,9 @@ class ProcessRun: public Process
         // next step of the virtual joystick, or of the left button held on the ground
         std::optional<ActionNode> getHoldMoveAction() const;
 
+        // direction of the joystick or the left button held, from grid (x, y), and if running is allowed
+        std::optional<std::tuple<int, bool>> getHoldMoveDir(int, int) const;
+
         // the joystick or the left button is pressed: drop targets and take the first step
         void beginHoldMove();
 

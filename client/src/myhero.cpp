@@ -37,6 +37,7 @@ bool MyHero::moveNextMotion()
     if(hopMotion(m_currMotion->type)){
         m_startShiftX = 0;
         m_startShiftY = 0;
+        m_turnHop.reset();
     }
 
     if(!m_forcedMotionQueue.empty()){
@@ -776,58 +777,173 @@ void MyHero::clearActionQueue()
     m_actionQueue.clear();
 }
 
-void MyHero::brakeMove()
+bool MyHero::cutHop()
 {
-    const auto loc = getGLoc();
-    const auto type = currMotion()->type;
-    const auto direction = currMotion()->direction;
+    // only a hop it reported itself, the server is at its end
+    // a hop from the server, i.e. walking back after a pullback, is not on the server's last hop
 
-    flushForcedMotion();
+    if(!hopMotion(m_currMotion->type) || !m_forcedMotionQueue.empty()){
+        return false;
+    }
 
-    if(loc[1] == loc[2]){
-        m_currMotion.reset(new MotionNode
+    if(m_reportedHop != std::make_tuple(m_currMotion->x, m_currMotion->y, m_currMotion->endX, m_currMotion->endY)){
+        return false;
+    }
+
+    const auto [x, y] = location();
+    const auto [shiftX, shiftY] = getShift(m_currMotion->frame);
+
+    const auto direction = m_currMotion->direction;
+    const auto hopEnd = std::make_tuple(m_currMotion->endX, m_currMotion->endY) == std::make_tuple(x, y);
+
+    m_startShiftX = (m_currMotion->x - x) * SYS_MAPGRIDXP + shiftX;
+    m_startShiftY = (m_currMotion->y - y) * SYS_MAPGRIDYP + shiftY;
+
+    m_currMotion.reset(new MotionNode
+    {
+        .type = onHorse() ? MOTION_ONHORSESTAND : MOTION_STAND,
+        .direction = direction,
+        .x = x,
+        .y = y,
+    });
+
+    m_motionQueue.clear();
+    m_actionQueue.clear();
+    m_turnHop.reset();
+
+    // nothing to tell the server if it's the hop end
+    // otherwise a stand reports the cut if the caller queues nothing
+
+    if(!hopEnd){
+        m_cutLoc = std::make_tuple(x, y);
+        m_actionQueue.emplace_back(ActionStand
         {
-            .type = onHorse() ? MOTION_ONHORSESTAND : MOTION_STAND,
             .direction = direction,
-            .x = std::get<0>(loc[2]),
-            .y = std::get<1>(loc[2]),
+            .x = x,
+            .y = y,
         });
-        return;
+    }
+    return true;
+}
+
+void MyHero::cutMove()
+{
+    if(!cutHop()){
+        flushForcedMotion();
+    }
+}
+
+bool MyHero::turnMove(int dir, std::optional<ActionNode> next)
+{
+    // turning costs a walk of one grid, a run follows if nothing changes
+    // the walk is not cut by another turn
+
+    if(m_turnHop == std::make_tuple(m_currMotion->x, m_currMotion->y, m_currMotion->endX, m_currMotion->endY)){
+        return false;
     }
 
-    switch(type){
-        case MOTION_WALK:
-        case MOTION_RUN:
-        case MOTION_ONHORSEWALK:
-        case MOTION_ONHORSERUN:
+    if(dir == m_currMotion->direction || !cutHop()){
+        return false;
+    }
+
+    const auto x = m_currMotion->x;
+    const auto y = m_currMotion->y;
+
+    if(const auto [walkX, walkY] = pathf::getFrontGLoc(x, y, dir); m_processRun->canMove(true, 2, walkX, walkY)){
+        emplaceAction(ActionMove
+        {
+            .speed = SYS_DEFSPEED,
+            .x = x,
+            .y = y,
+            .aimX = walkX,
+            .aimY = walkY,
+            .extParam
             {
-                // assign a half done walk instead of direct flush
-                // getGLoc(GLOC_R) uses std::lround while getGLoc(GLOC_C) uses std::ceil(), if different means done less half (ratio < n.5)
+                .onHorse = onHorse(),
+            },
+        });
 
-                const auto motionType = onHorse() ? MOTION_ONHORSEWALK : MOTION_WALK;
-                const auto startFrame = getFrameCountEx(m_currMotion.get()) / 2;
+        if(next.has_value()){
+            m_actionQueue.push_back(next.value());
+        }
+        m_turnHop = std::make_tuple(x, y, walkX, walkY);
+    }
+    else{
+        emplaceAction(ActionStand
+        {
+            .direction = dir,
+            .x = x,
+            .y = y,
+        });
+    }
+    return true;
+}
 
-                m_currMotion.reset(new MotionNode
+bool MyHero::queueActionOnMove()
+{
+    // hold-move turned, the hop is cut short at its nearest grid
+    // releasing it finishes the hop
+
+    const auto [x, y] = location();
+    if(const auto moveDir = m_processRun->getHoldMoveDir(x, y)){
+        return turnMove(std::get<0>(moveDir.value()));
+    }
+    return false;
+}
+
+void MyHero::moveTo(int aimX, int aimY)
+{
+    const auto [x, y] = location();
+    if(hopMotion(m_currMotion->type)){
+        if(std::make_tuple(x, y) == std::make_tuple(aimX, aimY)){
+            if(cutHop()){
+                return;
+            }
+        }
+        else if(int nextX = -1, nextY = -1; decompMove(true, 1, true, x, y, aimX, aimY, &nextX, &nextY)){
+            // the first hop of the way can be a run, walk its first grid only
+            const auto dir = pathf::getOffDir(x, y, nextX, nextY);
+            const auto [walkX, walkY] = pathf::getFrontGLoc(x, y, dir);
+
+            if(turnMove(dir, [walkX, walkY, aimX, aimY, this]() -> std::optional<ActionNode>
+            {
+                if(std::make_tuple(walkX, walkY) == std::make_tuple(aimX, aimY)){
+                    return std::nullopt;
+                }
+
+                return ActionNode(ActionMove
                 {
-                    .type = motionType,
-                    .direction = direction,
-                    .speed = 200,
-
-                    .x    = std::get<0>(loc[1]),
-                    .y    = std::get<1>(loc[1]),
-                    .endX = std::get<0>(loc[2]),
-                    .endY = std::get<1>(loc[2]),
-
-                    .frame = startFrame,
+                    .speed = SYS_DEFSPEED,
+                    .x = walkX,
+                    .y = walkY,
+                    .aimX = aimX,
+                    .aimY = aimY,
+                    .extParam
+                    {
+                        .onHorse = onHorse(),
+                    },
                 });
-                break;
+            }())){
+                return;
             }
-        default:
-            {
-                fflassert(loc[1] == loc[2]);
-                break;
-            }
+        }
     }
+
+    // when post move action don't use X() and Y()
+    // since if clicks during hero moving then X() may not equal to EndX
+
+    emplaceAction(ActionMove
+    {
+        .speed = SYS_DEFSPEED,
+        .x = m_currMotion->endX,
+        .y = m_currMotion->endY,
+        .aimX = aimX,
+        .aimY = aimY,
+        .extParam
+        {
+            .onHorse = onHorse(),
+        },
+    });
 }
 
 bool MyHero::emplaceAction(const ActionNode &action)
@@ -852,7 +968,15 @@ void MyHero::reportAction(const ActionNode &action)
 
     cmA.UID = UID();
     cmA.mapUID = m_processRun->mapUID();
+    cmA.interrupt = (m_cutLoc == std::make_tuple(action.x, action.y));
     cmA.action = action;
+
+    // only the first action after a cut, it doesn't start at the cut grid if the server pulled the hero back since
+    m_cutLoc.reset();
+
+    if(action.type == ACTION_MOVE){
+        m_reportedHop = std::make_tuple(action.x, action.y, action.aimX, action.aimY);
+    }
 
     g_client->send({CM_ACTION, cmA});
 }

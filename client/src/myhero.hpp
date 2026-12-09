@@ -1,4 +1,6 @@
 #pragma once
+#include <tuple>
+#include <optional>
 #include "hero.hpp"
 #include "mathf.hpp"
 #include "invpack.hpp"
@@ -23,6 +25,18 @@ class MyHero: public Hero
 
     private:
         std::deque<ActionNode> m_actionQueue;
+
+    private:
+        // last move reported, only its hop can be cut short, the server is at its end
+        std::optional<std::tuple<int, int, int, int>> m_reportedHop;
+
+        // grid a hop was cut short at, not the hop end
+        // the next action starting there carries CMAction::interrupt, the server moves back there
+        std::optional<std::tuple<int, int>> m_cutLoc;
+
+        // the walk after a turn, another turn can't cut it
+        // otherwise a joystick on a direction border turns on every frame and the hero stutters
+        std::optional<std::tuple<int, int, int, int>> m_turnHop;
 
     private:
         bool m_nextStrike = false;
@@ -179,7 +193,20 @@ class MyHero: public Hero
         }
 
     public:
-        void brakeMove();
+        // stop at once to act
+        // a hop it reported itself is cut short at its nearest grid, it stands there from where it's drawn
+        // anything else is flushed
+        void cutMove();
+
+        // right-click move, turns at once like hold-move if the way goes a different direction
+        void moveTo(int, int);
+
+    public:
+        bool queueActionOnMove() override;
+
+    private:
+        bool cutHop();
+        bool turnMove(int, std::optional<ActionNode> = std::nullopt);
 
     public:
         bool emplaceAction(const ActionNode &);

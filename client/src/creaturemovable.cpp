@@ -311,6 +311,12 @@ void CreatureMovable::flushForcedMotion()
             motionPtr->runTrigger();
             motionPtr->frame++;
         }
+
+        // a move ends at its end grid center, anything else stays where it was, i.e. off its grid center after a cut
+        if(hopMotion(motionPtr->type)){
+            m_startShiftX = 0;
+            m_startShiftY = 0;
+        }
     };
 
     fnFlushMotion(m_currMotion);
@@ -326,9 +332,6 @@ void CreatureMovable::flushForcedMotion()
 
     m_motionQueue.clear();
     m_currMotion = makeIdleMotion();
-
-    m_startShiftX = 0;
-    m_startShiftY = 0;
 }
 
 std::tuple<int, int> CreatureMovable::location() const
@@ -342,17 +345,5 @@ std::tuple<int, int> CreatureMovable::location() const
     {
         currMotion()->x + to_d(std::lround(to_df(shiftX) / SYS_MAPGRIDXP)),
         currMotion()->y + to_d(std::lround(to_df(shiftY) / SYS_MAPGRIDYP)),
-    };
-}
-
-std::array<std::tuple<int, int>, 3> CreatureMovable::getGLoc() const
-{
-    fflassert(motionValid(m_currMotion));
-    const auto doneRatio = to_f(currMotion()->frame + 1) / getFrameCountEx(currMotion()); // max is 1.0
-    return
-    {
-        pathf::getFrontGLoc(currMotion()->x, currMotion()->y, currMotion()->direction, to_d(std::lround(std::floor(doneRatio * currStep())))),
-        pathf::getFrontGLoc(currMotion()->x, currMotion()->y, currMotion()->direction, to_d(std::lround(          (doneRatio * currStep())))),
-        pathf::getFrontGLoc(currMotion()->x, currMotion()->y, currMotion()->direction, to_d(std::lround(std::ceil (doneRatio * currStep())))),
     };
 }

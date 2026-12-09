@@ -50,9 +50,6 @@ class CreatureMovable: public ClientCreature
         std::tuple<int, int> location() const override;
 
     protected:
-        std::array<std::tuple<int, int>, 3> getGLoc() const;
-
-    protected:
         virtual bool stayIdle() const
         {
             return m_forcedMotionQueue.empty() && m_motionQueue.empty();

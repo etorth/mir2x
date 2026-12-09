@@ -74,6 +74,12 @@ class Hero: public CreatureMovable
             return false;
         }
 
+        // on every frame of a hop but the last, true if it cut the hop short and queued what follows
+        virtual bool queueActionOnMove()
+        {
+            return false;
+        }
+
     public:
         void drawFrame(int, int, int, int, bool) override;
 
@@ -213,6 +219,9 @@ class Hero: public CreatureMovable
 
     public:
         void jumpLoc(int, int, int);
+
+    public:
+        bool interruptAt(int, int);
 
     protected:
         std::unique_ptr<MotionNode> makeIdleMotion() const override

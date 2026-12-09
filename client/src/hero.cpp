@@ -382,6 +382,15 @@ bool Hero::update(double fUpdateTime)
             }
         default:
             {
+                // not on the last frame
+                // the hop is done there and the next one starts from its end without a cut
+
+                if(true
+                        && hopMotion(m_currMotion->type)
+                        && m_currMotion->frame + 1 < getFrameCountEx(m_currMotion.get())
+                        && queueActionOnMove()){
+                    return moveNextMotion();
+                }
                 return updateMotion(true);
             }
     }
@@ -1606,6 +1615,40 @@ void Hero::jumpLoc(int x, int y, int direction)
 
     m_startShiftX = 0;
     m_startShiftY = 0;
+}
+
+bool Hero::interruptAt(int x, int y)
+{
+    // the player cut its hop short at (x, y) and the server moved it back there
+    // stand there from where it's drawn, instead of playing the hop to its end and coming back
+    // false if this client shows it too far away, i.e. a hop behind, then the move is played as usual
+
+    if(!m_forcedMotionQueue.empty()){
+        return false;
+    }
+
+    const auto [shiftX, shiftY] = getShift(m_currMotion->frame);
+    const auto startShiftX = (m_currMotion->x - x) * SYS_MAPGRIDXP + shiftX;
+    const auto startShiftY = (m_currMotion->y - y) * SYS_MAPGRIDYP + shiftY;
+
+    if(std::abs(startShiftX) > SYS_MAPGRIDXP || std::abs(startShiftY) > SYS_MAPGRIDYP){
+        return false;
+    }
+
+    const auto direction = m_currMotion->direction;
+    m_currMotion.reset(new MotionNode
+    {
+        .type = onHorse() ? MOTION_ONHORSESTAND : MOTION_STAND,
+        .direction = direction,
+        .x = x,
+        .y = y,
+    });
+
+    m_motionQueue.clear();
+    m_startShiftX = startShiftX;
+    m_startShiftY = startShiftY;
+    m_lastActive = SDL_GetTicks();
+    return true;
 }
 
 bool Hero::deadFadeOut()
