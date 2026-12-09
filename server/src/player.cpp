@@ -1647,19 +1647,21 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
         co_return;
     }
 
-    if(cmA.action.type == ACTION_MOVE){
-        const auto hopTime = SYS_MOTIONTIME(SYS_HOPFRAMES, moveSpeed());
-        const auto slack = hopTime * m_hopSlackPercent / 100;
-        const auto cap   = hopTime * m_hopCapPercent   / 100;
+    if(!g_serverArgParser->sharedConfig().disableNextMoveTime){
+        if(cmA.action.type == ACTION_MOVE){
+            const auto hopTime = SYS_MOTIONTIME(SYS_HOPFRAMES, moveSpeed());
+            const auto slack = hopTime * m_hopSlackPercent / 100;
+            const auto cap   = hopTime * m_hopCapPercent   / 100;
 
-        if(const auto now = hres_tstamp().to_msec(); now + slack < m_nextMoveTime){
-            if(const auto early = m_nextMoveTime - slack - now; early > cap){
-                g_server->addLog(LOGTYPE_WARNING, "Player %llu starts a hop %llu ms too early", to_llu(UID()), to_llu(early));
-                reportStand();
-                co_return;
-            }
-            else if(!co_await asyncWait(early) || !fnValid()){
-                co_return;
+            if(const auto now = hres_tstamp().to_msec(); now + slack < m_nextMoveTime){
+                if(const auto early = m_nextMoveTime - slack - now; early > cap){
+                    g_server->addLog(LOGTYPE_WARNING, "Player %llu starts a hop %llu ms too early", to_llu(UID()), to_llu(early));
+                    reportStand();
+                    co_return;
+                }
+                else if(!co_await asyncWait(early) || !fnValid()){
+                    co_return;
+                }
             }
         }
     }
