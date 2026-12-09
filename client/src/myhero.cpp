@@ -37,7 +37,6 @@ bool MyHero::moveNextMotion()
     if(hopMotion(m_currMotion->type)){
         m_startShiftX = 0;
         m_startShiftY = 0;
-        m_turnHop.reset();
     }
 
     if(!m_forcedMotionQueue.empty()){
@@ -809,7 +808,6 @@ bool MyHero::cutHop()
 
     m_motionQueue.clear();
     m_actionQueue.clear();
-    m_turnHop.reset();
 
     // nothing to tell the server if it's the hop end
     // otherwise a stand reports the cut if the caller queues nothing
@@ -836,11 +834,7 @@ void MyHero::cutMove()
 bool MyHero::turnMove(int dir, std::optional<ActionNode> next)
 {
     // turning costs a walk of one grid, a run follows if nothing changes
-    // the walk is not cut by another turn
-
-    if(m_turnHop == std::make_tuple(m_currMotion->x, m_currMotion->y, m_currMotion->endX, m_currMotion->endY)){
-        return false;
-    }
+    // any turn cuts it again, i.e. on a direction border it turns on every frame
 
     if(dir == m_currMotion->direction || !cutHop()){
         return false;
@@ -866,7 +860,6 @@ bool MyHero::turnMove(int dir, std::optional<ActionNode> next)
         if(next.has_value()){
             m_actionQueue.push_back(next.value());
         }
-        m_turnHop = std::make_tuple(x, y, walkX, walkY);
     }
     else{
         emplaceAction(ActionStand

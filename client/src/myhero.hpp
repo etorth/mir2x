@@ -34,10 +34,6 @@ class MyHero: public Hero
         // the next action starting there carries CMAction::interrupt, the server moves back there
         std::optional<std::tuple<int, int>> m_cutLoc;
 
-        // the walk after a turn, another turn can't cut it
-        // otherwise a joystick on a direction border turns on every frame and the hero stutters
-        std::optional<std::tuple<int, int, int, int>> m_turnHop;
-
     private:
         bool m_nextStrike = false;
 
