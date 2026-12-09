@@ -146,6 +146,8 @@ struct CMAction
 {
     uint64_t UID;
     uint64_t mapUID;
+
+    uint8_t interrupt;
     ActionNode action;
 };
 

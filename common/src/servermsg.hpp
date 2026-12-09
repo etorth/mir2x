@@ -203,6 +203,8 @@ struct SMAction
     uint64_t UID;
     uint64_t masterUID; // client creates monster with it
     uint64_t mapUID;
+
+    uint8_t interrupt;
     ActionNode action;
 };
 

@@ -203,7 +203,7 @@ corof::awaitable<> Player::on_AM_ACTION(const ActorMsgPack &mpk)
     }
 
     // always need to notify client for CO gets added/moved/removed
-    reportAction(amA.UID, amA.mapUID, amA.action, amA.masterUID);
+    reportAction(amA.UID, amA.mapUID, amA.action, amA.masterUID, amA.interrupt);
 
     // send removal after the final action, which could otherwise recreate the CO on the client.
     if(addedInView < 0){

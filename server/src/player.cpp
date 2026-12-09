@@ -1119,7 +1119,7 @@ void Player::reportStand()
     reportAction(UID(), mapUID(), makeActionStand());
 }
 
-void Player::reportAction(uint64_t uid, uint64_t actionMapUID, const ActionNode &action, uint64_t masterUID)
+void Player::reportAction(uint64_t uid, uint64_t actionMapUID, const ActionNode &action, uint64_t masterUID, bool interrupt)
 {
     fflassert(uid);
 
@@ -1132,9 +1132,10 @@ void Player::reportAction(uint64_t uid, uint64_t actionMapUID, const ActionNode 
     smA.UID = uid;
     smA.masterUID = masterUID;
     smA.mapUID = actionMapUID;
+    smA.interrupt = interrupt;
     smA.action = action;
 
-    if(uid == UID()){
+    if(uid == UID() && action.type != ACTION_STAND){
         m_nextMoveTime = std::min<uint64_t>(m_nextMoveTime, hres_tstamp().to_msec() + [&action] -> uint64_t
         {
             // for any actions that server forces the client to play, like hitted, stun or push-back etc
@@ -1625,6 +1626,27 @@ void Player::postNetMessage(uint8_t headCode, const void *buf, size_t bufLen, ui
 
 corof::awaitable<> Player::onCMAction(CMAction cmA)
 {
+    const auto fnValid = [&cmA, this]() -> bool
+    {
+        if(stallSelling()){
+            reportStand();
+            return false;
+        }
+        return cmA.UID == UID() && cmA.mapUID == mapUID();
+    };
+
+    if(!fnValid()){
+        co_return;
+    }
+
+    // before the hop time check
+    // it lowers the clock
+
+    if(cmA.interrupt && !co_await interruptHop(cmA.action.x, cmA.action.y)){
+        reportStand();
+        co_return;
+    }
+
     if(cmA.action.type == ACTION_MOVE){
         const auto hopTime = SYS_MOTIONTIME(SYS_HOPFRAMES, moveSpeed());
         const auto slack = hopTime * m_hopSlackPercent / 100;
@@ -1636,19 +1658,10 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
                 reportStand();
                 co_return;
             }
-            else if(!co_await asyncWait(early)){
+            else if(!co_await asyncWait(early) || !fnValid()){
                 co_return;
             }
         }
-    }
-
-    if(stallSelling()){
-        reportStand();
-        co_return;
-    }
-
-    if(!(cmA.UID == UID() && cmA.mapUID == mapUID())){
-        co_return;
     }
 
     // don't do dispatchAction(cmA.action) here
@@ -1664,6 +1677,49 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
         case ACTION_SPINKICK: co_await onCMActionSpinKick(cmA); break;
         default             :                                   break;
     }
+}
+
+corof::awaitable<bool> Player::interruptHop(int x, int y)
+{
+    // client cut its last hop short at (x, y), a grid the hop passed or was crossing, not its end
+    // server is still at the hop end, moves back there and broadcasts it as an interrupt, other clients stop there without the overshoot
+
+    if(!m_lastHop.has_value()){
+        co_return false;
+    }
+
+    const auto hop = m_lastHop.value();
+    if(hop.mapUID != mapUID() || hop.endX != X() || hop.endY != Y()){
+        co_return false;
+    }
+
+    const auto hopDir  = pathf::getOffDir(hop.x, hop.y, hop.endX, hop.endY);
+    const auto hopSize = mathf::CDistance<int>(hop.x, hop.y, hop.endX, hop.endY);
+
+    const auto stepSize = [&hop, hopDir, hopSize, x, y]() -> std::optional<int>
+    {
+        for(int i = 0; i < hopSize; ++i){
+            if(pathf::getFrontGLoc(hop.x, hop.y, hopDir, i) == std::make_tuple(x, y)){
+                return i;
+            }
+        }
+        return std::nullopt;
+    }();
+
+    if(!stepSize.has_value()){
+        co_return false;
+    }
+
+    if(!co_await requestMove(x, y, SYS_MAXSPEED, false, false, true)){
+        co_return false;
+    }
+
+    // charged till the client reaches the center of (x, y) at the hop's speed
+    // charging less, like till halfway where the client starts to see it as the nearest grid, lets a client gain half a grid on every cut
+
+    m_nextMoveTime = std::min<uint64_t>(m_nextMoveTime, hop.startTime + hop.time * stepSize.value() / hopSize);
+    m_lastHop.reset();
+    co_return true;
 }
 
 corof::awaitable<> Player::onCMActionStand(CMAction stCMA)
@@ -1718,7 +1774,24 @@ corof::awaitable<> Player::onCMActionMove(CMAction stCMA)
         case 0:
             {
                 if(co_await requestMove(nX1, nY1, moveSpeed(), false, false)){
-                    m_nextMoveTime = std::max<uint64_t>(hres_tstamp().to_msec(), m_nextMoveTime) + SYS_MOTIONTIME(SYS_HOPFRAMES, moveSpeed());
+                    const auto hopTime = SYS_MOTIONTIME(SYS_HOPFRAMES, moveSpeed());
+                    const auto hopStartTime = std::max<uint64_t>(hres_tstamp().to_msec(), m_nextMoveTime);
+
+                    m_nextMoveTime = hopStartTime + hopTime;
+                    m_lastHop = LastHop
+                    {
+                        .mapUID = mapUID(),
+
+                        .x = nX0,
+                        .y = nY0,
+
+                        .endX = nX1,
+                        .endY = nY1,
+
+                        .startTime = hopStartTime,
+                        .time = hopTime,
+                    };
+
                     dbUpdateMapGLoc();
                 }
                 else{

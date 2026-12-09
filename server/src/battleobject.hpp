@@ -148,7 +148,8 @@ class BattleObject: public CharObject
                 int,            // y
                 int,            // speed
                 bool,           // allowHalfMove
-                bool);          // removeMonster: force monster on (x, y) go to somewhere else to make room
+                bool,           // removeMonster: force monster on (x, y) go to somewhere else to make room
+                bool = false);  // interrupt: back along the last hop, caller checks (x, y) is on it, broadcast as AMAction::interrupt
 
     protected:
         corof::awaitable<bool> requestSpaceMove(

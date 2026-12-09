@@ -202,7 +202,7 @@ corof::awaitable<bool> BattleObject::requestJump(int nX, int nY, int nDirection)
     }
 }
 
-corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, bool allowHalfMove, bool removeMonster)
+corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, bool allowHalfMove, bool removeMonster, bool interrupt)
 {
     if(!mapBin()->groundValid(dstX, dstY)){
         throw fflpanic("invalid destination: (mapID = {}, x = {}, y = {})", to_lld(mapID()), dstX, dstY);
@@ -212,7 +212,10 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
         co_return false;
     }
 
-    if(estimateHop(dstX, dstY) != 1){
+    // estimateHop() does strict hop check
+    // it rejects 2 grids back on horse, it's the first grid of a horse run
+
+    if(!interrupt && estimateHop(dstX, dstY) != 1){
         co_return false;
     }
 
@@ -298,6 +301,7 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
                 amMOK.masterUID = masterUID();
                 amMOK.mapUID = mapUID();
                 amMOK.viewRange = viewRange();
+                amMOK.interrupt = interrupt;
                 amMOK.action = ActionMove
                 {
                     .speed = speed,

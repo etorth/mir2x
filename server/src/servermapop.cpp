@@ -377,6 +377,7 @@ corof::awaitable<> ServerMap::on_AM_TRYMOVE(const ActorMsgPack &rstMPK)
                 amA.masterUID = amMOK.masterUID;
                 amA.mapUID = amMOK.mapUID;
                 amA.viewRange = amMOK.viewRange;
+                amA.interrupt = amMOK.interrupt;
                 amA.action = amMOK.action;
 
                 // the object comfirm to move

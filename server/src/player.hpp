@@ -136,6 +136,23 @@ class Player final: public BattleObject
         uint64_t m_nextMoveTime = 0;
 
     private:
+        struct LastHop
+        {
+            uint64_t mapUID = 0;
+
+            int x = -1;
+            int y = -1;
+
+            int endX = -1;
+            int endY = -1;
+
+            uint64_t startTime = 0; // on the hop clock, not when the move arrived
+            uint64_t time = 0;
+        };
+
+        std::optional<LastHop> m_lastHop;
+
+    private:
         // flag to show next hit is 攻杀剑术
         // by implementation client reports action to server, at the same time client present action gfx without wait server's response
         // so for some random action like 攻杀技术, server has to send enable flag to client in advance to show that ``next hit you can use 攻杀技术"
@@ -390,7 +407,7 @@ class Player final: public BattleObject
         void reportSecuredItemList();
 
     protected:
-        void reportAction(uint64_t, uint64_t, const ActionNode &, uint64_t = 0); // uid, map uid, action, master uid
+        void reportAction(uint64_t, uint64_t, const ActionNode &, uint64_t = 0, bool = false); // uid, map uid, action, master uid, interrupt
 
     protected:
         corof::awaitable<bool> followTeamLeader();
@@ -458,6 +475,9 @@ class Player final: public BattleObject
     protected:
         bool ActionValid(const ActionNode &);
         bool MotionValid(const ActionNode &);
+
+    protected:
+        corof::awaitable<bool> interruptHop  (int, int);
 
     protected:
         corof::awaitable<> onCMAction        (CMAction);

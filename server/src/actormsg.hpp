@@ -523,7 +523,9 @@ struct AMMoveOK
     uint64_t uid;
     uint64_t masterUID;
     uint64_t mapUID;
+
     int viewRange;
+    bool interrupt;
     ActionNode action;
 };
 
@@ -580,7 +582,9 @@ struct AMAction
     uint64_t UID;
     uint64_t masterUID; // client creates monster with it
     uint64_t mapUID;
+
     int viewRange;
+    bool interrupt;
     ActionNode action;
 };
 
