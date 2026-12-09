@@ -25,33 +25,27 @@ extern ActorPool *g_actorPool;
 extern ServerArgParser *g_serverArgParser;
 corof::awaitable<> Player::net_CM_ACTION(uint8_t, const uint8_t *pBuf, size_t, uint64_t)
 {
-    if(stallSelling()){
+    // keep the front when dropping the waiting ones
+    // an empty queue means no loop running, a second loop would start
+
+    if(m_cmActionQueue.size() > m_maxCMActionWait){
+        m_cmActionQueue.erase(m_cmActionQueue.begin() + 1, m_cmActionQueue.end());
         reportStand();
-        return {};
+        co_return;
     }
 
     CMAction cmA;
     std::memcpy(&cmA, pBuf, sizeof(cmA));
+    m_cmActionQueue.push_back(cmA);
 
-    if(true
-            && cmA.UID == UID()
-            && cmA.mapUID == mapUID()){
-
-        // don't do dispatchAction(cmA.action) here
-        // we may need to filter some actions to anti-cheat, dispatch in onCMActionXXXX(cmA) if legeal
-
-        switch(to_d(cmA.action.type)){
-            case ACTION_STAND   : return onCMActionStand   (cmA);
-            case ACTION_MOVE    : return onCMActionMove    (cmA);
-            case ACTION_MINE    : return onCMActionMine    (cmA);
-            case ACTION_ATTACK  : return onCMActionAttack  (cmA);
-            case ACTION_SPELL   : return onCMActionSpell   (cmA);
-            case ACTION_PICKUP  : return onCMActionPickUp  (cmA);
-            case ACTION_SPINKICK: return onCMActionSpinKick(cmA);
-            default             : break;
-        }
+    if(m_cmActionQueue.size() > 1){
+        co_return;
     }
-    return {};
+
+    while(!m_cmActionQueue.empty()){
+        co_await onCMAction(m_cmActionQueue.front());
+        m_cmActionQueue.pop_front();
+    }
 }
 
 corof::awaitable<> Player::net_CM_QUERYCORECORD(uint8_t, const uint8_t *pBuf, size_t, uint64_t)

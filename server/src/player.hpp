@@ -127,6 +127,15 @@ class Player final: public BattleObject
         bool m_pickUpLock = false;
 
     private:
+        constexpr static size_t m_maxCMActionWait = 4;
+        std::deque<CMAction> m_cmActionQueue; // front is the one being handled, it stays till done
+
+    private:
+        constexpr static uint64_t m_hopSlackPercent =  50;
+        constexpr static uint64_t m_hopCapPercent   = 100;
+        uint64_t m_nextMoveTime = 0;
+
+    private:
         // flag to show next hit is 攻杀剑术
         // by implementation client reports action to server, at the same time client present action gfx without wait server's response
         // so for some random action like 攻杀技术, server has to send enable flag to client in advance to show that ``next hit you can use 攻杀技术"
@@ -451,6 +460,7 @@ class Player final: public BattleObject
         bool MotionValid(const ActionNode &);
 
     protected:
+        corof::awaitable<> onCMAction        (CMAction);
         corof::awaitable<> onCMActionMove    (CMAction);
         corof::awaitable<> onCMActionMine    (CMAction);
         corof::awaitable<> onCMActionStand   (CMAction);

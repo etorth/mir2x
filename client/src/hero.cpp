@@ -1298,14 +1298,14 @@ HeroFrameGfxSeq Hero::getFrameGfxSeq(int motion, int direction) const
         case MOTION_TWOHSWING		: return {.count =  6};
         case MOTION_SPEARVSWING     : return {.count =  6};
         case MOTION_SPEARHSWING     : return {.count =  6};
-        case MOTION_HITTED          : return {.count =  3};
+        case MOTION_HITTED          : return {.count = SYS_HITTEDFRAMES};
         case MOTION_WHEELWIND       : return {.count = 10};
         case MOTION_RANDSWING       : return {.count = 10};
         case MOTION_SPINKICK        : return {.count = 10};
         case MOTION_DIE             : return {.count = 10};
         case MOTION_ONHORSEDIE      : return {.count = 10};
-        case MOTION_WALK            : return {.count =  6};
-        case MOTION_RUN             : return {.count =  6};
+        case MOTION_WALK            : return {.count = SYS_HOPFRAMES};
+        case MOTION_RUN             : return {.count = SYS_HOPFRAMES};
         case MOTION_MOODEPO         : return {.count =  6};
         case MOTION_ROLL            : return {.count = 10};
         case MOTION_FISHSTAND       : return {.count =  4};
@@ -1313,9 +1313,9 @@ HeroFrameGfxSeq Hero::getFrameGfxSeq(int motion, int direction) const
         case MOTION_FISHTHROW       : return {.count =  8};
         case MOTION_FISHPULL        : return {.count =  8};
         case MOTION_ONHORSESTAND    : return {.count =  4};
-        case MOTION_ONHORSEWALK     : return {.count =  6};
-        case MOTION_ONHORSERUN      : return {.count =  6};
-        case MOTION_ONHORSEHITTED   : return {.count =  3};
+        case MOTION_ONHORSEWALK     : return {.count = SYS_HOPFRAMES};
+        case MOTION_ONHORSERUN      : return {.count = SYS_HOPFRAMES};
+        case MOTION_ONHORSEHITTED   : return {.count = SYS_HITTEDFRAMES};
         default                     : return {};
     }
 }

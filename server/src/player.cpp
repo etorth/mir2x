@@ -1134,6 +1134,24 @@ void Player::reportAction(uint64_t uid, uint64_t actionMapUID, const ActionNode 
     smA.mapUID = actionMapUID;
     smA.action = action;
 
+    if(uid == UID()){
+        m_nextMoveTime = std::min<uint64_t>(m_nextMoveTime, hres_tstamp().to_msec() + [&action] -> uint64_t
+        {
+            // for any actions that server forces the client to play, like hitted, stun or push-back etc
+            // add the time delay here, otherwise cheating client can skip the animation
+            switch(action.type){
+                case ACTION_HITTED:
+                    {
+                        return SYS_MOTIONTIME(SYS_HITTEDFRAMES, SYS_DEFSPEED);
+                    }
+                default:
+                    {
+                        return 0;
+                    }
+            }
+        }());
+    }
+
     postNetMessage(SM_ACTION, smA);
 }
 
@@ -1605,6 +1623,49 @@ void Player::postNetMessage(uint8_t headCode, const void *buf, size_t bufLen, ui
     }
 }
 
+corof::awaitable<> Player::onCMAction(CMAction cmA)
+{
+    if(cmA.action.type == ACTION_MOVE){
+        const auto hopTime = SYS_MOTIONTIME(SYS_HOPFRAMES, moveSpeed());
+        const auto slack = hopTime * m_hopSlackPercent / 100;
+        const auto cap   = hopTime * m_hopCapPercent   / 100;
+
+        if(const auto now = hres_tstamp().to_msec(); now + slack < m_nextMoveTime){
+            if(const auto early = m_nextMoveTime - slack - now; early > cap){
+                g_server->addLog(LOGTYPE_WARNING, "Player %llu starts a hop %llu ms too early", to_llu(UID()), to_llu(early));
+                reportStand();
+                co_return;
+            }
+            else if(!co_await asyncWait(early)){
+                co_return;
+            }
+        }
+    }
+
+    if(stallSelling()){
+        reportStand();
+        co_return;
+    }
+
+    if(!(cmA.UID == UID() && cmA.mapUID == mapUID())){
+        co_return;
+    }
+
+    // don't do dispatchAction(cmA.action) here
+    // we may need to filter some actions to anti-cheat, dispatch in onCMActionXXXX(cmA) if legeal
+
+    switch(to_d(cmA.action.type)){
+        case ACTION_STAND   : co_await onCMActionStand   (cmA); break;
+        case ACTION_MOVE    : co_await onCMActionMove    (cmA); break;
+        case ACTION_MINE    : co_await onCMActionMine    (cmA); break;
+        case ACTION_ATTACK  : co_await onCMActionAttack  (cmA); break;
+        case ACTION_SPELL   : co_await onCMActionSpell   (cmA); break;
+        case ACTION_PICKUP  : co_await onCMActionPickUp  (cmA); break;
+        case ACTION_SPINKICK: co_await onCMActionSpinKick(cmA); break;
+        default             :                                   break;
+    }
+}
+
 corof::awaitable<> Player::onCMActionStand(CMAction stCMA)
 {
     int nX = stCMA.action.x;
@@ -1657,6 +1718,7 @@ corof::awaitable<> Player::onCMActionMove(CMAction stCMA)
         case 0:
             {
                 if(co_await requestMove(nX1, nY1, moveSpeed(), false, false)){
+                    m_nextMoveTime = std::max<uint64_t>(hres_tstamp().to_msec(), m_nextMoveTime) + SYS_MOTIONTIME(SYS_HOPFRAMES, moveSpeed());
                     dbUpdateMapGLoc();
                 }
                 else{

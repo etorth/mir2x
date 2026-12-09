@@ -80,6 +80,14 @@ constexpr int SYS_MINSPEED =  20;
 constexpr int SYS_DEFSPEED = 100;
 constexpr int SYS_MAXSPEED = 500;
 
+constexpr int SYS_HOPFRAMES    = 6;
+constexpr int SYS_HITTEDFRAMES = 3;
+
+constexpr uint64_t SYS_MOTIONTIME(int frames, int speed) // ms
+{
+    return 1000ULL * frames * 100 / (SYS_DEFFPS * std::clamp<int>(speed, SYS_MINSPEED, SYS_MAXSPEED));
+}
+
 constexpr int SYS_INVGRIDGW = 10;
 constexpr int SYS_INVGRIDGH = 10;
 constexpr int SYS_INVGRIDPW = 38;
