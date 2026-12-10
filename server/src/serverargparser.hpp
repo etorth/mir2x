@@ -76,6 +76,7 @@ class ServerArgParser
 
             bool traceActorMessage;                     // "--trace-actor-message"
             bool traceActorMessageCount;                // "--trace-actor-message-count"
+            bool tracePlayerPullback;                   // "--trace-player-pullback"
             bool enableUniqueActorMessageID;            // "--enable-unique-actor-message-id"
 
             bool disablePetSpawn;                       // "--disable-pet-spawn"
@@ -91,7 +92,7 @@ class ServerArgParser
 
             template<typename Archive> void serialize(Archive & ar)
             {
-                ar(logicalFPS, summonCount, maxActionQueueSize, lightMasterServer, disableLearnMagicCheckJob, disableLearnMagicCheckLevel, disableLearnMagicCheckPrior, traceActorMessage, traceActorMessageCount, enableUniqueActorMessageID, disablePetSpawn, disableGuardSpawn, disableMonsterSpawn, disableNPCSpawn, disableMapScript, disableNextMoveTime, disableMonsterIdleWait, showStrikeGrid);
+                ar(logicalFPS, summonCount, maxActionQueueSize, lightMasterServer, disableLearnMagicCheckJob, disableLearnMagicCheckLevel, disableLearnMagicCheckPrior, traceActorMessage, traceActorMessageCount, tracePlayerPullback, enableUniqueActorMessageID, disablePetSpawn, disableGuardSpawn, disableMonsterSpawn, disableNPCSpawn, disableMapScript, disableNextMoveTime, disableMonsterIdleWait, showStrikeGrid);
             }
         };
 
@@ -170,6 +171,7 @@ class ServerArgParser
                       .disableLearnMagicCheckPrior = (argf::parseInteger<bool>(parseString(parser, "--disable-learn-magic-check-prior", this->slave, argf::OPT, argf::BAN, true, true), "disable-learn-magic-check-prior", argf::checkPass<bool>, false, true).first),
                       .traceActorMessage           = (argf::parseInteger<bool>(parseString(parser, "--trace-actor-message",             this->slave, argf::OPT, argf::BAN, true, true), "trace-actor-message",             argf::checkPass<bool>, false, true).first),
                       .traceActorMessageCount      = (argf::parseInteger<bool>(parseString(parser, "--trace-actor-message-count",       this->slave, argf::OPT, argf::BAN, true, true), "trace-actor-message-count",       argf::checkPass<bool>, false, true).first),
+                      .tracePlayerPullback         = (argf::parseInteger<bool>(parseString(parser, "--trace-player-pullback",           this->slave, argf::OPT, argf::BAN, true, true), "trace-player-pullback",           argf::checkPass<bool>, false, true).first),
                       .enableUniqueActorMessageID  = (argf::parseInteger<bool>(parseString(parser, "--enable-unique-actor-message-id",  this->slave, argf::OPT, argf::BAN, true, true), "enable-unique-actor-message-id",  argf::checkPass<bool>, false, true).first),
                       .disablePetSpawn             = (argf::parseInteger<bool>(parseString(parser, "--disable-pet-spawn",               this->slave, argf::OPT, argf::BAN, true, true), "disable-pet-spawn",               argf::checkPass<bool>, false, true).first),
                       .disableGuardSpawn           = (argf::parseInteger<bool>(parseString(parser, "--disable-guard-spawn",             this->slave, argf::OPT, argf::BAN, true, true), "disable-guard-spawn",             argf::checkPass<bool>, false, true).first),

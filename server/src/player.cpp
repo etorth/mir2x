@@ -1116,6 +1116,38 @@ void Player::reportCO(uint64_t toUID)
 
 void Player::reportStand()
 {
+    // the stand makes the client drop its queued actions and walk to where the server has the player
+    // log what the server was handling and who called, to tell why, the CM_ACTION handled is the queue front, empty if it's not from one
+
+    if(g_serverArgParser->sharedConfig().tracePlayerPullback){
+        const auto now = hres_tstamp().to_msec();
+        const auto cmAction = [this]() -> std::string
+        {
+            if(m_cmActionQueue.empty()){
+                return "no CM_ACTION handled";
+            }
+
+            const auto &cmA = m_cmActionQueue.front();
+            return str_printf("handling %s (%d, %d) -> (%d, %d), direction %d, interrupt %d, %zu queued", actionName(cmA.action), cmA.action.x, cmA.action.y, cmA.action.aimX, cmA.action.aimY, cmA.action.direction, to_d(cmA.interrupt), m_cmActionQueue.size());
+        }();
+
+        const auto lastHop = [now, this]() -> std::string
+        {
+            if(!m_lastHop.has_value()){
+                return "no last hop";
+            }
+
+            const auto &hop = m_lastHop.value();
+            return str_printf("last hop (%d, %d) -> (%d, %d)%s started %lld ms ago", hop.x, hop.y, hop.endX, hop.endY, (hop.mapUID == mapUID()) ? "" : " on another map", to_lld(now) - to_lld(hop.startTime));
+        }();
+
+        g_server->addLog(LOGTYPE_WARNING, "Player %llu pulled back to (%d, %d), direction %d: %s, %s, next hop in %lld ms", to_llu(UID()), X(), Y(), Direction(), cmAction.c_str(), lastHop.c_str(), to_lld(m_nextMoveTime) - to_lld(now));
+        ffldumpstack([this](int i, const char *frame)
+        {
+            g_server->addLog(LOGTYPE_WARNING, "Player %llu pulled back [%d] %s", to_llu(UID()), i, frame);
+        });
+    }
+
     reportAction(UID(), mapUID(), makeActionStand());
 }
 
