@@ -208,15 +208,24 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
         throw fflpanic("invalid destination: (mapID = {}, x = {}, y = {})", to_lld(mapID()), dstX, dstY);
     }
 
+    // a refused player move is a pullback, tell which check refused it
+    const auto fnRefuse = [dstX, dstY, this](const char *refuser) -> bool
+    {
+        if(isPlayer()){
+            dynamic_cast<const Player *>(this)->traceRefusedMove(dstX, dstY, refuser);
+        }
+        return false;
+    };
+
     if(!canMove(true)){
-        co_return false;
+        co_return fnRefuse("the player's state, dead or another move in progress");
     }
 
     // estimateHop() does strict hop check
     // it rejects 2 grids back on horse, it's the first grid of a horse run
 
     if(!interrupt && estimateHop(dstX, dstY) != 1){
-        co_return false;
+        co_return fnRefuse("the player's own check, not one hop away");
     }
 
     if(removeMonster){
@@ -235,7 +244,7 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
                     case PF_OCCUPIED:
                     default:
                         {
-                            co_return false;
+                            co_return fnRefuse("the player's own check");
                         }
                 }
                 break;
@@ -251,7 +260,7 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
 
                 if(!oneStepCost(nullptr, 2, nXm, nYm, Direction(), dstX, dstY).has_value()){
                     if(!allowHalfMove){
-                        co_return false;
+                        co_return fnRefuse("the player's own check");
                     }
                 }
                 break;
@@ -284,7 +293,7 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
 
                 if(!canMove(false)){
                     m_actorPod->post(rmpk.fromAddr(), AM_MOVEERROR);
-                    co_return false;
+                    co_return fnRefuse("the player's state after the map allowed it, dead");
                 }
 
                 const auto oldX = m_X;
@@ -331,7 +340,7 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
             }
         default:
             {
-                co_return false;
+                co_return fnRefuse("the map");
             }
     }
 }

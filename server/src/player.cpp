@@ -1148,7 +1148,53 @@ void Player::reportStand()
         });
     }
 
+    // the stand carries the new count, actions the client sends before it gets the stand still carry the old one
+    m_pullbackCount++;
     reportAction(UID(), mapUID(), makeActionStand());
+}
+
+void Player::traceRefusedMove(int dstX, int dstY, const char *refuser) const
+{
+    // the creatures this player's list has on the move's grids, what its own check sees
+    // the map keeps its own grids, it logs them when it refuses, see ServerMap::on_AM_TRYMOVE()
+
+    if(!g_serverArgParser->sharedConfig().tracePlayerPullback){
+        return;
+    }
+
+    const auto dx = dstX - X();
+    const auto dy = dstY - Y();
+    const auto size = std::max<int>(std::abs(dx), std::abs(dy));
+
+    std::string gridList;
+    if(size >= 1 && size <= 3 && (dx == 0 || dy == 0 || std::abs(dx) == std::abs(dy))){
+        const auto now = hres_tstamp().to_msec();
+        for(int i = 1; i <= size; ++i){
+            const auto x = X() + dx / size * i;
+            const auto y = Y() + dy / size * i;
+
+            for(const auto &[uid, coLoc]: m_inViewCOList){
+                if(coLoc.mapUID == mapUID() && coLoc.x == x && coLoc.y == y){
+                    gridList += str_printf(", (%d, %d) has %s", x, y, uidf::getUIDString(uid).c_str());
+                    if(uidf::isMonster(uid)){
+                        gridList += str_printf(" %s", to_cstr(DBCOM_MONSTERRECORD(uidf::getMonsterID(uid)).name));
+                        if(m_slaveList.contains(uid)){
+                            gridList += ", own pet";
+                        }
+                    }
+
+                    if(coLoc.enterTime){
+                        gridList += str_printf(", entered %lld ms ago", to_lld(now) - to_lld(coLoc.enterTime));
+                    }
+                    else{
+                        gridList += ", there since it came into view";
+                    }
+                }
+            }
+        }
+    }
+
+    g_server->addLog(LOGTYPE_WARNING, "Player %llu move (%d, %d) -> (%d, %d) refused by %s%s", to_llu(UID()), X(), Y(), dstX, dstY, refuser, gridList.empty() ? ", nothing on its grids in the player's list" : gridList.c_str());
 }
 
 void Player::reportAction(uint64_t uid, uint64_t actionMapUID, const ActionNode &action, uint64_t masterUID, bool interrupt)
@@ -1161,10 +1207,11 @@ void Player::reportAction(uint64_t uid, uint64_t actionMapUID, const ActionNode 
     // player can forward CO's action that not on same map
     // this is used for CO map switch, client use it to remove left neighbors
 
+    smA.interrupt = interrupt;
+    smA.pbc = m_pullbackCount;
     smA.UID = uid;
     smA.masterUID = masterUID;
     smA.mapUID = actionMapUID;
-    smA.interrupt = interrupt;
     smA.action = action;
 
     if(uid == UID() && action.type != ACTION_STAND){
@@ -1660,6 +1707,15 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
 {
     const auto fnValid = [&cmA, this]() -> bool
     {
+        // sent before the client got the last pullback, from where it was before, it's on its way back now
+        // dropped silently, refusing it sends one more pullback, which can arrive after the client moved on
+        if(cmA.pbc != m_pullbackCount){
+            if(g_serverArgParser->sharedConfig().tracePlayerPullback){
+                g_server->addLog(LOGTYPE_INFO, "Player %llu drops %s (%d, %d) -> (%d, %d), interrupt %d, sent before pullback %llu", to_llu(UID()), actionName(cmA.action), cmA.action.x, cmA.action.y, cmA.action.aimX, cmA.action.aimY, to_d(cmA.interrupt), to_llu(m_pullbackCount));
+            }
+            return false;
+        }
+
         if(stallSelling()){
             reportStand();
             return false;

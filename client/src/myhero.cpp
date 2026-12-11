@@ -1048,9 +1048,10 @@ void MyHero::reportAction(bool interrupt, const ActionNode &action)
     CMAction cmA;
     std::memset(&cmA, 0, sizeof(cmA));
 
+    cmA.interrupt = interrupt;
+    cmA.pbc = m_pullbackCount;
     cmA.UID = UID();
     cmA.mapUID = m_processRun->mapUID();
-    cmA.interrupt = interrupt;
     cmA.action = action;
 
     if(action.type == ACTION_MOVE){

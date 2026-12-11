@@ -129,6 +129,10 @@ class Player final: public BattleObject
     private:
         std::deque<CMAction> m_cmActionQueue; // front is the one being handled, it stays till done
 
+        // pullbacks sent so far, every SMAction carries it, the client puts the latest it got on its CMAction
+        // a CMAction with an older one was sent before the client saw the last pullback, see onCMAction()
+        uint64_t m_pullbackCount = 0;
+
     private:
         constexpr static uint64_t m_hopSlackPercent =  50;
         constexpr static uint64_t m_hopCapPercent   = 100;
@@ -392,6 +396,9 @@ class Player final: public BattleObject
         void reportGold();
         void reportStand();
         void reportHealth();
+
+        // with --trace-player-pullback, logs which check refused a move to (x, y) and what this player's list has on its grids
+        void traceRefusedMove(int, int, const char *) const;
         void reportNextStrike();
         corof::awaitable<> reportTeamMemberList();
 

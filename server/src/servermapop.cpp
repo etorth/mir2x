@@ -302,6 +302,44 @@ corof::awaitable<> ServerMap::on_AM_TRYMOVE(const ActorMsgPack &rstMPK)
     // a player isn't blocked by a CO that just entered a grid, its client may not know yet
     const bool grace = uidf::isPlayer(amTM.UID);
 
+    // a refused player move is a pullback, log what the map has on its grids
+    // the player logs what its own list has, see Player::traceRefusedMove()
+    const auto fnTraceRefused = [&amTM, nStepSize, this]()
+    {
+        if(!uidf::isPlayer(amTM.UID) || !g_serverArgParser->sharedConfig().tracePlayerPullback){
+            return;
+        }
+
+        const int dx = (amTM.EndX > amTM.X) - (amTM.EndX < amTM.X);
+        const int dy = (amTM.EndY > amTM.Y) - (amTM.EndY < amTM.Y);
+        const auto now = hres_tstamp().to_msec();
+
+        std::string gridList;
+        for(int i = 1; i <= nStepSize; ++i){
+            const int x = amTM.X + dx * i;
+            const int y = amTM.Y + dy * i;
+
+            for(const auto uid: getUIDList(x, y)){
+                if(const auto type = uidf::getUIDType(uid); type == UID_PLY || type == UID_MON){
+                    gridList += str_printf(", (%d, %d) has %s", x, y, uidf::getUIDString(uid).c_str());
+                    if(type == UID_MON){
+                        gridList += str_printf(" %s", to_cstr(DBCOM_MONSTERRECORD(uidf::getMonsterID(uid)).name));
+                    }
+
+                    if(const auto p = m_enterTimeList.find(uid); p != m_enterTimeList.end()){
+                        gridList += str_printf(", entered %lld ms ago", to_lld(now) - to_lld(p->second));
+                    }
+                }
+            }
+
+            if(getGrid(x, y).locked){
+                gridList += str_printf(", (%d, %d) locked by another move in progress", x, y);
+            }
+        }
+
+        g_server->addLog(LOGTYPE_WARNING, "Map refused player %llu move (%d, %d) -> (%d, %d)%s", to_llu(amTM.UID), amTM.X, amTM.Y, amTM.EndX, amTM.EndY, gridList.empty() ? ", nothing on its grids" : gridList.c_str());
+    };
+
     switch(nStepSize){
         case 1:
             {
@@ -346,11 +384,13 @@ corof::awaitable<> ServerMap::on_AM_TRYMOVE(const ActorMsgPack &rstMPK)
     }
 
     if(!bCheckMove){
+        fnTraceRefused();
         m_actorPod->post(rstMPK.fromAddr(), AM_REJECTMOVE);
         co_return;
     }
 
     if(getGrid(nMostX, nMostY).locked){
+        fnTraceRefused();
         m_actorPod->post(rstMPK.fromAddr(), AM_REJECTMOVE);
         co_return;
     }

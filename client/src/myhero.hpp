@@ -38,6 +38,11 @@ class MyHero: public Hero
         std::optional<std::tuple<int, int, int, int>> m_reportedHop;
 
     private:
+        // the latest SMAction::pbc, sent with every action
+        // the server drops an action with an older one, it was sent before the client saw the pullback
+        uint64_t m_pullbackCount = 0;
+
+    private:
         bool m_nextStrike = false;
 
     public:
@@ -231,6 +236,11 @@ class MyHero: public Hero
     public:
         // interrupt: the server moves the player back to x/y along its last hop first, see CMAction::interrupt
         void reportAction(bool, const ActionNode &);
+
+        void setPullbackCount(uint64_t pullbackCount)
+        {
+            m_pullbackCount = pullbackCount;
+        }
 
     public:
         void pullGold();

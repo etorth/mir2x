@@ -144,10 +144,12 @@ struct CMDeleteChar
 
 struct CMAction
 {
+    uint8_t interrupt;
+    uint64_t pbc; // pullback count
+
     uint64_t UID;
     uint64_t mapUID;
 
-    uint8_t interrupt;
     ActionNode action;
 };
 

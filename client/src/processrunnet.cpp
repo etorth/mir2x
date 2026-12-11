@@ -154,6 +154,7 @@ void ProcessRun::on_SM_ACTION(const uint8_t *bufPtr, size_t)
 {
     SMAction smA;
     std::memcpy(&smA, bufPtr, sizeof(smA));
+    getMyHero()->setPullbackCount(smA.pbc);
 
     if(smA.mapUID != mapUID()){
         if(smA.UID != getMyHero()->UID()){
