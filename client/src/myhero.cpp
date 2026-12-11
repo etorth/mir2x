@@ -847,7 +847,7 @@ bool MyHero::applyInterrupt()
     bool interrupt = false;
     if(canInterruptHop()){
         const auto hopEnd = std::make_tuple(m_currMotion->endX, m_currMotion->endY);
-        stopHop();
+        interruptHop();
         interrupt = std::make_tuple(m_currMotion->x, m_currMotion->y) != hopEnd;
     }
     else if(!m_forcedMotionQueue.empty() || (m_currMotion->type != MOTION_STAND && m_currMotion->type != MOTION_ONHORSESTAND)){
@@ -861,7 +861,7 @@ bool MyHero::applyInterrupt()
     return interrupt;
 }
 
-void MyHero::stopHop()
+void MyHero::interruptHop()
 {
     const auto [x, y] = getInterruptGrid();
     const auto [shiftX, shiftY] = getShift(m_currMotion->frame);

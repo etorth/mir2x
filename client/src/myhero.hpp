@@ -217,7 +217,7 @@ class MyHero: public Hero
         bool applyInterrupt();
 
         // its own hop becomes a stand at getInterruptGrid(), drawn where it is
-        void stopHop();
+        void interruptHop();
 
     public:
         // queues a complete action to follow the current motion, drops a pending interrupt
