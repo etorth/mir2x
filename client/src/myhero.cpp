@@ -848,14 +848,17 @@ bool MyHero::applyInterrupt()
     if(canInterruptHop()){
         const auto hopEnd = m_currMotion->endLoc();
         interruptHop();
-        interrupt = m_currMotion->loc() != hopEnd;
+        interrupt = m_currMotion->loc() != hopEnd; // has switched to stand
     }
     else if(!m_forcedMotionQueue.empty() || (m_currMotion->type != MOTION_STAND && m_currMotion->type != MOTION_ONHORSESTAND)){
-        // a stand has nothing to interrupt, anything else is flushed as before, e.g. an attack or a hop from the server
+        // a stand has nothing to interrupt
+        // anything else is flushed as before, e.g. an attack or a hop from the server
         flushForcedMotion();
     }
 
-    // a pending interrupt dropped the queue, see emplaceInterrupt()
+    // a pending interrupt dropped the queue
+    // see emplaceInterrupt()
+
     fflassert(m_actionQueue.empty());
     m_actionQueue.push_back(interruptReq(m_currMotion->endX, m_currMotion->endY));
     return interrupt;
@@ -890,9 +893,7 @@ bool MyHero::queueInterrupt()
         // a turn costs a walk of one grid, or a stand facing the new direction if the grid is taken
         // releasing it finishes the hop, an interrupt already pending, e.g. a spell, goes first
 
-        if(true
-                && m_currMotion->frame + 1 < getFrameCountEx(m_currMotion.get())
-                && !m_interruptReq){
+        if((m_currMotion->frame + 1 < getFrameCountEx(m_currMotion.get())) && !m_interruptReq){
             if(const auto moveDir = m_processRun->getHoldMoveDir(x, y); moveDir.has_value() && std::get<0>(moveDir.value()) != m_currMotion->direction){
                 const auto dir = std::get<0>(moveDir.value());
 
@@ -957,7 +958,8 @@ bool MyHero::queueInterrupt()
 
 void MyHero::moveTo(int aimX, int aimY)
 {
-    // the interrupt happens at the next frame tick, queueInterrupt() decides the turn again from where it is then
+    // the interrupt happens at the next frame tick
+    // queueInterrupt() decides the turn again from where it is then
 
     if(canInterruptHop()){
         const auto [x, y] = getInterruptGrid();
