@@ -20,6 +20,7 @@ class ServerArgParser
         const int actorPoolThread;                      // "--actor-pool-thread"
         const int actorPoolThreadSteal;                 // "--actor-pool-thread-steal"
         const std::pair<int, bool> peerPort;            // "--peer-port"
+        const std::string logDir;                       // "--log-dir"
 
     public:
         struct SlaveOnlyConfig
@@ -135,6 +136,7 @@ class ServerArgParser
             , actorPoolThread         (argf::parseInteger<int> (parseString(parser, "--actor-pool-thread",           this->slave, argf::OPT, argf::OPT            ), "actor-pool-thread",           argf::checkPositive,             cpuCount() ).first)
             , actorPoolThreadSteal    (argf::parseInteger<int> (parseString(parser, "--actor-pool-thread-steal",     this->slave, argf::OPT, argf::OPT            ), "actor-pool-thread-steal",     argf::checkNonNegative,          32         ).first)
             , peerPort                (argf::parseInteger<int> (parseString(parser, "--peer-port",                   this->slave, argf::OPT, argf::OPT            ), "peer-port",                   argf::checkUserListenPort(true), this->slave ? 0 : argf::defVal::masterPeerPort))
+            , logDir                  (                         parseString(parser, "--log-dir",                     this->slave, argf::OPT, argf::OPT            ).value_or(std::string{}))
 
             // slave only
             , m_slaveOnlyConfig

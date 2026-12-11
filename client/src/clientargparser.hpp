@@ -36,6 +36,7 @@ struct ClientArgParser
     const std::string serverIP;            // "--server-ip"
     const std::pair<int, bool> serverPort; // "--server-port"
 
+    const std::string logDir;              // "--log-dir"
     const std::string resPath;             // "--res-path"
     const std::string inputScript;         // "--input-script"
 
@@ -71,6 +72,7 @@ struct ClientArgParser
         , serverIP(parseString(parser, "--server-ip", argf::OPT).value_or("localhost"))
         , serverPort(argf::parseInteger<int>(parseString(parser, "--server-port", argf::OPT), "server-port", argf::checkUserListenPort(false), argf::defVal::clientPort))
 
+        , logDir     (parseString(parser, "--log-dir",      argf::OPT).value_or(std::string{}))
         , resPath    (parseString(parser, "--res-path",     argf::OPT).value_or("res"))
         , inputScript(parseString(parser, "--input-script", argf::OPT).value_or(std::string{}))
 

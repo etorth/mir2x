@@ -71,16 +71,23 @@ SDL_AppResult SDL_AppInit(void **, int argc, char *argv[])
         if(g_clientArgParser->disableProfiler){
             logDisableProfiler();
         }
+        if(g_clientArgParser->logDir.empty()){
 #if MIR2X_PLATFORM_IOS
-        // the app bundle is read-only, log to Documents, Info.plist shares it in the Files app as On My iPhone/mir2x
-        const char *logPath = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS);
-        if(!logPath){
-            throw fflpanic("SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS) failed: {}", SDL_GetError());
-        }
-        g_mir2xLog = new Log("mir2x-client-v0.1", logPath);
+            // the app bundle is read-only
+            // log to Documents, Info.plist shares it in the Files app as On My iPhone/mir2x
+            if(const char *logDir = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS)){
+                g_mir2xLog = new Log("mir2x-client-v0.1", logDir);
+            }
+            else{
+                throw fflpanic("SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS) failed: {}", SDL_GetError());
+            }
 #else
-        g_mir2xLog = new Log("mir2x-client-v0.1");
+            g_mir2xLog = new Log("mir2x-client-v0.1");
 #endif
+        }
+        else{
+            g_mir2xLog = new Log("mir2x-client-v0.1", g_clientArgParser->logDir.c_str());
+        }
 
     }
     catch(const std::exception &e){

@@ -45,8 +45,9 @@ class Log final
         std::string m_logFileName;
 
     public:
-        // writes to <logPath><logArg0>_<start time>.log, to logcat with tag logArg0 on Android
-        Log(const char *logArg0 = LOG_ARGV0, const char *logPath = LOG_PATH);
+        // writes to <logDir>/<logArg0>-<start time>.log, spdlog creates logDir if missing
+        // writes to logcat with tag logArg0 on Android, logDir not used
+        Log(const char *logArg0 = LOG_ARGV0, const char *logDir = LOG_PATH);
 
     public:
         ~Log() = default;
