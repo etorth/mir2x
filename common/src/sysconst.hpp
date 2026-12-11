@@ -88,6 +88,10 @@ constexpr uint64_t SYS_MOTIONTIME(int frames, int speed) // ms
     return 1000ULL * frames * 100 / (SYS_DEFFPS * std::clamp<int>(speed, SYS_MINSPEED, SYS_MAXSPEED));
 }
 
+// ms, a creature that entered a grid this recently doesn't block a player's move
+// the player's client may not have its move yet, the player and the creature share the grid for a while
+constexpr uint64_t SYS_ENTERGRACETIME = SYS_MOTIONTIME(SYS_HOPFRAMES, SYS_DEFSPEED) / 2;
+
 constexpr int SYS_INVGRIDGW = 10;
 constexpr int SYS_INVGRIDGH = 10;
 constexpr int SYS_INVGRIDPW = 38;

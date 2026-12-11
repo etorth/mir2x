@@ -299,11 +299,14 @@ corof::awaitable<> ServerMap::on_AM_TRYMOVE(const ActorMsgPack &rstMPK)
     auto nMostX = amTM.EndX;
     auto nMostY = amTM.EndY;
 
+    // a player isn't blocked by a CO that just entered a grid, its client may not know yet
+    const bool grace = uidf::isPlayer(amTM.UID);
+
     switch(nStepSize){
         case 1:
             {
                 bCheckMove = false;
-                if(canMove(true, true, amTM.EndX, amTM.EndY)){
+                if(canMove(true, true, amTM.EndX, amTM.EndY, grace)){
                     bCheckMove = true;
                 }
                 break;
@@ -319,10 +322,10 @@ corof::awaitable<> ServerMap::on_AM_TRYMOVE(const ActorMsgPack &rstMPK)
                 int nDX = (amTM.EndX > amTM.X) - (amTM.EndX < amTM.X);
                 int nDY = (amTM.EndY > amTM.Y) - (amTM.EndY < amTM.Y);
 
-                bCheckMove = true;
-                if(canMove(true, true, amTM.EndX, amTM.EndY)){
+                bCheckMove = canMove(true, true, amTM.EndX, amTM.EndY, grace);
+                if(bCheckMove){
                     for(int nIndex = 1; nIndex < nStepSize; ++nIndex){
-                        if(!canMove(true, false, amTM.X + nDX * nIndex, amTM.Y + nDY * nIndex)){
+                        if(!canMove(true, false, amTM.X + nDX * nIndex, amTM.Y + nDY * nIndex, grace)){
                             bCheckMove = false;
                             break;
                         }
@@ -332,7 +335,7 @@ corof::awaitable<> ServerMap::on_AM_TRYMOVE(const ActorMsgPack &rstMPK)
                 if(!bCheckMove){
                     if(true
                             && amTM.AllowHalfMove
-                            && canMove(true, true, amTM.X + nDX, amTM.Y + nDY)){
+                            && canMove(true, true, amTM.X + nDX, amTM.Y + nDY, grace)){
                         bCheckMove = true;
                         nMostX = amTM.X + nDX;
                         nMostY = amTM.Y + nDY;

@@ -797,6 +797,10 @@ int BattleObject::checkPathGrid(int argX, int argY) const
 
     for(const auto &[uid, coLoc]: m_inViewCOList){
         if(coLoc.x == argX && coLoc.y == argY){
+            // a creature that just moved in doesn't block a player, see SYS_ENTERGRACETIME
+            if(uidf::isPlayer(UID()) && hres_tstamp().to_msec() < coLoc.enterTime + SYS_ENTERGRACETIME){
+                continue;
+            }
             return PF_OCCUPIED;
         }
     }

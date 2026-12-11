@@ -7,6 +7,7 @@
 #include "uidsf.hpp"
 #include "mapbindb.hpp"
 #include "fflerror.hpp"
+#include "raiitimer.hpp"
 #include "servermap.hpp"
 #include "server.hpp"
 #include "charobject.hpp"
@@ -246,6 +247,19 @@ int CharObject::updateInViewCO(const COLocation &coLoc, bool forceDelete)
                     return p->direction;
                 }
                 return DIR_NONE;
+            }(),
+
+            // now if it moved to another grid
+            // 0 if it just came into view, it may have stood there for long
+            .enterTime = [&coLoc, this]() -> uint64_t
+            {
+                if(const auto p = getInViewCOPtr(coLoc.uid)){
+                    if(p->mapUID == coLoc.mapUID && p->x == coLoc.x && p->y == coLoc.y){
+                        return p->enterTime;
+                    }
+                    return hres_tstamp().to_msec();
+                }
+                return 0;
             }(),
         }).second ? 1 : 0;
     }

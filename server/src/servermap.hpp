@@ -141,6 +141,10 @@ class ServerMap final: public ServerObject
         uint64_t m_groundSeq = 1; // allocates groundSeq for each firewall and each ground item drop batch
         std::vector<MapGrid> m_gridList;
 
+        // uid -> ms it entered its current grid, see SYS_ENTERGRACETIME
+        // kept here, not in MapGrid, it's only for the COs on the map
+        std::unordered_map<uint64_t, uint64_t> m_enterTimeList;
+
     private:
         // grid trigger registry, see ServerMap::allocateGridTriggerId()
         //
@@ -226,7 +230,8 @@ class ServerMap final: public ServerObject
         bool isSafeGrid(int, int) const;
 
     protected:
-        bool canMove(bool, bool, int, int) const;
+        // grace: a player moves, a CO that entered the grid within SYS_ENTERGRACETIME doesn't block
+        bool canMove(bool, bool, int, int, bool = false) const;
 
     protected:
         std::optional<double> oneStepCost(int, int, int, int, int, int, int) const;

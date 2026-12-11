@@ -748,12 +748,17 @@ corof::awaitable<> ServerMap::onActorMsg(const ActorMsgPack &rstMPK)
     }
 }
 
-bool ServerMap::canMove(bool bCheckCO, bool bCheckLock, int nX, int nY) const
+bool ServerMap::canMove(bool bCheckCO, bool bCheckLock, int nX, int nY, bool grace) const
 {
     if(mapBin()->groundValid(nX, nY)){
         if(bCheckCO){
             for(auto nUID: getUIDList(nX, nY)){
                 if(auto nType = uidf::getUIDType(nUID); nType == UID_PLY || nType == UID_MON){
+                    if(grace){
+                        if(const auto p = m_enterTimeList.find(nUID); p != m_enterTimeList.end() && hres_tstamp().to_msec() < p->second + SYS_ENTERGRACETIME){
+                            continue;
+                        }
+                    }
                     return false;
                 }
             }
@@ -1187,6 +1192,8 @@ void ServerMap::addGridUID(std::pair<uint64_t, int> uidRange, int nX, int nY, bo
     if(bForce || mapBin()->groundValid(nX, nY)){
         if(!hasGridUID(uid, nX, nY)){
             getUIDList(nX, nY).push_back(uid);
+            m_enterTimeList[uid] = hres_tstamp().to_msec();
+
             if(updateObservers){
                 updateGridObserverCircle({uid, range}, nX, nY, true);
             }
@@ -1220,6 +1227,7 @@ bool ServerMap::removeGridUID(std::pair<uint64_t, int> uidRange, int nX, int nY,
 
     std::swap(uidList.back(), *p);
     uidList.pop_back();
+    m_enterTimeList.erase(uid);
 
     if(uidList.size() * 2 < uidList.capacity()){
         uidList.shrink_to_fit();

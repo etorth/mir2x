@@ -16,6 +16,8 @@ struct COLocation
     int x = -1;
     int y = -1;
     int direction = DIR_NONE;
+
+    uint64_t enterTime = 0; // ms it moved onto (x, y), 0 if unknown, see SYS_ENTERGRACETIME
 };
 
 class CharObject: public ServerObject
