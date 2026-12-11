@@ -948,7 +948,7 @@ bool Hero::parseAction(const ActionNode &action)
                                     const auto [aimX, aimY] = [action, this]() -> std::tuple<int, int>
                                     {
                                         if(auto coPtr = m_processRun->findUID(action.aimUID)){
-                                            return {coPtr->currMotion()->endX, coPtr->currMotion()->endY};
+                                            return coPtr->currMotion()->endLoc();
                                         }
                                         else{
                                             return {action.aimX, action.aimY};

@@ -14,6 +14,7 @@
 
 #pragma once
 #include <list>
+#include <tuple>
 #include <memory>
 #include <cstdint>
 #include <climits>
@@ -195,4 +196,7 @@ struct MotionNode final
             return frameOpt.value_or(frame);
         }
     }
+
+    std::tuple<int, int>    loc() const { return {   x,    y}; }
+    std::tuple<int, int> endLoc() const { return {endX, endY}; }
 };

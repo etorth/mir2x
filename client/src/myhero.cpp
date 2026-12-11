@@ -816,7 +816,7 @@ bool MyHero::canInterruptHop() const
     return true
         && m_forcedMotionQueue.empty()
         && hopMotion(m_currMotion->type)
-        && m_reportedHop == std::make_tuple(m_currMotion->x, m_currMotion->y, m_currMotion->endX, m_currMotion->endY);
+        && m_reportedHop == std::tuple_cat(m_currMotion->loc(), m_currMotion->endLoc());
 }
 
 std::tuple<int, int> MyHero::getInterruptGrid() const
@@ -833,7 +833,7 @@ std::tuple<int, int> MyHero::getInterruptGrid() const
             return {stepX, stepY};
         }
     }
-    return {m_currMotion->endX, m_currMotion->endY};
+    return m_currMotion->endLoc();
 }
 
 bool MyHero::applyInterrupt()
@@ -846,9 +846,9 @@ bool MyHero::applyInterrupt()
 
     bool interrupt = false;
     if(canInterruptHop()){
-        const auto hopEnd = std::make_tuple(m_currMotion->endX, m_currMotion->endY);
+        const auto hopEnd = m_currMotion->endLoc();
         interruptHop();
-        interrupt = std::make_tuple(m_currMotion->x, m_currMotion->y) != hopEnd;
+        interrupt = m_currMotion->loc() != hopEnd;
     }
     else if(!m_forcedMotionQueue.empty() || (m_currMotion->type != MOTION_STAND && m_currMotion->type != MOTION_ONHORSESTAND)){
         // a stand has nothing to interrupt, anything else is flushed as before, e.g. an attack or a hop from the server

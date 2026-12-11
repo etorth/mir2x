@@ -358,7 +358,7 @@ std::tuple<int, int> CreatureMovable::locationHop() const
 
     const auto motion = currMotion();
     if(!hopMotion(motion->type)){
-        return {motion->x, motion->y};
+        return motion->loc();
     }
 
     const auto dx = (motion->endX > motion->x) - (motion->endX < motion->x);

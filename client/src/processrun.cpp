@@ -978,10 +978,7 @@ int ProcessRun::checkPathGrid(int argX, int argY) const
 
     bool locked = false;
     for(auto &p: m_coList){
-        if(true
-                && (p.second)
-                && (p.second->currMotion()->endX == argX)
-                && (p.second->currMotion()->endY == argY)){
+        if(p.second && p.second->currMotion()->endLoc() == std::make_tuple(argX, argY)){
             return PF_OCCUPIED;
         }
 
@@ -3218,7 +3215,7 @@ std::tuple<int, int> ProcessRun::getMagicAimGLoc(uint64_t aimUID) const
     }
 
     if(const auto coPtr = findUID(aimUID)){
-        return {coPtr->currMotion()->endX, coPtr->currMotion()->endY};
+        return coPtr->currMotion()->endLoc();
     }
     return pathf::getFrontGLoc(getMyHero()->currMotion()->endX, getMyHero()->currMotion()->endY, getMyHero()->currMotion()->direction, 3);
 }
