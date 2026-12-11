@@ -204,9 +204,9 @@ class MyHero: public Hero
         bool queueInterrupt() override;
 
     private:
-        // a hop it reported itself, the server has the player at its end
+        // the current motion is a hop it reported itself, the server's last hop with the player at its end, it can be moved back along it
         // a hop the server made it play, e.g. the walk back after a pullback, isn't the server's last hop
-        bool onOwnHop() const;
+        bool canInterruptHop() const;
 
         // grid its own hop stops at: locationHop(), or the next one toward the end if another creature's move ends there
         // the server has the player at the hop end and can't move it back onto a taken grid, the hop end is always fine

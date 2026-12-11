@@ -811,7 +811,7 @@ void MyHero::clearActionQueue()
     m_reportedHop.reset();
 }
 
-bool MyHero::onOwnHop() const
+bool MyHero::canInterruptHop() const
 {
     return true
         && hopMotion(m_currMotion->type)
@@ -845,7 +845,7 @@ bool MyHero::applyInterrupt()
     m_interruptReq = nullptr;
 
     bool interrupt = false;
-    if(onOwnHop()){
+    if(canInterruptHop()){
         const auto hopEnd = std::make_tuple(m_currMotion->endX, m_currMotion->endY);
         stopHop();
         interrupt = std::make_tuple(m_currMotion->x, m_currMotion->y) != hopEnd;
@@ -883,7 +883,7 @@ void MyHero::stopHop()
 
 bool MyHero::queueInterrupt()
 {
-    if(onOwnHop()){
+    if(canInterruptHop()){
         const auto [x, y] = getInterruptGrid();
 
         // hold-move turned, on every frame but the last, the hop is done there and the next one starts from its end
@@ -959,7 +959,7 @@ void MyHero::moveTo(int aimX, int aimY)
 {
     // the interrupt happens at the next frame tick, queueInterrupt() decides the turn again from where it is then
 
-    if(onOwnHop()){
+    if(canInterruptHop()){
         const auto [x, y] = getInterruptGrid();
         if(std::make_tuple(x, y) == std::make_tuple(aimX, aimY)){
             emplaceInterrupt([dir = m_currMotion->direction](int stopX, int stopY) -> ActionNode
