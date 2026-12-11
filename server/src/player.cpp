@@ -1671,6 +1671,11 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
         co_return;
     }
 
+    if(cmA.interrupt && cmA.action.type == ACTION_MOVE && mathf::CDistance<int>(cmA.action.x, cmA.action.y, cmA.action.aimX, cmA.action.aimY) != 1){
+        reportStand();
+        co_return;
+    }
+
     // before the hop time check
     // it lowers the clock
 
