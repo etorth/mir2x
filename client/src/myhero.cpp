@@ -814,8 +814,8 @@ void MyHero::clearActionQueue()
 bool MyHero::canInterruptHop() const
 {
     return true
-        && hopMotion(m_currMotion->type)
         && m_forcedMotionQueue.empty()
+        && hopMotion(m_currMotion->type)
         && m_reportedHop == std::make_tuple(m_currMotion->x, m_currMotion->y, m_currMotion->endX, m_currMotion->endY);
 }
 
