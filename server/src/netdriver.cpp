@@ -94,6 +94,11 @@ asio::awaitable<void> NetDriver::listener()
             throw fflpanic("acceptor error: {}", ec.message());
         }
 
+        // disable nagle, it holds a small message till the previous one is acknowledged
+        // actions are small and timed, a held one reaches the client late
+        asio::error_code noDelayError;
+        sock.set_option(asio::ip::tcp::no_delay(true), noDelayError);
+
         if(m_channelIDList.empty()){
             // TODO notify client that server is busy
         }

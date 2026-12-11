@@ -284,6 +284,11 @@ void NetIO::start(
                 return;
             }
 
+            // disable nagle, it holds a small message till the previous one is acknowledged
+            // actions are small and timed, a held one reaches the server late
+            asio::error_code noDelayError;
+            m_socket.set_option(asio::ip::tcp::no_delay(true), noDelayError);
+
             doReadPacketHeadCode(); // queue a read request, executed till poll()
 
             // onDone may destroy this object
