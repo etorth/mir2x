@@ -24,15 +24,12 @@ class MyHero: public Hero
         SDStall m_stall;
 
     private:
-        std::deque<ActionNode> m_actionQueue;
+        // first: the action interrupts the current motion, see emplaceAction()
+        std::deque<std::pair<bool, ActionNode>> m_actionQueue;
 
     private:
-        // last move reported, only its hop can be cut short, the server is at its end
+        // last move reported, only its hop can be interrupted, the server is at its end
         std::optional<std::tuple<int, int, int, int>> m_reportedHop;
-
-        // grid a hop was cut short at, not the hop end
-        // the next action starting there carries CMAction::interrupt, the server moves back there
-        std::optional<std::tuple<int, int>> m_cutLoc;
 
     private:
         bool m_nextStrike = false;
@@ -112,6 +109,9 @@ class MyHero: public Hero
 
     public:
         bool parseActionQueue();
+
+        // the server corrected my hero: drops the queued actions
+        // and the hop playing may not be the server's last hop any more, e.g. a rejected hop rushed to its end
         void clearActionQueue();
 
     public:
@@ -189,26 +189,38 @@ class MyHero: public Hero
         }
 
     public:
-        // stop at once to act
-        // a hop it reported itself is cut short at its nearest grid, it stands there from where it's drawn
-        // anything else is flushed
-        void cutMove();
-
-        // right-click move, turns at once like hold-move if the way goes a different direction
+        // right-click move
+        // on its own hop it turns like hold-move if the way goes a different direction, or stops on the grid clicked
         void moveTo(int, int);
 
     public:
-        bool queueActionOnMove() override;
+        bool queueInterrupt() override;
 
     private:
-        bool cutHop();
-        bool turnMove(int, std::optional<ActionNode> = std::nullopt);
+        // a hop it reported itself, the server has the player at its end
+        // a hop the server made it play, e.g. the walk back after a pullback, isn't the server's last hop
+        bool onOwnHop() const;
+
+        // grid its own hop stops at: locationHop(), or the next one toward the end if another creature's move ends there
+        // the server has the player at the hop end and can't move it back onto a taken grid, the hop end is always fine
+        std::tuple<int, int> getInterruptGrid() const;
+
+        // the queued front action interrupts the current motion and starts where the hero stops
+        void applyInterrupt();
+
+        // its own hop becomes a stand at getInterruptGrid(), drawn where it is
+        void stopHop();
 
     public:
-        bool emplaceAction(const ActionNode &);
+        // interrupt: the action stops the current motion at the next frame tick instead of after it
+        // an interrupting action leaves x/y unset, -1, it starts where the hero stops, unknown till then
+        // its aimX/aimY too if unset, e.g. a spell at a creature or at itself
+        // only queues, update() switches to it, see Hero::queueInterrupt()
+        bool emplaceAction(bool, const ActionNode &);
 
     public:
-        void reportAction(const ActionNode &);
+        // interrupt: the server moves the player back to x/y along its last hop first, see CMAction::interrupt
+        void reportAction(bool, const ActionNode &);
 
     public:
         void pullGold();

@@ -345,6 +345,10 @@ bool Hero::update(double fUpdateTime)
         return true;
     }
 
+    if(queueInterrupt()){
+        return moveNextMotion();
+    }
+
     switch(m_currMotion->type){
         case MOTION_STAND:
         case MOTION_ONHORSESTAND:
@@ -382,15 +386,6 @@ bool Hero::update(double fUpdateTime)
             }
         default:
             {
-                // not on the last frame
-                // the hop is done there and the next one starts from its end without a cut
-
-                if(true
-                        && hopMotion(m_currMotion->type)
-                        && m_currMotion->frame + 1 < getFrameCountEx(m_currMotion.get())
-                        && queueActionOnMove()){
-                    return moveNextMotion();
-                }
                 return updateMotion(true);
             }
     }
@@ -659,7 +654,7 @@ bool Hero::parseAction(const ActionNode &action)
                 if(isMyHero()){
                     m_motionQueue.back()->addTrigger(false, [mine, this](MotionNode *)
                     {
-                        m_processRun->getMyHero()->emplaceAction(mine);
+                        m_processRun->getMyHero()->emplaceAction(false, mine);
                         return true;
                     });
                 }
@@ -1619,7 +1614,7 @@ void Hero::jumpLoc(int x, int y, int direction)
 
 bool Hero::interruptAt(int x, int y)
 {
-    // the player cut its hop short at (x, y) and the server moved it back there
+    // the player interrupted its hop at (x, y) and the server moved it back there
     // stand there from where it's drawn, instead of playing the hop to its end and coming back
     // false if this client shows it too far away, i.e. a hop behind, then the move is played as usual
 

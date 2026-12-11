@@ -678,7 +678,7 @@ void ProcessRun::processEvent(const SDL_Event &event)
                             else if(m_mir2xMapData.validC(mouseGridX, mouseGridY) && !getGroundItemIDList(mouseGridX, mouseGridY).empty()){
                                 // for small map becasue hero may be forced to put in center
                                 // then there are some grid on screen are actually invalid, skip them
-                                getMyHero()->emplaceAction(ActionPickUp
+                                getMyHero()->emplaceAction(false, ActionPickUp
                                 {
                                     .speed = SYS_DEFSPEED,
                                     .x = mouseGridX,
@@ -687,7 +687,7 @@ void ProcessRun::processEvent(const SDL_Event &event)
                             }
 
                             else if(m_mir2xMapData.cell(mouseGridX, mouseGridY).land.canMine() && DBCOM_ITEMRECORD(getMyHero()->getWLItem(WLG_WEAPON).itemID).equip.weapon.mine){
-                                getMyHero()->emplaceAction(ActionMine
+                                getMyHero()->emplaceAction(false, ActionMine
                                 {
                                     .speed = SYS_DEFSPEED,
                                     .x = mouseGridX,
@@ -983,6 +983,15 @@ int ProcessRun::checkPathGrid(int argX, int argY) const
                 && (p.second->currMotion()->endX == argX)
                 && (p.second->currMotion()->endY == argY)){
             return PF_OCCUPIED;
+        }
+
+        // also where its last queued motion ends, the server has it there already
+        // e.g. a monster's move waits behind its current attack, which still ends elsewhere
+
+        if(const auto creature = dynamic_cast<const CreatureMovable *>(p.second.get())){
+            if(const auto endGLoc = creature->motionEndGLoc().at(2); std::get<0>(endGLoc) == argX && std::get<1>(endGLoc) == argY){
+                return PF_OCCUPIED;
+            }
         }
 
         if(!locked
@@ -1661,7 +1670,7 @@ bool ProcessRun::trackAttack(bool bForce, uint64_t nUID)
 {
     if(findUID(nUID)){
         if(bForce || getMyHero()->stayIdle()){
-            return getMyHero()->emplaceAction(ActionAttack
+            return getMyHero()->emplaceAction(false, ActionAttack
             {
                 .speed = SYS_DEFSPEED,
                 .x = getMyHero()->currMotion()->endX,
@@ -1973,7 +1982,7 @@ void ProcessRun::beginHoldMove()
     // MyHero asks for the following steps when each step is done
 
     if(const auto action = getHoldMoveAction()){
-        getMyHero()->emplaceAction(action.value());
+        getMyHero()->emplaceAction(false, action.value());
     }
 }
 
@@ -2065,7 +2074,7 @@ void ProcessRun::centerMyHero()
     const auto showWindowW = winLogicalWidth;
     const auto showWindowH = winLogicalHeight - dynamic_cast<ControlBoard *>(getWidget("ControlBoard"))->shiftHeight();
 
-    // not only for moves, a motion can stand off its grid center after a hop is cut short
+    // not only for moves, a motion can stand off its grid center after a hop is interrupted
     const auto [shiftX, shiftY] = getMyHero()->getShift(getMyHero()->currMotion()->frame);
 
     m_viewX = getMyHero()->currMotion()->x * SYS_MAPGRIDXP + shiftX - showWindowW / 2;
@@ -2904,12 +2913,10 @@ void ProcessRun::useMagic(uint32_t magicID)
     switch(magicID){
         case DBCOM_MAGICID(u8"空拳刀法"):
             {
-                getMyHero()->cutMove();
                 if(const auto aimUID = fnAimUID()){
-                    getMyHero()->emplaceAction(ActionSpinKick
+                    // x/y and aimX/aimY unset, the interrupt sets them where the hero stops, see MyHero::emplaceAction()
+                    getMyHero()->emplaceAction(true, ActionSpinKick
                     {
-                        .x = getMyHero()->currMotion()->endX,
-                        .y = getMyHero()->currMotion()->endY,
                         .aimUID = aimUID,
                     });
                 }
@@ -2917,11 +2924,10 @@ void ProcessRun::useMagic(uint32_t magicID)
                     // even there is no target UID
                     // we still cast the magic to show gfx
 
+                    // x/y unset, the interrupt sets them where the hero stops, see MyHero::emplaceAction()
                     const auto [aimX, aimY] = getMagicAimGLoc(aimUID);
-                    getMyHero()->emplaceAction(ActionSpinKick
+                    getMyHero()->emplaceAction(true, ActionSpinKick
                     {
-                        .x = getMyHero()->currMotion()->endX,
-                        .y = getMyHero()->currMotion()->endY,
                         .aimX = aimX,
                         .aimY = aimY,
                     });
@@ -2961,12 +2967,10 @@ void ProcessRun::useMagic(uint32_t magicID)
         case DBCOM_MAGICID(u8"移花接玉"):
         case DBCOM_MAGICID(u8"诱惑之光"):
             {
-                getMyHero()->cutMove();
                 if(const auto aimUID = fnAimUID()){
-                    getMyHero()->emplaceAction(ActionSpell
+                    // x/y and aimX/aimY unset, the interrupt sets them where the hero stops, see MyHero::emplaceAction()
+                    getMyHero()->emplaceAction(true, ActionSpell
                     {
-                        .x = getMyHero()->currMotion()->endX,
-                        .y = getMyHero()->currMotion()->endY,
                         .aimUID = aimUID,
                         .extParam
                         {
@@ -2978,11 +2982,10 @@ void ProcessRun::useMagic(uint32_t magicID)
                     // even there is no target UID
                     // we still cast the magic to show gfx
 
+                    // x/y unset, the interrupt sets them where the hero stops, see MyHero::emplaceAction()
                     const auto [aimX, aimY] = getMagicAimGLoc(aimUID);
-                    getMyHero()->emplaceAction(ActionSpell
+                    getMyHero()->emplaceAction(true, ActionSpell
                     {
-                        .x = getMyHero()->currMotion()->endX,
-                        .y = getMyHero()->currMotion()->endY,
                         .aimX = aimX,
                         .aimY = aimY,
                         .extParam
@@ -3003,12 +3006,10 @@ void ProcessRun::useMagic(uint32_t magicID)
         case DBCOM_MAGICID(u8"瞬息移动"):
         case DBCOM_MAGICID(u8"异形换位"):
             {
+                // x/y unset, the interrupt sets them where the hero stops, see MyHero::emplaceAction()
                 const auto [aimX, aimY] = getMagicAimGLoc(fnAimUID());
-                getMyHero()->cutMove();
-                getMyHero()->emplaceAction(ActionSpell
+                getMyHero()->emplaceAction(true, ActionSpell
                 {
-                    .x = getMyHero()->currMotion()->endX,
-                    .y = getMyHero()->currMotion()->endY,
                     .aimX = aimX,
                     .aimY = aimY,
                     .extParam
@@ -3030,11 +3031,9 @@ void ProcessRun::useMagic(uint32_t magicID)
         case DBCOM_MAGICID(u8"超强召唤骷髅"):
         case DBCOM_MAGICID(u8"召唤神兽"):
             {
-                getMyHero()->cutMove();
-                getMyHero()->emplaceAction(ActionSpell
+                // x/y and aimX/aimY unset, the interrupt sets them where the hero stops, see MyHero::emplaceAction()
+                getMyHero()->emplaceAction(true, ActionSpell
                 {
-                    .x = getMyHero()->currMotion()->endX,
-                    .y = getMyHero()->currMotion()->endY,
                     .aimUID = getMyHero()->UID(),
                     .extParam
                     {

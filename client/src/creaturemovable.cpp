@@ -313,7 +313,7 @@ void CreatureMovable::flushForcedMotion()
             motionPtr->frame++;
         }
 
-        // a move ends at its end grid center, anything else stays where it was, i.e. off its grid center after a cut
+        // a move ends at its end grid center, anything else stays where it was, e.g. off its grid center after a hop is interrupted
         if(hopMotion(motionPtr->type)){
             m_startShiftX = 0;
             m_startShiftY = 0;
@@ -353,7 +353,7 @@ std::tuple<int, int> CreatureMovable::locationHop() const
 {
     // a hop: the grid of its path nearest to where it's drawn, on a tie the one nearer the end
     // location() rounds x and y one by one, a hop starting off its grid center reaches half a grid on x and y on different frames
-    // it gives a grid beside a diagonal path there, a cut must land on the path, the server moves the player back along it
+    // it gives a grid beside a diagonal path there, an interrupt must stop on the path, the server moves the player back along it
     // anything else: its grid
 
     const auto motion = currMotion();

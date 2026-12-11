@@ -1720,7 +1720,7 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
 
 corof::awaitable<bool> Player::interruptHop(int x, int y)
 {
-    // client cut its last hop short at (x, y), a grid the hop passed or was crossing, not its end
+    // client interrupted its last hop at (x, y), a grid the hop passed or was crossing, not its end
     // server is still at the hop end, moves back there and broadcasts it as an interrupt, other clients stop there without the overshoot
 
     if(!m_lastHop.has_value()){
@@ -1754,7 +1754,7 @@ corof::awaitable<bool> Player::interruptHop(int x, int y)
     }
 
     // charged till the client reaches the center of (x, y) at the hop's speed
-    // charging less, like till halfway where the client starts to see it as the nearest grid, lets a client gain half a grid on every cut
+    // charging less, like till halfway where the client starts to see it as the nearest grid, lets a client gain half a grid on every interrupt
 
     m_nextMoveTime = std::min<uint64_t>(m_nextMoveTime, hop.startTime + hop.time * stepSize.value() / hopSize);
     m_lastHop.reset();
@@ -1768,11 +1768,21 @@ corof::awaitable<> Player::onCMActionStand(CMAction stCMA)
     int nDirection = stCMA.action.direction;
 
     if(mapBin()->validC(nX, nY)){
-        // server get report stand
-        // means client is trying to re-sync
-        // try client's current location and always response
+        // client reports a stand: it turned, or it tries to re-sync
+        // try client's current location, answer only if the server has the player elsewhere
+        // no answer when in sync: one arriving after the client moved on drops its queued actions and pulls it back
 
         switch(estimateHop(nX, nY)){
+            case 0:
+                {
+                    if(pathf::dirValid(nDirection)){
+                        m_direction = nDirection;
+                    }
+
+                    // others see the turn, the client already shows it
+                    dispatchAction(makeActionStand());
+                    break;
+                }
             case 1:
                 {
                     if(co_await requestMove(nX, nY, SYS_MAXSPEED, false, false)){
@@ -1783,7 +1793,6 @@ corof::awaitable<> Player::onCMActionStand(CMAction stCMA)
                     }
                     break;
                 }
-            case 0:
             default:
                 {
                     if(pathf::dirValid(nDirection)){
@@ -2089,6 +2098,11 @@ corof::awaitable<> Player::onCMActionSpell(CMAction cmA)
 {
     fflassert(cmA.action.type == ACTION_SPELL);
     const auto magicID = cmA.action.extParam.spell.magicID;
+
+    // the client turned to cast, the turn comes with the spell, so summons and front grids go by the new direction
+    if(pathf::dirValid(cmA.action.direction)){
+        m_direction = cmA.action.direction;
+    }
 
     dispatchAction(cmA.action);
     const auto node = getCombatNode(m_sdItemStorage.wear, m_sdLearnedMagicList, job(), level());

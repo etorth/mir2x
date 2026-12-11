@@ -74,8 +74,9 @@ class Hero: public CreatureMovable
             return false;
         }
 
-        // on every frame of a hop but the last, true if it cut the hop short and queued what follows
-        virtual bool queueActionOnMove()
+        // on every frame tick before the motion moves on, true to switch to the queued action now
+        // only queues and decides, update() does the switch
+        virtual bool queueInterrupt()
         {
             return false;
         }

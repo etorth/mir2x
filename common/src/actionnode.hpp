@@ -476,6 +476,7 @@ ActionNode::operator ActionPickUp() const
 struct ActionSpell
 {
     const int speed = SYS_DEFSPEED;
+    const int direction = DIR_NONE; // turns there first if valid, the server places summons and front grids by its direction
     const int x = -1;
     const int y = -1;
     const int aimX = x;
@@ -490,6 +491,7 @@ struct ActionSpell
         node.type = ACTION_SPELL;
 
         node.speed  = speed;
+        node.direction = direction;
         node.x = x;
         node.y = y;
         node.aimX = aimX;
@@ -506,6 +508,7 @@ ActionNode::operator ActionSpell() const
     return ActionSpell
     {
         .speed = speed,
+        .direction = direction,
         .x = x,
         .y = y,
         .aimX = aimX,

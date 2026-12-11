@@ -50,7 +50,7 @@ class CreatureMovable: public ClientCreature
         std::tuple<int, int> location() const override;
 
     protected:
-        // like location(), but only grids of the hop's path, where a hop can be cut short
+        // like location(), but only grids of the hop's path, where a hop can be interrupted
         std::tuple<int, int> locationHop() const;
 
     protected:

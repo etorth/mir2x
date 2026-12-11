@@ -191,7 +191,7 @@ void ProcessRun::on_SM_ACTION(const uint8_t *bufPtr, size_t)
             getMyHero()->clearActionQueue();
         }
 
-        // a player cut its hop short, the server moved it back to aimX/aimY
+        // a player interrupted its hop, the server moved it back to aimX/aimY
         // stop where it's drawn, instead of playing the hop to its end and coming back
 
         if(smA.interrupt){
