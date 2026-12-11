@@ -654,7 +654,7 @@ bool Hero::parseAction(const ActionNode &action)
                 if(isMyHero()){
                     m_motionQueue.back()->addTrigger(false, [mine, this](MotionNode *)
                     {
-                        m_processRun->getMyHero()->emplaceAction(false, mine);
+                        m_processRun->getMyHero()->emplaceAction(mine);
                         return true;
                     });
                 }

@@ -26,7 +26,7 @@ bool MyHero::queueActionOnIdle()
     // a blocking creature can move away any time, check on every stand frame
 
     if(const auto action = m_processRun->getHoldMoveAction()){
-        return emplaceAction(false, action.value());
+        return emplaceAction(action.value());
     }
 
     return m_processRun->repeatMagic();
@@ -34,9 +34,8 @@ bool MyHero::queueActionOnIdle()
 
 bool MyHero::moveNextMotion()
 {
-    if(!m_actionQueue.empty() && m_actionQueue.front().first){
-        applyInterrupt();
-    }
+    // a pending interrupt stops the current motion first and queues its action
+    const auto interrupt = m_interruptReq ? applyInterrupt() : false;
 
     if(hopMotion(m_currMotion->type)){
         m_startShiftX = 0;
@@ -52,7 +51,7 @@ bool MyHero::moveNextMotion()
     if(m_motionQueue.empty()){
         if(m_actionQueue.empty()){
             if(const auto action = m_processRun->getHoldMoveAction(); action.has_value()){
-                emplaceAction(false, action.value());
+                emplaceAction(action.value());
             }
         }
 
@@ -63,7 +62,7 @@ bool MyHero::moveNextMotion()
         else{
             // there is pending action in the queue
             // try to present it and return false if failed
-            return parseActionQueue();
+            return parseActionQueue(interrupt);
         }
     }
 
@@ -195,13 +194,12 @@ bool MyHero::decompMove(bool bCheckGround, int nCheckCreature, bool bCheckMove, 
     }
 }
 
-bool MyHero::decompActionMove()
+bool MyHero::decompActionMove(bool interrupt)
 {
     fflassert(!m_actionQueue.empty());
-    fflassert(m_actionQueue.front().second.type == ACTION_MOVE);
+    fflassert(m_actionQueue.front().type == ACTION_MOVE);
 
-    const auto interrupt = m_actionQueue.front().first;
-    const ActionMove move = m_actionQueue.front().second;
+    const ActionMove move = m_actionQueue.front();
     m_actionQueue.pop_front();
 
     int nX0 = move.x;
@@ -221,7 +219,7 @@ bool MyHero::decompActionMove()
     if(interrupt && mathf::CDistance<int>(nX0, nY0, nX1, nY1) > 1){
         if(int nXm = -1, nYm = -1; decompMove(m_processRun->canMove(true, 0, nX1, nY1), 1, true, nX0, nY0, nX1, nY1, &nXm, &nYm)){
             const auto [walkX, walkY] = pathf::getFrontGLoc(nX0, nY0, pathf::getOffDir(nX0, nY0, nXm, nYm), 1);
-            m_actionQueue.emplace_front(false, ActionMove
+            m_actionQueue.emplace_front(ActionMove
             {
                 .speed = move.speed,
                 .x = walkX,
@@ -231,7 +229,7 @@ bool MyHero::decompActionMove()
                 .extParam = move.extParam,
             });
 
-            m_actionQueue.emplace_front(true, ActionMove
+            m_actionQueue.emplace_front(ActionMove
             {
                 .speed = move.speed,
                 .x = nX0,
@@ -268,7 +266,7 @@ bool MyHero::decompActionMove()
     };
 
     if(fnOneStep()){
-        m_actionQueue.emplace_front(interrupt, move);
+        m_actionQueue.emplace_front(move);
         return true;
     }
 
@@ -285,17 +283,17 @@ bool MyHero::decompActionMove()
             }
         default:
             {
-                const auto fnaddHop = [interrupt, move, this](int nXm, int nYm) -> bool
+                const auto fnaddHop = [move, this](int nXm, int nYm) -> bool
                 {
                     switch(mathf::LDistance2<int>(nXm, nYm, move.aimX, move.aimY)){
                         case 0:
                             {
-                                m_actionQueue.emplace_front(interrupt, move);
+                                m_actionQueue.emplace_front(move);
                                 return true;
                             }
                         default:
                             {
-                                m_actionQueue.emplace_front(false, ActionMove
+                                m_actionQueue.emplace_front(ActionMove
                                 {
                                     .speed = move.speed,
                                     .x = nXm,
@@ -305,7 +303,7 @@ bool MyHero::decompActionMove()
                                     .extParam = move.extParam,
                                 });
 
-                                m_actionQueue.emplace_front(interrupt, ActionMove
+                                m_actionQueue.emplace_front(ActionMove
                                 {
                                     .speed = move.speed,
                                     .x = move.x,
@@ -351,10 +349,9 @@ bool MyHero::decompActionMove()
 bool MyHero::decompActionMine()
 {
     fflassert(!m_actionQueue.empty());
-    fflassert(m_actionQueue.front().second.type == ACTION_MINE);
+    fflassert(m_actionQueue.front().type == ACTION_MINE);
 
-    const auto interrupt = m_actionQueue.front().first;
-    const ActionMine mine = m_actionQueue.front().second;
+    const ActionMine mine = m_actionQueue.front();
     m_actionQueue.pop_front();
 
     const auto nX0 = m_currMotion->endX;
@@ -372,7 +369,7 @@ bool MyHero::decompActionMine()
         case 1:
         case 2:
             {
-                m_actionQueue.emplace_front(interrupt, mine);
+                m_actionQueue.emplace_front(mine);
                 return true;
             }
         default:
@@ -400,8 +397,8 @@ bool MyHero::decompActionMine()
                             }
                     }
 
-                    m_actionQueue.emplace_front(false, mine);
-                    m_actionQueue.emplace_front(interrupt, ActionMove
+                    m_actionQueue.emplace_front(mine);
+                    m_actionQueue.emplace_front(ActionMove
                     {
                         .speed = SYS_DEFSPEED,
                         .x = nX0,
@@ -424,7 +421,7 @@ bool MyHero::decompActionMine()
                     if(decompMove(true, 0, false, nX0, nY0, nX1, nY1, nullptr, nullptr)){
                         // keep it
                         // can reach but not now
-                        m_actionQueue.emplace_front(interrupt, mine);
+                        m_actionQueue.emplace_front(mine);
                     }
                     else{
                         m_actionQueue.clear();
@@ -445,10 +442,9 @@ bool MyHero::decompActionMine()
 bool MyHero::decompActionAttack()
 {
     fflassert(!m_actionQueue.empty());
-    fflassert(m_actionQueue.front().second.type == ACTION_ATTACK);
+    fflassert(m_actionQueue.front().type == ACTION_ATTACK);
 
-    const auto interrupt = m_actionQueue.front().first;
-    const ActionAttack attack = m_actionQueue.front().second;
+    const ActionAttack attack = m_actionQueue.front();
     m_actionQueue.pop_front();
 
     auto nX0 = m_currMotion->endX;
@@ -468,7 +464,7 @@ bool MyHero::decompActionAttack()
             case 1:
             case 2:
                 {
-                    m_actionQueue.emplace_front(interrupt, attack);
+                    m_actionQueue.emplace_front(attack);
                     return true;
                 }
             default:
@@ -499,7 +495,7 @@ bool MyHero::decompActionAttack()
                                 }
                         }
 
-                        m_actionQueue.emplace_front(false, ActionAttack
+                        m_actionQueue.emplace_front(ActionAttack
                         {
                             .speed = attack.speed,
                             .x = nXt,
@@ -508,7 +504,7 @@ bool MyHero::decompActionAttack()
                             .extParam = attack.extParam,
                         });
 
-                        m_actionQueue.emplace_front(interrupt, ActionMove
+                        m_actionQueue.emplace_front(ActionMove
                         {
                             .speed = SYS_DEFSPEED,
                             .x = nX0,
@@ -531,7 +527,7 @@ bool MyHero::decompActionAttack()
                         if(decompMove(true, 0, false, nX0, nY0, nX1, nY1, nullptr, nullptr)){
                             // keep it
                             // can reach but not now
-                            m_actionQueue.emplace_front(interrupt, attack);
+                            m_actionQueue.emplace_front(attack);
                         }
                         else{
                             m_actionQueue.clear();
@@ -553,10 +549,9 @@ bool MyHero::decompActionAttack()
 bool MyHero::decompActionPickUp()
 {
     fflassert(!m_actionQueue.empty());
-    fflassert(m_actionQueue.front().second.type == ACTION_PICKUP);
+    fflassert(m_actionQueue.front().type == ACTION_PICKUP);
 
-    const auto interrupt = m_actionQueue.front().first;
-    const ActionPickUp pickUp = m_actionQueue.front().second;
+    const ActionPickUp pickUp = m_actionQueue.front();
     m_actionQueue.pop_front();
 
     const auto nX0 = m_currMotion->endX;
@@ -567,7 +562,7 @@ bool MyHero::decompActionPickUp()
     switch(mathf::LDistance2(nX0, nY0, nX1, nY1)){
         case 0:
             {
-                m_actionQueue.emplace_front(interrupt, pickUp);
+                m_actionQueue.emplace_front(pickUp);
                 return true;
             }
         default:
@@ -577,8 +572,8 @@ bool MyHero::decompActionPickUp()
 
                 bool bCheckGround = m_processRun->canMove(true, 0, nX1, nY1);
                 if(decompMove(bCheckGround, 1, true, nX0, nY0, nX1, nY1, &nXm, &nYm)){
-                    m_actionQueue.emplace_front(false, pickUp);
-                    m_actionQueue.emplace_front(interrupt, ActionMove
+                    m_actionQueue.emplace_front(pickUp);
+                    m_actionQueue.emplace_front(ActionMove
                     {
                         .speed = SYS_DEFSPEED,
                         .x = nX0,
@@ -597,8 +592,8 @@ bool MyHero::decompActionPickUp()
                         // means there is no such way to there
                         // move as much as possible
                         if(decompMove(false, 1, true, nX0, nY0, nX1, nY1, &nXm, &nYm)){
-                            m_actionQueue.emplace_front(false, pickUp);
-                            m_actionQueue.emplace_front(interrupt, ActionMove
+                            m_actionQueue.emplace_front(pickUp);
+                            m_actionQueue.emplace_front(ActionMove
                             {
                                 .speed = SYS_DEFSPEED,
                                 .x = nX0,
@@ -630,10 +625,9 @@ bool MyHero::decompActionPickUp()
 bool MyHero::decompActionSpell()
 {
     fflassert(!m_actionQueue.empty());
-    fflassert(m_actionQueue.front().second.type == ACTION_SPELL);
+    fflassert(m_actionQueue.front().type == ACTION_SPELL);
 
-    const auto interrupt = m_actionQueue.front().first;
-    const ActionSpell spell = m_actionQueue.front().second;
+    const ActionSpell spell = m_actionQueue.front();
     m_actionQueue.pop_front();
 
     const auto fnGetSpellDir = [this](int nX0, int nY0, int nX1, int nY1) -> int
@@ -670,7 +664,7 @@ bool MyHero::decompActionSpell()
     // TODO like dual axe
     // some magic it has a attack distance
 
-    m_actionQueue.emplace_front(interrupt, ActionSpell
+    m_actionQueue.emplace_front(ActionSpell
     {
         .speed = spell.speed,
         .direction = (pathf::dirValid(standDir) && m_currMotion->direction != standDir) ? standDir : DIR_NONE,
@@ -684,7 +678,7 @@ bool MyHero::decompActionSpell()
     return true;
 }
 
-bool MyHero::parseActionQueue()
+bool MyHero::parseActionQueue(bool interrupt)
 {
     if(m_actionQueue.empty()){
         return true;
@@ -693,16 +687,16 @@ bool MyHero::parseActionQueue()
     // trace message
     // trace move action before parsing
     if(g_clientArgParser->traceMove){
-        if((!m_actionQueue.empty()) && (m_actionQueue.front().second.type == ACTION_MOVE)){
+        if((!m_actionQueue.empty()) && (m_actionQueue.front().type == ACTION_MOVE)){
             const int motionX0 = m_currMotion->x;
             const int motionY0 = m_currMotion->y;
             const int motionX1 = m_currMotion->endX;
             const int motionY1 = m_currMotion->endY;
 
-            const int actionX0 = m_actionQueue.front().second.x;
-            const int actionY0 = m_actionQueue.front().second.y;
-            const int actionX1 = m_actionQueue.front().second.aimX;
-            const int actionY1 = m_actionQueue.front().second.aimY;
+            const int actionX0 = m_actionQueue.front().x;
+            const int actionY0 = m_actionQueue.front().y;
+            const int actionX1 = m_actionQueue.front().aimX;
+            const int actionY1 = m_actionQueue.front().aimY;
 
             g_mir2xLog->addLog(LOGTYPE_INFO, "BF: CurrMotion: (%d, %d) -> (%d, %d)", motionX0, motionY0, motionX1, motionY1);
             g_mir2xLog->addLog(LOGTYPE_INFO, "BF: CurrAction: (%d, %d) -> (%d, %d)", actionX0, actionY0, actionX1, actionY1);
@@ -721,10 +715,10 @@ bool MyHero::parseActionQueue()
     // 2. send the simple action to server for verification
     // 3. present the action simultaneously
 
-    switch(m_actionQueue.front().second.type){
+    switch(m_actionQueue.front().type){
         case ACTION_MOVE:
             {
-                if(!decompActionMove()){
+                if(!decompActionMove(interrupt)){
                     return false;
                 }
                 break;
@@ -763,7 +757,7 @@ bool MyHero::parseActionQueue()
             }
     }
 
-    const auto [interrupt, currAction] = m_actionQueue.front();
+    const auto currAction = m_actionQueue.front();
     m_actionQueue.pop_front();
 
     // present current *local* action without verification
@@ -789,10 +783,10 @@ bool MyHero::parseActionQueue()
             else{
                 std::ranges::for_each(m_actionQueue, [](const auto &node)
                 {
-                    const int actionX0 = node.second.x;
-                    const int actionY0 = node.second.y;
-                    const int actionX1 = node.second.aimX;
-                    const int actionY1 = node.second.aimY;
+                    const int actionX0 = node.x;
+                    const int actionY0 = node.y;
+                    const int actionX1 = node.aimX;
+                    const int actionY1 = node.aimY;
                     g_mir2xLog->addLog(LOGTYPE_INFO, "AF: CurrAction: (%d, %d) -> (%d, %d)", actionX0, actionY0, actionX1, actionY1);
                 });
             }
@@ -813,6 +807,7 @@ bool MyHero::parseActionQueue()
 void MyHero::clearActionQueue()
 {
     m_actionQueue.clear();
+    m_interruptReq = nullptr;
     m_reportedHop.reset();
 }
 
@@ -841,37 +836,29 @@ std::tuple<int, int> MyHero::getInterruptGrid() const
     return {m_currMotion->endX, m_currMotion->endY};
 }
 
-void MyHero::applyInterrupt()
+bool MyHero::applyInterrupt()
 {
-    // the queue is taken out, flushForcedMotion() clears it
-    // the flag stays only if the hero stops short of the hop end, the server has the player there
+    // taken out first, flushForcedMotion() clears it
+    // the server has the player at the hop end, it moves the player back only if the hero stops short of it
 
-    auto actionQueue = std::move(m_actionQueue);
-    m_actionQueue.clear();
+    const auto interruptReq = std::move(m_interruptReq);
+    m_interruptReq = nullptr;
 
-    auto &[interrupt, action] = actionQueue.front();
+    bool interrupt = false;
     if(onOwnHop()){
         const auto hopEnd = std::make_tuple(m_currMotion->endX, m_currMotion->endY);
         stopHop();
         interrupt = std::make_tuple(m_currMotion->x, m_currMotion->y) != hopEnd;
     }
-    else{
+    else if(!m_forcedMotionQueue.empty() || (m_currMotion->type != MOTION_STAND && m_currMotion->type != MOTION_ONHORSESTAND)){
         // a stand has nothing to interrupt, anything else is flushed as before, e.g. an attack or a hop from the server
-        if(!m_forcedMotionQueue.empty() || (m_currMotion->type != MOTION_STAND && m_currMotion->type != MOTION_ONHORSESTAND)){
-            flushForcedMotion();
-        }
-        interrupt = false;
+        flushForcedMotion();
     }
 
-    action.x = m_currMotion->endX;
-    action.y = m_currMotion->endY;
-
-    if(action.aimX == -1 && action.aimY == -1){
-        action.aimX = action.x;
-        action.aimY = action.y;
-    }
-
-    m_actionQueue = std::move(actionQueue);
+    // a pending interrupt dropped the queue, see emplaceInterrupt()
+    fflassert(m_actionQueue.empty());
+    m_actionQueue.push_back(interruptReq(m_currMotion->endX, m_currMotion->endY));
+    return interrupt;
 }
 
 void MyHero::stopHop()
@@ -901,59 +888,69 @@ bool MyHero::queueInterrupt()
 
         // hold-move turned, on every frame but the last, the hop is done there and the next one starts from its end
         // a turn costs a walk of one grid, or a stand facing the new direction if the grid is taken
-        // releasing it finishes the hop, an interrupt already queued, e.g. a spell, goes first
+        // releasing it finishes the hop, an interrupt already pending, e.g. a spell, goes first
 
         if(true
                 && m_currMotion->frame + 1 < getFrameCountEx(m_currMotion.get())
-                && (m_actionQueue.empty() || !m_actionQueue.front().first)){
+                && !m_interruptReq){
             if(const auto moveDir = m_processRun->getHoldMoveDir(x, y); moveDir.has_value() && std::get<0>(moveDir.value()) != m_currMotion->direction){
                 const auto dir = std::get<0>(moveDir.value());
 
-                // x/y unset in both, the interrupt sets them where the hero stops, the same grid as (x, y) here, see emplaceAction()
+                // the hero stops at (x, y) in this tick, the walk is aimed from there
                 if(const auto [walkX, walkY] = pathf::getFrontGLoc(x, y, dir); m_processRun->canMove(true, 2, walkX, walkY)){
-                    emplaceAction(true, ActionMove
+                    emplaceInterrupt([walkX, walkY, horse = onHorse()](int stopX, int stopY) -> ActionNode
                     {
-                        .speed = SYS_DEFSPEED,
-                        .aimX = walkX,
-                        .aimY = walkY,
-                        .extParam
+                        return ActionMove
                         {
-                            .onHorse = onHorse(),
-                        },
+                            .speed = SYS_DEFSPEED,
+                            .x = stopX,
+                            .y = stopY,
+                            .aimX = walkX,
+                            .aimY = walkY,
+                            .extParam
+                            {
+                                .onHorse = horse,
+                            },
+                        };
                     });
                 }
                 else{
-                    emplaceAction(true, ActionStand
+                    emplaceInterrupt([dir](int stopX, int stopY) -> ActionNode
                     {
-                        .direction = dir,
+                        return ActionStand
+                        {
+                            .direction = dir,
+                            .x = stopX,
+                            .y = stopY,
+                        };
                     });
                 }
             }
         }
 
-        // a move queued as an interrupt is decided again from where the hero is now, it moved on since the click
+        // a pending move is decided again from where the hero is now, it moved on since the input
         // no turn if the way now goes the hop's own direction, or there is no way, then it follows the hop from its end
 
-        if(!m_actionQueue.empty() && m_actionQueue.front().first && m_actionQueue.front().second.type == ACTION_MOVE){
-            const ActionMove move = m_actionQueue.front().second;
-            if(int nextX = -1, nextY = -1; !decompMove(true, 1, true, x, y, move.aimX, move.aimY, &nextX, &nextY) || pathf::getOffDir(x, y, nextX, nextY) == m_currMotion->direction){
-                m_actionQueue.front() = std::make_pair(false, ActionNode(ActionMove
-                {
-                    .speed = move.speed,
-                    .x = m_currMotion->endX,
-                    .y = m_currMotion->endY,
-                    .aimX = move.aimX,
-                    .aimY = move.aimY,
-                    .extParam = move.extParam,
-                }));
+        if(m_interruptReq){
+            if(const auto action = m_interruptReq(x, y); action.type == ACTION_MOVE){
+                if(int nextX = -1, nextY = -1; !decompMove(true, 1, true, x, y, action.aimX, action.aimY, &nextX, &nextY) || pathf::getOffDir(x, y, nextX, nextY) == m_currMotion->direction){
+                    emplaceAction(ActionMove
+                    {
+                        .speed = action.speed,
+                        .x = m_currMotion->endX,
+                        .y = m_currMotion->endY,
+                        .aimX = action.aimX,
+                        .aimY = action.aimY,
+                        .extParam = action.extParam.move,
+                    });
+                }
             }
         }
     }
 
-    // a stand moves on to the queued action by itself
+    // a stand moves on to the action by itself
     return true
-        && !m_actionQueue.empty()
-        && m_actionQueue.front().first
+        && m_interruptReq
         && m_currMotion->type != MOTION_STAND
         && m_currMotion->type != MOTION_ONHORSESTAND;
 }
@@ -964,26 +961,34 @@ void MyHero::moveTo(int aimX, int aimY)
 
     if(onOwnHop()){
         const auto [x, y] = getInterruptGrid();
-
-        // x/y unset in both, the interrupt sets them where the hero stops at the next frame tick, see emplaceAction()
         if(std::make_tuple(x, y) == std::make_tuple(aimX, aimY)){
-            emplaceAction(true, ActionStand
+            emplaceInterrupt([dir = m_currMotion->direction](int stopX, int stopY) -> ActionNode
             {
-                .direction = m_currMotion->direction,
+                return ActionStand
+                {
+                    .direction = dir,
+                    .x = stopX,
+                    .y = stopY,
+                };
             });
             return;
         }
 
         if(int nextX = -1, nextY = -1; decompMove(true, 1, true, x, y, aimX, aimY, &nextX, &nextY) && pathf::getOffDir(x, y, nextX, nextY) != m_currMotion->direction){
-            emplaceAction(true, ActionMove
+            emplaceInterrupt([aimX, aimY, horse = onHorse()](int stopX, int stopY) -> ActionNode
             {
-                .speed = SYS_DEFSPEED,
-                .aimX = aimX,
-                .aimY = aimY,
-                .extParam
+                return ActionMove
                 {
-                    .onHorse = onHorse(),
-                },
+                    .speed = SYS_DEFSPEED,
+                    .x = stopX,
+                    .y = stopY,
+                    .aimX = aimX,
+                    .aimY = aimY,
+                    .extParam
+                    {
+                        .onHorse = horse,
+                    },
+                };
             });
             return;
         }
@@ -992,7 +997,7 @@ void MyHero::moveTo(int aimX, int aimY)
     // when post move action don't use X() and Y()
     // since if clicks during hero moving then X() may not equal to EndX
 
-    emplaceAction(false, ActionMove
+    emplaceAction(ActionMove
     {
         .speed = SYS_DEFSPEED,
         .x = m_currMotion->endX,
@@ -1006,7 +1011,7 @@ void MyHero::moveTo(int aimX, int aimY)
     });
 }
 
-bool MyHero::emplaceAction(bool interrupt, const ActionNode &action)
+bool MyHero::emplaceAction(const ActionNode &action)
 {
     // always clear motionQueue if new action provided
     // for urgent motion must play, push them into forcedMotionQueue
@@ -1017,13 +1022,25 @@ bool MyHero::emplaceAction(bool interrupt, const ActionNode &action)
 
     m_motionQueue.clear();
     m_actionQueue.clear();
-    m_actionQueue.emplace_back(interrupt, action);
+    m_actionQueue.push_back(action);
+    m_interruptReq = nullptr;
+    return true;
+}
+
+bool MyHero::emplaceInterrupt(std::function<ActionNode(int, int)> interruptReq)
+{
+    if(stallSelling()){
+        return false;
+    }
+
+    m_motionQueue.clear();
+    m_actionQueue.clear();
+    m_interruptReq = std::move(interruptReq);
     return true;
 }
 
 void MyHero::reportAction(bool interrupt, const ActionNode &action)
 {
-    // an interrupting action gets its grid in applyInterrupt()
     fflassert(action.x >= 0 && action.y >= 0, to_d(action.x), to_d(action.y));
 
     CMAction cmA;
@@ -1050,6 +1067,7 @@ void MyHero::flushForcedMotion()
 {
     Hero::flushForcedMotion();
     m_actionQueue.clear();
+    m_interruptReq = nullptr;
 }
 
 void MyHero::setBelt(SDBelt belt)

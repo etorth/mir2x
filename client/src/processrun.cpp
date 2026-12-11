@@ -678,7 +678,7 @@ void ProcessRun::processEvent(const SDL_Event &event)
                             else if(m_mir2xMapData.validC(mouseGridX, mouseGridY) && !getGroundItemIDList(mouseGridX, mouseGridY).empty()){
                                 // for small map becasue hero may be forced to put in center
                                 // then there are some grid on screen are actually invalid, skip them
-                                getMyHero()->emplaceAction(false, ActionPickUp
+                                getMyHero()->emplaceAction(ActionPickUp
                                 {
                                     .speed = SYS_DEFSPEED,
                                     .x = mouseGridX,
@@ -687,7 +687,7 @@ void ProcessRun::processEvent(const SDL_Event &event)
                             }
 
                             else if(m_mir2xMapData.cell(mouseGridX, mouseGridY).land.canMine() && DBCOM_ITEMRECORD(getMyHero()->getWLItem(WLG_WEAPON).itemID).equip.weapon.mine){
-                                getMyHero()->emplaceAction(false, ActionMine
+                                getMyHero()->emplaceAction(ActionMine
                                 {
                                     .speed = SYS_DEFSPEED,
                                     .x = mouseGridX,
@@ -1670,7 +1670,7 @@ bool ProcessRun::trackAttack(bool bForce, uint64_t nUID)
 {
     if(findUID(nUID)){
         if(bForce || getMyHero()->stayIdle()){
-            return getMyHero()->emplaceAction(false, ActionAttack
+            return getMyHero()->emplaceAction(ActionAttack
             {
                 .speed = SYS_DEFSPEED,
                 .x = getMyHero()->currMotion()->endX,
@@ -1982,7 +1982,7 @@ void ProcessRun::beginHoldMove()
     // MyHero asks for the following steps when each step is done
 
     if(const auto action = getHoldMoveAction()){
-        getMyHero()->emplaceAction(false, action.value());
+        getMyHero()->emplaceAction(action.value());
     }
 }
 
@@ -2910,26 +2910,37 @@ void ProcessRun::useMagic(uint32_t magicID)
         return SDLDevice::touchInput() ? pickMagicTarget(magicID) : getFocusUID(FOCUS_MAGIC);
     };
 
+    // a spell interrupts the current motion, built at the next frame tick from x, y where the hero stops, see MyHero::emplaceInterrupt()
+    // aimX/aimY default to x/y in ActionSpell and ActionSpinKick when not given
+
     switch(magicID){
         case DBCOM_MAGICID(u8"空拳刀法"):
             {
                 if(const auto aimUID = fnAimUID()){
-                    // x/y and aimX/aimY unset, the interrupt sets them where the hero stops, see MyHero::emplaceAction()
-                    getMyHero()->emplaceAction(true, ActionSpinKick
+                    getMyHero()->emplaceInterrupt([aimUID](int x, int y) -> ActionNode
                     {
-                        .aimUID = aimUID,
+                        return ActionSpinKick
+                        {
+                            .x = x,
+                            .y = y,
+                            .aimUID = aimUID,
+                        };
                     });
                 }
                 else{
                     // even there is no target UID
                     // we still cast the magic to show gfx
 
-                    // x/y unset, the interrupt sets them where the hero stops, see MyHero::emplaceAction()
                     const auto [aimX, aimY] = getMagicAimGLoc(aimUID);
-                    getMyHero()->emplaceAction(true, ActionSpinKick
+                    getMyHero()->emplaceInterrupt([aimX, aimY](int x, int y) -> ActionNode
                     {
-                        .aimX = aimX,
-                        .aimY = aimY,
+                        return ActionSpinKick
+                        {
+                            .x = x,
+                            .y = y,
+                            .aimX = aimX,
+                            .aimY = aimY,
+                        };
                     });
                 }
                 break;
@@ -2968,30 +2979,38 @@ void ProcessRun::useMagic(uint32_t magicID)
         case DBCOM_MAGICID(u8"诱惑之光"):
             {
                 if(const auto aimUID = fnAimUID()){
-                    // x/y and aimX/aimY unset, the interrupt sets them where the hero stops, see MyHero::emplaceAction()
-                    getMyHero()->emplaceAction(true, ActionSpell
+                    getMyHero()->emplaceInterrupt([aimUID, magicID](int x, int y) -> ActionNode
                     {
-                        .aimUID = aimUID,
-                        .extParam
+                        return ActionSpell
                         {
-                            .magicID = magicID,
-                        },
+                            .x = x,
+                            .y = y,
+                            .aimUID = aimUID,
+                            .extParam
+                            {
+                                .magicID = magicID,
+                            },
+                        };
                     });
                 }
                 else{
                     // even there is no target UID
                     // we still cast the magic to show gfx
 
-                    // x/y unset, the interrupt sets them where the hero stops, see MyHero::emplaceAction()
                     const auto [aimX, aimY] = getMagicAimGLoc(aimUID);
-                    getMyHero()->emplaceAction(true, ActionSpell
+                    getMyHero()->emplaceInterrupt([aimX, aimY, magicID](int x, int y) -> ActionNode
                     {
-                        .aimX = aimX,
-                        .aimY = aimY,
-                        .extParam
+                        return ActionSpell
                         {
-                            .magicID = magicID,
-                        },
+                            .x = x,
+                            .y = y,
+                            .aimX = aimX,
+                            .aimY = aimY,
+                            .extParam
+                            {
+                                .magicID = magicID,
+                            },
+                        };
                     });
                 }
                 break;
@@ -3006,16 +3025,20 @@ void ProcessRun::useMagic(uint32_t magicID)
         case DBCOM_MAGICID(u8"瞬息移动"):
         case DBCOM_MAGICID(u8"异形换位"):
             {
-                // x/y unset, the interrupt sets them where the hero stops, see MyHero::emplaceAction()
                 const auto [aimX, aimY] = getMagicAimGLoc(fnAimUID());
-                getMyHero()->emplaceAction(true, ActionSpell
+                getMyHero()->emplaceInterrupt([aimX, aimY, magicID](int x, int y) -> ActionNode
                 {
-                    .aimX = aimX,
-                    .aimY = aimY,
-                    .extParam
+                    return ActionSpell
                     {
-                        .magicID = magicID,
-                    }
+                        .x = x,
+                        .y = y,
+                        .aimX = aimX,
+                        .aimY = aimY,
+                        .extParam
+                        {
+                            .magicID = magicID,
+                        }
+                    };
                 });
                 break;
             }
@@ -3031,14 +3054,18 @@ void ProcessRun::useMagic(uint32_t magicID)
         case DBCOM_MAGICID(u8"超强召唤骷髅"):
         case DBCOM_MAGICID(u8"召唤神兽"):
             {
-                // x/y and aimX/aimY unset, the interrupt sets them where the hero stops, see MyHero::emplaceAction()
-                getMyHero()->emplaceAction(true, ActionSpell
+                getMyHero()->emplaceInterrupt([uid = getMyHero()->UID(), magicID](int x, int y) -> ActionNode
                 {
-                    .aimUID = getMyHero()->UID(),
-                    .extParam
+                    return ActionSpell
                     {
-                        .magicID = magicID,
-                    },
+                        .x = x,
+                        .y = y,
+                        .aimUID = uid,
+                        .extParam
+                        {
+                            .magicID = magicID,
+                        },
+                    };
                 });
                 break;
             }

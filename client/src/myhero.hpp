@@ -1,6 +1,7 @@
 #pragma once
 #include <tuple>
 #include <optional>
+#include <functional>
 #include "hero.hpp"
 #include "mathf.hpp"
 #include "invpack.hpp"
@@ -24,8 +25,13 @@ class MyHero: public Hero
         SDStall m_stall;
 
     private:
-        // first: the action interrupts the current motion, see emplaceAction()
-        std::deque<std::pair<bool, ActionNode>> m_actionQueue;
+        // complete actions only, each with its start grid
+        std::deque<ActionNode> m_actionQueue;
+
+        // pending interrupt, see emplaceInterrupt()
+        // builds the action from x, y where the hero stops, unknown till the next frame tick
+        // empty if none, never pending together with a queued action
+        std::function<ActionNode(int, int)> m_interruptReq;
 
     private:
         // last move reported, only its hop can be interrupted, the server is at its end
@@ -101,16 +107,17 @@ class MyHero: public Hero
         bool queueActionOnIdle() override;
 
     protected:
-        bool decompActionMove();
+        bool decompActionMove(bool);
         bool decompActionMine();
         bool decompActionSpell();
         bool decompActionAttack();
         bool decompActionPickUp();
 
     public:
-        bool parseActionQueue();
+        // interrupt: the front action is the first one after an interrupt, see reportAction()
+        bool parseActionQueue(bool = false);
 
-        // the server corrected my hero: drops the queued actions
+        // the server corrected my hero: drops the queued actions and the pending interrupt
         // and the hop playing may not be the server's last hop any more, e.g. a rejected hop rushed to its end
         void clearActionQueue();
 
@@ -185,7 +192,7 @@ class MyHero: public Hero
     public:
         bool stayIdle() const override
         {
-            return Hero::stayIdle() && m_actionQueue.empty();
+            return Hero::stayIdle() && m_actionQueue.empty() && !m_interruptReq;
         }
 
     public:
@@ -205,18 +212,21 @@ class MyHero: public Hero
         // the server has the player at the hop end and can't move it back onto a taken grid, the hop end is always fine
         std::tuple<int, int> getInterruptGrid() const;
 
-        // the queued front action interrupts the current motion and starts where the hero stops
-        void applyInterrupt();
+        // stops the current motion for the pending interrupt and queues its action from where the hero stops
+        // true if the server has to move the player back there, see CMAction::interrupt
+        bool applyInterrupt();
 
         // its own hop becomes a stand at getInterruptGrid(), drawn where it is
         void stopHop();
 
     public:
-        // interrupt: the action stops the current motion at the next frame tick instead of after it
-        // an interrupting action leaves x/y unset, -1, it starts where the hero stops, unknown till then
-        // its aimX/aimY too if unset, e.g. a spell at a creature or at itself
+        // queues a complete action to follow the current motion, drops a pending interrupt
+        bool emplaceAction(const ActionNode &);
+
+        // the action stops the current motion at the next frame tick instead of following it
+        // built then from x, y where the hero stops, drops the queued actions
         // only queues, update() switches to it, see Hero::queueInterrupt()
-        bool emplaceAction(bool, const ActionNode &);
+        bool emplaceInterrupt(std::function<ActionNode(int, int)>);
 
     public:
         // interrupt: the server moves the player back to x/y along its last hop first, see CMAction::interrupt
