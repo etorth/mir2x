@@ -1,7 +1,11 @@
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <thread>
+#include "log.hpp"
 #include "netio.hpp"
+
+// netio.cpp warns through it only if disabling nagle fails, which doesn't happen on loopback
+Log *g_mir2xLog = nullptr;
 
 namespace
 {

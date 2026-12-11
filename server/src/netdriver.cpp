@@ -99,6 +99,10 @@ asio::awaitable<void> NetDriver::listener()
         asio::error_code noDelayError;
         sock.set_option(asio::ip::tcp::no_delay(true), noDelayError);
 
+        if(noDelayError){
+            g_server->addLog(LOGTYPE_WARNING, "Failed to disable nagle on a client connection: %s", noDelayError.message().c_str());
+        }
+
         if(m_channelIDList.empty()){
             // TODO notify client that server is busy
         }

@@ -1,8 +1,11 @@
+#include "log.hpp"
 #include "netio.hpp"
 #include "totype.hpp"
 #include "zcompf.hpp"
 #include "message.hpp"
 #include "fflerror.hpp"
+
+extern Log *g_mir2xLog;
 
 void NetIO::afterReadPacketHeadCode()
 {
@@ -288,6 +291,10 @@ void NetIO::start(
             // actions are small and timed, a held one reaches the server late
             asio::error_code noDelayError;
             m_socket.set_option(asio::ip::tcp::no_delay(true), noDelayError);
+
+            if(noDelayError){
+                g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to disable nagle: %s", noDelayError.message().c_str());
+            }
 
             doReadPacketHeadCode(); // queue a read request, executed till poll()
 
