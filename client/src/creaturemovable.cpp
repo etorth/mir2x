@@ -1,3 +1,4 @@
+#include <cmath>
 #include <vector>
 #include <cstdlib>
 #include <algorithm>
@@ -339,12 +340,14 @@ std::tuple<int, int> CreatureMovable::location() const
 {
     // nearest grid to where it's drawn
     // a creature crossing grids, or standing off its grid center, belongs to the grid it's closer to
-    // round the shift, not the absolute location, a move half way switches to the next grid whichever direction it goes
+    // exactly half way it belongs to the grid on its +x/+y side, whichever grid the shift is measured from
+    // so a stand made at location(), keeping the rest as its shift, still has location() on its own grid, see MyHero::interruptHop()
+    // std::lround() doesn't, it rounds -0.5 and +0.5 apart, a stand half a grid off reported the next grid and locked it against itself
 
     const auto [shiftX, shiftY] = getShift(currMotion()->frame);
     return
     {
-        currMotion()->x + to_d(std::lround(to_df(shiftX) / SYS_MAPGRIDXP)),
-        currMotion()->y + to_d(std::lround(to_df(shiftY) / SYS_MAPGRIDYP)),
+        currMotion()->x + to_d(std::floor(to_df(shiftX) / SYS_MAPGRIDXP + 0.5)),
+        currMotion()->y + to_d(std::floor(to_df(shiftY) / SYS_MAPGRIDYP + 0.5)),
     };
 }
