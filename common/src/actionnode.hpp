@@ -1,4 +1,5 @@
 #pragma once
+#include <tuple>
 #include <type_traits>
 #include <cstdint>
 #include <cstring>
@@ -60,6 +61,9 @@ struct ActionNode
         uint64_t  aimUID;
         uint64_t fromUID; // for ACTION_HITTED
     };
+
+    std::tuple<int, int>    loc() const { return {   x,    y}; }
+    std::tuple<int, int> aimLoc() const { return {aimX, aimY}; }
 
     struct ExtParamStand
     {

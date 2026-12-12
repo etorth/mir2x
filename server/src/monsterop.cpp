@@ -121,11 +121,11 @@ corof::awaitable<> Monster::on_AM_ACTION(const ActorMsgPack &rstMPK)
             case ACTION_MOVE:
             case ACTION_SPACEMOVE:
                 {
-                    return {amA.action.aimX, amA.action.aimY};
+                    return amA.action.aimLoc();
                 }
             default:
                 {
-                    return {amA.action.x, amA.action.y};
+                    return amA.action.loc();
                 }
         }
     }();

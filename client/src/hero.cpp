@@ -951,7 +951,7 @@ bool Hero::parseAction(const ActionNode &action)
                                             return coPtr->currMotion()->endLoc();
                                         }
                                         else{
-                                            return {action.aimX, action.aimY};
+                                            return action.aimLoc();
                                         }
                                     }();
 

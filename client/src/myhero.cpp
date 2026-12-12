@@ -1056,7 +1056,7 @@ void MyHero::reportAction(bool interrupt, const ActionNode &action)
     cmA.action = action;
 
     if(action.type == ACTION_MOVE){
-        m_reportedHop = std::make_tuple(action.x, action.y, action.aimX, action.aimY);
+        m_reportedHop = std::tuple_cat(action.loc(), action.aimLoc());
     }
 
     g_client->send({CM_ACTION, cmA});

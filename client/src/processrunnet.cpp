@@ -322,11 +322,11 @@ void ProcessRun::on_SM_CORECORD(const uint8_t *bufPtr, size_t)
             case ACTION_MOVE:
             case ACTION_SPACEMOVE:
                 {
-                    return {smCOR.action.aimX, smCOR.action.aimY};
+                    return smCOR.action.aimLoc();
                 }
             default:
                 {
-                    return {smCOR.action.x, smCOR.action.y};
+                    return smCOR.action.loc();
                 }
         }
     }();
