@@ -436,7 +436,27 @@ corof::awaitable<> ServerMap::on_AM_TRYMOVE(const ActorMsgPack &rstMPK)
                     postGroundFireWallList({amTM.UID, amMOK.viewRange}, nMostX, nMostY); // doesn't help if switched map
                 }
 
-                forwardObserverAction(amA, amTM.X, amTM.Y, nMostX, nMostY);
+                if(amTM.Quiet){
+                    // not forwarded, the mover broadcasts what it does there to observers of the new grid
+                    // observers of the old grid only can't see it any more, they won't get that broadcast
+
+                    AMCODisappear amCOD;
+                    std::memset(&amCOD, 0, sizeof(amCOD));
+
+                    amCOD.UID = amTM.UID;
+                    amCOD.mapUID = UID();
+
+                    const auto &dstObserverList = getGrid(nMostX, nMostY).observerList;
+                    for(const auto observerUID: getGrid(amTM.X, amTM.Y).observerList){
+                        if(observerUID != amTM.UID && std::ranges::find(dstObserverList, observerUID) == dstObserverList.end()){
+                            m_actorPod->post(observerUID, {AM_CODISAPPEAR, amCOD});
+                        }
+                    }
+                }
+                else{
+                    forwardObserverAction(amA, amTM.X, amTM.Y, nMostX, nMostY);
+                }
+
                 dispatchGridSwitch(amTM.UID, nMostX, nMostY);
                 break;
             }

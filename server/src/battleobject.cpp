@@ -204,6 +204,16 @@ corof::awaitable<bool> BattleObject::requestJump(int nX, int nY, int nDirection)
 
 corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, bool allowHalfMove, bool removeMonster, std::optional<std::tuple<int, int>> interruptLoc)
 {
+    co_return co_await requestMoveImpl(dstX, dstY, speed, allowHalfMove, removeMonster, interruptLoc, false);
+}
+
+corof::awaitable<bool> BattleObject::requestQuietMove(int x, int y)
+{
+    co_return co_await requestMoveImpl(x, y, SYS_MAXSPEED, false, false, std::make_tuple(x, y), true);
+}
+
+corof::awaitable<bool> BattleObject::requestMoveImpl(int dstX, int dstY, int speed, bool allowHalfMove, bool removeMonster, std::optional<std::tuple<int, int>> interruptLoc, bool quiet)
+{
     if(!mapBin()->groundValid(dstX, dstY)){
         throw fflpanic("invalid destination: (mapID = {}, x = {}, y = {})", to_lld(mapID()), dstX, dstY);
     }
@@ -285,6 +295,7 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
     amTM.AllowHalfMove = allowHalfMove;
     amTM.RemoveMonster = removeMonster;
     amTM.Interrupt     = interruptLoc.has_value();
+    amTM.Quiet         = quiet;
 
     switch(const auto rmpk = co_await m_actorPod->send(mapUID(), {AM_TRYMOVE, amTM}); rmpk.type()){
         case AM_ALLOWMOVE:
@@ -306,29 +317,32 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
                 m_X = amAM.EndX;
                 m_Y = amAM.EndY;
 
-                // an interrupt moves from where it was interrupted, others see it go from there
-                // stopping there keeps facing the way the hop went, not back along it
-                const auto [fromX, fromY] = interruptLoc.value_or(std::make_tuple(oldX, oldY));
-
-                if(std::make_tuple(fromX, fromY) != std::make_tuple(X(), Y())){
-                    m_direction = pathf::getOffDir(fromX, fromY, X(), Y());
-                }
-
                 AMMoveOK amMOK;
                 std::memset(&amMOK, 0, sizeof(amMOK));
                 amMOK.uid = UID();
                 amMOK.masterUID = masterUID();
                 amMOK.mapUID = mapUID();
                 amMOK.viewRange = viewRange();
-                amMOK.interrupt = interruptLoc.has_value();
-                amMOK.action = ActionMove
-                {
-                    .speed = speed,
-                    .x = fromX,
-                    .y = fromY,
-                    .aimX = X(),
-                    .aimY = Y(),
-                };
+
+                // a quiet move keeps its direction and has no action, the map doesn't forward it
+                // an interrupt moves from where it was interrupted, others see it go from there
+
+                if(!quiet){
+                    const auto [fromX, fromY] = interruptLoc.value_or(std::make_tuple(oldX, oldY));
+                    if(std::make_tuple(fromX, fromY) != std::make_tuple(X(), Y())){
+                        m_direction = pathf::getOffDir(fromX, fromY, X(), Y());
+                    }
+
+                    amMOK.interrupt = interruptLoc.has_value();
+                    amMOK.action = ActionMove
+                    {
+                        .speed = speed,
+                        .x = fromX,
+                        .y = fromY,
+                        .aimX = X(),
+                        .aimY = Y(),
+                    };
+                }
 
                 m_actorPod->post(rmpk.fromAddr(), {AM_MOVEOK, amMOK});
                 trimInViewCO();

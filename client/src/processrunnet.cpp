@@ -193,23 +193,18 @@ void ProcessRun::on_SM_ACTION(const uint8_t *bufPtr, size_t)
         }
 
         // a player interrupted its hop at x/y, the server moved it from the hop end
-        // it stops there, or walks on to aimX/aimY, from where it's drawn
-        // drawn too far away it catches up as usual, a stop is a move ending where it starts, played as a stand there
+        // a turn walk goes on to aimX/aimY from where it's drawn, drawn too far away it catches up as usual
+        // a stand, spell or spin kick stops the hop where it's drawn, then it's parsed as usual, which walks to x/y first if that's another grid
 
         if(smA.interrupt){
             if(auto hero = dynamic_cast<Hero *>(coPtr)){
-                if(hero->interruptAt(smA.action)){
-                    return;
+                if(smA.action.type == ACTION_MOVE){
+                    if(hero->interruptAt(smA.action)){
+                        return;
+                    }
                 }
-
-                if(smA.action.x == smA.action.aimX && smA.action.y == smA.action.aimY){
-                    hero->parseAction(ActionStand
-                    {
-                        .direction = hero->currMotion()->direction,
-                        .x = smA.action.x,
-                        .y = smA.action.y,
-                    });
-                    return;
+                else{
+                    hero->interruptHop();
                 }
             }
         }

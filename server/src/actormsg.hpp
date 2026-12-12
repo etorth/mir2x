@@ -505,6 +505,7 @@ struct AMTryMove
     bool AllowHalfMove;
     bool RemoveMonster;
     bool Interrupt; // a player interrupted its last hop, (EndX, EndY) can be any grid, only it is checked
+    bool Quiet;     // the move isn't forwarded, the mover broadcasts what it does there, see BattleObject::requestQuietMove()
 };
 
 struct AMAllowMove

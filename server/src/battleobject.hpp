@@ -153,6 +153,16 @@ class BattleObject: public CharObject
                 std::optional<std::tuple<int, int>> = std::nullopt); // interrupt: grid a player interrupted its last hop at, caller checks it
                                                                      // (x, y) can be any grid, only it is checked, broadcast as a move from the interrupt grid with AMAction::interrupt
 
+        // a player stopped its last hop short at (x, y), moves there from the hop end
+        // only (x, y) is checked, the move isn't broadcast, the caller broadcasts what the player does there
+        // observers who can't see (x, y) lose sight of it
+        corof::awaitable<bool> requestQuietMove(
+                int,            // x
+                int);           // y
+
+    private:
+        corof::awaitable<bool> requestMoveImpl(int, int, int, bool, bool, std::optional<std::tuple<int, int>>, bool); // see requestMove(), last: quiet
+
     protected:
         corof::awaitable<bool> requestSpaceMove(
                 int,            // x

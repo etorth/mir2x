@@ -856,26 +856,6 @@ bool MyHero::applyInterrupt()
     return interrupt;
 }
 
-void MyHero::interruptHop()
-{
-    const auto [x, y] = location();
-    const auto [shiftX, shiftY] = getShift(m_currMotion->frame);
-    const auto direction = m_currMotion->direction;
-
-    m_startShiftX = (m_currMotion->x - x) * SYS_MAPGRIDXP + shiftX;
-    m_startShiftY = (m_currMotion->y - y) * SYS_MAPGRIDYP + shiftY;
-
-    m_currMotion.reset(new MotionNode
-    {
-        .type = onHorse() ? MOTION_ONHORSESTAND : MOTION_STAND,
-        .direction = direction,
-        .x = x,
-        .y = y,
-    });
-
-    m_motionQueue.clear();
-}
-
 bool MyHero::queueInterrupt()
 {
     if(canInterruptHop()){

@@ -341,7 +341,7 @@ std::tuple<int, int> CreatureMovable::location() const
     // nearest grid to where it's drawn
     // a creature crossing grids, or standing off its grid center, belongs to the grid it's closer to
     // exactly half way it belongs to the grid on its +x/+y side, whichever grid the shift is measured from
-    // so a stand made at location(), keeping the rest as its shift, still has location() on its own grid, see MyHero::interruptHop()
+    // so a stand made at location(), keeping the rest as its shift, still has location() on its own grid, see Hero::interruptHop()
     // std::lround() doesn't, it rounds -0.5 and +0.5 apart, a stand half a grid off reported the next grid and locked it against itself
 
     const auto [shiftX, shiftY] = getShift(currMotion()->frame);

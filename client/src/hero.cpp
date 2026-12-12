@@ -1615,9 +1615,8 @@ void Hero::jumpLoc(int x, int y, int direction)
 bool Hero::interruptAt(const ActionNode &action)
 {
     // instead of playing the hop to its end and coming back
-    // the stand keeps facing the way the hop went, as the server does
 
-    if(!m_forcedMotionQueue.empty()){
+    if(action.type != ACTION_MOVE || !m_forcedMotionQueue.empty()){
         return false;
     }
 
@@ -1629,20 +1628,7 @@ bool Hero::interruptAt(const ActionNode &action)
         return false;
     }
 
-    auto motion = [&action, this]() -> std::unique_ptr<MotionNode>
-    {
-        if(action.x == action.aimX && action.y == action.aimY){
-            return std::unique_ptr<MotionNode>(new MotionNode
-            {
-                .type = onHorse() ? MOTION_ONHORSESTAND : MOTION_STAND,
-                .direction = m_currMotion->direction,
-                .x = action.x,
-                .y = action.y,
-            });
-        }
-        return makeWalkMotion(action.x, action.y, action.aimX, action.aimY, action.speed);
-    }();
-
+    auto motion = makeWalkMotion(action.x, action.y, action.aimX, action.aimY, action.speed);
     if(!motion){
         return false;
     }
@@ -1652,6 +1638,31 @@ bool Hero::interruptAt(const ActionNode &action)
     m_startShiftX = startShiftX;
     m_startShiftY = startShiftY;
     m_lastActive = SDL_GetTicks();
+    return true;
+}
+
+bool Hero::interruptHop()
+{
+    if(!m_forcedMotionQueue.empty() || !hopMotion(m_currMotion->type)){
+        return false;
+    }
+
+    const auto [x, y] = location();
+    const auto [shiftX, shiftY] = getShift(m_currMotion->frame);
+    const auto direction = m_currMotion->direction;
+
+    m_startShiftX = (m_currMotion->x - x) * SYS_MAPGRIDXP + shiftX;
+    m_startShiftY = (m_currMotion->y - y) * SYS_MAPGRIDYP + shiftY;
+
+    m_currMotion.reset(new MotionNode
+    {
+        .type = onHorse() ? MOTION_ONHORSESTAND : MOTION_STAND,
+        .direction = direction,
+        .x = x,
+        .y = y,
+    });
+
+    m_motionQueue.clear();
     return true;
 }
 

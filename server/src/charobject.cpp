@@ -298,7 +298,7 @@ ActionNode CharObject::makeActionStand() const
     return stand;
 }
 
-void CharObject::dispatchAction(const ActionNode &action)
+void CharObject::dispatchAction(const ActionNode &action, bool interrupt)
 {
     fflassert(hasActorPod());
     AMAction amA;
@@ -308,6 +308,7 @@ void CharObject::dispatchAction(const ActionNode &action)
     amA.masterUID = masterUID();
     amA.mapUID = mapUID();
     amA.viewRange = viewRange();
+    amA.interrupt = interrupt;
     amA.action = action;
 
     if(auto boPtr = dynamic_cast<BattleObject *>(this)){

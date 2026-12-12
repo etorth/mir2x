@@ -114,7 +114,7 @@ class CharObject: public ServerObject
         }
 
     protected:
-        virtual void dispatchAction(          const ActionNode &);
+        virtual void dispatchAction(          const ActionNode &, bool = false); // interrupt: a player stopped its last hop short at the action's x/y
         virtual void dispatchAction(uint64_t, const ActionNode &);
 
     protected:

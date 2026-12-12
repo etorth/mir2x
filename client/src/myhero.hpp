@@ -222,9 +222,6 @@ class MyHero: public Hero
         // true if it stopped its own hop short of the end, see CMAction::interrupt
         bool applyInterrupt();
 
-        // its own hop becomes a stand at location(), drawn where it is
-        void interruptHop();
-
     public:
         // queues a complete action to follow the current motion, drops a pending interrupt
         bool emplaceAction(const ActionNode &);

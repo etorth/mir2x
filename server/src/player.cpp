@@ -1734,9 +1734,31 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
         co_return;
     }
 
-    if(cmA.interrupt && cmA.action.type == ACTION_MOVE && mathf::CDistance<int>(cmA.action.x, cmA.action.y, cmA.action.aimX, cmA.action.aimY) != 1){
-        reportStand();
-        co_return;
+    // an interrupt is followed by a turn walk of one grid, or a stand, spell or spin kick where it stopped
+    // anything else is a client bug or a cheat, refused before the player is moved
+
+    if(cmA.interrupt){
+        switch(cmA.action.type){
+            case ACTION_MOVE:
+                {
+                    if(mathf::CDistance<int>(cmA.action.x, cmA.action.y, cmA.action.aimX, cmA.action.aimY) != 1){
+                        reportStand();
+                        co_return;
+                    }
+                    break;
+                }
+            case ACTION_STAND:
+            case ACTION_SPELL:
+            case ACTION_SPINKICK:
+                {
+                    break;
+                }
+            default:
+                {
+                    reportStand();
+                    co_return;
+                }
+        }
     }
 
     // before the hop time check, it gives back the time of the hop's unplayed part
@@ -1798,7 +1820,7 @@ corof::awaitable<bool> Player::interruptHop(int x, int y, bool moveBack)
     // it rounds x and y one by one: (x, y) is a grid of the hop's path, or a corner touching two neighbor grids of a diagonal path
     // the server is still at the hop end
     //
-    // moveBack: a stand or spell stays at (x, y), moves back there and broadcasts it as an interrupt, other clients stop there without the overshoot
+    // moveBack: a stand, spell or spin kick stays at (x, y), moves back there quietly, its handler broadcasts it with the interrupt flag
     // otherwise a walk turns from where the client draws the hero, onCMActionMove() moves it from the hop end, the last hop stays for it
 
     if(!m_lastHop.has_value()){
@@ -1837,7 +1859,7 @@ corof::awaitable<bool> Player::interruptHop(int x, int y, bool moveBack)
     }
 
     if(moveBack){
-        if(!co_await requestMove(x, y, SYS_MAXSPEED, false, false, std::make_tuple(x, y))){
+        if(!co_await requestQuietMove(x, y)){
             co_return false;
         }
         m_lastHop.reset();
@@ -1869,7 +1891,8 @@ corof::awaitable<> Player::onCMActionStand(CMAction stCMA)
                     }
 
                     // others see the turn, the client already shows it
-                    dispatchAction(makeActionStand());
+                    // interrupt: stopped its last hop here, moved back quietly by interruptHop()
+                    dispatchAction(makeActionStand(), stCMA.interrupt);
                     break;
                 }
             case 1:
@@ -2200,7 +2223,7 @@ corof::awaitable<> Player::onCMActionAttack(CMAction stCMA)
 corof::awaitable<> Player::onCMActionSpinKick(CMAction cmA)
 {
     fflassert(cmA.action.type == ACTION_SPINKICK);
-    dispatchAction(cmA.action);
+    dispatchAction(cmA.action, cmA.interrupt);
     return {};
 }
 
@@ -2221,7 +2244,7 @@ corof::awaitable<> Player::onCMActionSpell(CMAction cmA)
         m_direction = cmA.action.direction;
     }
 
-    dispatchAction(cmA.action);
+    dispatchAction(cmA.action, cmA.interrupt);
     const auto node = getCombatNode(m_sdItemStorage.wear, m_sdLearnedMagicList, job(), level());
 
     switch(magicID){
