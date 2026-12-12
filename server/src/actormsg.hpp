@@ -504,6 +504,7 @@ struct AMTryMove
 
     bool AllowHalfMove;
     bool RemoveMonster;
+    bool Interrupt; // a player interrupted its last hop, (EndX, EndY) can be any grid, only it is checked
 };
 
 struct AMAllowMove

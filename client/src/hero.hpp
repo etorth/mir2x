@@ -222,7 +222,10 @@ class Hero: public CreatureMovable
         void jumpLoc(int, int, int);
 
     public:
-        bool interruptAt(int, int);
+        // the player interrupted its hop at (x, y), a move from there with SMAction::interrupt, the server moved it from the hop end
+        // stands at (x, y) if the move ends there, or walks on to the move's end, from where it's drawn
+        // false if this client shows it too far away, i.e. a hop behind, then it's played as usual
+        bool interruptAt(const ActionNode &);
 
     protected:
         std::unique_ptr<MotionNode> makeIdleMotion() const override

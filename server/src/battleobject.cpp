@@ -202,17 +202,17 @@ corof::awaitable<bool> BattleObject::requestJump(int nX, int nY, int nDirection)
     }
 }
 
-corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, bool allowHalfMove, bool removeMonster, bool interrupt)
+corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, bool allowHalfMove, bool removeMonster, std::optional<std::tuple<int, int>> interruptLoc)
 {
     if(!mapBin()->groundValid(dstX, dstY)){
         throw fflpanic("invalid destination: (mapID = {}, x = {}, y = {})", to_lld(mapID()), dstX, dstY);
     }
 
     // a refused player move is a pullback, tell which check refused it
-    const auto fnRefuse = [dstX, dstY, this](const char *refuser) -> bool
+    const auto fnRefuse = [dstX, dstY, &interruptLoc, this](const char *refuser) -> bool
     {
         if(isPlayer()){
-            dynamic_cast<const Player *>(this)->traceRefusedMove(dstX, dstY, refuser);
+            dynamic_cast<const Player *>(this)->traceRefusedMove(dstX, dstY, interruptLoc.has_value(), refuser);
         }
         return false;
     };
@@ -224,7 +224,7 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
     // estimateHop() does strict hop check
     // it rejects 2 grids back on horse, it's the first grid of a horse run
 
-    if(!interrupt && estimateHop(dstX, dstY) != 1){
+    if(!interruptLoc.has_value() && estimateHop(dstX, dstY) != 1){
         co_return fnRefuse("the player's own check, not one hop away");
     }
 
@@ -232,7 +232,10 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
         throw fflpanic("RemoveMonster in requestMove() not implemented yet");
     }
 
-    switch(mathf::LDistance2(X(), Y(), dstX, dstY)){
+    // a player interrupted its last hop, it goes from where its client draws it, not along a hop from (X(), Y())
+    // the destination can be any grid near, e.g. a knight move from the hop end, only it is checked
+
+    switch(interruptLoc.has_value() ? 1 : mathf::LDistance2(X(), Y(), dstX, dstY)){
         case 1:
         case 2:
             {
@@ -281,6 +284,7 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
     amTM.EndY          = dstY;
     amTM.AllowHalfMove = allowHalfMove;
     amTM.RemoveMonster = removeMonster;
+    amTM.Interrupt     = interruptLoc.has_value();
 
     switch(const auto rmpk = co_await m_actorPod->send(mapUID(), {AM_TRYMOVE, amTM}); rmpk.type()){
         case AM_ALLOWMOVE:
@@ -302,7 +306,13 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
                 m_X = amAM.EndX;
                 m_Y = amAM.EndY;
 
-                m_direction = pathf::getOffDir(oldX, oldY, X(), Y());
+                // an interrupt moves from where it was interrupted, others see it go from there
+                // stopping there keeps facing the way the hop went, not back along it
+                const auto [fromX, fromY] = interruptLoc.value_or(std::make_tuple(oldX, oldY));
+
+                if(std::make_tuple(fromX, fromY) != std::make_tuple(X(), Y())){
+                    m_direction = pathf::getOffDir(fromX, fromY, X(), Y());
+                }
 
                 AMMoveOK amMOK;
                 std::memset(&amMOK, 0, sizeof(amMOK));
@@ -310,12 +320,12 @@ corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, 
                 amMOK.masterUID = masterUID();
                 amMOK.mapUID = mapUID();
                 amMOK.viewRange = viewRange();
-                amMOK.interrupt = interrupt;
+                amMOK.interrupt = interruptLoc.has_value();
                 amMOK.action = ActionMove
                 {
                     .speed = speed,
-                    .x = oldX,
-                    .y = oldY,
+                    .x = fromX,
+                    .y = fromY,
                     .aimX = X(),
                     .aimY = Y(),
                 };

@@ -348,36 +348,3 @@ std::tuple<int, int> CreatureMovable::location() const
         currMotion()->y + to_d(std::lround(to_df(shiftY) / SYS_MAPGRIDYP)),
     };
 }
-
-std::tuple<int, int> CreatureMovable::locationHop() const
-{
-    // a hop: the grid of its path nearest to where it's drawn, on a tie the one nearer the end
-    // location() rounds x and y one by one, a hop starting off its grid center reaches half a grid on x and y on different frames
-    // it gives a grid beside a diagonal path there, an interrupt must stop on the path, the server moves the player back along it
-    // anything else: its grid
-
-    const auto motion = currMotion();
-    if(!hopMotion(motion->type)){
-        return motion->loc();
-    }
-
-    const auto dx = (motion->endX > motion->x) - (motion->endX < motion->x);
-    const auto dy = (motion->endY > motion->y) - (motion->endY < motion->y);
-    const auto hopSize = std::max<int>(std::abs(motion->endX - motion->x), std::abs(motion->endY - motion->y));
-
-    const auto [shiftX, shiftY] = getShift(motion->frame);
-    const auto fnDistance2 = [shiftX, shiftY, dx, dy](int step)
-    {
-        const auto offX = shiftX - step * dx * SYS_MAPGRIDXP;
-        const auto offY = shiftY - step * dy * SYS_MAPGRIDYP;
-        return offX * offX + offY * offY;
-    };
-
-    int nearest = 0;
-    for(int step = 1; step <= hopSize; ++step){
-        if(fnDistance2(step) <= fnDistance2(nearest)){
-            nearest = step;
-        }
-    }
-    return {motion->x + nearest * dx, motion->y + nearest * dy};
-}

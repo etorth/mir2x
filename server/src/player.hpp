@@ -151,6 +151,8 @@ class Player final: public BattleObject
 
             uint64_t startTime = 0; // on the hop clock, not when the move arrived
             uint64_t time = 0;
+
+            bool operator == (const LastHop &) const = default;
         };
 
         std::optional<LastHop> m_lastHop;
@@ -398,7 +400,8 @@ class Player final: public BattleObject
         void reportHealth();
 
         // with --trace-player-pullback, logs which check refused a move to (x, y) and what this player's list has on its grids
-        void traceRefusedMove(int, int, const char *) const;
+        // an interrupt checks only (x, y), see BattleObject::requestMove()
+        void traceRefusedMove(int, int, bool, const char *) const;
         void reportNextStrike();
         corof::awaitable<> reportTeamMemberList();
 
@@ -483,7 +486,7 @@ class Player final: public BattleObject
         bool MotionValid(const ActionNode &);
 
     protected:
-        corof::awaitable<bool> interruptHop  (int, int);
+        corof::awaitable<bool> interruptHop  (int, int, bool);
 
     protected:
         corof::awaitable<> onCMAction        (CMAction);

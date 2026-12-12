@@ -2,6 +2,7 @@
 #include <map>
 #include <vector>
 #include <memory>
+#include <tuple>
 #include <optional>
 #include <unordered_map>
 #include "pathf.hpp"
@@ -149,7 +150,8 @@ class BattleObject: public CharObject
                 int,            // speed
                 bool,           // allowHalfMove
                 bool,           // removeMonster: force monster on (x, y) go to somewhere else to make room
-                bool = false);  // interrupt: back along the last hop, caller checks (x, y) is on it, broadcast as AMAction::interrupt
+                std::optional<std::tuple<int, int>> = std::nullopt); // interrupt: grid a player interrupted its last hop at, caller checks it
+                                                                     // (x, y) can be any grid, only it is checked, broadcast as a move from the interrupt grid with AMAction::interrupt
 
     protected:
         corof::awaitable<bool> requestSpaceMove(

@@ -819,27 +819,19 @@ bool MyHero::canInterruptHop() const
         && m_reportedHop == std::tuple_cat(m_currMotion->loc(), m_currMotion->endLoc());
 }
 
-std::tuple<int, int> MyHero::getInterruptGrid() const
+bool MyHero::canStopAt(int x, int y) const
 {
     // taken: another creature's move ends there, e.g. a pet following into the grid the hero just left
     // a creature only drawn there but moving away isn't in the way, like the hero itself
+    // one stepped in just now and this client doesn't know yet doesn't refuse it on the server, see SYS_ENTERGRACETIME
 
-    const auto [x, y] = locationHop();
-    const auto hopDir = pathf::getOffDir(m_currMotion->x, m_currMotion->y, m_currMotion->endX, m_currMotion->endY);
-    const auto hopSize = mathf::CDistance<int>(m_currMotion->x, m_currMotion->y, m_currMotion->endX, m_currMotion->endY);
-
-    for(int step = mathf::CDistance<int>(m_currMotion->x, m_currMotion->y, x, y); step < hopSize; ++step){
-        if(const auto [stepX, stepY] = pathf::getFrontGLoc(m_currMotion->x, m_currMotion->y, hopDir, step); m_processRun->checkPathGrid(stepX, stepY) != PF_OCCUPIED){
-            return {stepX, stepY};
-        }
-    }
-    return m_currMotion->endLoc();
+    return m_currMotion->endLoc() == std::make_tuple(x, y) || m_processRun->checkPathGrid(x, y) != PF_OCCUPIED;
 }
 
 bool MyHero::applyInterrupt()
 {
     // taken out first, flushForcedMotion() clears it
-    // the server has the player at the hop end, it moves the player back only if the hero stops short of it
+    // the server has the player at the hop end, it moves the player from there only if the hero stops short of it
 
     const auto interruptReq = std::move(m_interruptReq);
     m_interruptReq = nullptr;
@@ -866,7 +858,7 @@ bool MyHero::applyInterrupt()
 
 void MyHero::interruptHop()
 {
-    const auto [x, y] = getInterruptGrid();
+    const auto [x, y] = location();
     const auto [shiftX, shiftY] = getShift(m_currMotion->frame);
     const auto direction = m_currMotion->direction;
 
@@ -887,10 +879,11 @@ void MyHero::interruptHop()
 bool MyHero::queueInterrupt()
 {
     if(canInterruptHop()){
-        const auto [x, y] = getInterruptGrid();
+        const auto [x, y] = location();
 
         // hold-move turned, on every frame but the last, the hop is done there and the next one starts from its end
-        // a turn costs a walk of one grid, or a stand facing the new direction if the grid is taken
+        // a turn costs a walk of one grid from where the hero is drawn, or a stand facing the new direction if the grid is taken
+        // the stand stays at (x, y), if another creature's move ends there too the hop goes on and the turn is decided again at the next tick
         // releasing it finishes the hop, an interrupt already pending, e.g. a spell, goes first
 
         if((m_currMotion->frame + 1 < getFrameCountEx(m_currMotion.get())) && !m_interruptReq){
@@ -915,7 +908,7 @@ bool MyHero::queueInterrupt()
                         };
                     });
                 }
-                else{
+                else if(canStopAt(x, y)){
                     emplaceInterrupt([dir](int stopX, int stopY) -> ActionNode
                     {
                         return ActionStand
@@ -947,6 +940,14 @@ bool MyHero::queueInterrupt()
                 }
             }
         }
+
+        // a stand or spell stays where the hero stops, it waits while another creature's move ends there
+        // the hop goes on meanwhile, it's decided again at the next tick, at the hop end at the latest
+        // a walk doesn't wait, it only needs its end free
+
+        if(m_interruptReq && m_interruptReq(x, y).type != ACTION_MOVE && !canStopAt(x, y)){
+            return false;
+        }
     }
 
     // a stand moves on to the action by itself
@@ -962,7 +963,7 @@ void MyHero::moveTo(int aimX, int aimY)
     // queueInterrupt() decides the turn again from where it is then
 
     if(canInterruptHop()){
-        const auto [x, y] = getInterruptGrid();
+        const auto [x, y] = location();
         if(std::make_tuple(x, y) == std::make_tuple(aimX, aimY)){
             emplaceInterrupt([dir = m_currMotion->direction](int stopX, int stopY) -> ActionNode
             {

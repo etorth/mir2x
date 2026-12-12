@@ -144,7 +144,7 @@ struct CMDeleteChar
 
 struct CMAction
 {
-    uint8_t interrupt;
+    uint8_t interrupt; // stopped its last hop short at action.x/y, a walk turns from there, anything else stays there, see Player::interruptHop()
     uint64_t pbc; // pullback count
 
     uint64_t UID;

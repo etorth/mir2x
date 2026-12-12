@@ -266,8 +266,11 @@ corof::awaitable<> ServerMap::on_AM_TRYMOVE(const ActorMsgPack &rstMPK)
         co_return;
     }
 
+    // a player interrupted its last hop, it goes from where its client draws it, not along a hop from (X, Y)
+    // the end can be any grid near, e.g. a knight move from the hop end, only it is checked, see BattleObject::requestMove()
+
     int nStepSize = -1;
-    switch(mathf::LDistance2(amTM.X, amTM.Y, amTM.EndX, amTM.EndY)){
+    switch(amTM.Interrupt ? 1 : mathf::LDistance2(amTM.X, amTM.Y, amTM.EndX, amTM.EndY)){
         case 1:
         case 2:
             {
@@ -316,8 +319,8 @@ corof::awaitable<> ServerMap::on_AM_TRYMOVE(const ActorMsgPack &rstMPK)
 
         std::string gridList;
         for(int i = 1; i <= nStepSize; ++i){
-            const int x = amTM.X + dx * i;
-            const int y = amTM.Y + dy * i;
+            const int x = (i == nStepSize) ? amTM.EndX : amTM.X + dx * i;
+            const int y = (i == nStepSize) ? amTM.EndY : amTM.Y + dy * i;
 
             for(const auto uid: getUIDList(x, y)){
                 if(const auto type = uidf::getUIDType(uid); type == UID_PLY || type == UID_MON){

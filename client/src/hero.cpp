@@ -1612,33 +1612,42 @@ void Hero::jumpLoc(int x, int y, int direction)
     m_startShiftY = 0;
 }
 
-bool Hero::interruptAt(int x, int y)
+bool Hero::interruptAt(const ActionNode &action)
 {
-    // the player interrupted its hop at (x, y) and the server moved it back there
-    // stand there from where it's drawn, instead of playing the hop to its end and coming back
-    // false if this client shows it too far away, i.e. a hop behind, then the move is played as usual
+    // instead of playing the hop to its end and coming back
+    // the stand keeps facing the way the hop went, as the server does
 
     if(!m_forcedMotionQueue.empty()){
         return false;
     }
 
     const auto [shiftX, shiftY] = getShift(m_currMotion->frame);
-    const auto startShiftX = (m_currMotion->x - x) * SYS_MAPGRIDXP + shiftX;
-    const auto startShiftY = (m_currMotion->y - y) * SYS_MAPGRIDYP + shiftY;
+    const auto startShiftX = (m_currMotion->x - action.x) * SYS_MAPGRIDXP + shiftX;
+    const auto startShiftY = (m_currMotion->y - action.y) * SYS_MAPGRIDYP + shiftY;
 
     if(std::abs(startShiftX) > SYS_MAPGRIDXP || std::abs(startShiftY) > SYS_MAPGRIDYP){
         return false;
     }
 
-    const auto direction = m_currMotion->direction;
-    m_currMotion.reset(new MotionNode
+    auto motion = [&action, this]() -> std::unique_ptr<MotionNode>
     {
-        .type = onHorse() ? MOTION_ONHORSESTAND : MOTION_STAND,
-        .direction = direction,
-        .x = x,
-        .y = y,
-    });
+        if(action.x == action.aimX && action.y == action.aimY){
+            return std::unique_ptr<MotionNode>(new MotionNode
+            {
+                .type = onHorse() ? MOTION_ONHORSESTAND : MOTION_STAND,
+                .direction = m_currMotion->direction,
+                .x = action.x,
+                .y = action.y,
+            });
+        }
+        return makeWalkMotion(action.x, action.y, action.aimX, action.aimY, action.speed);
+    }();
 
+    if(!motion){
+        return false;
+    }
+
+    m_currMotion = std::move(motion);
     m_motionQueue.clear();
     m_startShiftX = startShiftX;
     m_startShiftY = startShiftY;

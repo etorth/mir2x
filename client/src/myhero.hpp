@@ -213,15 +213,16 @@ class MyHero: public Hero
         // a hop the server made it play, e.g. the walk back after a pullback, isn't the server's last hop
         bool canInterruptHop() const;
 
-        // grid its own hop stops at: locationHop(), or the next one toward the end if another creature's move ends there
-        // the server has the player at the hop end and can't move it back onto a taken grid, the hop end is always fine
-        std::tuple<int, int> getInterruptGrid() const;
+        // its own hop can stop at (x, y) to stand or spell there, no other creature's move ends there
+        // the server moves the player back there from the hop end, the hop end is always fine
+        // a walk after the interrupt doesn't stop there, only its end has to be free
+        bool canStopAt(int, int) const;
 
         // stops the current motion for the pending interrupt and queues its action from where the hero stops
-        // true if the server has to move the player back there, see CMAction::interrupt
+        // true if it stopped its own hop short of the end, see CMAction::interrupt
         bool applyInterrupt();
 
-        // its own hop becomes a stand at getInterruptGrid(), drawn where it is
+        // its own hop becomes a stand at location(), drawn where it is
         void interruptHop();
 
     public:
@@ -234,7 +235,7 @@ class MyHero: public Hero
         bool emplaceInterrupt(std::function<ActionNode(int, int)>);
 
     public:
-        // interrupt: the server moves the player back to x/y along its last hop first, see CMAction::interrupt
+        // interrupt: x/y is where it stopped its last hop short, see CMAction::interrupt
         void reportAction(bool, const ActionNode &);
 
         void setPullbackCount(uint64_t pullbackCount)

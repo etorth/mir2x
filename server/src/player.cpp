@@ -1153,7 +1153,7 @@ void Player::reportStand()
     reportAction(UID(), mapUID(), makeActionStand());
 }
 
-void Player::traceRefusedMove(int dstX, int dstY, const char *refuser) const
+void Player::traceRefusedMove(int dstX, int dstY, bool interrupt, const char *refuser) const
 {
     // the creatures this player's list has on the move's grids, what its own check sees
     // the map keeps its own grids, it logs them when it refuses, see ServerMap::on_AM_TRYMOVE()
@@ -1166,29 +1166,36 @@ void Player::traceRefusedMove(int dstX, int dstY, const char *refuser) const
     const auto dy = dstY - Y();
     const auto size = std::max<int>(std::abs(dx), std::abs(dy));
 
-    std::string gridList;
-    if(size >= 1 && size <= 3 && (dx == 0 || dy == 0 || std::abs(dx) == std::abs(dy))){
-        const auto now = hres_tstamp().to_msec();
+    // an interrupt checks only the destination, it can be any grid near
+    std::vector<std::tuple<int, int>> gridLocList;
+    if(interrupt){
+        gridLocList.emplace_back(dstX, dstY);
+    }
+    else if(size >= 1 && size <= 3 && (dx == 0 || dy == 0 || std::abs(dx) == std::abs(dy))){
         for(int i = 1; i <= size; ++i){
-            const auto x = X() + dx / size * i;
-            const auto y = Y() + dy / size * i;
+            gridLocList.emplace_back(X() + dx / size * i, Y() + dy / size * i);
+        }
+    }
 
-            for(const auto &[uid, coLoc]: m_inViewCOList){
-                if(coLoc.mapUID == mapUID() && coLoc.x == x && coLoc.y == y){
-                    gridList += str_printf(", (%d, %d) has %s", x, y, uidf::getUIDString(uid).c_str());
-                    if(uidf::isMonster(uid)){
-                        gridList += str_printf(" %s", to_cstr(DBCOM_MONSTERRECORD(uidf::getMonsterID(uid)).name));
-                        if(m_slaveList.contains(uid)){
-                            gridList += ", own pet";
-                        }
-                    }
+    std::string gridList;
+    const auto now = hres_tstamp().to_msec();
 
-                    if(coLoc.enterTime){
-                        gridList += str_printf(", entered %lld ms ago", to_lld(now) - to_lld(coLoc.enterTime));
+    for(const auto &[x, y]: gridLocList){
+        for(const auto &[uid, coLoc]: m_inViewCOList){
+            if(coLoc.mapUID == mapUID() && coLoc.x == x && coLoc.y == y){
+                gridList += str_printf(", (%d, %d) has %s", x, y, uidf::getUIDString(uid).c_str());
+                if(uidf::isMonster(uid)){
+                    gridList += str_printf(" %s", to_cstr(DBCOM_MONSTERRECORD(uidf::getMonsterID(uid)).name));
+                    if(m_slaveList.contains(uid)){
+                        gridList += ", own pet";
                     }
-                    else{
-                        gridList += ", there since it came into view";
-                    }
+                }
+
+                if(coLoc.enterTime){
+                    gridList += str_printf(", entered %lld ms ago", to_lld(now) - to_lld(coLoc.enterTime));
+                }
+                else{
+                    gridList += ", there since it came into view";
                 }
             }
         }
@@ -1732,10 +1739,21 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
         co_return;
     }
 
-    // before the hop time check
-    // it lowers the clock
+    // before the hop time check, it gives back the time of the hop's unplayed part
+    // a walk turns from where the client draws the hero, onCMActionMove() moves it from the hop end
+    // anything else stays at the interrupt grid, moved back there now
 
-    if(cmA.interrupt && !co_await interruptHop(cmA.action.x, cmA.action.y)){
+    const auto lastHop = m_lastHop;
+    const auto lastHopSg = stdf::guard([&cmA, &lastHop, this]() noexcept
+    {
+        // a turn walk refused or dropped takes back the time interruptHop() gave, and the hop can't be interrupted again
+        if(cmA.interrupt && cmA.action.type == ACTION_MOVE && lastHop.has_value() && m_lastHop == lastHop){
+            m_nextMoveTime = std::max<uint64_t>(m_nextMoveTime, lastHop.value().startTime + lastHop.value().time);
+            m_lastHop.reset();
+        }
+    });
+
+    if(cmA.interrupt && !co_await interruptHop(cmA.action.x, cmA.action.y, cmA.action.type != ACTION_MOVE)){
         reportStand();
         co_return;
     }
@@ -1774,10 +1792,14 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
     }
 }
 
-corof::awaitable<bool> Player::interruptHop(int x, int y)
+corof::awaitable<bool> Player::interruptHop(int x, int y, bool moveBack)
 {
-    // client interrupted its last hop at (x, y), a grid the hop passed or was crossing, not its end
-    // server is still at the hop end, moves back there and broadcasts it as an interrupt, other clients stop there without the overshoot
+    // client interrupted its last hop at (x, y), the grid nearest to where it draws the hero, not the hop end
+    // it rounds x and y one by one: (x, y) is a grid of the hop's path, or a corner touching two neighbor grids of a diagonal path
+    // the server is still at the hop end
+    //
+    // moveBack: a stand or spell stays at (x, y), moves back there and broadcasts it as an interrupt, other clients stop there without the overshoot
+    // otherwise a walk turns from where the client draws the hero, onCMActionMove() moves it from the hop end, the last hop stays for it
 
     if(!m_lastHop.has_value()){
         co_return false;
@@ -1788,14 +1810,23 @@ corof::awaitable<bool> Player::interruptHop(int x, int y)
         co_return false;
     }
 
-    const auto hopDir  = pathf::getOffDir(hop.x, hop.y, hop.endX, hop.endY);
+    const auto dx = (hop.endX > hop.x) - (hop.endX < hop.x);
+    const auto dy = (hop.endY > hop.y) - (hop.endY < hop.y);
     const auto hopSize = mathf::CDistance<int>(hop.x, hop.y, hop.endX, hop.endY);
 
-    const auto stepSize = [&hop, hopDir, hopSize, x, y]() -> std::optional<int>
+    // a corner counts as the further grid it touches
+    const auto stepSize = [&hop, dx, dy, hopSize, x, y]() -> std::optional<int>
     {
         for(int i = 0; i < hopSize; ++i){
-            if(pathf::getFrontGLoc(hop.x, hop.y, hopDir, i) == std::make_tuple(x, y)){
+            const auto stepX = hop.x + dx * i;
+            const auto stepY = hop.y + dy * i;
+
+            if(x == stepX && y == stepY){
                 return i;
+            }
+
+            if(dx && dy && ((x == stepX + dx && y == stepY) || (x == stepX && y == stepY + dy))){
+                return i + 1;
             }
         }
         return std::nullopt;
@@ -1805,15 +1836,17 @@ corof::awaitable<bool> Player::interruptHop(int x, int y)
         co_return false;
     }
 
-    if(!co_await requestMove(x, y, SYS_MAXSPEED, false, false, true)){
-        co_return false;
+    if(moveBack){
+        if(!co_await requestMove(x, y, SYS_MAXSPEED, false, false, std::make_tuple(x, y))){
+            co_return false;
+        }
+        m_lastHop.reset();
     }
 
     // charged till the client reaches the center of (x, y) at the hop's speed
     // charging less, like till halfway where the client starts to see it as the nearest grid, lets a client gain half a grid on every interrupt
 
     m_nextMoveTime = std::min<uint64_t>(m_nextMoveTime, hop.startTime + hop.time * stepSize.value() / hopSize);
-    m_lastHop.reset();
     co_return true;
 }
 
@@ -1874,28 +1907,56 @@ corof::awaitable<> Player::onCMActionMove(CMAction stCMA)
     int nX1 = stCMA.action.aimX;
     int nY1 = stCMA.action.aimY;
 
+    // the hop starts on the hop clock, when the last one ends at the latest, not when the move arrived
+    const auto fnSetLastHop = [nX0, nY0, nX1, nY1, this]()
+    {
+        const auto hopTime = SYS_MOTIONTIME(SYS_HOPFRAMES, moveSpeed());
+        const auto hopStartTime = std::max<uint64_t>(hres_tstamp().to_msec(), m_nextMoveTime);
+
+        m_nextMoveTime = hopStartTime + hopTime;
+        m_lastHop = LastHop
+        {
+            .mapUID = mapUID(),
+
+            .x = nX0,
+            .y = nY0,
+
+            .endX = nX1,
+            .endY = nY1,
+
+            .startTime = hopStartTime,
+            .time = hopTime,
+        };
+    };
+
+    // interrupted its last hop at (nX0, nY0), a walk turning from where the client draws the hero, see interruptHop()
+    // the server is still at the hop end, moves from there straight to the walk's end
+    // refused, onCMAction() takes back the time interruptHop() gave
+
+    if(stCMA.interrupt){
+        if(!m_lastHop.has_value() || m_lastHop.value().mapUID != mapUID() || m_lastHop.value().endX != X() || m_lastHop.value().endY != Y()){
+            reportStand();
+        }
+        else if(std::make_tuple(nX1, nY1) == std::make_tuple(X(), Y())){
+            // e.g. a diagonal hop interrupted at a corner, the walk ends at the hop end, others see the hop end there
+            m_direction = pathf::getOffDir(nX0, nY0, nX1, nY1);
+            fnSetLastHop();
+        }
+        else if(co_await requestMove(nX1, nY1, moveSpeed(), false, false, std::make_tuple(nX0, nY0))){
+            fnSetLastHop();
+            dbUpdateMapGLoc();
+        }
+        else{
+            reportStand();
+        }
+        co_return;
+    }
+
     switch(estimateHop(nX0, nY0)){
         case 0:
             {
                 if(co_await requestMove(nX1, nY1, moveSpeed(), false, false)){
-                    const auto hopTime = SYS_MOTIONTIME(SYS_HOPFRAMES, moveSpeed());
-                    const auto hopStartTime = std::max<uint64_t>(hres_tstamp().to_msec(), m_nextMoveTime);
-
-                    m_nextMoveTime = hopStartTime + hopTime;
-                    m_lastHop = LastHop
-                    {
-                        .mapUID = mapUID(),
-
-                        .x = nX0,
-                        .y = nY0,
-
-                        .endX = nX1,
-                        .endY = nY1,
-
-                        .startTime = hopStartTime,
-                        .time = hopTime,
-                    };
-
+                    fnSetLastHop();
                     dbUpdateMapGLoc();
                 }
                 else{
