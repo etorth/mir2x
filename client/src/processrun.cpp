@@ -973,6 +973,13 @@ int ProcessRun::checkPathGrid(int argX, int argY) const
         return PF_OBSTACLE;
     }
 
+    // a summon playing its spawn animation isn't created yet, but it's there on the server
+    for(const auto &[uid, loc]: m_actionBlocker){
+        if(loc == std::make_tuple(argX, argY)){
+            return PF_OCCUPIED;
+        }
+    }
+
     // we should take EndX/EndY, not X()/Y() as occupied
     // because server only checks EndX/EndY, if we use X()/Y() to request move it just fails
 
@@ -2472,7 +2479,7 @@ void ProcessRun::onActionSpawn(uint64_t uid, uint64_t masterUID, const ActionNod
     switch(uidf::getMonsterID(uid)){
         case DBCOM_MONSTERID(u8"变异骷髅"):
             {
-                m_actionBlocker.insert(uid);
+                m_actionBlocker.insert_or_assign(uid, action.loc());
                 addCBLog(CBLOG_SYS, u8"使用魔法: 召唤骷髅");
                 addFixedLocMagic(std::unique_ptr<FixedLocMagic>(new FixedLocMagic
                 {
@@ -2487,6 +2494,9 @@ void ProcessRun::onActionSpawn(uint64_t uid, uint64_t masterUID, const ActionNod
                         return false;
                     }
 
+                    // erased on every way out, a stale one keeps its grid occupied
+                    m_actionBlocker.erase(uid);
+
                     if(!inMyHeroView(action.x, action.y) || m_coList.contains(uid)){
                         return true;
                     }
@@ -2498,8 +2508,6 @@ void ProcessRun::onActionSpawn(uint64_t uid, uint64_t masterUID, const ActionNod
                         .y = action.y,
                     }));
 
-                    m_actionBlocker.erase(uid);
-
                     queryUIDBuff(uid);
                     queryCORecord(uid);
                     return true;
@@ -2508,7 +2516,7 @@ void ProcessRun::onActionSpawn(uint64_t uid, uint64_t masterUID, const ActionNod
             }
         case DBCOM_MONSTERID(u8"超强骷髅"):
             {
-                m_actionBlocker.insert(uid);
+                m_actionBlocker.insert_or_assign(uid, action.loc());
                 addCBLog(CBLOG_SYS, u8"使用魔法: 超强召唤骷髅");
                 addFixedLocMagic(std::unique_ptr<FixedLocMagic>(new FixedLocMagic
                 {
@@ -2523,6 +2531,9 @@ void ProcessRun::onActionSpawn(uint64_t uid, uint64_t masterUID, const ActionNod
                         return false;
                     }
 
+                    // erased on every way out, a stale one keeps its grid occupied
+                    m_actionBlocker.erase(uid);
+
                     if(!inMyHeroView(action.x, action.y) || m_coList.contains(uid)){
                         return true;
                     }
@@ -2533,8 +2544,6 @@ void ProcessRun::onActionSpawn(uint64_t uid, uint64_t masterUID, const ActionNod
                         .x = action.x,
                         .y = action.y,
                     }));
-
-                    m_actionBlocker.erase(uid);
 
                     queryUIDBuff(uid);
                     queryCORecord(uid);

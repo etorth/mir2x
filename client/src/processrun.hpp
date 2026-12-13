@@ -144,7 +144,9 @@ class ProcessRun: public Process
         std::unordered_map<uint64_t, std::unique_ptr<ClientCreature>> m_coList;
 
     private:
-        std::set<uint64_t> m_actionBlocker;
+        // a summon playing its spawn animation, not created yet, its actions are dropped till then
+        // it's on its grid already on the server, checkPathGrid() takes it as occupied
+        std::map<uint64_t, std::tuple<int, int>> m_actionBlocker;
 
     private:
         LabelBoard m_mousePixlLoc;
