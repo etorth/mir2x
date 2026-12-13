@@ -486,7 +486,10 @@ class Player final: public BattleObject
         bool MotionValid(const ActionNode &);
 
     protected:
-        corof::awaitable<bool> interruptHop  (int, int, bool);
+        // when the client reached (x, y) on its last hop at the hop's speed, it stopped the hop short there
+        // a corner beside a diagonal path counts as the further grid it touches
+        // nullopt if there's no last hop, the player isn't at its end, or (x, y) isn't on it
+        std::optional<uint64_t> lastHopReachTime(int, int) const;
 
     protected:
         corof::awaitable<> onCMAction        (CMAction);

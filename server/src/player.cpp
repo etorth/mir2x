@@ -1761,23 +1761,39 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
         }
     }
 
-    // before the hop time check, it gives back the time of the hop's unplayed part
-    // a walk turns from where the client draws the hero, onCMActionMove() moves it from the hop end
-    // anything else stays at the interrupt grid, moved back there now
+    // an interrupt stopped the last hop short at (x, y), where the client draws the hero, the server has it at the hop end
+    // a stand, spell or spin kick stays at (x, y): moved back there quietly now, its handler broadcasts it with the interrupt flag
+    // a turn walk goes from the hop end straight to the walk's end in onCMActionMove(), (x, y) may be taken by then
+    // either way the hop is charged only till (x, y), before the hop time check, so a turn walk isn't held back by the part not played
 
     const auto lastHop = m_lastHop;
     const auto lastHopSg = stdf::guard([&cmA, &lastHop, this]() noexcept
     {
-        // a turn walk refused or dropped takes back the time interruptHop() gave, and the hop can't be interrupted again
+        // a turn walk refused or dropped is charged the whole hop again, and the hop can't be interrupted again
         if(cmA.interrupt && cmA.action.type == ACTION_MOVE && lastHop.has_value() && m_lastHop == lastHop){
             m_nextMoveTime = std::max<uint64_t>(m_nextMoveTime, lastHop.value().startTime + lastHop.value().time);
             m_lastHop.reset();
         }
     });
 
-    if(cmA.interrupt && !co_await interruptHop(cmA.action.x, cmA.action.y, cmA.action.type != ACTION_MOVE)){
-        reportStand();
-        co_return;
+    if(cmA.interrupt){
+        const auto reachTime = lastHopReachTime(cmA.action.x, cmA.action.y);
+        if(!reachTime.has_value()){
+            reportStand();
+            co_return;
+        }
+
+        if(cmA.action.type != ACTION_MOVE){
+            if(!co_await requestQuietMove(cmA.action.x, cmA.action.y)){
+                reportStand();
+                co_return;
+            }
+            m_lastHop.reset();
+        }
+
+        // charged till the client reaches the center of (x, y) at the hop's speed
+        // charging less, like till halfway where the client starts to see it as the nearest grid, lets a client gain half a grid on every interrupt
+        m_nextMoveTime = std::min<uint64_t>(m_nextMoveTime, reachTime.value());
     }
 
     if(!g_serverArgParser->sharedConfig().disableNextMoveTime){
@@ -1814,62 +1830,37 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
     }
 }
 
-corof::awaitable<bool> Player::interruptHop(int x, int y, bool moveBack)
+std::optional<uint64_t> Player::lastHopReachTime(int x, int y) const
 {
-    // client interrupted its last hop at (x, y), the grid nearest to where it draws the hero, not the hop end
-    // it rounds x and y one by one: (x, y) is a grid of the hop's path, or a corner touching two neighbor grids of a diagonal path
-    // the server is still at the hop end
-    //
-    // moveBack: a stand, spell or spin kick stays at (x, y), moves back there quietly, its handler broadcasts it with the interrupt flag
-    // otherwise a walk turns from where the client draws the hero, onCMActionMove() moves it from the hop end, the last hop stays for it
+    // (x, y) is the grid nearest to where the client draws the hero, it rounds x and y one by one
+    // so it's a grid of the hop's path, or a corner touching two neighbor grids of a diagonal path
 
     if(!m_lastHop.has_value()){
-        co_return false;
+        return std::nullopt;
     }
 
-    const auto hop = m_lastHop.value();
+    const auto &hop = m_lastHop.value();
     if(hop.mapUID != mapUID() || hop.endX != X() || hop.endY != Y()){
-        co_return false;
+        return std::nullopt;
     }
 
     const auto dx = (hop.endX > hop.x) - (hop.endX < hop.x);
     const auto dy = (hop.endY > hop.y) - (hop.endY < hop.y);
     const auto hopSize = mathf::CDistance<int>(hop.x, hop.y, hop.endX, hop.endY);
 
-    // a corner counts as the further grid it touches
-    const auto stepSize = [&hop, dx, dy, hopSize, x, y]() -> std::optional<int>
-    {
-        for(int i = 0; i < hopSize; ++i){
-            const auto stepX = hop.x + dx * i;
-            const auto stepY = hop.y + dy * i;
+    for(int i = 0; i < hopSize; ++i){
+        const auto stepX = hop.x + dx * i;
+        const auto stepY = hop.y + dy * i;
 
-            if(x == stepX && y == stepY){
-                return i;
-            }
-
-            if(dx && dy && ((x == stepX + dx && y == stepY) || (x == stepX && y == stepY + dy))){
-                return i + 1;
-            }
+        if(x == stepX && y == stepY){
+            return hop.startTime + hop.time * i / hopSize;
         }
-        return std::nullopt;
-    }();
 
-    if(!stepSize.has_value()){
-        co_return false;
-    }
-
-    if(moveBack){
-        if(!co_await requestQuietMove(x, y)){
-            co_return false;
+        if(dx && dy && ((x == stepX + dx && y == stepY) || (x == stepX && y == stepY + dy))){
+            return hop.startTime + hop.time * (i + 1) / hopSize;
         }
-        m_lastHop.reset();
     }
-
-    // charged till the client reaches the center of (x, y) at the hop's speed
-    // charging less, like till halfway where the client starts to see it as the nearest grid, lets a client gain half a grid on every interrupt
-
-    m_nextMoveTime = std::min<uint64_t>(m_nextMoveTime, hop.startTime + hop.time * stepSize.value() / hopSize);
-    co_return true;
+    return std::nullopt;
 }
 
 corof::awaitable<> Player::onCMActionStand(CMAction stCMA)
@@ -1891,7 +1882,7 @@ corof::awaitable<> Player::onCMActionStand(CMAction stCMA)
                     }
 
                     // others see the turn, the client already shows it
-                    // interrupt: stopped its last hop here, moved back quietly by interruptHop()
+                    // interrupt: stopped its last hop here, moved back quietly by onCMAction()
                     dispatchAction(makeActionStand(), stCMA.interrupt);
                     break;
                 }
@@ -1952,9 +1943,9 @@ corof::awaitable<> Player::onCMActionMove(CMAction stCMA)
         };
     };
 
-    // interrupted its last hop at (nX0, nY0), a walk turning from where the client draws the hero, see interruptHop()
+    // interrupted its last hop at (nX0, nY0), a walk turning from where the client draws the hero, see onCMAction()
     // the server is still at the hop end, moves from there straight to the walk's end
-    // refused, onCMAction() takes back the time interruptHop() gave
+    // refused, onCMAction() charges the whole hop again
 
     if(stCMA.interrupt){
         if(!m_lastHop.has_value() || m_lastHop.value().mapUID != mapUID() || m_lastHop.value().endX != X() || m_lastHop.value().endY != Y()){
