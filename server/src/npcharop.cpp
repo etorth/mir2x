@@ -61,6 +61,7 @@ corof::awaitable<> NPChar::on_AM_ACTION(const ActorMsgPack &mpk)
         .x = dstX,
         .y = dstY,
         .direction = amA.action.direction,
+        .enterTime = actionEnterTime(amA.action),
     });
 
     switch(uidf::getUIDType(amA.UID)){

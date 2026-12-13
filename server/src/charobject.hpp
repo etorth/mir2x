@@ -133,6 +133,10 @@ class CharObject: public ServerObject
         int  updateInViewCO(const COLocation &, bool = false);
         void foreachInViewCO(std::function<void(const COLocation &)>);
 
+        // now if the action put its CO on its grid: a spawn, move, jump or space move
+        // 0 otherwise, it may have stood there for long, see COLocation::enterTime
+        static uint64_t actionEnterTime(const ActionNode &);
+
     protected:
         COLocation *getInViewCOPtr(uint64_t uid)
         {

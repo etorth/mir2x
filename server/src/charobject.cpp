@@ -250,7 +250,7 @@ int CharObject::updateInViewCO(const COLocation &coLoc, bool forceDelete)
             }(),
 
             // now if it moved to another grid
-            // 0 if it just came into view, it may have stood there for long
+            // just came into view: the caller's, now if its action put it there, 0 if it may have stood there for long, see actionEnterTime()
             .enterTime = [&coLoc, this]() -> uint64_t
             {
                 if(const auto p = getInViewCOPtr(coLoc.uid)){
@@ -259,12 +259,29 @@ int CharObject::updateInViewCO(const COLocation &coLoc, bool forceDelete)
                     }
                     return hres_tstamp().to_msec();
                 }
-                return 0;
+                return coLoc.enterTime;
             }(),
         }).second ? 1 : 0;
     }
     else{
         return m_inViewCOList.erase(coLoc.uid) ? -1 : 0;
+    }
+}
+
+uint64_t CharObject::actionEnterTime(const ActionNode &action)
+{
+    switch(action.type){
+        case ACTION_SPAWN:
+        case ACTION_MOVE:
+        case ACTION_JUMP:
+        case ACTION_SPACEMOVE:
+            {
+                return hres_tstamp().to_msec();
+            }
+        default:
+            {
+                return 0;
+            }
     }
 }
 

@@ -138,6 +138,7 @@ corof::awaitable<> Monster::on_AM_ACTION(const ActorMsgPack &rstMPK)
         .x = dstX,
         .y = dstY,
         .direction = amA.action.direction,
+        .enterTime = actionEnterTime(amA.action),
     });
 
     const auto distChanged = [dstX, dstY, amA, this]() -> bool

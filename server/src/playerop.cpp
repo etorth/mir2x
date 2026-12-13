@@ -186,6 +186,7 @@ corof::awaitable<> Player::on_AM_ACTION(const ActorMsgPack &mpk)
         .x = dstX,
         .y = dstY,
         .direction = amA.action.direction,
+        .enterTime = actionEnterTime(amA.action),
     });
 
     if(distChanged){
