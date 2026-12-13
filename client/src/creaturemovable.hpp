@@ -80,7 +80,11 @@ class CreatureMovable: public ClientCreature
 
     protected:
         virtual std::unique_ptr<MotionNode> makeWalkMotion(int, int, int, int, int) const = 0;
-        std::deque<std::unique_ptr<MotionNode>> makeWalkMotionQueue(int, int, int, int, int);
+        std::deque<std::unique_ptr<MotionNode>> makeWalkMotionQueue(
+                int, int,       // src
+                int, int,       // dst
+                int,            // speed
+                int = 1);       // nCheckCreature, see parseMovePath(), a forced walk takes 0, it gets there as fast as it can
 
     protected:
         bool motionQueueValid() const;

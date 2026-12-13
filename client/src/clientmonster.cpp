@@ -402,7 +402,7 @@ bool ClientMonster::parseAction(const ActionNode &action)
 bool ClientMonster::onActionDie(const ActionNode &action)
 {
     const auto [endX, endY, endDir] = motionEndGLoc().at(1);
-    for(auto &node: makeWalkMotionQueue(endX, endY, action.x, action.y, SYS_MAXSPEED)){
+    for(auto &node: makeWalkMotionQueue(endX, endY, action.x, action.y, SYS_MAXSPEED, 0)){
         if(!(node && motionValid(node))){
             throw fflpanic("current motion node is invalid");
         }

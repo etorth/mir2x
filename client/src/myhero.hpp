@@ -200,6 +200,13 @@ class MyHero: public Hero
             return Hero::stayIdle() && m_actionQueue.empty() && !m_interruptReq;
         }
 
+        // x, y and direction where an action queued now starts: after the current motion and the forced ones
+        // e.g. the walk back to where the server has the player after a pullback, input doesn't drop it
+        std::tuple<int, int, int> actionStartGLoc() const
+        {
+            return motionEndGLoc().at(1);
+        }
+
     public:
         // right-click move
         // on its own hop it turns like hold-move if the way goes a different direction, or stops on the grid clicked

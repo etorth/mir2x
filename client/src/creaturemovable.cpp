@@ -119,13 +119,13 @@ std::vector<pathf::PathNode> CreatureMovable::parseMovePath(int x0, int y0, int 
     }
 }
 
-std::deque<std::unique_ptr<MotionNode>> CreatureMovable::makeWalkMotionQueue(int startX, int startY, int endX, int endY, int speed)
+std::deque<std::unique_ptr<MotionNode>> CreatureMovable::makeWalkMotionQueue(int startX, int startY, int endX, int endY, int speed, int checkCreature)
 {
     if(mathf::LDistance2(startX, startY, endX, endY) == 0){
         return {};
     }
 
-    const auto pathNodes = parseMovePath(startX, startY, endX, endY, true, 1);
+    const auto pathNodes = parseMovePath(startX, startY, endX, endY, true, checkCreature);
     switch(pathNodes.size()){
         case 0:
         case 1:
@@ -164,7 +164,7 @@ bool CreatureMovable::motionQueueValid() const
         return true;
     }
 
-    const MotionNode *lastMotionPtr = m_currMotion.get();
+    const MotionNode *lastMotionPtr = m_forcedMotionQueue.empty() ? m_currMotion.get() : m_forcedMotionQueue.back().get();
     for(const auto &motion: m_motionQueue){
         if(motionValid(motion)
                 && (lastMotionPtr->endX == motion->x)

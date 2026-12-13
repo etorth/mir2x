@@ -553,7 +553,7 @@ bool Hero::parseAction(const ActionNode &action)
             {
                 // take this as cirtical
                 // server use ReportStand() to do location sync
-                for(auto &motion: makeWalkMotionQueue(endX, endY, action.x, action.y, SYS_MAXSPEED)){
+                for(auto &motion: makeWalkMotionQueue(endX, endY, action.x, action.y, SYS_MAXSPEED, 0)){
                     m_forcedMotionQueue.insert(m_forcedMotionQueue.end(), std::move(motion));
                 }
                 break;
@@ -565,7 +565,18 @@ bool Hero::parseAction(const ActionNode &action)
         case ACTION_PICKUP:
         case ACTION_SPINKICK:
             {
-                m_motionQueue = makeWalkMotionQueue(endX, endY, action.x, action.y, SYS_MAXSPEED);
+                // myhero's walk to the action's grid is forced, e.g. back to where the server has the player after a pullback
+                // input doesn't drop it, an action queued meanwhile starts from its end, see MyHero::actionStartGLoc()
+                // it ignores creatures, the server has the player there already
+
+                if(UID() == m_processRun->getMyHeroUID()){
+                    for(auto &motion: makeWalkMotionQueue(endX, endY, action.x, action.y, SYS_MAXSPEED, 0)){
+                        m_forcedMotionQueue.push_back(std::move(motion));
+                    }
+                }
+                else{
+                    m_motionQueue = makeWalkMotionQueue(endX, endY, action.x, action.y, SYS_MAXSPEED);
+                }
                 break;
             }
         case ACTION_SPACEMOVE:

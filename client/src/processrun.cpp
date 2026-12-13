@@ -732,7 +732,7 @@ void ProcessRun::processEvent(const SDL_Event &event)
                                             m_leftHoldMove = false;
                                         }
 
-                                        else if(getRuntimeConfig<RTCFG_点击右键移动>() && mathf::LDistance2(getMyHero()->currMotion()->endX, getMyHero()->currMotion()->endY, mouseGridX, mouseGridY)){
+                                        else if(const auto [x, y, direction] = getMyHero()->actionStartGLoc(); getRuntimeConfig<RTCFG_点击右键移动>() && mathf::LDistance2(x, y, mouseGridX, mouseGridY)){
                                             getMyHero()->moveTo(mouseGridX, mouseGridY);
                                         }
                                         break;
@@ -1674,11 +1674,12 @@ bool ProcessRun::trackAttack(bool bForce, uint64_t nUID)
 {
     if(findUID(nUID)){
         if(bForce || getMyHero()->stayIdle()){
+            const auto [x, y, direction] = getMyHero()->actionStartGLoc();
             return getMyHero()->emplaceAction(ActionAttack
             {
                 .speed = SYS_DEFSPEED,
-                .x = getMyHero()->currMotion()->endX,
-                .y = getMyHero()->currMotion()->endY,
+                .x = x,
+                .y = y,
                 .aimUID = nUID,
                 .extParam
                 {
@@ -2011,8 +2012,7 @@ std::optional<std::tuple<int, bool>> ProcessRun::getHoldMoveDir(int x, int y) co
 
 std::optional<ActionNode> ProcessRun::getHoldMoveAction() const
 {
-    const auto x = getMyHero()->currMotion()->endX;
-    const auto y = getMyHero()->currMotion()->endY;
+    const auto [x, y, direction] = getMyHero()->actionStartGLoc();
 
     const auto moveDir = getHoldMoveDir(x, y);
     if(!moveDir.has_value()){
@@ -2039,7 +2039,7 @@ std::optional<ActionNode> ProcessRun::getHoldMoveAction() const
 
     if(length == 0){
 
-        if(getMyHero()->currMotion()->direction == dir){
+        if(direction == dir){
             return std::nullopt;
         }
 

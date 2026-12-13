@@ -794,8 +794,13 @@ bool MyHero::parseActionQueue(bool interrupt)
 
         // ParseAction() can make m_motionQueue empty
         // Like for ACTION_PICKUP
+        // a walk to the action's grid is forced and goes first, see Hero::parseAction()
 
-        if(!m_motionQueue.empty()){
+        if(!m_forcedMotionQueue.empty()){
+            m_currMotion = std::move(m_forcedMotionQueue.front());
+            m_forcedMotionQueue.pop_front();
+        }
+        else if(!m_motionQueue.empty()){
             m_currMotion = std::move(m_motionQueue.front());
             m_motionQueue.pop_front();
         }
@@ -980,11 +985,12 @@ void MyHero::moveTo(int aimX, int aimY)
     // when post move action don't use X() and Y()
     // since if clicks during hero moving then X() may not equal to EndX
 
+    const auto [x, y, direction] = actionStartGLoc();
     emplaceAction(ActionMove
     {
         .speed = SYS_DEFSPEED,
-        .x = m_currMotion->endX,
-        .y = m_currMotion->endY,
+        .x = x,
+        .y = y,
         .aimX = aimX,
         .aimY = aimY,
         .extParam
