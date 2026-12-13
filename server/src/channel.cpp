@@ -1,11 +1,14 @@
 #include "zcompf.hpp"
+#include "totype.hpp"
 #include "channel.hpp"
 #include "netdriver.hpp"
 #include "actorpool.hpp"
 #include "server.hpp"
 #include "actormsgpack.hpp"
+#include "serverargparser.hpp"
 
 extern Server *g_server;
+extern ServerArgParser *g_serverArgParser;
 
 Channel::Channel(asio::ip::tcp::socket argSocket, uint32_t argChannID, std::mutex &sendLock, std::vector<uint8_t> &sendBuf)
     : m_socket(std::move(argSocket))
@@ -23,6 +26,8 @@ Channel::Channel(asio::ip::tcp::socket argSocket, uint32_t argChannID, std::mute
     // sendBuf and sendLock can outlive channel for thread-safe implementation
     , m_nextQLock(sendLock)
     , m_nextSendQ(sendBuf)
+
+    , m_netDelay(to_u64(g_serverArgParser->masterConfig().simulateNetworkDelay), to_u64(g_serverArgParser->masterConfig().simulateNetworkJitter))
 {}
 
 asio::awaitable<void> Channel::reader()
@@ -128,10 +133,25 @@ asio::awaitable<void> Channel::writer()
             std::swap(m_currSendQ, m_nextSendQ);
         }
 
+        // simulated network delay holds the data posted till its send time, then sends it in the order posted
+        if(m_netDelay.hasDelay()){
+            if(!m_currSendQ.empty()){
+                m_delaySendQ.emplace_back(m_netDelay.sendTime(), std::move(m_currSendQ));
+                m_currSendQ.clear();
+            }
+
+            for(const auto now = std::chrono::steady_clock::now(); !m_delaySendQ.empty() && m_delaySendQ.front().first <= now; m_delaySendQ.pop_front()){
+                m_currSendQ.insert(m_currSendQ.end(), m_delaySendQ.front().second.begin(), m_delaySendQ.front().second.end());
+            }
+        }
+
         if(m_currSendQ.empty()){
+            // notify() cancels it for new data, it expires when the first data held is due
+            m_timer.expires_at(m_delaySendQ.empty() ? std::chrono::steady_clock::time_point::max() : m_delaySendQ.front().first);
+
             asio::error_code ec;
             co_await m_timer.async_wait(asio::redirect_error(asio::use_awaitable, ec));
-            if(ec != asio::error::operation_aborted){
+            if(ec && ec != asio::error::operation_aborted){
                 throw ChannelError(id(), "%s", ec.message().c_str());
             }
         }

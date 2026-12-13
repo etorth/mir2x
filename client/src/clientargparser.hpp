@@ -32,6 +32,8 @@ struct ClientArgParser
     const bool debugSDLEvent;           // "--debug-sdl-event"
     const bool debugClickEvent;         // "--debug-click-event"
     const int  screenMode;              // "--screen-mode"
+    const int  simulateNetworkDelay;    // "--simulate-network-delay"
+    const int  simulateNetworkJitter;   // "--simulate-network-jitter"
 
     const std::string serverIP;            // "--server-ip"
     const std::pair<int, bool> serverPort; // "--server-port"
@@ -68,6 +70,8 @@ struct ClientArgParser
         , debugSDLEvent        (argf::parseInteger<bool>(parseString(parser, "--debug-sdl-event",          argf::OPT, true), "debug-sdl-event",          argf::checkPass<bool>, false, true).first)
         , debugClickEvent      (argf::parseInteger<bool>(parseString(parser, "--debug-click-event",        argf::OPT, true), "debug-click-event",        argf::checkPass<bool>, false, true).first)
         , screenMode           (argf::parseInteger<int> (parseString(parser, "--screen-mode",              argf::OPT      ), "screen-mode",              checkScreenMode,           0,    0).first)
+        , simulateNetworkDelay (argf::parseInteger<int> (parseString(parser, "--simulate-network-delay",   argf::OPT      ), "simulate-network-delay",   argf::checkNonNegative,    0     ).first)
+        , simulateNetworkJitter(argf::parseInteger<int> (parseString(parser, "--simulate-network-jitter",  argf::OPT      ), "simulate-network-jitter",  argf::checkNonNegative,    0     ).first)
 
         , serverIP(parseString(parser, "--server-ip", argf::OPT).value_or("localhost"))
         , serverPort(argf::parseInteger<int>(parseString(parser, "--server-port", argf::OPT), "server-port", argf::checkUserListenPort(false), argf::defVal::clientPort))

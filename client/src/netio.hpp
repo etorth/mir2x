@@ -1,8 +1,11 @@
 #pragma once
+#include <deque>
+#include <chrono>
 #include <cstdint>
 #include <concepts>
 #include <functional>
 #include <asio.hpp>
+#include "netdelay.hpp"
 #include "servermsg.hpp"
 
 class NetIO final
@@ -21,6 +24,14 @@ class NetIO final
         std::vector<uint8_t> m_nextSendBuf;
 
     private:
+        // simulated network delay, a message waits here till its send time, in the order sent
+        NetDelay m_netDelay;
+        asio::steady_timer m_delayTimer;
+
+        std::vector<uint8_t> m_delayEncodeBuf;
+        std::deque<std::pair<std::chrono::steady_clock::time_point, std::vector<uint8_t>>> m_delaySendQ;
+
+    private:
         std::optional<uint64_t> m_respIDOpt;
 
     private:
@@ -33,10 +44,12 @@ class NetIO final
         std::function<void(uint8_t, const uint8_t *, size_t, uint64_t)> m_msgHandler;
 
     public:
-        NetIO()
+        NetIO(uint64_t simulateDelay = 0, uint64_t simulateJitter = 0) // ms, see NetDelay
             : m_io()
             , m_resolver(m_io)
             , m_socket  (m_io)
+            , m_netDelay(simulateDelay, simulateJitter)
+            , m_delayTimer(m_io)
             , m_serverMsgBuf(SM_NONE_0)
         {}
 
@@ -71,6 +84,7 @@ class NetIO final
     private:
         void onConnectionError(std::error_code);
         void doSendBuf();
+        void doSendDelayed();
 
     public:
         void send(uint8_t, const uint8_t *, size_t, uint64_t);

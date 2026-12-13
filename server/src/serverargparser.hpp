@@ -43,6 +43,9 @@ class ServerArgParser
 
             const std::pair<int, bool> clientPort;      // "--client-port"
 
+            const int simulateNetworkDelay;             // "--simulate-network-delay"
+            const int simulateNetworkJitter;            // "--simulate-network-jitter"
+
             const std::pair<int, bool> preloadMap;      // "--preload-map"
             const std::string          loadSingleQuest; // "--load-single-quest"
 
@@ -148,12 +151,14 @@ class ServerArgParser
             // master only
             , m_masterOnlyConfig
               {
-                  .textFont           = (argf::parseInteger<int> (parseString(parser, "--text-font",            this->slave, argf::OPT, argf::BAN            ), "text-font",            argf::checkNonNegative, 0          ).first),
-                  .autoLaunch         = (argf::parseInteger<bool>(parseString(parser, "--auto-launch",          this->slave, argf::OPT, argf::BAN, true, true), "auto-launch",          argf::checkPass<bool>,  false, true).first),
-                  .disableQuestScript = (argf::parseInteger<bool>(parseString(parser, "--disable-quest-script", this->slave, argf::OPT, argf::BAN, true, true), "disable-quest-script", argf::checkPass<bool>,  false, true).first),
-                  .clientPort         = (argf::parseInteger<int> (parseString(parser, "--client-port",          this->slave, argf::OPT, argf::BAN            ), "client-port",          argf::checkUserListenPort(false), argf::defVal::clientPort)),
-                  .preloadMap         = (argf::parseMapIDString  (parseString(parser, "--preload-map",          this->slave, argf::OPT, argf::BAN, true      ), "preload-map",          true, 0, 0)),
-                  .loadSingleQuest    = (                         parseString(parser, "--load-single-quest",    this->slave, argf::OPT, argf::BAN            ).value_or(std::string{})),
+                  .textFont              = (argf::parseInteger<int> (parseString(parser, "--text-font",               this->slave, argf::OPT, argf::BAN            ), "text-font",               argf::checkNonNegative, 0          ).first),
+                  .autoLaunch            = (argf::parseInteger<bool>(parseString(parser, "--auto-launch",             this->slave, argf::OPT, argf::BAN, true, true), "auto-launch",             argf::checkPass<bool>,  false, true).first),
+                  .disableQuestScript    = (argf::parseInteger<bool>(parseString(parser, "--disable-quest-script",    this->slave, argf::OPT, argf::BAN, true, true), "disable-quest-script",    argf::checkPass<bool>,  false, true).first),
+                  .clientPort            = (argf::parseInteger<int> (parseString(parser, "--client-port",             this->slave, argf::OPT, argf::BAN            ), "client-port",             argf::checkUserListenPort(false), argf::defVal::clientPort)),
+                  .simulateNetworkDelay  = (argf::parseInteger<int> (parseString(parser, "--simulate-network-delay",  this->slave, argf::OPT, argf::BAN            ), "simulate-network-delay",  argf::checkNonNegative, 0          ).first),
+                  .simulateNetworkJitter = (argf::parseInteger<int> (parseString(parser, "--simulate-network-jitter", this->slave, argf::OPT, argf::BAN            ), "simulate-network-jitter", argf::checkNonNegative, 0          ).first),
+                  .preloadMap            = (argf::parseMapIDString  (parseString(parser, "--preload-map",             this->slave, argf::OPT, argf::BAN, true      ), "preload-map",             true, 0, 0)),
+                  .loadSingleQuest       = (                         parseString(parser, "--load-single-quest",       this->slave, argf::OPT, argf::BAN            ).value_or(std::string{})),
               }
 
             // master only, forward to slave

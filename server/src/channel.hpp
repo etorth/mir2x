@@ -1,5 +1,7 @@
 #pragma once
 #include <mutex>
+#include <deque>
+#include <chrono>
 #include <concepts>
 #include <memory>
 #include <vector>
@@ -7,6 +9,7 @@
 #include <stdexcept>
 #include <asio.hpp>
 #include "strf.hpp"
+#include "netdelay.hpp"
 #include "clientmsg.hpp"
 #include "dispatcher.hpp"
 
@@ -82,6 +85,12 @@ class Channel final: public std::enable_shared_from_this<Channel>
     private:
         std::vector<uint8_t>  m_currSendQ;
         std::vector<uint8_t> &m_nextSendQ; // ref to NetDriver::m_channList[channID]::sendBuf
+
+    private:
+        // simulated network delay, data waits here till its send time, in the order posted
+        // only asio main loop thread can access it
+        NetDelay m_netDelay;
+        std::deque<std::pair<std::chrono::steady_clock::time_point, std::vector<uint8_t>>> m_delaySendQ;
 
     public:
         Channel(asio::ip::tcp::socket, uint32_t, std::mutex &, std::vector<uint8_t> &);

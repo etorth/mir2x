@@ -269,7 +269,7 @@ void Client::connectServer(std::string host, int port, std::function<void()> onC
     // create a new NetIO for each connection
     // destroying the old one drops its pending handlers without calling them
 
-    m_netIO = std::make_unique<NetIO>();
+    m_netIO = std::make_unique<NetIO>(to_u64(g_clientArgParser->simulateNetworkDelay), to_u64(g_clientArgParser->simulateNetworkJitter));
     m_netIO->start(m_serverHost, std::to_string(m_serverPort), [onConnectionDone = std::move(onConnectionDone), this]
     {
         g_mir2xLog->addLog(LOGTYPE_INFO, "Connected to server %s:%d", m_serverHost.c_str(), m_serverPort);

@@ -182,15 +182,18 @@ void NetIO::send(uint8_t headCode, const uint8_t *buf, size_t bufSize, uint64_t 
     const ClientMsg cmsg(headCode);
     fflassert(cmsg.checkData(buf, bufSize));
 
+    // simulated network delay encodes the message alone, it waits till its send time
+    auto &sendBuf = m_netDelay.hasDelay() ? m_delayEncodeBuf : m_nextSendBuf;
+
     if(respID){
         uint8_t respBuf[32];
         const size_t respEncSize = msgf::encodeLength(respBuf, 32, respID);
 
-        m_nextSendBuf.push_back(headCode | 0x80);
-        m_nextSendBuf.insert(m_nextSendBuf.end(), respBuf, respBuf + respEncSize);
+        sendBuf.push_back(headCode | 0x80);
+        sendBuf.insert(sendBuf.end(), respBuf, respBuf + respEncSize);
     }
     else{
-        m_nextSendBuf.push_back(headCode);
+        sendBuf.push_back(headCode);
     }
 
     switch(cmsg.type()){
@@ -205,32 +208,32 @@ void NetIO::send(uint8_t headCode, const uint8_t *buf, size_t bufSize, uint64_t 
 
                 uint8_t encodeBuf[32];
                 const size_t sizeEncLength = msgf::encodeLength(encodeBuf, 32, dataCount);
-                m_nextSendBuf.insert(m_nextSendBuf.end(), encodeBuf, encodeBuf + sizeEncLength);
+                sendBuf.insert(sendBuf.end(), encodeBuf, encodeBuf + sizeEncLength);
 
-                const size_t dataStartOff = m_nextSendBuf.size();
-                m_nextSendBuf.resize(m_nextSendBuf.size() + cmsg.maskLen() + cmsg.dataLen());
+                const size_t dataStartOff = sendBuf.size();
+                sendBuf.resize(sendBuf.size() + cmsg.maskLen() + cmsg.dataLen());
 
-                const size_t encodedBytes = useWide ? zcompf::xorEncode64(m_nextSendBuf.data() + dataStartOff, buf, bufSize)
-                                                    : zcompf::xorEncode  (m_nextSendBuf.data() + dataStartOff, buf, bufSize);
+                const size_t encodedBytes = useWide ? zcompf::xorEncode64(sendBuf.data() + dataStartOff, buf, bufSize)
+                                                    : zcompf::xorEncode  (sendBuf.data() + dataStartOff, buf, bufSize);
 
                 fflassert(encodedBytes == dataCount);
-                m_nextSendBuf.resize(dataStartOff + cmsg.maskLen() + encodedBytes);
+                sendBuf.resize(dataStartOff + cmsg.maskLen() + encodedBytes);
                 break;
             }
         case 2:
             {
-                m_nextSendBuf.insert(m_nextSendBuf.end(), buf, buf + bufSize);
+                sendBuf.insert(sendBuf.end(), buf, buf + bufSize);
                 break;
             }
         case 3:
             {
-                const size_t sizeStartOff = m_nextSendBuf.size();
-                m_nextSendBuf.resize(m_nextSendBuf.size() + 32 + bufSize);
+                const size_t sizeStartOff = sendBuf.size();
+                sendBuf.resize(sendBuf.size() + 32 + bufSize);
 
-                const size_t dataStartOff = sizeStartOff + msgf::encodeLength(m_nextSendBuf.data() + sizeStartOff, 32, bufSize);
-                std::memcpy(m_nextSendBuf.data() + dataStartOff, buf, bufSize);
+                const size_t dataStartOff = sizeStartOff + msgf::encodeLength(sendBuf.data() + sizeStartOff, 32, bufSize);
+                std::memcpy(sendBuf.data() + dataStartOff, buf, bufSize);
 
-                m_nextSendBuf.resize(dataStartOff + bufSize);
+                sendBuf.resize(dataStartOff + bufSize);
                 break;
             }
         default:
@@ -239,10 +242,46 @@ void NetIO::send(uint8_t headCode, const uint8_t *buf, size_t bufSize, uint64_t 
             }
     }
 
+    if(m_netDelay.hasDelay()){
+        m_delaySendQ.emplace_back(m_netDelay.sendTime(), std::move(m_delayEncodeBuf));
+        m_delayEncodeBuf.clear();
+
+        // the timer waits for the first message held, later ones are due no earlier
+        if(m_delaySendQ.size() == 1){
+            doSendDelayed();
+        }
+        return;
+    }
+
     if(m_currSendBuf.empty()){
         std::swap(m_currSendBuf, m_nextSendBuf);
         doSendBuf();
     }
+}
+
+void NetIO::doSendDelayed()
+{
+    // fires at poll() after its expiry time, up to a frame late
+    m_delayTimer.expires_at(m_delaySendQ.front().first);
+    m_delayTimer.async_wait([this](std::error_code ec)
+    {
+        if(ec){
+            return;
+        }
+
+        for(const auto now = std::chrono::steady_clock::now(); !m_delaySendQ.empty() && m_delaySendQ.front().first <= now; m_delaySendQ.pop_front()){
+            m_nextSendBuf.insert(m_nextSendBuf.end(), m_delaySendQ.front().second.begin(), m_delaySendQ.front().second.end());
+        }
+
+        if(m_currSendBuf.empty()){
+            std::swap(m_currSendBuf, m_nextSendBuf);
+            doSendBuf();
+        }
+
+        if(!m_delaySendQ.empty()){
+            doSendDelayed();
+        }
+    });
 }
 
 void NetIO::onConnectionError(std::error_code ec)
