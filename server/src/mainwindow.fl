@@ -80,9 +80,10 @@ class MainWindow {} {
           MenuItem {} {
             label Quit
             callback {{
-	exit(0);
+	Server::awakeGUI(AWAKEGUI_EXIT);
 }}
             xywh {20 20 30 20} shortcut 0x40071
+            code0 {\#include "server.hpp"}
           }
         }
         Submenu {} {

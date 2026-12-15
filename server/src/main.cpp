@@ -120,7 +120,7 @@ int main(int argc, char *argv[])
 #endif
         }
 
-        g_server->mainLoop();
+        return g_server->mainLoop();
     }
     catch(const std::exception &e){
         // use raw log directly
@@ -130,5 +130,5 @@ int main(int argc, char *argv[])
     catch(...){
         g_mir2xLog->addLog(LOGTYPE_WARNING, "Unknown exception caught in main thread");
     }
-    return 0;
+    return EXIT_FAILURE;
 }

@@ -24,6 +24,7 @@ enum AwakeGUIType: int
     AWAKEGUI_FLTK   = 0, // FLTK's own wakeup
     AWAKEGUI_NOTIFY = 1,
     AWAKEGUI_ABORT  = 2,
+    AWAKEGUI_EXIT   = 3,
 };
 
 class ServiceCore;
@@ -35,9 +36,8 @@ class Server final
         struct FlushBrowser   {};                       // show m_logBuf in the main window's log browser
         struct FlushCWBrowser {};                       // show m_CWLogBuf in the command windows
         struct ExitCW         { uint32_t cwid = 0; };   // close a command window
-        struct Restart        { std::string message; }; // a fatal error, shows it and exits
 
-        using GUINotify = std::variant<FlushBrowser, FlushCWBrowser, ExitCW, Restart>;
+        using GUINotify = std::variant<FlushBrowser, FlushCWBrowser, ExitCW>;
 
     private:
         std::mutex m_logLock;
@@ -77,22 +77,21 @@ class Server final
         void parseNotifyGUIQ();
         void flushBrowser();
         void flushCWBrowser();
+        static void awakeGUI(int); // Fl::awake()
 
     private:
         // GUI build only, defined in servergui.cpp
-        void runGUILoop();
-        static void awakeGUI(int); // Fl::awake()
+        int runGUILoop(); // see mainLoop()
 
     public:
        /* ctor */  Server() = default;
        /* dtor */ ~Server() = default;
 
     public:
-       void mainLoop();
+       int mainLoop();
 
     public:
         void launch();
-        void restart(const std::string & = {});
 
     private:
         void RunASIO();

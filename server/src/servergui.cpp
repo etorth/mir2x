@@ -24,7 +24,7 @@
 extern Server *g_server;
 extern MainWindow *g_mainWindow;
 
-void Server::runGUILoop()
+int Server::runGUILoop()
 {
     // gui event loop
     // Fl::wait() automatically calls Fl::unlock()
@@ -42,7 +42,7 @@ void Server::runGUILoop()
             case AWAKEGUI_ABORT:
                 {
                     // propagate all exceptions to main thread
-                    // then log it in main thread and request restart
+                    // then log it in main thread, show it and return to main(), which ends the server
                     //
                     // won't handle exception in threads
                     // all threads need to call awakeGUI(AWAKEGUI_ABORT) to propagate exception(s) caught, see propagateException()
@@ -52,7 +52,14 @@ void Server::runGUILoop()
                     catch(const std::exception &e){
                         std::string firstExceptStr;
                         g_server->logException(e, &firstExceptStr);
-                        g_server->restart(firstExceptStr);
+
+                        if(firstExceptStr.empty()){
+                            fl_alert("Fatal error");
+                        }
+                        else{
+                            fl_alert("Fatal error: %s", firstExceptStr.c_str());
+                        }
+                        return EXIT_FAILURE;
                     }
                     break;
                 }
@@ -63,12 +70,17 @@ void Server::runGUILoop()
                     g_server->parseNotifyGUIQ();
                     break;
                 }
+            case AWAKEGUI_EXIT:
+                {
+                    return EXIT_SUCCESS;
+                }
             default:
                 {
                     throw fflpanic("unknown Fl::thread_message(): {}", msg);
                 }
         }
     }
+    return EXIT_SUCCESS;
 }
 
 void Server::awakeGUI(int message)
@@ -117,17 +129,6 @@ void Server::parseNotifyGUIQ()
                 if(exitCW.cwid){
                     g_mainWindow->DeleteCommandWindow(to_d(exitCW.cwid));
                 }
-            },
-
-            [](const Restart &restart)
-            {
-                if(restart.message.empty()){
-                    fl_alert("Fatal error");
-                }
-                else{
-                    fl_alert("Fatal error: %s", restart.message.c_str());
-                }
-                std::exit(0);
             },
         }, notify);
     }

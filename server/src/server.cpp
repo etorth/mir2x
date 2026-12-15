@@ -410,17 +410,15 @@ void Server::loadMapBinDB()
     }
 }
 
-void Server::mainLoop()
+int Server::mainLoop()
 {
 #ifdef MIR2X_BUILD_SERVER_GUI
     if(hasGUI()){
-        runGUILoop();
-        return;
+        return runGUILoop();
     }
 #endif
 
-    // no window: wait till a thread propagates an exception, log it and quit
-    // there is no GUI to ask for a restart
+    // no window: wait till a thread propagates an exception, log it and return to main(), which ends the server
     m_hasExcept.wait(false);
     try{
         checkException();
@@ -428,7 +426,7 @@ void Server::mainLoop()
     catch(const std::exception &e){
         logException(e);
     }
-    std::exit(EXIT_FAILURE);
+    return EXIT_FAILURE;
 }
 
 void Server::launch()
@@ -492,22 +490,6 @@ void Server::logException(const std::exception &except, std::string *strPtr) noe
     catch(...){
         addLog(LOGTYPE_WARNING, "Can't recognize exception, skipped...");
     }
-}
-
-void Server::restart(const std::string &msg)
-{
-    // TODO: FLTK multi-threading support is weak, see:
-    // http://www.fltk.org/doc-1.3/advanced.html#advanced_multithreading
-
-    // the GUI loop shows the message and exits, see Server::parseNotifyGUIQ()
-    // this function itself can be called from
-    //   1. main loop
-    //   2. child thread
-
-    notifyGUI(Restart
-    {
-        .message = msg,
-    });
 }
 
 bool Server::addMonster(uint32_t monsterID, uint32_t mapID, int x, int y, bool strictLoc)
