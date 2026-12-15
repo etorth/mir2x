@@ -400,7 +400,7 @@ class Player final: public BattleObject
         void reportHealth();
 
         // with --trace-player-pullback, logs which check refused a move to (x, y) and what this player's list has on its grids
-        // an interrupt checks only (x, y), see BattleObject::requestMove()
+        // an interrupt or a grid fix checks only (x, y), see BattleObject::requestMove() and BattleObject::forceFixGridMismatch()
         void traceRefusedMove(int, int, bool, const char *) const;
         void reportNextStrike();
         corof::awaitable<> reportTeamMemberList();

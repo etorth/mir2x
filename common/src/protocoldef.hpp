@@ -56,6 +56,15 @@ enum PathFindType: int
     PF_END,
 };
 
+// grids a move may end on besides a free one, i.e. which PF_XXX results don't block it
+enum MoveAllowType: int
+{
+    MOVEALLOW_NONE     = 0,
+    MOVEALLOW_GRACE    = 1 << 0, // a CO that entered the grid within SYS_ENTERGRACETIME, its client may not know yet
+    MOVEALLOW_OCCUPIED = 1 << 1, // PF_OCCUPIED, any CO on the grid, covers MOVEALLOW_GRACE
+    MOVEALLOW_LOCKED   = 1 << 2, // PF_LOCKED, server: another move in progress, client: a CO drawn there while it moves away
+};
+
 enum ActExtType: int
 {
     ACTEXT_NONE = 0,

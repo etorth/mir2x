@@ -34,6 +34,7 @@ enum ActorMsgPackType: int
     AM_ACTIVATE,
     AM_WAITACTIVATED,
     AM_WAITACTIVATEDOK,
+    AM_FIXGRIDMISMATCH,
     AM_TRYJUMP,
     AM_ALLOWJUMP,
     AM_REJECTJUMP,
@@ -201,6 +202,7 @@ inline const char *mpkName(int type)
         _add_mpk_type_case(AM_ACTIVATE)
         _add_mpk_type_case(AM_WAITACTIVATED)
         _add_mpk_type_case(AM_WAITACTIVATEDOK)
+        _add_mpk_type_case(AM_FIXGRIDMISMATCH)
         _add_mpk_type_case(AM_TRYJUMP)
         _add_mpk_type_case(AM_ALLOWJUMP)
         _add_mpk_type_case(AM_REJECTJUMP)
@@ -505,7 +507,6 @@ struct AMTryMove
     bool AllowHalfMove;
     bool RemoveMonster;
     bool Interrupt; // a player interrupted its last hop, (EndX, EndY) can be any grid, only it is checked
-    bool Quiet;     // the move isn't forwarded, the mover broadcasts what it does there, see BattleObject::requestQuietMove()
 };
 
 struct AMAllowMove
@@ -529,6 +530,20 @@ struct AMMoveOK
     int viewRange;
     bool interrupt;
     ActionNode action;
+};
+
+struct AMFixGridMismatch
+{
+    uint64_t UID;
+    uint64_t mapUID;
+
+    int X;
+    int Y;
+
+    int EndX;
+    int EndY;
+
+    int viewRange;
 };
 
 struct AMTryJump

@@ -697,6 +697,10 @@ corof::awaitable<> ServerMap::onActorMsg(const ActorMsgPack &rstMPK)
             {
                 return on_AM_TRYMOVE(rstMPK);
             }
+        case AM_FIXGRIDMISMATCH:
+            {
+                return on_AM_FIXGRIDMISMATCH(rstMPK);
+            }
         case AM_PATHFIND:
             {
                 return on_AM_PATHFIND(rstMPK);

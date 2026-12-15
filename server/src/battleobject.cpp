@@ -204,16 +204,6 @@ corof::awaitable<bool> BattleObject::requestJump(int nX, int nY, int nDirection)
 
 corof::awaitable<bool> BattleObject::requestMove(int dstX, int dstY, int speed, bool allowHalfMove, bool removeMonster, std::optional<std::tuple<int, int>> interruptLoc)
 {
-    co_return co_await requestMoveImpl(dstX, dstY, speed, allowHalfMove, removeMonster, interruptLoc, false);
-}
-
-corof::awaitable<bool> BattleObject::requestQuietMove(int x, int y)
-{
-    co_return co_await requestMoveImpl(x, y, SYS_MAXSPEED, false, false, std::make_tuple(x, y), true);
-}
-
-corof::awaitable<bool> BattleObject::requestMoveImpl(int dstX, int dstY, int speed, bool allowHalfMove, bool removeMonster, std::optional<std::tuple<int, int>> interruptLoc, bool quiet)
-{
     if(!mapBin()->groundValid(dstX, dstY)){
         throw fflpanic("invalid destination: (mapID = {}, x = {}, y = {})", to_lld(mapID()), dstX, dstY);
     }
@@ -266,12 +256,7 @@ corof::awaitable<bool> BattleObject::requestMoveImpl(int dstX, int dstY, int spe
             {
                 // one-hop distance but has internal steps
                 // need to check if there is co blocking the path
-                const auto [nXm, nYm] = pathf::getFrontGLoc(X(), Y(), pathf::getOffDir(X(), Y(), dstX, dstY), 1);
-
-                // for strict co check
-                // need to skip the current (X(), Y())
-
-                if(!oneStepCost(nullptr, 2, nXm, nYm, Direction(), dstX, dstY).has_value()){
+                if(!hopPathFree(dstX, dstY) || checkPathGrid(dstX, dstY) != PF_FREE){
                     if(!allowHalfMove){
                         co_return fnRefuse("the player's own check");
                     }
@@ -295,7 +280,6 @@ corof::awaitable<bool> BattleObject::requestMoveImpl(int dstX, int dstY, int spe
     amTM.AllowHalfMove = allowHalfMove;
     amTM.RemoveMonster = removeMonster;
     amTM.Interrupt     = interruptLoc.has_value();
-    amTM.Quiet         = quiet;
 
     switch(const auto rmpk = co_await m_actorPod->send(mapUID(), {AM_TRYMOVE, amTM}); rmpk.type()){
         case AM_ALLOWMOVE:
@@ -324,25 +308,21 @@ corof::awaitable<bool> BattleObject::requestMoveImpl(int dstX, int dstY, int spe
                 amMOK.mapUID = mapUID();
                 amMOK.viewRange = viewRange();
 
-                // a quiet move keeps its direction and has no action, the map doesn't forward it
                 // an interrupt moves from where it was interrupted, others see it go from there
-
-                if(!quiet){
-                    const auto [fromX, fromY] = interruptLoc.value_or(std::make_tuple(oldX, oldY));
-                    if(std::make_tuple(fromX, fromY) != std::make_tuple(X(), Y())){
-                        m_direction = pathf::getOffDir(fromX, fromY, X(), Y());
-                    }
-
-                    amMOK.interrupt = interruptLoc.has_value();
-                    amMOK.action = ActionMove
-                    {
-                        .speed = speed,
-                        .x = fromX,
-                        .y = fromY,
-                        .aimX = X(),
-                        .aimY = Y(),
-                    };
+                const auto [fromX, fromY] = interruptLoc.value_or(std::make_tuple(oldX, oldY));
+                if(std::make_tuple(fromX, fromY) != std::make_tuple(X(), Y())){
+                    m_direction = pathf::getOffDir(fromX, fromY, X(), Y());
                 }
+
+                amMOK.interrupt = interruptLoc.has_value();
+                amMOK.action = ActionMove
+                {
+                    .speed = speed,
+                    .x = fromX,
+                    .y = fromY,
+                    .aimX = X(),
+                    .aimY = Y(),
+                };
 
                 m_actorPod->post(rmpk.fromAddr(), {AM_MOVEOK, amMOK});
                 trimInViewCO();
@@ -367,6 +347,65 @@ corof::awaitable<bool> BattleObject::requestMoveImpl(int dstX, int dstY, int spe
                 co_return fnRefuse("the map");
             }
     }
+}
+
+corof::awaitable<bool> BattleObject::forceFixGridMismatch(int x, int y, int mask)
+{
+    fflassert(std::make_tuple(x, y) != std::make_tuple(X(), Y()), x, y);
+
+    // a refused fix is a pullback, tell which check refused it
+    const auto fnRefuse = [x, y, this](const char *refuser) -> bool
+    {
+        if(isPlayer()){
+            dynamic_cast<const Player *>(this)->traceRefusedMove(x, y, true, refuser);
+        }
+        return false;
+    };
+
+    // (x, y) comes from a client, refuse rather than throw
+    if(!mapBin()->groundValid(x, y)){
+        co_return fnRefuse("the player's own check for a grid fix, not a valid grid");
+    }
+
+    if(!canMove(true)){
+        co_return fnRefuse("the player's state for a grid fix, dead or another move in progress");
+    }
+
+    if(checkPathGrid(x, y, mask) != PF_FREE){
+        co_return fnRefuse("the player's own check for a grid fix");
+    }
+
+    m_moveLock = true;
+    const auto moveLockSg = stdf::guard([this]() noexcept { m_moveLock = false; });
+
+    AMFixGridMismatch amFGM;
+    std::memset(&amFGM, 0, sizeof(amFGM));
+
+    amFGM.UID       = UID();
+    amFGM.mapUID    = mapUID();
+    amFGM.X         = X();
+    amFGM.Y         = Y();
+    amFGM.EndX      = x;
+    amFGM.EndY      = y;
+    amFGM.viewRange = viewRange();
+
+    // takes the grid first, then tells the map, which follows without a check
+    // what it sent before is from the old grid, what it sends after is from the new one, the map gets them in that order
+
+    m_X = x;
+    m_Y = y;
+
+    m_actorPod->post(mapUID(), {AM_FIXGRIDMISMATCH, amFGM});
+    trimInViewCO();
+
+    co_await m_buffList.runOnTrigger(BATGR_MOVE);
+    co_await m_buffList.runOnBOMove();
+    co_await m_buffList.dispatchAura();
+
+    if(isPlayer()){
+        dynamic_cast<Player *>(this)->afterChangeGLoc();
+    }
+    co_return true;
 }
 
 corof::awaitable<bool> BattleObject::requestSpaceMove(int locX, int locY, bool strictMove, bool reviveMode)
@@ -814,7 +853,26 @@ int BattleObject::estimateHop(int nX, int nY)
     }
 }
 
+bool BattleObject::hopPathFree(int x, int y) const
+{
+    const auto dir = pathf::getOffDir(X(), Y(), x, y);
+    const auto distance = mathf::CDistance<int>(X(), Y(), x, y);
+
+    for(int d = 1; d < distance; ++d){
+        const auto [midX, midY] = pathf::getFrontGLoc(X(), Y(), dir, d);
+        if(checkPathGrid(midX, midY) != PF_FREE){
+            return false;
+        }
+    }
+    return true;
+}
+
 int BattleObject::checkPathGrid(int argX, int argY) const
+{
+    return checkPathGrid(argX, argY, uidf::isPlayer(UID()) ? MOVEALLOW_GRACE : MOVEALLOW_NONE);
+}
+
+int BattleObject::checkPathGrid(int argX, int argY, int mask) const
 {
     if(!mapBin()->validC(argX, argY)){
         return PF_NONE;
@@ -828,10 +886,14 @@ int BattleObject::checkPathGrid(int argX, int argY) const
         return PF_OCCUPIED;
     }
 
+    if(mask & MOVEALLOW_OCCUPIED){
+        return PF_FREE;
+    }
+
     for(const auto &[uid, coLoc]: m_inViewCOList){
         if(coLoc.x == argX && coLoc.y == argY){
-            // a creature that just moved in doesn't block a player, see SYS_ENTERGRACETIME
-            if(uidf::isPlayer(UID()) && hres_tstamp().to_msec() < coLoc.enterTime + SYS_ENTERGRACETIME){
+            // a creature that just moved in, its client may not know yet, see SYS_ENTERGRACETIME
+            if((mask & MOVEALLOW_GRACE) && hres_tstamp().to_msec() < coLoc.enterTime + SYS_ENTERGRACETIME){
                 continue;
             }
             return PF_OCCUPIED;

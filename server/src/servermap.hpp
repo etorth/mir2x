@@ -481,6 +481,7 @@ class ServerMap final: public ServerObject
         corof::awaitable<> on_AM_TRYJUMP             (const ActorMsgPack &);
         corof::awaitable<> on_AM_TRYMOVE             (const ActorMsgPack &);
         corof::awaitable<> on_AM_TRYLEAVE            (const ActorMsgPack &);
+        corof::awaitable<> on_AM_FIXGRIDMISMATCH     (const ActorMsgPack &);
         corof::awaitable<> on_AM_PATHFIND            (const ActorMsgPack &);
         corof::awaitable<> on_AM_OBSERVERNETPACKAGE  (const ActorMsgPack &);
         corof::awaitable<> on_AM_BADACTORPOD         (const ActorMsgPack &);

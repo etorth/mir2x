@@ -1762,7 +1762,7 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
     }
 
     // an interrupt stopped the last hop short at (x, y), where the client draws the hero, the server has it at the hop end
-    // a stand, spell or spin kick stays at (x, y): moved back there quietly now, its handler broadcasts it with the interrupt flag
+    // a stand, spell or spin kick stays at (x, y): the server takes (x, y) now without broadcasting, its handler broadcasts it with the interrupt flag
     // a turn walk goes from the hop end straight to the walk's end in onCMActionMove(), (x, y) may be taken by then
     // either way the hop is charged only till (x, y), before the hop time check, so a turn walk isn't held back by the part not played
 
@@ -1784,7 +1784,7 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
         }
 
         if(cmA.action.type != ACTION_MOVE){
-            if(!co_await requestQuietMove(cmA.action.x, cmA.action.y)){
+            if(!co_await forceFixGridMismatch(cmA.action.x, cmA.action.y, MOVEALLOW_GRACE)){
                 reportStand();
                 co_return;
             }
@@ -1882,13 +1882,14 @@ corof::awaitable<> Player::onCMActionStand(CMAction stCMA)
                     }
 
                     // others see the turn, the client already shows it
-                    // interrupt: stopped its last hop here, moved back quietly by onCMAction()
+                    // interrupt: stopped its last hop here, onCMAction() took this grid already
                     dispatchAction(makeActionStand(), stCMA.interrupt);
                     break;
                 }
             case 1:
                 {
-                    if(co_await requestMove(nX, nY, SYS_MAXSPEED, false, false)){
+                    // the client is one hop off, the server takes its grid without broadcasting, then the stand is handled from there
+                    if(hopPathFree(nX, nY) && co_await forceFixGridMismatch(nX, nY, MOVEALLOW_GRACE)){
                         co_await onCMActionStand(stCMA);
                     }
                     else{
@@ -1980,7 +1981,8 @@ corof::awaitable<> Player::onCMActionMove(CMAction stCMA)
             }
         case 1:
             {
-                if(co_await requestMove(nX0, nY0, SYS_MAXSPEED, false, false)){
+                // the client is one hop off, the server takes its grid without broadcasting, then the move is handled from there
+                if(hopPathFree(nX0, nY0) && co_await forceFixGridMismatch(nX0, nY0, MOVEALLOW_GRACE)){
                     co_await onCMActionMove(stCMA);
                 }
                 else{
@@ -2189,7 +2191,8 @@ corof::awaitable<> Player::onCMActionAttack(CMAction stCMA)
                         }
                     case 1:
                         {
-                            if(co_await requestMove(nX0, nY0, SYS_MAXSPEED, false, false)){
+                            // the client is one hop off, the server takes its grid without broadcasting, then the attack is handled from there
+                            if(hopPathFree(nX0, nY0) && co_await forceFixGridMismatch(nX0, nY0, MOVEALLOW_GRACE)){
                                 co_await onCMActionAttack(stCMA);
                             }
                             else{

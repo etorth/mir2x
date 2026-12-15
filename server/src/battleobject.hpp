@@ -153,15 +153,14 @@ class BattleObject: public CharObject
                 std::optional<std::tuple<int, int>> = std::nullopt); // interrupt: grid a player interrupted its last hop at, caller checks it
                                                                      // (x, y) can be any grid, only it is checked, broadcast as a move from the interrupt grid with AMAction::interrupt
 
-        // a player stopped its last hop short at (x, y), moves there from the hop end
-        // only (x, y) is checked, the move isn't broadcast, the caller broadcasts what the player does there
-        // observers who can't see (x, y) lose sight of it
-        corof::awaitable<bool> requestQuietMove(
+        // not a move: the server's grid is behind its client's, it takes (x, y) where the client already has it
+        // e.g. a player stopped its last hop short at (x, y), or its client is one hop off
+        // only its own list checks (x, y), the map takes it without a check, nothing is broadcast
+        // the caller broadcasts what it does there, observers who can't see (x, y) lose sight of it
+        corof::awaitable<bool> forceFixGridMismatch(
                 int,            // x
-                int);           // y
-
-    private:
-        corof::awaitable<bool> requestMoveImpl(int, int, int, bool, bool, std::optional<std::tuple<int, int>>, bool); // see requestMove(), last: quiet
+                int,            // y
+                int);           // mask: MOVEALLOW_XXX
 
     protected:
         corof::awaitable<bool> requestSpaceMove(
@@ -220,6 +219,10 @@ class BattleObject: public CharObject
         //           2: more than one-hop can reach
         int estimateHop(int, int);
 
+        // the grids a run passes from (X(), Y()) to (x, y) are free, always true for a one-grid hop
+        // (x, y) itself isn't checked
+        bool hopPathFree(int, int) const;
+
     protected:
         int attackSpeed() const
         {
@@ -239,7 +242,8 @@ class BattleObject: public CharObject
         void getValidChaseGrid(int, int, int, stdf::inplace_vector<pathf::PathNode, 3> &) const;
 
     protected:
-        int checkPathGrid(int, int) const;
+        int checkPathGrid(int, int) const;      // a player isn't blocked by a CO that just entered, see MOVEALLOW_GRACE
+        int checkPathGrid(int, int, int) const; // last: MOVEALLOW_XXX, which COs don't block
         std::optional<double> oneStepCost(const BattleObject::BOPathFinder *, int, int, int, int, int, int) const;
 
     protected:
