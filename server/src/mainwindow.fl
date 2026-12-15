@@ -48,8 +48,13 @@ class MainWindow {} {
         extern ServerPasswordWindow *g_serverPasswordWindow;
         g_serverPasswordWindow->setTitle("Please set server password:");
 
-	auto fnLaunchCallback = [](ServerPasswordWindow *)
+	auto fnLaunchCallback = [](ServerPasswordWindow *passwordWindow)
         {
+            extern ServerConfigHolder *g_serverConfigHolder;
+            auto config = g_serverConfigHolder->get();
+            config.password = passwordWindow->getPassword();
+            g_serverConfigHolder->set(config);
+
             extern Server *g_server;
             delete g_server;
 
@@ -66,6 +71,7 @@ class MainWindow {} {
             xywh {0 0 30 20} shortcut 0x4006c divider
             code0 {\#include "server.hpp"}
             code1 {\#include "serverpasswordwindow.hpp"}
+            code2 {\#include "serverconfig.hpp"}
           }
           MenuItem {} {
             label Pause

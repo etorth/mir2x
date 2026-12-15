@@ -38,33 +38,16 @@ decl {\#include "dispatcher.hpp"} {private local
 decl {\#include "serverargparser.hpp"} {private local
 }
 
+decl {\#include "serverconfig.hpp"} {private local
+}
+
 decl {extern ServerArgParser *g_serverArgParser;} {private local
 }
 
-class ServerConfig {} {
-  decl {std::string mapPath = "map/mapbin.zsdb";} {public local
-  }
-  decl {std::string scriptPath = "script";} {public local
-  }
-  decl {int maxPlayerCount = 5000;} {public local
-  }
-  decl {double experienceRate = 1.0;} {public local
-  }
-  decl {double dropRate = 1.0;} {public local
-  }
-  decl {double goldRate = 1.0;} {public local
-  }
-  decl {int clientPort = 5000;} {public local
-  }
-  decl {int slavePort = 6000;} {public local
-  }
+decl {extern ServerConfigHolder *g_serverConfigHolder;} {private local
 }
 
 class ServerConfigureWindow {} {
-  decl {mutable std::mutex m_configLock;} {private local
-  }
-  decl {ServerConfig m_config;} {private local
-  }
   Function {ServerConfigureWindow()} {} {
     Fl_Window m_window {
       label ConfigureWindow
@@ -191,27 +174,26 @@ m_window->hide();}
         xywh {460 315 70 25}
       }
     }
-    code {// set up the default map path
+    code {// start from g_serverConfigHolder, i.e. the command line, written back only by Apply or OK
+// %g shows a rate as given, %.2f would round it
 {
-    ServerConfig defConfg {};
-    m_mapFullName->value(defConfg.mapPath.c_str());
-    m_scriptFullName->value(defConfg.scriptPath.c_str());
-    m_maxPlayerCount->value(std::to_string(defConfg.maxPlayerCount).c_str());
-    m_experienceRate->value(str_printf("%.2f", defConfg.experienceRate).c_str());
-    m_dropRate->value(str_printf("%.2f", defConfg.dropRate).c_str());
-    m_goldRate->value(str_printf("%.2f", defConfg.goldRate).c_str());
+    const auto config = g_serverConfigHolder->get();
+    m_mapFullName->value(config.mapPath.c_str());
+    m_scriptFullName->value(config.scriptPath.c_str());
+    m_maxPlayerCount->value(std::to_string(config.maxPlayerCount).c_str());
+    m_experienceRate->value(str_printf("%g", config.experienceRate).c_str());
+    m_dropRate->value(str_printf("%g", config.dropRate).c_str());
+    m_goldRate->value(str_printf("%g", config.goldRate).c_str());
 
-    m_clientPort->value(std::to_string(g_serverArgParser->masterConfig().clientPort.first).c_str());
+    m_clientPort->value(std::to_string(config.clientPort).c_str());
     if(!g_serverArgParser->masterConfig().clientPort.second){
         m_clientPort->deactivate();
     }
 
-    m_slavePort->value(std::to_string(g_serverArgParser->peerPort.first).c_str());
+    m_slavePort->value(std::to_string(config.slavePort).c_str());
     if(!g_serverArgParser->peerPort.second){
         m_slavePort->deactivate();
     }
-
-    applyConfig();
 }} {}
   }
   Function {showAll()} {} {
@@ -223,8 +205,8 @@ m_window->hide();}
   } {
     code {// setup all entries, validate before assigning
 {
+    auto config = g_serverConfigHolder->get();
     {
-        const std::lock_guard<std::mutex> lockGuard(m_configLock);
         const auto fnAssignPath = [](const char *val, const char *usage, std::string &dst)
         {
             if(str_haschar(val)){
@@ -240,8 +222,8 @@ m_window->hide();}
             }
         };
 
-        fnAssignPath(m_mapFullName->value(), "map path", m_config.mapPath);
-        fnAssignPath(m_scriptFullName->value(), "script path", m_config.scriptPath);
+        fnAssignPath(m_mapFullName->value(), "map path", config.mapPath);
+        fnAssignPath(m_scriptFullName->value(), "script path", config.scriptPath);
 
         const auto fnAssignPositiveInteger = [](const char *value, const char *usage, int &dst)
         {
@@ -258,9 +240,9 @@ m_window->hide();}
             fl_alert("Invalid %s: %s", usage, to_cstr(value));
         };
 
-        fnAssignPositiveInteger(m_maxPlayerCount->value(), "maximal player", m_config.maxPlayerCount);
-        fnAssignPositiveInteger(m_clientPort->value(), "client port", m_config.clientPort);
-        fnAssignPositiveInteger(m_slavePort->value(), "slave port", m_config.slavePort);
+        fnAssignPositiveInteger(m_maxPlayerCount->value(), "maximal player", config.maxPlayerCount);
+        fnAssignPositiveInteger(m_clientPort->value(), "client port", config.clientPort);
+        fnAssignPositiveInteger(m_slavePort->value(), "slave port", config.slavePort);
 
         const auto fnAssignPositiveDouble = [](const char *value, const char *usage, double &dst)
         {
@@ -277,23 +259,19 @@ m_window->hide();}
             fl_alert("Invalid %s: %s", usage, to_cstr(value));
         };
 
-        fnAssignPositiveDouble(m_experienceRate->value(), "experience rate", m_config.experienceRate);
-        fnAssignPositiveDouble(m_dropRate->value(), "drop rate", m_config.dropRate);
-        fnAssignPositiveDouble(m_goldRate->value(), "gold rate", m_config.goldRate);
+        fnAssignPositiveDouble(m_experienceRate->value(), "experience rate", config.experienceRate);
+        fnAssignPositiveDouble(m_dropRate->value(), "drop rate", config.dropRate);
+        fnAssignPositiveDouble(m_goldRate->value(), "gold rate", config.goldRate);
     }
 
+    g_serverConfigHolder->set(config);
     for(size_t i = 1; i <= uidsf::peerCount(); ++i){
         Dispatcher().post(uidf::getPeerCoreUID(i), {AM_PEERCONFIG, cerealf::serialize(SDPeerConfig
         {
-            .dropRate = m_config.dropRate,
-            .goldRate = m_config.goldRate,
+            .dropRate = config.dropRate,
+            .goldRate = config.goldRate,
         })});
     }
 }} {}
-  }
-  Function {getConfig() const} {return_type ServerConfig
-  } {
-    code {std::lock_guard<std::mutex> lockGuard(m_configLock);
-return m_config;} {}
   }
 }

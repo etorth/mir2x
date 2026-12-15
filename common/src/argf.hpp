@@ -126,13 +126,37 @@ namespace argf
                             // check_cast can detect this corncase
                             return check_cast<T>(std::stoll(optStr.value()));
                         }
-                        else if constexpr (std::is_signed_v<T>){
+                        else if constexpr (std::is_integral_v<T> && std::is_signed_v<T>){
                             return check_cast<T>(std::stoll(optStr.value()));
                         }
                         else if constexpr (std::is_same_v<T, bool>){
                             return to_parsedbool(optStr.value().c_str());
                         }
-                        else if constexpr (std::is_same_v<T, float>){
+                        else{
+                            static_assert(false, "unsupported type, use parseDecimal() for float and double");
+                        }
+                    }
+                    else if(defValOnEmpty.has_value()){
+                        return defValOnEmpty.value();
+                    }
+                }
+                catch(...){}
+                throw fflpanic("invalid {}value: {}", _details::strAppendSpace(name), to_cstr(optStr.value()));
+            }
+            return defVal;
+        }();
+
+        return {fnCheck(name, val), !optStr.has_value()}; // {value, value_is_default}
+    }
+
+    template<typename T> std::pair<T, bool> parseDecimal(const std::optional<std::string> optStr, const char *name, auto fnCheck, T defVal = T{}, std::optional<T> defValOnEmpty = std::nullopt)
+    {
+        const auto val = [&]() -> T
+        {
+            if(optStr.has_value()){
+                try{
+                    if(str_haschar(optStr.value())){
+                        if constexpr (std::is_same_v<T, float>){
                             return std::stof(optStr.value());
                         }
                         else if constexpr (std::is_same_v<T, double>){
@@ -142,7 +166,7 @@ namespace argf
                             return std::stold(optStr.value());
                         }
                         else{
-                            static_assert(false, "unsupported type");
+                            static_assert(false, "unsupported type, use parseInteger() for integers");
                         }
                     }
                     else if(defValOnEmpty.has_value()){
@@ -201,6 +225,12 @@ namespace argf
     const auto checkNonNegative = [](const char *name, int val)
     {
         if(val < 0) throw fflpanic("invalid {}negative value: {}", _details::strAppendSpace(name), val);
+        return val;
+    };
+
+    const auto checkNonNegativeReal = [](const char *name, double val)
+    {
+        if(!(val >= 0.0)) throw fflpanic("invalid {}negative or nan value: {}", _details::strAppendSpace(name), val); // rejects nan too
         return val;
     };
 

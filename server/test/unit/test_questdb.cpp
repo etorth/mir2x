@@ -20,6 +20,7 @@ class MainWindow;
 class Server;
 class ServerPasswordWindow;
 class ServerConfigureWindow;
+class ServerConfigHolder;
 class PodMonitorWindow;
 class ActorMonitorWindow;
 
@@ -35,6 +36,7 @@ MainWindow            *g_mainWindow = nullptr;
 Server                *g_server = nullptr;
 ServerPasswordWindow  *g_serverPasswordWindow = nullptr;
 ServerConfigureWindow *g_serverConfigureWindow = nullptr;
+ServerConfigHolder    *g_serverConfigHolder = nullptr;
 PodMonitorWindow      *g_podMonitorWindow = nullptr;
 ActorMonitorWindow    *g_actorMonitorWindow = nullptr;
 

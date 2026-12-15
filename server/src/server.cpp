@@ -7,7 +7,6 @@
 #include <cstdlib>
 #include <cinttypes>
 #include <climits>
-#include <FL/fl_ask.H>
 
 #include "log.hpp"
 #include "jobf.hpp"
@@ -25,22 +24,37 @@
 #include "serdesmsg.hpp"
 #include "actorpool.hpp"
 #include "syncdriver.hpp"
-#include "mainwindow.hpp"
 #include "server.hpp"
 #include "dispatcher.hpp"
 #include "servicecore.hpp"
-#include "commandwindow.hpp"
 #include "serverargparser.hpp"
-#include "serverconfigurewindow.hpp"
+#include "serverconfig.hpp"
 
 extern Log *g_mir2xLog;
 extern DBPod *g_dbPod;
 extern MapBinDB *g_mapBinDB;
 extern ActorPool *g_actorPool;
 extern Server *g_server;
-extern MainWindow *g_mainWindow;
 extern ServerArgParser *g_serverArgParser;
-extern ServerConfigureWindow *g_serverConfigureWindow;
+extern ServerConfigHolder *g_serverConfigHolder;
+
+// a master built with the GUI has windows, its GUI side is in servergui.cpp
+// a slave, or a master built without the GUI, has none: logs go to the console, exceptions end mainLoop()
+static bool hasGUI()
+{
+#ifdef MIR2X_BUILD_SERVER_GUI
+    return !g_serverArgParser->slave;
+#else
+    return false;
+#endif
+}
+
+#ifndef MIR2X_BUILD_SERVER_GUI
+void Server::notifyGUI(std::string)
+{
+    // no window to notify, the GUI build's is in servergui.cpp
+}
+#endif
 
 void Server::addFatal(const char *format, ...)
 {
@@ -55,7 +69,7 @@ void Server::addFatal(const char *format, ...)
         multiLine.push_back(std::move(logLine));
     }
 
-    if(!g_serverArgParser->slave){
+    if(hasGUI()){
         {
             const std::lock_guard<std::mutex> lockGuard(m_logLock);
             for(const auto &line: multiLine){
@@ -68,7 +82,7 @@ void Server::addFatal(const char *format, ...)
 
     for(size_t i = 0; i + 1 < multiLine.size(); ++i){
         g_mir2xLog->addLog(LOGTYPE_FATAL, "%s", multiLine.at(i).c_str());
-        if(g_serverArgParser->slave){
+        if(!hasGUI()){
             std::cerr << multiLine.at(i) << std::endl;
         }
     }
@@ -90,7 +104,7 @@ void Server::addLog(const Log::LogTypeLoc &typeLoc, const char *format, ...)
         multiLine.push_back(std::move(logLine));
     }
 
-    if(!g_serverArgParser->slave){
+    if(hasGUI()){
         if(const int logType = std::get<0>(typeLoc); logType != Log::LOGTYPEV_TRACE){
             {
                 const std::lock_guard<std::mutex> lockGuard(m_logLock);
@@ -105,7 +119,7 @@ void Server::addLog(const Log::LogTypeLoc &typeLoc, const char *format, ...)
 
     for(const auto &line: multiLine){
         g_mir2xLog->addLog(typeLoc, "%s", line.c_str());
-        if(g_serverArgParser->slave){
+        if(!hasGUI()){
             std::cout << line << std::endl;
         }
     }
@@ -389,7 +403,7 @@ void Server::loadMapBinDB()
             return "map/mapbin.zsdb";
         }
         else{
-            return g_serverConfigureWindow->getConfig().mapPath;
+            return g_serverConfigHolder->get().mapPath;
         }
     }();
 
@@ -400,51 +414,23 @@ void Server::loadMapBinDB()
 
 void Server::mainLoop()
 {
-    if(g_serverArgParser->slave){
-        m_hasExcept.wait(false);
+#ifdef MIR2X_BUILD_SERVER_GUI
+    if(hasGUI()){
+        runGUILoop();
+        return;
     }
-    else{
-        // gui event loop
-        // Fl::wait() automatically calls Fl::unlock()
-        while(Fl::wait() > 0){
-            switch((uintptr_t)(Fl::thread_message())){
-                case 0:
-                    {
-                        // FLTK will send 0 automatically
-                        // to update the widgets and handle events
-                        //
-                        // if main loop or child thread need to flush
-                        // call Fl::awake(0) to force Fl::wait() to terminate
-                        break;
-                    }
-                case 2:
-                    {
-                        // propagate all exceptions to main thread
-                        // then log it in main thread and request restart
-                        //
-                        // won't handle exception in threads
-                        // all threads need to call Fl::awake(2) to propagate exception(s) caught
-                        try{
-                            g_server->checkException();
-                        }
-                        catch(const std::exception &e){
-                            std::string firstExceptStr;
-                            g_server->logException(e, &firstExceptStr);
-                            g_server->restart(firstExceptStr);
-                        }
-                        break;
-                    }
-                case 1:
-                default:
-                    {
-                        // pase the gui requests in the queue
-                        // designed to send Fl::awake(1) to notify gui
-                        g_server->parseNotifyGUIQ();
-                        break;
-                    }
-            }
-        }
+#endif
+
+    // no window: wait till a thread propagates an exception, log it and quit
+    // there is no GUI to ask for a restart
+    m_hasExcept.wait(false);
+    try{
+        checkException();
     }
+    catch(const std::exception &e){
+        logException(e);
+    }
+    std::exit(EXIT_FAILURE);
 }
 
 void Server::launch()
@@ -472,7 +458,17 @@ void Server::propagateException() noexcept
         // must have one exception...
         // now we are sure main thread will always capture an std::exception
         m_currException = std::current_exception();
-        Fl::awake((void *)(uintptr_t)(2));
+
+#ifdef MIR2X_BUILD_SERVER_GUI
+        if(hasGUI()){
+            awakeGUI(2);
+            return;
+        }
+#endif
+
+        // no window, wakes mainLoop(), it logs the exception and quits
+        m_hasExcept.test_and_set();
+        m_hasExcept.notify_all();
     }
 }
 
@@ -637,178 +633,6 @@ sol::optional<size_t> Server::getMonsterCount(uint32_t argMonsterID, uint64_t ar
     }
 }
 
-void Server::notifyGUI(std::string notifStr)
-{
-    if(!notifStr.empty()){
-        {
-            std::lock_guard<std::mutex> lockGuard(m_notifyGUILock);
-            m_notifyGUIQ.push(notifStr);
-        }
-        Fl::awake((void *)(uintptr_t)(1));
-    }
-}
-
-void Server::parseNotifyGUIQ()
-{
-    const auto fnGetTokenList = [](const std::string &cmdStr) -> std::deque<std::string>
-    {
-        size_t currLoc = 0;
-        std::deque<std::string> tokenList;
-
-        while(currLoc <= cmdStr.size()){
-            const auto loc0 = cmdStr.find_first_not_of("\n", currLoc);
-            const auto loc1 = cmdStr.find_first_of    ("\n", currLoc);
-
-            if(loc0 == std::string::npos){
-                // done parsing
-                // there are no more tokens in the string
-                break;
-            }
-
-            else if(loc1 == std::string::npos){
-                // last one
-                // loc0 is OK
-                // loc1 reaches the end
-                // this is the last token in the list
-                tokenList.push_back(cmdStr.substr(loc0));
-                break;
-            }
-
-            else if(loc0 < loc1){
-                // match cases
-                // make sure loc0 < loc1 to avoid cases like: "    OK 1"
-                tokenList.push_back(cmdStr.substr(loc0, loc1 - loc0));
-                currLoc = loc1;
-                continue;
-            }
-
-            else{
-                // case for loc0 > loc1, no equal here
-                // cases like "   OK 1", take no token and move forward
-                currLoc = loc0;
-                continue;
-            }
-        }
-        return tokenList;
-    };
-
-    while(true){
-        std::string currNotify;
-        {
-            std::lock_guard<std::mutex> lockGuard(m_notifyGUILock);
-            if(m_notifyGUIQ.empty()){
-                break;
-            }
-
-            currNotify = std::move(m_notifyGUIQ.front());
-            m_notifyGUIQ.pop();
-        }
-
-        const auto tokenList = fnGetTokenList(currNotify);
-        if(tokenList.empty()){
-            continue;
-        }
-
-        const auto fnCheckFront = [&tokenList](const std::vector<std::string> &keyList) -> bool
-        {
-            for(const auto &key: keyList){
-                if(tokenList.front() == key){
-                    return true;
-                }
-            }
-            return false;
-        };
-
-        if(fnCheckFront({"exit", "Exit", "EXIT"})){
-            std::exit(0);
-            return;
-        }
-
-        if(fnCheckFront({"restart", "Restart", "RESTART"})){
-            if(tokenList.size() == 1){
-                fl_alert("Fatal error");
-            }
-            else{
-                fl_alert("Fatal error: %s", tokenList.at(1).c_str());
-            }
-            std::exit(0);
-            return;
-        }
-
-        if(fnCheckFront({"flushbrowser", "FlushBrowser", "FLUSHBROWSER"})){
-            g_server->FlushBrowser();
-            continue;
-        }
-
-        if(fnCheckFront({"flushcwbrowser", "FlushCWBrowser", "FLUSHCWBROWSER"})){
-            g_server->FlushCWBrowser();
-            continue;
-        }
-
-        if(fnCheckFront({"exitcw", "ExitCW", "EXITCW"})){
-            const int cwid = [&tokenList]() -> int
-            {
-                try{
-                    return std::stoi(tokenList.at(1));
-                }catch(...){
-                    //
-                }
-                return 0;
-            }();
-
-            if(cwid > 0){
-                g_mainWindow->DeleteCommandWindow(cwid);
-            }
-            continue;
-        }
-
-        g_server->addLog(LOGTYPE_WARNING, "Unsupported notification: %s", tokenList.front().c_str());
-    }
-}
-
-void Server::FlushBrowser()
-{
-    std::lock_guard<std::mutex> stLockGuard(m_logLock);
-    {
-        auto nCurrLoc = (size_t)(0);
-        while(nCurrLoc < m_logBuf.size()){
-            g_mainWindow->addLog(to_d(m_logBuf[nCurrLoc]), &(m_logBuf[nCurrLoc + 1]));
-            nCurrLoc += (1 + 1 + std::strlen(&(m_logBuf[nCurrLoc + 1])));
-        }
-        m_logBuf.clear();
-    }
-}
-
-void Server::FlushCWBrowser()
-{
-    std::lock_guard<std::mutex> stLockGuard(m_CWLogLock);
-    {
-        // internal structure of CWLogBuf:
-        // [xxxx][x][..0][....0][xxxx][x][..0][....0] ....
-        //
-        // [xxxx]  : CWID
-        // [x]     : LogType: 0 ~ 2
-        // [..0]   : szPrompt
-        // [....0] : szLogInfo
-
-        size_t nCurrLoc = 0;
-        while(nCurrLoc < m_CWLogBuf.size()){
-            uint32_t nCWID = 0;
-            std::memcpy(&nCWID, &(m_CWLogBuf[nCurrLoc]), sizeof(nCWID));
-
-            auto nInfoLen0 = std::strlen(&(m_CWLogBuf[nCurrLoc + sizeof(nCWID) + 1]));
-            auto nInfoLen1 = std::strlen(&(m_CWLogBuf[nCurrLoc + sizeof(nCWID) + 1 + nInfoLen0 + 1]));
-
-            auto pInfo0 = &(m_CWLogBuf[nCurrLoc + sizeof(nCWID) + 1]);
-            auto pInfo1 = &(m_CWLogBuf[nCurrLoc + sizeof(nCWID) + 1 + nInfoLen0 + 1]);
-
-            g_mainWindow->addCWLogString(nCWID, to_d(m_CWLogBuf[nCurrLoc + sizeof(nCWID)]), pInfo0, pInfo1);
-            nCurrLoc += (sizeof(nCWID) + 1 + nInfoLen0 + 1 + nInfoLen1 + 1);
-        }
-        m_CWLogBuf.clear();
-    }
-}
-
 uint64_t Server::sleepExt(uint64_t tickCount)
 {
     const auto enterTime = std::chrono::steady_clock::now();
@@ -827,169 +651,4 @@ uint64_t Server::sleepExt(uint64_t tickCount)
         }
     }
     return 0;
-}
-
-void Server::regLuaExport(CommandLuaModule *modulePtr, uint32_t nCWID)
-{
-    if(!(modulePtr && nCWID)){
-        throw fflpanic("invalid argument: module = {:p}, window ID = {}", to_cvptr(modulePtr), nCWID);
-    }
-
-    // register command quit
-    // exit current command window and free all related resource
-    modulePtr->bindFunction("quit", [this, nCWID]()
-    {
-        // 1. show exiting messages
-        addCWLogString(nCWID, 0, "> ", "Command window is requested to exit now...");
-
-        // 2. flush command windows
-        //    we need to flush message before exit the command window
-        //    otherwise next created command window may get them if it uses the same CWID
-        notifyGUI("FlushCWBrowser");
-        notifyGUI(std::string("ExitCW\n") + std::to_string(nCWID));
-    });
-
-    // register command addCWLogString
-    // print one line in command window, won't add message to log system
-    modulePtr->bindFunction("addCWLogString", [this, nCWID](sol::object logType, sol::object prompt, sol::object logInfo)
-    {
-        if(true
-                && logType.is<int>()
-                && prompt.is<std::string>()
-                && logInfo.is<std::string>()){
-            addCWLogString(nCWID, logType.as<int>(), prompt.as<std::string>().c_str(), logInfo.as<std::string>().c_str());
-            return;
-        }
-
-        // invalid argument provided
-        addCWLogString(nCWID, 2, ">>> ", "addCWLogString(logType: int, prompt: string, logInfo: string)");
-    });
-
-    // register command countMonster(monsterID, mapID)
-    modulePtr->bindFunction("countMonster", [this, nCWID](int nMonsterID, int nMapID) -> lua_Integer
-    {
-        if(nMonsterID <= 0){
-            addCWLogString(nCWID, 2, ">>> ", "countMonster(MonsterID: int, mapID: int) failed: invalid argument: MonsterID");
-            return -1;
-        }
-
-        if(nMapID <= 0){
-            addCWLogString(nCWID, 2, ">>> ", "countMonster(MonsterID: int, mapID: int) failed: invalid argument: MapID");
-            return -1;
-        }
-
-        auto nRet = getMonsterCount(to_u32(nMonsterID), uidsf::getBaseMapUID(nMapID));
-        if(!nRet.has_value()){
-            addCWLogString(nCWID, 2, ">>> ", "countMonster(MonsterID: int, mapID: int) failed");
-            return -1;
-        }
-
-        return (lua_Integer)(nRet.value());
-    });
-
-    // register command addMonster
-    // will support add monster by monster name and map name
-    // here we need to register a function to do the monster creation
-    //      1. fnAddMonster(sol::variadic_args stVariadicArgs)
-    //      2. fnAddMonster(int nMonsterID, int nMapID, sol::variadic_args stVariadicArgs)
-    // I want to use method-1 in future, method-2 is more readable but can't handle the parameter issue:
-    //      for i in mapList()
-    //      do
-    //          addMonster(i)
-    //      end
-    // here we get an exception from lua caught by sol2: ``std::bad_alloc"
-    // but we want more detailed information like print the function usage out
-    modulePtr->bindFunction("addMonster", [this, nCWID](int nMonsterID, int nMapID, sol::variadic_args stVariadicArgs) -> bool
-    {
-        auto fnPrintUsage = [this, nCWID]()
-        {
-            addCWLogString(nCWID, 2, ">>> ", "addMonster(MonsterID: int, mapID: int)");
-            addCWLogString(nCWID, 2, ">>> ", "addMonster(MonsterID: int, mapID: int, X: int, Y: int)");
-            addCWLogString(nCWID, 2, ">>> ", "addMonster(MonsterID: int, mapID: int, X: int, Y: int, Random: bool)");
-        };
-
-        std::vector<sol::object> stArgList(stVariadicArgs.begin(), stVariadicArgs.end());
-        switch(stArgList.size()){
-            case 0:
-                {
-                    return addMonster(to_u32(nMonsterID), to_u32(nMapID), -1, -1, false);
-                }
-            case 1:
-                {
-                    fnPrintUsage();
-                    return false;
-                }
-            case 2:
-                {
-                    if(true
-                            && stArgList[0].is<int>()
-                            && stArgList[1].is<int>()){
-                        return addMonster(to_u32(nMonsterID), to_u32(nMapID), stArgList[0].as<int>(), stArgList[1].as<int>(), false);
-                    }
-                    else{
-                        fnPrintUsage();
-                        return false;
-                    }
-                }
-            case 3:
-                {
-                    if(true
-                            && stArgList[0].is<int >()
-                            && stArgList[1].is<int >()
-                            && stArgList[2].is<bool>()){
-                        return addMonster(to_u32(nMonsterID), to_u32(nMapID), stArgList[0].as<int>(), stArgList[1].as<int>(), stArgList[2].as<bool>());
-                    }
-                    else{
-                        fnPrintUsage();
-                        return false;
-                    }
-                }
-            default:
-                {
-                    fnPrintUsage();
-                    return false;
-                }
-        }
-    });
-
-    // register command mapList
-    // return a table (userData) to lua for ipairs() check
-    modulePtr->bindFunction("getMapIDList", [this](sol::this_state stThisLua)
-    {
-        return sol::make_object(sol::state_view(stThisLua), getMapList());
-    });
-
-    modulePtr->bindFunction("loadMap", [this](sol::object mapName)
-    {
-        const auto mapID = [&mapName]() -> uint32_t
-        {
-            if(mapName.is<std::string>()) return DBCOM_MAPID(mapName.as<std::string>().c_str());
-            if(mapName.is<lua_Integer>()) return static_cast<uint32_t>(mapName.as<lua_Integer>());
-            throw fflpanic("invalid sol::object type");
-        }();
-
-        fflassert(mapID);
-        return loadBaseMap(mapID);
-    });
-
-    modulePtr->bindFunction("getCWID", [nCWID]() -> int
-    {
-        return nCWID;
-    });
-
-    modulePtr->bindFunction("history", [nCWID, this]()
-    {
-        for(const auto &s: g_mainWindow->getCWHistory(nCWID)){
-            if(!s.empty()){
-                addCWLogString(nCWID, 0, "> ", s.c_str());
-            }
-        }
-    });
-
-    constexpr static unsigned char luaScript []
-    {
-        #embed "server.lua" suffix(,)
-        '\0'
-    };
-    modulePtr->pfrCheck(modulePtr->execRawString(to_rawcstr(luaScript)));
 }

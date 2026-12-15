@@ -9,6 +9,6 @@ target_include_directories(pkgviewer PRIVATE ${MIR2X_COMMON_SOURCE_DIR})
 target_include_directories(pkgviewer PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_include_directories(pkgviewer PRIVATE ${CMAKE_CURRENT_LIST_DIR})
 
-target_link_libraries(pkgviewer common             )
+target_link_libraries(pkgviewer common flwrapper)
 
 install(TARGETS pkgviewer DESTINATION tools/pkgviewer)

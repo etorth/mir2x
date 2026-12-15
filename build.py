@@ -193,6 +193,13 @@ def parse_args():
              "Defaults to CMake's own python3 auto-detection.",
     )
     parser.add_argument(
+        "--server-gui",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Build the server with its FLTK GUI. Use --no-server-gui for a headless server, "
+             "it launches at once and logs to the console. Defaults to true, ignored for the Android and iOS client.",
+    )
+    parser.add_argument(
         "--target",
         action="append",
         help="Build this CMake target. Can be repeated. Defaults to all targets.",
@@ -473,6 +480,8 @@ def main():
         cmake_configure_args.append(f"-DMIR2X_ASSETS_REPO_PATH={args.assets_path.expanduser().resolve()}")
     if args.python:
         cmake_configure_args.append(f"-DMIR2X_PYTHON_EXECUTABLE={args.python.expanduser().absolute()}")
+    if not (android_ndk or args.ios):
+        cmake_configure_args.append(f"-DMIR2X_BUILD_SERVER_GUI={'ON' if args.server_gui else 'OFF'}")
     run(cmake_configure_args, env=configure_env)
 
     build_base_args = ["cmake", "--build", str(cmake_build_dir), "--config", args.build_type, "--parallel"]

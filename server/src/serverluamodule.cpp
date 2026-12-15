@@ -9,14 +9,14 @@
 #include "serverargparser.hpp"
 #include "serverluamodule.hpp"
 #include "serverobject.hpp"
-#include "serverconfigurewindow.hpp"
+#include "serverconfig.hpp"
 
 extern DBPod *g_dbPod;
 extern MapBinDB *g_mapBinDB;
 extern ActorPool *g_actorPool;
 extern Server *g_server;
 extern ServerArgParser *g_serverArgParser;
-extern ServerConfigureWindow *g_serverConfigureWindow;
+extern ServerConfigHolder *g_serverConfigHolder;
 
 ServerLuaModule::ServerLuaModule()
     : LuaModule()
@@ -38,7 +38,7 @@ ServerLuaModule::ServerLuaModule()
 
     pfrCheck(execString("package.path = package.path .. ';%s/?.lua'", []() -> std::string
     {
-        if(const auto cfgScriptPath = g_serverArgParser->slave ? std::string{} : g_serverConfigureWindow->getConfig().scriptPath; cfgScriptPath.empty()){
+        if(const auto cfgScriptPath = g_serverArgParser->slave ? std::string{} : g_serverConfigHolder->get().scriptPath; cfgScriptPath.empty()){
             return "script";
         }
         else{

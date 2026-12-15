@@ -3,32 +3,41 @@
 #include "log.hpp"
 #include "argf.hpp"
 #include "dbpod.hpp"
+#include "server.hpp"
 #include "mapbindb.hpp"
 #include "actorpool.hpp"
 #include "peerconfig.hpp"
+#include "serverconfig.hpp"
+#include "serverargparser.hpp"
+
+#ifdef MIR2X_BUILD_SERVER_GUI
 #include "mainwindow.hpp"
 #include "scriptwindow.hpp"
 #include "profilerwindow.hpp"
-#include "serverargparser.hpp"
 #include "podmonitorwindow.hpp"
 #include "serverpasswordwindow.hpp"
 #include "serverconfigurewindow.hpp"
+#endif
 
 ServerArgParser          *g_serverArgParser;
+ServerConfigHolder       *g_serverConfigHolder;
 PeerConfig               *g_peerConfig;
 Log                      *g_mir2xLog;
 ActorPool                *g_actorPool;
 DBPod                    *g_dbPod;
 
 MapBinDB                 *g_mapBinDB;
+Server                   *g_server;
+
+#ifdef MIR2X_BUILD_SERVER_GUI
 ScriptWindow             *g_scriptWindow;
 ProfilerWindow           *g_profilerWindow;
 MainWindow               *g_mainWindow;
-Server               *g_server;
 ServerPasswordWindow     *g_serverPasswordWindow;
 ServerConfigureWindow    *g_serverConfigureWindow;
 PodMonitorWindow         *g_podMonitorWindow;
 ActorMonitorWindow       *g_actorMonitorWindow;
+#endif
 
 int main(int argc, char *argv[])
 {
@@ -49,10 +58,30 @@ int main(int argc, char *argv[])
             });
         });
 
+#ifdef MIR2X_BUILD_SERVER_GUI
         if(!g_serverArgParser->slave){
             // start FLTK multithreading support
             // for more details: https://www.fltk.org/doc-1.4/advanced.html
             Fl::lock();
+        }
+#endif
+
+        if(!g_serverArgParser->slave){
+            const auto &masterConfig = g_serverArgParser->masterConfig();
+            g_serverConfigHolder = new ServerConfigHolder(ServerConfig
+            {
+                .mapPath    = masterConfig.mapPath,
+                .scriptPath = masterConfig.scriptPath,
+                .password   = masterConfig.password,
+
+                .maxPlayerCount = masterConfig.maxPlayerCount,
+                .clientPort     = masterConfig.clientPort.first,
+                .slavePort      = g_serverArgParser->peerPort.first,
+
+                .experienceRate = masterConfig.experienceRate,
+                .dropRate       = masterConfig.dropRate,
+                .goldRate       = masterConfig.goldRate,
+            });
         }
 
         g_mir2xLog  = new Log("mir2x-server-v0.1", g_serverArgParser->logDir.empty() ? LOG_PATH : g_serverArgParser->logDir.c_str());
@@ -69,6 +98,7 @@ int main(int argc, char *argv[])
         }
 
         if(!g_serverArgParser->slave){
+#ifdef MIR2X_BUILD_SERVER_GUI
             g_scriptWindow          = new ScriptWindow();
             g_profilerWindow        = new ProfilerWindow();
             g_mainWindow            = new MainWindow();
@@ -85,6 +115,9 @@ int main(int argc, char *argv[])
             if(g_serverArgParser->masterConfig().autoLaunch){
                 g_server->launch();
             }
+#else
+            g_server->launch(); // launch immediately if no GUI is built
+#endif
         }
 
         g_server->mainLoop();

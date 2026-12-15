@@ -16,17 +16,15 @@
 #include "serdesmsg.hpp"
 #include "friendtype.hpp"
 #include "server.hpp"
-#include "serverpasswordwindow.hpp"
-#include "serverconfigurewindow.hpp"
+#include "serverconfig.hpp"
 #include "auctiondb.hpp"
 
 extern DBPod *g_dbPod;
 extern Server *g_server;
-extern ServerPasswordWindow *g_serverPasswordWindow;
-extern ServerConfigureWindow *g_serverConfigureWindow;
+extern ServerConfigHolder *g_serverConfigHolder;
 
 NPChar::AESHelper::AESHelper(const NPChar *npc, uint64_t uid)
-    : aesf::AES(g_serverPasswordWindow->getPassword(), reinterpret_cast<uintptr_t>(to_cvptr(npc)) ^ ~uid, npc->getXMLSeqID(uid).value_or(0)) // if nullopt then use wrong decode key (0) than throw
+    : aesf::AES(g_serverConfigHolder->get().password.c_str(), reinterpret_cast<uintptr_t>(to_cvptr(npc)) ^ ~uid, npc->getXMLSeqID(uid).value_or(0)) // if nullopt then use wrong decode key (0) than throw
 {}
 
 std::string NPChar::AESHelper::encode(const char *s)

@@ -181,11 +181,6 @@ if(ANDROID)
     target_link_libraries(mir2x_common_deps INTERFACE log)
 endif()
 
-# common keeps FLTK for the server and tools, flwrapper.cpp is in common
-if(MIR2X_NEED_FLTK)
-    target_link_libraries(mir2x_common_deps INTERFACE mir2x::fltk)
-endif()
-
 if(MIR2X_ENABLE_PINYIN_IME)
     add_library(mir2x_libpinyin INTERFACE)
     add_library(mir2x::libpinyin ALIAS mir2x_libpinyin)

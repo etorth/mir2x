@@ -52,13 +52,14 @@ option(MIR2X_BUILD_SERVER      "Build the server"                       ${MIR2X_
 option(MIR2X_BUILD_TOOLS       "Build the tools"                        ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_BUILD_TESTS       "Build the tests"                        ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_ENABLE_PINYIN_IME "Build the client's embedded pinyin IME" ${MIR2X_DESKTOP_BUILD})
+option(MIR2X_BUILD_SERVER_GUI  "Build the server with its FLTK GUI"     ${MIR2X_DESKTOP_BUILD})
 
 if(NOT MIR2X_DESKTOP_BUILD AND (MIR2X_BUILD_SERVER OR MIR2X_BUILD_TOOLS OR MIR2X_BUILD_TESTS OR MIR2X_ENABLE_PINYIN_IME))
     message(FATAL_ERROR "Android and iOS build the client only, without the embedded pinyin IME")
 endif()
 
 # FLTK is used by the server GUI and some tools, never by the client
-if(MIR2X_BUILD_SERVER OR MIR2X_BUILD_TOOLS)
+if((MIR2X_BUILD_SERVER AND MIR2X_BUILD_SERVER_GUI) OR MIR2X_BUILD_TOOLS)
     set(MIR2X_NEED_FLTK ON)
 else()
     set(MIR2X_NEED_FLTK OFF)
@@ -241,6 +242,10 @@ include("${CMAKE_SOURCE_DIR}/cmake/download/inspect.cmake")
 set(CMAKE_SKIP_RPATH TRUE)
 
 add_subdirectory(common)
+
+if(MIR2X_NEED_FLTK)
+    add_subdirectory(flwrapper)
+endif()
 
 # zsdbmaker packs the client and server resources, so it must run on the build host
 # Android and iOS build it for the host as a standalone project, imported here as the same target name

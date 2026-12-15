@@ -49,12 +49,18 @@ class Server final
         const std::time_t m_launchTime = std::time(nullptr);
 
     public:
-        void notifyGUI(std::string);
-        void parseNotifyGUIQ();
+        void notifyGUI(std::string); // no-op without the GUI
 
     public:
+        // GUI build only, defined in servergui.cpp
+        void parseNotifyGUIQ();
         void FlushBrowser();
         void FlushCWBrowser();
+
+    private:
+        // GUI build only, defined in servergui.cpp
+        void runGUILoop();
+        void awakeGUI(uintptr_t); // Fl::awake()
 
     public:
         Server() = default;
@@ -131,7 +137,7 @@ class Server final
         }
 
     public:
-        void regLuaExport(CommandLuaModule *, uint32_t);
+        void regLuaExport(CommandLuaModule *, uint32_t); // GUI build only, for the command windows, defined in servergui.cpp
 
     public:
         uint64_t sleepExt(uint64_t);
