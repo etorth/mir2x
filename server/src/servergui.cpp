@@ -1,16 +1,17 @@
 // the server's GUI side, built with MIR2X_BUILD_SERVER_GUI only
 // the windows show what these flush, a slave or a server built without the GUI has none of them
 
-#include <deque>
 #include <mutex>
 #include <string>
 #include <vector>
+#include <variant>
 #include <cstdlib>
 #include <cstring>
 #include <cstdint>
 #include <FL/Fl.H>
 #include <FL/fl_ask.H>
 
+#include "stdf.hpp"
 #include "uidsf.hpp"
 #include "totype.hpp"
 #include "dbcomid.hpp"
@@ -72,136 +73,64 @@ void Server::awakeGUI(uintptr_t message)
     Fl::awake((void *)(message));
 }
 
-void Server::notifyGUI(std::string notifStr)
+void Server::notifyGUI(GUINotify notify)
 {
-    if(!notifStr.empty()){
-        {
-            std::lock_guard<std::mutex> lockGuard(m_notifyGUILock);
-            m_notifyGUIQ.push(notifStr);
-        }
-        Fl::awake((void *)(uintptr_t)(1));
+    // the queue keeps the order sent, Fl::awake(1) wakes the GUI loop to run parseNotifyGUIQ()
+    {
+        std::lock_guard<std::mutex> lockGuard(m_notifyGUILock);
+        m_notifyGUIQ.push(std::move(notify));
     }
+    Fl::awake((void *)(uintptr_t)(1));
 }
 
 void Server::parseNotifyGUIQ()
 {
-    const auto fnGetTokenList = [](const std::string &cmdStr) -> std::deque<std::string>
-    {
-        size_t currLoc = 0;
-        std::deque<std::string> tokenList;
-
-        while(currLoc <= cmdStr.size()){
-            const auto loc0 = cmdStr.find_first_not_of("\n", currLoc);
-            const auto loc1 = cmdStr.find_first_of    ("\n", currLoc);
-
-            if(loc0 == std::string::npos){
-                // done parsing
-                // there are no more tokens in the string
-                break;
-            }
-
-            else if(loc1 == std::string::npos){
-                // last one
-                // loc0 is OK
-                // loc1 reaches the end
-                // this is the last token in the list
-                tokenList.push_back(cmdStr.substr(loc0));
-                break;
-            }
-
-            else if(loc0 < loc1){
-                // match cases
-                // make sure loc0 < loc1 to avoid cases like: "    OK 1"
-                tokenList.push_back(cmdStr.substr(loc0, loc1 - loc0));
-                currLoc = loc1;
-                continue;
-            }
-
-            else{
-                // case for loc0 > loc1, no equal here
-                // cases like "   OK 1", take no token and move forward
-                currLoc = loc0;
-                continue;
-            }
-        }
-        return tokenList;
-    };
-
     while(true){
-        std::string currNotify;
+        GUINotify notify;
         {
             std::lock_guard<std::mutex> lockGuard(m_notifyGUILock);
             if(m_notifyGUIQ.empty()){
                 break;
             }
 
-            currNotify = std::move(m_notifyGUIQ.front());
+            notify = std::move(m_notifyGUIQ.front());
             m_notifyGUIQ.pop();
         }
 
-        const auto tokenList = fnGetTokenList(currNotify);
-        if(tokenList.empty()){
-            continue;
-        }
-
-        const auto fnCheckFront = [&tokenList](const std::vector<std::string> &keyList) -> bool
+        std::visit(stdf::VarDispatcher
         {
-            for(const auto &key: keyList){
-                if(tokenList.front() == key){
-                    return true;
-                }
-            }
-            return false;
-        };
-
-        if(fnCheckFront({"exit", "Exit", "EXIT"})){
-            std::exit(0);
-            return;
-        }
-
-        if(fnCheckFront({"restart", "Restart", "RESTART"})){
-            if(tokenList.size() == 1){
-                fl_alert("Fatal error");
-            }
-            else{
-                fl_alert("Fatal error: %s", tokenList.at(1).c_str());
-            }
-            std::exit(0);
-            return;
-        }
-
-        if(fnCheckFront({"flushbrowser", "FlushBrowser", "FLUSHBROWSER"})){
-            g_server->FlushBrowser();
-            continue;
-        }
-
-        if(fnCheckFront({"flushcwbrowser", "FlushCWBrowser", "FLUSHCWBROWSER"})){
-            g_server->FlushCWBrowser();
-            continue;
-        }
-
-        if(fnCheckFront({"exitcw", "ExitCW", "EXITCW"})){
-            const int cwid = [&tokenList]() -> int
+            [this](const FlushBrowser &)
             {
-                try{
-                    return std::stoi(tokenList.at(1));
-                }catch(...){
-                    //
+                flushBrowser();
+            },
+
+            [this](const FlushCWBrowser &)
+            {
+                flushCWBrowser();
+            },
+
+            [](const ExitCW &exitCW)
+            {
+                if(exitCW.cwid){
+                    g_mainWindow->DeleteCommandWindow(to_d(exitCW.cwid));
                 }
-                return 0;
-            }();
+            },
 
-            if(cwid > 0){
-                g_mainWindow->DeleteCommandWindow(cwid);
-            }
-            continue;
-        }
-
-        g_server->addLog(LOGTYPE_WARNING, "Unsupported notification: %s", tokenList.front().c_str());
+            [](const Restart &restart)
+            {
+                if(restart.message.empty()){
+                    fl_alert("Fatal error");
+                }
+                else{
+                    fl_alert("Fatal error: %s", restart.message.c_str());
+                }
+                std::exit(0);
+            },
+        }, notify);
     }
 }
 
-void Server::FlushBrowser()
+void Server::flushBrowser()
 {
     std::lock_guard<std::mutex> stLockGuard(m_logLock);
     {
@@ -214,7 +143,7 @@ void Server::FlushBrowser()
     }
 }
 
-void Server::FlushCWBrowser()
+void Server::flushCWBrowser()
 {
     std::lock_guard<std::mutex> stLockGuard(m_CWLogLock);
     {
@@ -260,8 +189,11 @@ void Server::regLuaExport(CommandLuaModule *modulePtr, uint32_t nCWID)
         // 2. flush command windows
         //    we need to flush message before exit the command window
         //    otherwise next created command window may get them if it uses the same CWID
-        notifyGUI("FlushCWBrowser");
-        notifyGUI(std::string("ExitCW\n") + std::to_string(nCWID));
+        notifyGUI(FlushCWBrowser{});
+        notifyGUI(ExitCW
+        {
+            .cwid = nCWID,
+        });
     });
 
     // register command addCWLogString

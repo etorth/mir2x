@@ -50,7 +50,7 @@ static bool hasGUI()
 }
 
 #ifndef MIR2X_BUILD_SERVER_GUI
-void Server::notifyGUI(std::string)
+void Server::notifyGUI(GUINotify)
 {
     // no window to notify, the GUI build's is in servergui.cpp
 }
@@ -77,7 +77,7 @@ void Server::addFatal(const char *format, ...)
                 m_logBuf.insert(m_logBuf.end(), line.c_str(), line.c_str() + line.size() + 1); // add extra '\0'
             }
         }
-        notifyGUI("FlushBrowser");
+        notifyGUI(FlushBrowser{});
     }
 
     for(size_t i = 0; i + 1 < multiLine.size(); ++i){
@@ -113,7 +113,7 @@ void Server::addLog(const Log::LogTypeLoc &typeLoc, const char *format, ...)
                     m_logBuf.insert(m_logBuf.end(), line.c_str(), line.c_str() + line.size() + 1); // add extra '\0'
                 }
             }
-            notifyGUI("FlushBrowser");
+            notifyGUI(FlushBrowser{});
         }
     }
 
@@ -143,7 +143,7 @@ void Server::addCWLogString(uint32_t cwID, int logType, const char *prompt, cons
             m_CWLogBuf.insert(m_CWLogBuf.end(), prompt, prompt + std::strlen(prompt) + 1);
             m_CWLogBuf.insert(m_CWLogBuf.end(), logString, logString + std::strlen(logString) + 1);
         }
-        notifyGUI("FlushCWBrowser");
+        notifyGUI(FlushCWBrowser{});
     }
 }
 
@@ -501,24 +501,15 @@ void Server::restart(const std::string &msg)
     // TODO: FLTK multi-threading support is weak, see:
     // http://www.fltk.org/doc-1.3/advanced.html#advanced_multithreading
 
-    // Fl::awake() will send message to main loop
-    // define the main loop to call exit(0) when pass 1 to main thread
-
+    // the GUI loop shows the message and exits, see Server::parseNotifyGUIQ()
     // this function itself can be called from
     //   1. main loop
     //   2. child thread
 
-    if(msg.empty()){
-        notifyGUI("Restart");
-    }
-
-    else if(msg.find('\n') != std::string::npos){
-        notifyGUI("Restart\nfatal message contains \\n, ignored");
-    }
-
-    else{
-        notifyGUI(std::string("Restart") + "\n" + msg);
-    }
+    notifyGUI(Restart
+    {
+        .message = msg,
+    });
 }
 
 bool Server::addMonster(uint32_t monsterID, uint32_t mapID, int x, int y, bool strictLoc)

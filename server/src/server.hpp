@@ -3,7 +3,9 @@
 #include <mutex>
 #include <queue>
 #include <atomic>
+#include <string>
 #include <vector>
+#include <variant>
 #include <cstdint>
 #include <exception>
 #include <stdexcept>
@@ -21,6 +23,15 @@ class ServiceCore;
 class ServerObject;
 class Server final
 {
+    public:
+        // requests from any thread to the GUI loop, see notifyGUI()
+        struct FlushBrowser   {};                       // show m_logBuf in the main window's log browser
+        struct FlushCWBrowser {};                       // show m_CWLogBuf in the command windows
+        struct ExitCW         { uint32_t cwid = 0; };   // close a command window
+        struct Restart        { std::string message; }; // a fatal error, shows it and exits
+
+        using GUINotify = std::variant<FlushBrowser, FlushCWBrowser, ExitCW, Restart>;
+
     private:
         std::mutex m_logLock;
         std::vector<char> m_logBuf;
@@ -31,7 +42,7 @@ class Server final
 
     private:
         std::mutex m_notifyGUILock;
-        std::queue<std::string> m_notifyGUIQ;
+        std::queue<GUINotify> m_notifyGUIQ;
 
     private:
         ServiceCore *m_serviceCore = nullptr;
@@ -49,13 +60,13 @@ class Server final
         const std::time_t m_launchTime = std::time(nullptr);
 
     public:
-        void notifyGUI(std::string); // no-op without the GUI
+        void notifyGUI(GUINotify); // no-op without the GUI
 
     public:
         // GUI build only, defined in servergui.cpp
         void parseNotifyGUIQ();
-        void FlushBrowser();
-        void FlushCWBrowser();
+        void flushBrowser();
+        void flushCWBrowser();
 
     private:
         // GUI build only, defined in servergui.cpp
