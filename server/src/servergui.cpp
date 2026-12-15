@@ -29,23 +29,23 @@ void Server::runGUILoop()
     // gui event loop
     // Fl::wait() automatically calls Fl::unlock()
     while(Fl::wait() > 0){
-        switch((uintptr_t)(Fl::thread_message())){
-            case 0:
+        switch(const auto msg = to_d((uintptr_t)(Fl::thread_message()))){
+            case AWAKEGUI_FLTK: // 0
                 {
                     // FLTK will send 0 automatically
                     // to update the widgets and handle events
                     //
                     // if main loop or child thread need to flush
-                    // call Fl::awake(0) to force Fl::wait() to terminate
+                    // call awakeGUI(AWAKEGUI_FLTK) to force Fl::wait() to terminate
                     break;
                 }
-            case 2:
+            case AWAKEGUI_ABORT:
                 {
                     // propagate all exceptions to main thread
                     // then log it in main thread and request restart
                     //
                     // won't handle exception in threads
-                    // all threads need to call Fl::awake(2) to propagate exception(s) caught
+                    // all threads need to call awakeGUI(AWAKEGUI_ABORT) to propagate exception(s) caught, see propagateException()
                     try{
                         g_server->checkException();
                     }
@@ -56,31 +56,34 @@ void Server::runGUILoop()
                     }
                     break;
                 }
-            case 1:
-            default:
+            case AWAKEGUI_NOTIFY:
                 {
                     // pase the gui requests in the queue
-                    // designed to send Fl::awake(1) to notify gui
+                    // notifyGUI() sends awakeGUI(AWAKEGUI_NOTIFY)
                     g_server->parseNotifyGUIQ();
                     break;
+                }
+            default:
+                {
+                    throw fflpanic("unknown Fl::thread_message(): {}", msg);
                 }
         }
     }
 }
 
-void Server::awakeGUI(uintptr_t message)
+void Server::awakeGUI(int message)
 {
-    Fl::awake((void *)(message));
+    Fl::awake((void *)(uintptr_t)(message));
 }
 
 void Server::notifyGUI(GUINotify notify)
 {
-    // the queue keeps the order sent, Fl::awake(1) wakes the GUI loop to run parseNotifyGUIQ()
+    // the queue keeps the order sent, awakeGUI(AWAKEGUI_NOTIFY) wakes the GUI loop to run parseNotifyGUIQ()
     {
         std::lock_guard<std::mutex> lockGuard(m_notifyGUILock);
         m_notifyGUIQ.push(std::move(notify));
     }
-    Fl::awake((void *)(uintptr_t)(1));
+    awakeGUI(AWAKEGUI_NOTIFY);
 }
 
 void Server::parseNotifyGUIQ()

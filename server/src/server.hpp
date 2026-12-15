@@ -19,6 +19,13 @@
 #include "raiitimer.hpp"
 #include "commandluamodule.hpp"
 
+enum AwakeGUIType: int
+{
+    AWAKEGUI_FLTK   = 0, // FLTK's own wakeup
+    AWAKEGUI_NOTIFY = 1,
+    AWAKEGUI_ABORT  = 2,
+};
+
 class ServiceCore;
 class ServerObject;
 class Server final
@@ -60,6 +67,9 @@ class Server final
         const std::time_t m_launchTime = std::time(nullptr);
 
     public:
+        static bool hasGUI();
+
+    public:
         void notifyGUI(GUINotify); // no-op without the GUI
 
     public:
@@ -71,11 +81,11 @@ class Server final
     private:
         // GUI build only, defined in servergui.cpp
         void runGUILoop();
-        void awakeGUI(uintptr_t); // Fl::awake()
+        static void awakeGUI(int); // Fl::awake()
 
     public:
-        Server() = default;
-       ~Server() = default;
+       /* ctor */  Server() = default;
+       /* dtor */ ~Server() = default;
 
     public:
        void mainLoop();

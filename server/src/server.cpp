@@ -38,9 +38,7 @@ extern Server *g_server;
 extern ServerArgParser *g_serverArgParser;
 extern ServerConfigHolder *g_serverConfigHolder;
 
-// a master built with the GUI has windows, its GUI side is in servergui.cpp
-// a slave, or a master built without the GUI, has none: logs go to the console, exceptions end mainLoop()
-static bool hasGUI()
+bool Server::hasGUI()
 {
 #ifdef MIR2X_BUILD_SERVER_GUI
     return !g_serverArgParser->slave;
@@ -461,7 +459,7 @@ void Server::propagateException() noexcept
 
 #ifdef MIR2X_BUILD_SERVER_GUI
         if(hasGUI()){
-            awakeGUI(2);
+            awakeGUI(AWAKEGUI_ABORT);
             return;
         }
 #endif
