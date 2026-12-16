@@ -47,6 +47,6 @@ target_include_directories(test_coroscheduler PRIVATE ../../src)
 mir2x_add_unit_test(
     NAME zsdbreader
     SOURCES test_zsdbreader.cpp ../../src/zsdbsdlreader.cpp
-    LIBS common
+    LIBS common mir2x::sdl3
 )
 target_include_directories(test_zsdbreader PRIVATE ../../src)
