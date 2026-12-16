@@ -4,7 +4,7 @@
 #include "totype.hpp"
 #include "quest.hpp"
 #include "questdb.hpp"
-#include "filesys.hpp"
+#include "scriptfs.hpp"
 #include "server.hpp"
 
 extern Server *g_server;
@@ -150,7 +150,7 @@ corof::awaitable<> Quest::onActivate()
     m_luaRunner->pfrCheck(m_luaRunner->execRawString(to_rawcstr(luaScript)));
 
     // FNV-1a, std::hash isn't the same across builds
-    const auto script = filesys::readFile(m_scriptName.c_str());
+    const auto script = scriptfs::readFile(m_scriptName.c_str());
     uint64_t scriptHash = 14695981039346656037ULL;
 
     for(const auto ch: script){

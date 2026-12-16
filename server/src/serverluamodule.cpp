@@ -1,5 +1,10 @@
+#include <tuple>
+#include <string>
+#include <algorithm>
 #include "uidf.hpp"
+#include "strf.hpp"
 #include "mathf.hpp"
+#include "scriptfs.hpp"
 #include "dbpod.hpp"
 #include "totype.hpp"
 #include "dbcomid.hpp"
@@ -36,7 +41,9 @@ ServerLuaModule::ServerLuaModule()
             to_boolcstr(g_serverArgParser->sharedConfig().disableMonsterSpawn),
             to_boolcstr(g_serverArgParser->sharedConfig().disableNPCSpawn    )));
 
-    pfrCheck(execString("package.path = package.path .. ';%s/?.lua'", []() -> std::string
+    // require() reads a module through scriptfs, on Android the scripts are assets inside the APK and Lua's own searcher only finds files
+    // a.b.c is <script path>/a/b/c.lua, loaded with the chunk name "@<path>" so errors show the path
+    bindFunction("_RSVD_NAME_readScriptModule", [scriptPath = []() -> std::string
     {
         if(const auto cfgScriptPath = g_serverArgParser->slave ? std::string{} : g_serverConfigHolder->get().scriptPath; cfgScriptPath.empty()){
             return "script";
@@ -44,7 +51,31 @@ ServerLuaModule::ServerLuaModule()
         else{
             return cfgScriptPath;
         }
-    }().c_str()));
+    }()](std::string moduleName) -> std::tuple<sol::optional<std::string>, std::string>
+    {
+        std::ranges::replace(moduleName, '.', '/');
+        auto path = str_printf("%s/%s.lua", scriptPath.c_str(), moduleName.c_str());
+
+        if(scriptfs::hasFile(path.c_str())){
+            return {scriptfs::readFile(path.c_str()), std::move(path)};
+        }
+        return {sol::nullopt, std::move(path)};
+    });
+
+    pfrCheck(execRawString(R"###(
+        table.insert(package.searchers, 2, function(name)
+            local code, path = _RSVD_NAME_readScriptModule(name)
+            if code == nil then
+                return string.format("\n\tno script file '%s'", path)
+            end
+
+            local chunk, err = load(code, '@' .. path)
+            if chunk == nil then
+                error(string.format("error loading module '%s' from '%s':\n\t%s", name, path, err))
+            end
+            return chunk, path
+        end)
+    )###"));
 
     // wall clock when the server came up, std::time() seconds since the epoch
     //

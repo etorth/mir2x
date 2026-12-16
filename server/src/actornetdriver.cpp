@@ -59,7 +59,7 @@ void ActorNetDriver::launch(asio::ip::port_type port)
 {
     fflassert(!isNetThread());
     try{
-        m_acceptor = std::make_unique<asio::ip::tcp::acceptor>(*m_context, asio::ip::tcp::endpoint(asio::ip::tcp::v4(), port));
+        m_acceptor = std::make_unique<asio::ip::tcp::acceptor>(*m_context, asio::ip::tcp::endpoint(asiof::makeAddress(g_serverArgParser->bindAddress, "--bind-address"), port));
     }
     catch(const std::system_error &e){
         if(e.code() == std::errc::address_in_use){

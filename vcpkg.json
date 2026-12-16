@@ -26,6 +26,7 @@
     },
     "sdl3-ttf",
     "sol2",
+    "sqlitecpp",
     {
       "name": "spdlog",
       "default-features": false
@@ -49,12 +50,11 @@
   ],
   "features": {
     "desktop": {
-      "description": "Server, tools, tests and the client's embedded pinyin IME, the Android and iOS client-only builds turn it off with VCPKG_MANIFEST_NO_DEFAULT_FEATURES",
+      "description": "Server GUI, tools, tests and the client's embedded pinyin IME, the Android and iOS builds turn it off with VCPKG_MANIFEST_NO_DEFAULT_FEATURES",
       "dependencies": [
         "catch2",
         "fltk",
-        "libpinyin",
-        "sqlitecpp"
+        "libpinyin"
       ]
     }
   }

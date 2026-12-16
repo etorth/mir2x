@@ -41,21 +41,33 @@ endif()
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Linux, macOS and Windows build everything, Android and iOS build the client only
+# Linux, macOS and Windows build everything
+# Android builds the client and the server without its GUI, the client runs it as a local server
+# iOS builds the client only
 if(ANDROID OR IOS)
     set(MIR2X_DESKTOP_BUILD OFF)
 else()
     set(MIR2X_DESKTOP_BUILD ON)
 endif()
 
-option(MIR2X_BUILD_SERVER      "Build the server"                       ${MIR2X_DESKTOP_BUILD})
+if(MIR2X_DESKTOP_BUILD OR ANDROID)
+    set(MIR2X_BUILD_SERVER_DEFAULT ON)
+else()
+    set(MIR2X_BUILD_SERVER_DEFAULT OFF)
+endif()
+
+option(MIR2X_BUILD_SERVER      "Build the server"                       ${MIR2X_BUILD_SERVER_DEFAULT})
 option(MIR2X_BUILD_TOOLS       "Build the tools"                        ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_BUILD_TESTS       "Build the tests"                        ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_ENABLE_PINYIN_IME "Build the client's embedded pinyin IME" ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_BUILD_SERVER_GUI  "Build the server with its FLTK GUI"     ${MIR2X_DESKTOP_BUILD})
 
-if(NOT MIR2X_DESKTOP_BUILD AND (MIR2X_BUILD_SERVER OR MIR2X_BUILD_TOOLS OR MIR2X_BUILD_TESTS OR MIR2X_ENABLE_PINYIN_IME))
-    message(FATAL_ERROR "Android and iOS build the client only, without the embedded pinyin IME")
+if(NOT MIR2X_DESKTOP_BUILD AND (MIR2X_BUILD_TOOLS OR MIR2X_BUILD_TESTS OR MIR2X_ENABLE_PINYIN_IME OR MIR2X_BUILD_SERVER_GUI))
+    message(FATAL_ERROR "Android and iOS build no tools, tests, server GUI or embedded pinyin IME")
+endif()
+
+if(IOS AND MIR2X_BUILD_SERVER)
+    message(FATAL_ERROR "iOS builds the client only")
 endif()
 
 # FLTK is used by the server GUI and some tools, never by the client
@@ -66,8 +78,11 @@ else()
 endif()
 
 if(ANDROID)
-    # client is linked as libmain.so, all static code linked into it must be PIC
+    # client is linked as libmain.so, the server as libserver.so, all static code linked into them must be PIC
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+    # everything the Gradle project in client/android packs into the APK goes here, see client/src/CMakeLists.txt
+    set(MIR2X_ANDROID_DIR ${CMAKE_BINARY_DIR}/android CACHE PATH "Output for the Gradle project in client/android")
 endif()
 
 option(MIR2X_USE_CCACHE "Use ccache to speed up rebuilds if available" OFF)

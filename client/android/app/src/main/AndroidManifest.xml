@@ -34,5 +34,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- the local server, runs in its own process, MainActivity binds it -->
+        <service
+            android:name=".LocalServerService"
+            android:process=":server"
+            android:exported="false" />
     </application>
 </manifest>

@@ -1,15 +1,34 @@
 #include <utility>
 #include <optional>
 #include <algorithm>
+#include "log.hpp"
 #include "strf.hpp"
 #include "client.hpp"
 #include "sdldevice.hpp"
 #include "clientargparser.hpp"
 #include "processconnectionerror.hpp"
 
+#if MIR2X_PLATFORM_ANDROID
+#include <jni.h>
+#include <SDL3/SDL_system.h>
+#endif
+
+extern Log *g_mir2xLog;
 extern Client *g_client;
 extern SDLDevice *g_sdlDevice;
 extern ClientArgParser *g_clientArgParser;
+
+#if MIR2X_PLATFORM_ANDROID
+// the local server takes a few seconds to load, connections fail till it listens
+// each failure creates a new ProcessConnectionError, they retry till this SDL_GetTicks(), 0 if not waiting
+static uint64_t s_localServerDeadline = 0;
+
+static const char *s_localServerXMLStr =
+    R"###( <layout>                                                )###""\n"
+    R"###(     <par align="center">正在启动本地服务器</par>        )###""\n"
+    R"###(     <par align="center">按NO退出游戏</par>              )###""\n"
+    R"###( </layout>                                               )###""\n";
+#endif
 
 ProcessConnectionError::ProcessConnectionError()
     : m_board(
@@ -18,6 +37,22 @@ ProcessConnectionError::ProcessConnectionError()
             []{ return std::get<1>(g_sdlDevice->getWindowLogicalSize()) / 2; },
             false)
 {
+#if MIR2X_PLATFORM_ANDROID
+    if(s_localServerDeadline){
+        if(SDL_GetTicks() < s_localServerDeadline){
+            m_connecting = true;
+            m_retryTime = SDL_GetTicks() + 500;
+            m_promptXMLStr = s_localServerXMLStr;
+
+            prompt();
+            return;
+        }
+
+        // gave up, the prompt below says 127.0.0.1 can't be connected
+        s_localServerDeadline = 0;
+    }
+#endif
+
     const auto [host, port] = g_client->serverAddress();
     m_promptXMLStr = str_printf
     (
@@ -43,6 +78,43 @@ void ProcessConnectionError::prompt()
         });
         return;
     }
+
+#if MIR2X_PLATFORM_ANDROID
+    if(!m_addressInput){
+        // type a server address, or run the server on this phone, LocalServerService
+        const auto [host, port] = g_client->serverAddress();
+        m_board.waitChoice(to_u8rawstr(str_printf
+        (
+            R"###( <layout>                                                               )###""\n"
+            R"###(     <par align="center">无法连接到服务器<t color="red">%s:%d</t></par> )###""\n"
+            R"###(     <par align="center">按NO退出游戏</par>                             )###""\n"
+            R"###( </layout>                                                              )###""\n",
+
+            host.c_str(), port
+        )),
+
+        {
+            u8R"###(<layout><par>输入服务器地址</par></layout>)###",
+            u8R"###(<layout><par>使用本地服务器</par></layout>)###",
+        },
+
+        false, [this](size_t choice)
+        {
+            if(choice == 0){
+                m_addressInput = true;
+            }
+            else{
+                startLocalServer();
+            }
+        },
+
+        []
+        {
+            g_client->requestProcess(PROCESSID_EXIT);
+        });
+        return;
+    }
+#endif
 
     m_board.waitInput(
     {
@@ -124,11 +196,56 @@ void ProcessConnectionError::connectServer(std::string host, int port)
 
 void ProcessConnectionError::update(double elapsed)
 {
+#if MIR2X_PLATFORM_ANDROID
+    if(m_retryTime && SDL_GetTicks() >= m_retryTime){
+        m_retryTime = 0;
+        connectLocalServer();
+    }
+#endif
+
     if(!m_board.show()){
         prompt();
     }
     m_board.update(elapsed);
 }
+
+#if MIR2X_PLATFORM_ANDROID
+void ProcessConnectionError::startLocalServer()
+{
+    // MainActivity.startLocalServer() binds LocalServerService, it runs the server in its own process
+    auto env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
+    auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+
+    const auto activityClass = env->GetObjectClass(activity);
+    if(const auto method = env->GetMethodID(activityClass, "startLocalServer", "()V")){
+        env->CallVoidMethod(activity, method);
+    }
+
+    env->DeleteLocalRef(activityClass);
+    env->DeleteLocalRef(activity);
+
+    if(env->ExceptionCheck()){
+        env->ExceptionClear();
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to call MainActivity.startLocalServer()");
+        return;
+    }
+
+    s_localServerDeadline = SDL_GetTicks() + 30000;
+    m_connecting = true;
+    m_promptXMLStr = s_localServerXMLStr;
+    connectLocalServer();
+}
+
+void ProcessConnectionError::connectLocalServer()
+{
+    // LocalServerService doesn't set --client-port, the server listens on its default port
+    g_client->connectServer("127.0.0.1", argf::defVal::clientPort, []
+    {
+        s_localServerDeadline = 0;
+        g_client->requestProcess(PROCESSID_LOGIN);
+    });
+}
+#endif
 
 void ProcessConnectionError::processEvent(const SDL_Event &event)
 {

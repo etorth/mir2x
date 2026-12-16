@@ -50,14 +50,14 @@ target_link_libraries(client PRIVATE client_objs)
 if(ANDROID)
     # everything the Gradle project in client/android packs into the APK, it has no install step:
     #
-    #     jniLibs/<abi>/libmain.so : the client
-    #     assets/res               : the packed client resources
-    #     icons/mipmap-*           : the launcher icon, an Android resource dir
-    #     java                     : SDL's Java glue
-    #     mir2x.properties         : minSdk and abi for build.gradle
+    #     jniLibs/<abi>/libmain.so   : the client
+    #     jniLibs/<abi>/libserver.so : the local server, see server/src/CMakeLists.txt
+    #     assets/res                 : the packed client resources, the local server reads res/map/mapbin.zsdb too
+    #     assets/server/script       : the local server's scripts
+    #     icons/mipmap-*             : the launcher icon, an Android resource dir
+    #     java                       : SDL's Java glue
+    #     mir2x.properties           : minSdk and abi for build.gradle
     #
-    set(MIR2X_ANDROID_DIR ${CMAKE_BINARY_DIR}/android CACHE PATH "Output for the Gradle project in client/android")
-
     set_target_properties(client PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${MIR2X_ANDROID_DIR}/jniLibs/${ANDROID_ABI})
 
     # SDL is linked statically into libmain.so, SDLActivity needs its JNI_OnLoad to register SDL's native methods

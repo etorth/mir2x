@@ -218,7 +218,7 @@ def parse_args():
     parser.add_argument(
         "--android-ndk",
         type=Path,
-        help=f"Build the Android client ({MIR2X_ANDROID_ABI}, API {MIR2X_ANDROID_API}) with this NDK. "
+        help=f"Build the Android client and its local server ({MIR2X_ANDROID_ABI}, API {MIR2X_ANDROID_API}) with this NDK. "
              "--cxx-compiler is then the host C++ compiler for zsdbmaker, which packs the resources on the build host. "
              "The output for the Gradle project in client/android goes to <build-dir>/build/android.",
     )
@@ -405,7 +405,7 @@ def main():
         # no CC/CXX and no Mir2xVcpkgChainload.cmake, it would force the host compiler onto the client
         configure_env["ANDROID_NDK_HOME"] = str(android_ndk)
         use_chainload_toolchain = False
-        log(f"Building the Android client with NDK: {android_ndk}")
+        log(f"Building the Android client and its local server with NDK: {android_ndk}")
         log(f"Using host C++ compiler for zsdbmaker: {host_cxx_compiler}")
     elif args.ios:
         # CMake picks the iOS SDK and Xcode's clang for the client and the arm64-ios ports

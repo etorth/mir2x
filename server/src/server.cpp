@@ -29,6 +29,12 @@
 #include "servicecore.hpp"
 #include "serverargparser.hpp"
 #include "serverconfig.hpp"
+#include "platform.hpp"
+
+#if MIR2X_PLATFORM_ANDROID
+#include "zsdbassetreader.hpp"
+extern AAssetManager *g_assetManager;
+#endif
 
 extern Log *g_mir2xLog;
 extern DBPod *g_dbPod;
@@ -310,7 +316,7 @@ void Server::createDefaultDatabase()
 
 void Server::createDBConnection()
 {
-    const char *dbName = "mir2x.db3";
+    const char *dbName = g_serverArgParser->masterConfig().dbPath.c_str();
     g_dbPod->launch(dbName);
     g_dbPod->createFunction("jobValid", 1, true, +[](sqlite3_context *context, int argCount, sqlite3_value **argList)
     {
@@ -405,7 +411,13 @@ void Server::loadMapBinDB()
         }
     }();
 
-    if(!g_mapBinDB->load(std::make_unique<ZSDBFileReader>(mapPath.c_str()))){
+#if MIR2X_PLATFORM_ANDROID
+    // the map is inside the APK, mapPath is an asset path, e.g. res/map/mapbin.zsdb
+    if(!g_mapBinDB->load(std::make_unique<ZSDBAssetReader>(g_assetManager, mapPath.c_str())))
+#else
+    if(!g_mapBinDB->load(std::make_unique<ZSDBFileReader>(mapPath.c_str())))
+#endif
+    {
         throw fflpanic("Failed to load mapbindb");
     }
 }

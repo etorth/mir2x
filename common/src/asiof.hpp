@@ -1,3 +1,5 @@
+#pragma once
+#include <string>
 #include <cstdint>
 #include <concepts>
 #include <asio.hpp>
@@ -6,6 +8,18 @@
 
 namespace asiof
 {
+    // an address from the command line, e.g. --bind-address, throws with the option name if it isn't one
+    inline asio::ip::address makeAddress(const std::string &addr, const char *optionName)
+    {
+        asio::error_code ec;
+        const auto result = asio::ip::make_address(addr, ec);
+
+        if(ec){
+            throw fflpanic("invalid {}: {}", optionName, addr);
+        }
+        return result;
+    }
+
     template<std::unsigned_integral T> asio::awaitable<T> readVLInteger(asio::ip::tcp::socket &sock)
     {
         uint8_t buf[16];

@@ -5,11 +5,14 @@
 #include "channel.hpp"
 #include "netdriver.hpp"
 #include "server.hpp"
+#include "asiof.hpp"
 #include "serverconfig.hpp"
+#include "serverargparser.hpp"
 
 extern ActorPool *g_actorPool;
 extern Server *g_server;
 extern ServerConfigHolder *g_serverConfigHolder;
+extern ServerArgParser *g_serverArgParser;
 static thread_local bool t_netThreadFlag = false; // use bool since only has 1 net thread
 
 NetDriver::NetDriver()
@@ -85,7 +88,7 @@ asio::awaitable<void> NetDriver::listener()
     fflassert(isNetThread());
 
     asio::error_code ec;
-    asio::ip::tcp::acceptor acceptor(*m_context, {asio::ip::tcp::v4(), m_port});
+    asio::ip::tcp::acceptor acceptor(*m_context, {asiof::makeAddress(g_serverArgParser->bindAddress, "--bind-address"), m_port});
 
     while(true){
         auto sock = co_await acceptor.async_accept(asio::redirect_error(asio::use_awaitable, ec));

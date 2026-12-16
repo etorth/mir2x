@@ -20,6 +20,7 @@ class ServerArgParser
         const int actorPoolThread;                      // "--actor-pool-thread"
         const int actorPoolThreadSteal;                 // "--actor-pool-thread-steal"
         const std::pair<int, bool> peerPort;            // "--peer-port"
+        const std::string bindAddress;                  // "--bind-address", for the client port and the peer port, e.g. 127.0.0.1 for a local server
         const std::string logDir;                       // "--log-dir"
 
     public:
@@ -42,6 +43,7 @@ class ServerArgParser
             const bool disableQuestScript;              // "--disable-quest-script"
 
             const std::pair<int, bool> clientPort;      // "--client-port"
+            const std::string dbPath;                   // "--db-path", the database, the only file the server writes
 
             // fill ServerConfig, the configure window starts from them
             const std::string mapPath;                  // "--map-path"
@@ -150,6 +152,7 @@ class ServerArgParser
             , actorPoolThread         (argf::parseInteger<int> (parseString(parser, "--actor-pool-thread",           this->slave, argf::OPT, argf::OPT            ), "actor-pool-thread",           argf::checkPositive,             cpuCount() ).first)
             , actorPoolThreadSteal    (argf::parseInteger<int> (parseString(parser, "--actor-pool-thread-steal",     this->slave, argf::OPT, argf::OPT            ), "actor-pool-thread-steal",     argf::checkNonNegative,          32         ).first)
             , peerPort                (argf::parseInteger<int> (parseString(parser, "--peer-port",                   this->slave, argf::OPT, argf::OPT            ), "peer-port",                   argf::checkUserListenPort(true), this->slave ? 0 : argf::defVal::masterPeerPort))
+            , bindAddress             (                         parseString(parser, "--bind-address",                this->slave, argf::OPT, argf::OPT            ).value_or(std::string("0.0.0.0")))
             , logDir                  (                         parseString(parser, "--log-dir",                     this->slave, argf::OPT, argf::OPT            ).value_or(std::string{}))
 
             // slave only
@@ -166,6 +169,7 @@ class ServerArgParser
                   .autoLaunch            = (argf::parseInteger<bool>(parseString(parser, "--auto-launch",             this->slave, argf::OPT, argf::BAN, true, true), "auto-launch",             argf::checkPass<bool>,  false, true).first),
                   .disableQuestScript    = (argf::parseInteger<bool>(parseString(parser, "--disable-quest-script",    this->slave, argf::OPT, argf::BAN, true, true), "disable-quest-script",    argf::checkPass<bool>,  false, true).first),
                   .clientPort            = (argf::parseInteger<int> (parseString(parser, "--client-port",             this->slave, argf::OPT, argf::BAN            ), "client-port",             argf::checkUserListenPort(false), argf::defVal::clientPort)),
+                  .dbPath                = (                         parseString(parser, "--db-path",                 this->slave, argf::OPT, argf::BAN            ).value_or(std::string("mir2x.db3"))),
                   .mapPath               = (                         parseString(parser, "--map-path",                this->slave, argf::OPT, argf::BAN            ).value_or(std::string("map/mapbin.zsdb"))),
                   .scriptPath            = (                         parseString(parser, "--script-path",             this->slave, argf::OPT, argf::BAN            ).value_or(std::string("script"))),
                   .password              = (                         parseString(parser, "--password",                this->slave, argf::OPT, argf::BAN, true      ).value_or(std::string{})),

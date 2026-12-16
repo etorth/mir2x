@@ -5,7 +5,7 @@
 #include "quest.hpp"
 #include "player.hpp"
 #include "totype.hpp"
-#include "filesys.hpp"
+#include "scriptfs.hpp"
 #include "actorpod.hpp"
 #include "mapbindb.hpp"
 #include "serdesmsg.hpp"
@@ -188,7 +188,7 @@ corof::awaitable<> ServiceCore::onActivate()
             }
         }();
 
-        for(uint32_t questID = 1; const auto &fileName: filesys::getFileList(scriptPath.c_str(), false, questFileNameRegex.c_str())){
+        for(uint32_t questID = 1; const auto &fileName: scriptfs::getFileList(scriptPath.c_str(), questFileNameRegex.c_str())){
             if(auto questPtr = new Quest(SDInitQuest
             {
                 .questID = questID++,

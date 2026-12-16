@@ -27,6 +27,7 @@ class LuaModule
 
     public:
         sol::protected_function_result execFile(const char *);
+        sol::protected_function_result execFile(const char *, const std::string &); // path, code read by the caller, e.g. from APK assets
         sol::protected_function_result execRawString(const char *);
 
     public:

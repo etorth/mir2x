@@ -10,6 +10,7 @@
 #include "totype.hpp"
 #include "base64f.hpp"
 #include "filesys.hpp"
+#include "scriptfs.hpp"
 #include "dbcomid.hpp"
 #include "cerealf.hpp"
 #include "fflerror.hpp"
@@ -364,7 +365,7 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
     };
     pfrCheck(execRawString(to_rawcstr(luaScript)));
 
-    pfrCheck(execFile(getNPChar()->m_initScriptName.c_str()));
+    pfrCheck(execFile(getNPChar()->m_initScriptName.c_str(), scriptfs::readFile(getNPChar()->m_initScriptName.c_str())));
     pfrCheck(execRawString(R"###(
         -- sanity check
         -- print warning message for NPCs that have not script installed

@@ -9,6 +9,7 @@
 #include "peerconfig.hpp"
 #include "serverconfig.hpp"
 #include "serverargparser.hpp"
+#include "platform.hpp"
 
 #ifdef MIR2X_BUILD_SERVER_GUI
 #include "mainwindow.hpp"
@@ -39,7 +40,8 @@ PodMonitorWindow         *g_podMonitorWindow;
 ActorMonitorWindow       *g_actorMonitorWindow;
 #endif
 
-int main(int argc, char *argv[])
+// the server's main(), Android has none, LocalServerService calls it by JNI, see serverjni.cpp
+int serverMain(int argc, char *argv[])
 {
     std::srand((unsigned int)std::time(nullptr));
     try{
@@ -132,3 +134,10 @@ int main(int argc, char *argv[])
     }
     return EXIT_FAILURE;
 }
+
+#if !MIR2X_PLATFORM_ANDROID
+int main(int argc, char *argv[])
+{
+    return serverMain(argc, argv);
+}
+#endif

@@ -294,9 +294,9 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-  # client only APK
+  # APK with the client and the local server
   native-android:
-    name: Android client (arm64-v8a, NDK clang)
+    name: Android client and local server (arm64-v8a, NDK clang)
     runs-on: ubuntu-26.04
     env:
       NDK_MAJOR: "30"

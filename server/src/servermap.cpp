@@ -10,7 +10,7 @@
 #include "dbcomid.hpp"
 #include "monster.hpp"
 #include "actorpod.hpp"
-#include "filesys.hpp"
+#include "scriptfs.hpp"
 #include "raiitimer.hpp"
 #include "mathf.hpp"
 #include "sysconst.hpp"
@@ -566,22 +566,23 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
     pfrCheck(execRawString(to_rawcstr(luaScript)));
 
     if(!g_serverArgParser->sharedConfig().disableMapScript){
-        pfrCheck(execFile([this]() -> std::string
+        const auto scriptName = [this]() -> std::string
         {
             const auto configScriptPath = g_serverArgParser->slave ? std::string{} : g_serverConfigHolder->get().scriptPath;
             const auto scriptPath = configScriptPath.empty() ? std::string("script/map") : (configScriptPath + "/map");
 
             const auto scriptName = str_printf("%s/%s.lua", scriptPath.c_str(), to_cstr(DBCOM_MAPRECORD(getServerMap()->ID()).name));
-            if(filesys::hasFile(scriptName.c_str())){
+            if(scriptfs::hasFile(scriptName.c_str())){
                 return scriptName;
             }
 
             const auto defaultScriptName = scriptPath + "/default.lua";
-            if(filesys::hasFile(defaultScriptName.c_str())){
+            if(scriptfs::hasFile(defaultScriptName.c_str())){
                 return defaultScriptName;
             }
             throw fflpanic("can't load proper script for map {}", to_cstr(DBCOM_MAPRECORD(getServerMap()->ID()).name));
-        }().c_str()));
+        }();
+        pfrCheck(execFile(scriptName.c_str(), scriptfs::readFile(scriptName.c_str())));
     }
 }
 
@@ -1730,7 +1731,7 @@ corof::awaitable<> ServerMap::loadNPChar()
     //                               |    +------------------------------------------- npc name
     //                               +------------------------------------------------ map name
     const std::regex regExpr(expr);
-    for(const auto &fileName: filesys::getFileList(scriptPath.c_str(), false, expr.c_str())){
+    for(const auto &fileName: scriptfs::getFileList(scriptPath.c_str(), expr.c_str())){
         std::match_results<std::string::const_iterator> result;
         if(std::regex_match(fileName.begin(), fileName.end(), result, regExpr)){
             SDInitNPChar sdINPC
