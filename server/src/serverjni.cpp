@@ -6,8 +6,7 @@
 #include <vector>
 #include <android/asset_manager.h>
 #include <android/asset_manager_jni.h>
-
-int serverMain(int, char *[]); // main.cpp
+#include "main.hpp"
 
 AAssetManager *g_assetManager = nullptr;
 
