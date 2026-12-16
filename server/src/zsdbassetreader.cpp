@@ -4,12 +4,14 @@
 #include "fflerror.hpp"
 #include "zsdbassetreader.hpp"
 
-ZSDBAssetReader::ZSDBAssetReader(AAssetManager *assetManager, const char *path)
-    : m_asset([assetManager, path]
+extern AAssetManager *g_assetManager;
+
+ZSDBAssetReader::ZSDBAssetReader(const char *path)
+    : m_asset([path]
       {
-          fflassert(assetManager);
+          fflassert(g_assetManager);
           fflassert(str_haschar(path));
-          return AAssetManager_open(assetManager, path, AASSET_MODE_RANDOM);
+          return AAssetManager_open(g_assetManager, path, AASSET_MODE_RANDOM);
       }())
 {
     if(!m_asset){
