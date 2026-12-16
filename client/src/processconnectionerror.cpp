@@ -22,25 +22,24 @@ extern ClientArgParser *g_clientArgParser;
 
 #if MIR2X_PLATFORM_ANDROID
 // the local server takes a few seconds to load, connections fail till it listens
-// each failure creates a new ProcessConnectionError, they retry till this SDL_GetTicks(), 0 if not waiting
+// has to outlive ProcessConnectionError since each failure creates a new ProcessConnectionError, they retry till this SDL_GetTicks(), 0 if not waiting
 static uint64_t s_localServerDeadline = 0;
 #endif
 
 ProcessConnectionError::ProcessConnectionError()
-    : m_board(
-            DIR_NONE,
+    : m_board(DIR_NONE,
             []{ return std::get<0>(g_sdlDevice->getWindowLogicalSize()) / 2; },
-            []{ return std::get<1>(g_sdlDevice->getWindowLogicalSize()) / 2; },
-            false)
+            []{ return std::get<1>(g_sdlDevice->getWindowLogicalSize()) / 2; }, false)
 {
 #if MIR2X_PLATFORM_ANDROID
-    if(s_localServerDeadline){
+    if(s_localServerDeadline > 0){
         if(SDL_GetTicks() < s_localServerDeadline){
             setState(StateLocalServer{.retryTime = SDL_GetTicks() + 500});
             return;
         }
 
-        // gave up, StateChoose says 127.0.0.1 can't be connected
+        // tried but gave up
+        // StateChoose says 127.0.0.1 can't be connected
         s_localServerDeadline = 0;
     }
     setState(StateChoose{});
@@ -51,9 +50,6 @@ ProcessConnectionError::ProcessConnectionError()
 
 void ProcessConnectionError::setState(State state)
 {
-    // shows the state's prompt
-    // the board hides itself before it calls onAccept or onReject, the callbacks call setState() for the next prompt
-
     m_state = std::move(state);
     const auto fnExit = []
     {
@@ -70,11 +66,11 @@ void ProcessConnectionError::setState(State state)
             if(inputState.badInput.empty()){
                 promptXMLStr = str_printf
                 (
-                    R"###( <layout>                                                                                                )###""\n"
-                    R"###(     <par align="center">无法连接到服务器<t color="red">%s</t>:<t color="red">%d</t></par>               )###""\n"
-                    R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par> )###""\n"
-                    R"###(     <par align="center">留空则重试此服务器，按<t color="red">NO</t>退出游戏</par>                       )###""\n"
-                    R"###( </layout>                                                                                               )###""\n",
+                    R"###( <layout>                                                                                                      )###""\n"
+                    R"###(     <par align="center">无法连接到服务器<t color="red">%s</t>:<t color="red">%d</t></par>                     )###""\n"
+                    R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>       )###""\n"
+                    R"###(     <par align="center">留空并选择<t color="red">YES</t>重试此服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
+                    R"###( </layout>                                                                                                     )###""\n",
 
                     host.c_str(), port,
                     g_clientArgParser->serverPort.first
@@ -83,11 +79,11 @@ void ProcessConnectionError::setState(State state)
             else{
                 promptXMLStr = str_printf
                 (
-                    R"###( <layout>                                                                                                                   )###""\n"
-                    R"###(     <par align="center">无效的输入<t color="red">%s</t></par>                                                              )###""\n"
-                    R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>                    )###""\n"
-                    R"###(     <par align="center">留空则重试服务器<t color="red">%s</t>:<t color="red">%d</t>，按<t color="red">NO</t>退出游戏</par> )###""\n"
-                    R"###( </layout>                                                                                                                  )###""\n",
+                    R"###( <layout>                                                                                                                                               )###""\n"
+                    R"###(     <par align="center">无效的输入<t color="red">%s</t></par>                                                                                          )###""\n"
+                    R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>                                                )###""\n"
+                    R"###(     <par align="center">留空并选择<t color="red">YES</t>重试服务器<t color="red">%s</t>:<t color="red">%d</t>，选择<t color="red">NO</t>退出游戏</par> )###""\n"
+                    R"###( </layout>                                                                                                                                              )###""\n",
 
                     inputState.badInput.c_str(),
                     g_clientArgParser->serverPort.first,
@@ -132,10 +128,11 @@ void ProcessConnectionError::setState(State state)
             (
                 R"###( <layout>                                                                                )###""\n"
                 R"###(     <par align="center">正在连接服务器<t color="red">%s</t>:<t color="red">%d</t></par> )###""\n"
-                R"###(     <par align="center">按<t color="red">NO</t>退出游戏</par>                           )###""\n"
+                R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                         )###""\n"
                 R"###( </layout>                                                                               )###""\n",
 
-                connectingState.host.c_str(), connectingState.port
+                connectingState.host.c_str(),
+                connectingState.port
             )),
 
             {}, false, nullptr, fnExit);
@@ -152,16 +149,16 @@ void ProcessConnectionError::setState(State state)
 #if MIR2X_PLATFORM_ANDROID
         [&fnExit, this](const StateChoose &)
         {
-            // type a server address, or run the server on this phone, LocalServerService
             const auto [host, port] = g_client->serverAddress();
             m_board.waitChoice(to_u8rawstr(str_printf
             (
                 R"###( <layout>                                                                                  )###""\n"
                 R"###(     <par align="center">无法连接到服务器<t color="red">%s</t>:<t color="red">%d</t></par> )###""\n"
-                R"###(     <par align="center">按<t color="red">NO</t>退出游戏</par>                             )###""\n"
+                R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                           )###""\n"
                 R"###( </layout>                                                                                 )###""\n",
 
-                host.c_str(), port
+                host.c_str(),
+                port
             )),
 
             {
@@ -186,10 +183,10 @@ void ProcessConnectionError::setState(State state)
         {
             m_board.waitChoice(to_u8rawstr
             (
-                R"###( <layout>                                                      )###""\n"
-                R"###(     <par align="center">正在启动本地服务器</par>              )###""\n"
-                R"###(     <par align="center">按<t color="red">NO</t>退出游戏</par> )###""\n"
-                R"###( </layout>                                                     )###""\n"
+                R"###( <layout>                                                        )###""\n"
+                R"###(     <par align="center">正在启动本地服务器</par>                )###""\n"
+                R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par> )###""\n"
+                R"###( </layout>                                                       )###""\n"
             ),
 
             {}, false, nullptr, fnExit);
@@ -209,11 +206,15 @@ void ProcessConnectionError::draw() const
 void ProcessConnectionError::update(double elapsed)
 {
 #if MIR2X_PLATFORM_ANDROID
-    if(auto localServer = std::get_if<StateLocalServer>(&m_state); localServer && localServer->retryTime && SDL_GetTicks() >= localServer->retryTime){
+    if(auto localServer = std::get_if<StateLocalServer>(&m_state);
+            localServer &&
+            localServer->retryTime &&
+            localServer->retryTime <= SDL_GetTicks()){
+
         localServer->retryTime = 0;
 
-        // LocalServerService doesn't set --client-port, the server listens on its default port
-        // a failure creates a new ProcessConnectionError, it retries till s_localServerDeadline
+        // LocalServerService doesn't set --client-port, server listens on its default port
+        // a failure creates a new ProcessConnectionError and it retries till s_localServerDeadline
 
         g_client->connectServer("127.0.0.1", argf::defVal::clientPort, []
         {
