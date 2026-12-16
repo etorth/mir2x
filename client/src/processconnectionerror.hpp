@@ -16,7 +16,7 @@ class ProcessConnectionError: public Process
 
 #if MIR2X_PLATFORM_ANDROID
         struct StateChoose      {};                                  // type a server address, or start the local server
-        struct StateLocalServer { uint64_t retryTime = 0; };         // connects 127.0.0.1 at this SDL_GetTicks(), 0 while a connection is pending
+        struct StateLocalServer { uint64_t retryTime = 0; };         // connects 127.0.0.1 at this SDL_GetTicks(), 0 means there is a connection attempt in progress
 #endif
 
 #if MIR2X_PLATFORM_ANDROID

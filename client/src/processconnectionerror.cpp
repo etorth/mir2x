@@ -211,10 +211,15 @@ void ProcessConnectionError::update(double elapsed)
             localServer->retryTime &&
             localServer->retryTime <= SDL_GetTicks()){
 
+        // there is a connection attempt in progress
+        // don't retry again
         localServer->retryTime = 0;
 
         // LocalServerService doesn't set --client-port, server listens on its default port
         // a failure creates a new ProcessConnectionError and it retries till s_localServerDeadline
+
+        // connectServer() only has callback when it succeeds
+        // when failed we recreate a new ProcessConnectionError and retry till s_localServerDeadline
 
         g_client->connectServer("127.0.0.1", argf::defVal::clientPort, []
         {
