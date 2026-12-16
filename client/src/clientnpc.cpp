@@ -1,5 +1,6 @@
 #include "uidf.hpp"
 #include "mathf.hpp"
+#include "sdlcolorf.hpp"
 #include "sdldevice.hpp"
 #include "clientnpc.hpp"
 #include "pngtexoffdb.hpp"

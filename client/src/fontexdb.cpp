@@ -1,4 +1,5 @@
 #include "colorf.hpp"
+#include "sdlcolorf.hpp"
 #include "fontexdb.hpp"
 #include "sdldevice.hpp"
 

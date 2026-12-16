@@ -16,6 +16,7 @@
 #include "mathf.hpp"
 #include "totype.hpp"
 #include "colorf.hpp"
+#include "sdlcolorf.hpp"
 #include "fflerror.hpp"
 #include "focustype.hpp"
 #include "serdesmsg.hpp"

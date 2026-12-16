@@ -161,9 +161,9 @@ endif()
 
 add_library(mir2x_common_deps INTERFACE)
 add_library(mir2x::common_deps ALIAS mir2x_common_deps)
+# no SDL, the client links it with mir2x::sdl3_ext, the server and the tools don't use it
 target_link_libraries(mir2x_common_deps INTERFACE
     mir2x::project_options
-    mir2x::sdl3
     mir2x::lua
     mir2x::header_deps
     Threads::Threads

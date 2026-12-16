@@ -2,9 +2,9 @@
 #include <array>
 #include <cstdint>
 #include <algorithm>
-#include <SDL3/SDL_pixels.h>
 
 // this header may be included in fltk widget code
+// the client's SDL_Color conversions are in client/src/sdlcolorf.hpp, common doesn't use SDL
 // fltk includes windows.h when compiling under windows, windows.h has a macro defined: RGB
 #undef RGB
 
@@ -177,26 +177,6 @@ namespace colorf
             result[i] = RGBA(round255(beginR + i * fdR), round255(beginG + i * fdG), round255(beginB + i * fdB), round255(beginA + i * fdA));
         }
         return result;
-    }
-
-    inline SDL_Color RGBA2SDLColor(uint8_t r, uint8_t g, uint8_t b, uint8_t a)
-    {
-        SDL_Color color;
-        color.r = r;
-        color.g = g;
-        color.b = b;
-        color.a = a;
-        return color;
-    }
-
-    inline SDL_Color RGBA2SDLColor(uint32_t color)
-    {
-        return RGBA2SDLColor(colorf::R(color), colorf::G(color), colorf::B(color), colorf::A(color));
-    }
-
-    inline uint32_t SDLColor2RGBA(const SDL_Color &color)
-    {
-        return RGBA(color.r, color.g, color.b, color.a);
     }
 
     inline uint32_t compColor(uint32_t color)

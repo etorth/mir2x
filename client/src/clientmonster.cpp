@@ -4,6 +4,7 @@
 #include "pathf.hpp"
 #include "totype.hpp"
 #include "dbcomid.hpp"
+#include "sdlcolorf.hpp"
 #include "clientmonster.hpp"
 #include "uidf.hpp"
 #include "mathf.hpp"
