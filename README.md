@@ -146,7 +146,7 @@ Use a new build directory or `--fresh` when switching an existing macOS build fr
 
 Work in progress: the APK builds, the client doesn't run on a phone yet.
 
-Build on Linux with the Android NDK r30, GCC 16 for the build host, JDK 17, Gradle 8.12+ and the Android SDK packages `platforms;android-35` and `build-tools;35.0.0`. `build.py --android-ndk` builds `libmain.so` (the client) and `libserver.so` (the server without its GUI) with the NDK clang for the vcpkg `arm64-android` triplet (Android 9, API 28), builds `zsdbmaker` for the build host with `--cxx-compiler` to pack the resources, and puts everything the Gradle project needs into `<build-dir>/build/android`:
+Build on Linux with the Android NDK r30, GCC 16 for the build host, JDK 17, Gradle 8.12+ and the Android SDK packages `platforms;android-35` and `build-tools;35.0.0`. `build.py --android-ndk` builds `libclient.so` (the client) and `libserver.so` (the server without its GUI) with the NDK clang for the vcpkg `arm64-android` triplet (Android 9, API 28), builds `zsdbmaker` for the build host with `--cxx-compiler` to pack the resources, and puts everything the Gradle project needs into `<build-dir>/build/android`:
 
 ```sh
 mkdir b_mir2x_android && cd b_mir2x_android

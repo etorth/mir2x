@@ -78,7 +78,7 @@ else()
 endif()
 
 if(ANDROID)
-    # client is linked as libmain.so, the server as libserver.so, all static code linked into them must be PIC
+    # client is linked as libclient.so, the server as libserver.so, all static code linked into them must be PIC
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
     # everything the Gradle project in client/android packs into the APK goes here, see client/src/CMakeLists.txt

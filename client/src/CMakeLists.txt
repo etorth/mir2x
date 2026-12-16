@@ -37,9 +37,8 @@ if(MIR2X_ENABLE_PINYIN_IME)
 endif()
 
 if(ANDROID)
-    # SDLActivity loads libmain.so and calls SDL_main from it
+    # SDLActivity loads libclient.so and calls SDL_main from it, see MainActivity.getLibraries()
     add_library(client SHARED ${CLIENT_MAIN_SRC})
-    set_target_properties(client PROPERTIES OUTPUT_NAME main)
 elseif(IOS)
     add_executable(client MACOSX_BUNDLE ${CLIENT_MAIN_SRC})
 else()
@@ -50,7 +49,7 @@ target_link_libraries(client PRIVATE client_objs)
 if(ANDROID)
     # everything the Gradle project in client/android packs into the APK, it has no install step:
     #
-    #     jniLibs/<abi>/libmain.so   : the client
+    #     jniLibs/<abi>/libclient.so : the client
     #     jniLibs/<abi>/libserver.so : the local server, see server/src/CMakeLists.txt
     #     assets/res                 : the packed client resources, the local server reads res/map/mapbin.zsdb too
     #     assets/server/script       : the local server's scripts
@@ -60,7 +59,7 @@ if(ANDROID)
     #
     set_target_properties(client PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${MIR2X_ANDROID_DIR}/jniLibs/${ANDROID_ABI})
 
-    # SDL is linked statically into libmain.so, SDLActivity needs its JNI_OnLoad to register SDL's native methods
+    # SDL is linked statically into libclient.so, SDLActivity needs its JNI_OnLoad to register SDL's native methods
     target_link_options(client PRIVATE -Wl,--undefined=JNI_OnLoad)
 
     mir2x_add_client_res(${MIR2X_ANDROID_DIR}/assets/res)
