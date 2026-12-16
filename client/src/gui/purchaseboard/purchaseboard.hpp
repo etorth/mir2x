@@ -1,6 +1,7 @@
 #pragma once
 #include <vector>
 #include <cstdint>
+#include <optional>
 #include "widget.hpp"
 #include "serdesmsg.hpp"
 #include "texslider.hpp"
@@ -33,6 +34,16 @@ class PurchaseBoard: public Widget
 
         constexpr static int m_lineW = 252 - 19;
         constexpr static int m_lineH =  57 - 15;
+
+    private:
+        constexpr static Widget::ROI m_listArea
+        {
+            .x = m_startX,
+            .y = m_startY,
+
+            .w = m_lineW,
+            .h = m_lineH * 3 + m_boxH,
+        };
 
     private:
         constexpr static Widget::ROI m_ext1GridArea
@@ -77,6 +88,15 @@ class PurchaseBoard: public Widget
     private:
         int m_selected = 0;
         std::vector<uint32_t> m_itemList;
+
+    private:
+        // touch only, a finger pressed on the item list drags it in whole rows
+        struct ListPress
+        {
+            float pressY = 0.0f;
+            float startValue = 0.0f; // m_slider's value at the press
+        };
+        std::optional<ListPress> m_listPress;
 
     private:
         ImageBoard m_bg;

@@ -320,6 +320,15 @@ bool PurchaseBoard::processEventDefault(const SDL_Event &event, bool valid, Widg
                 const int mouseDX = to_d(event.button.x) - remapX;
                 const int mouseDY = to_d(event.button.y) - remapY;
 
+                m_listPress.reset();
+                if(SDLDevice::touchInput() && (event.button.button == SDL_BUTTON_LEFT) && m_listArea.in(mouseDX, mouseDY)){
+                    m_listPress = ListPress
+                    {
+                        .pressY = event.button.y,
+                        .startValue = m_slider.getValue(),
+                    };
+                }
+
                 for(int i = 0; i < 4; ++i){
                     const Widget::ROI select
                     {
@@ -347,21 +356,32 @@ bool PurchaseBoard::processEventDefault(const SDL_Event &event, bool valid, Widg
                 }
                 break;
             }
+        case SDL_EVENT_MOUSE_MOTION:
+            {
+                if(m_listPress.has_value()){
+                    if(!(event.motion.state & SDL_BUTTON_LMASK)){
+                        m_listPress.reset(); // the button up went to another widget
+                    }
+                    else if(m_itemList.size() > 4){
+                        const float rows = (m_listPress->pressY - event.motion.y) / m_lineH; // dragging up shows later items
+                        m_slider.setValue(m_listPress->startValue + rows / (m_itemList.size() - 4), false);
+                    }
+                }
+                break;
+            }
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            {
+                if(event.button.button == SDL_BUTTON_LEFT){
+                    m_listPress.reset();
+                }
+                break;
+            }
         case SDL_EVENT_MOUSE_WHEEL:
             {
-                const Widget::ROI select
-                {
-                    .x = m_startX,
-                    .y = m_startY,
-
-                    .w = m_lineW,
-                    .h = m_lineH * 3 + m_boxH,
-                };
-
                 const int mouseDX = to_d(event.wheel.mouse_x) - remapX;
                 const int mouseDY = to_d(event.wheel.mouse_y) - remapY;
 
-                if(select.in(mouseDX, mouseDY)){
+                if(m_listArea.in(mouseDX, mouseDY)){
                     if(m_itemList.size() > 4){
                         m_slider.addValue((to_d(event.wheel.y) > 0 ? -1.0 : 1.0) / (m_itemList.size() - 4), false);
                     }
