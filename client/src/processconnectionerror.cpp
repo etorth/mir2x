@@ -215,8 +215,8 @@ void ProcessConnectionError::update(double elapsed)
         // don't retry again
         localServer->retryTime = 0;
 
-        // LocalServerService doesn't set --client-port, server listens on its default port
-        // a failure creates a new ProcessConnectionError and it retries till s_localServerDeadline
+        // LocalServerService doesn't set --client-port
+        // server listens on its default port
 
         // connectServer() only has callback when it succeeds
         // when failed we recreate a new ProcessConnectionError and retry till s_localServerDeadline
