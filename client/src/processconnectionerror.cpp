@@ -24,10 +24,10 @@ extern ClientArgParser *g_clientArgParser;
 static uint64_t s_localServerDeadline = 0;
 
 static const char *s_localServerXMLStr =
-    R"###( <layout>                                                )###""\n"
-    R"###(     <par align="center">正在启动本地服务器</par>        )###""\n"
-    R"###(     <par align="center">按NO退出游戏</par>              )###""\n"
-    R"###( </layout>                                               )###""\n";
+    R"###( <layout>                                                      )###""\n"
+    R"###(     <par align="center">正在启动本地服务器</par>              )###""\n"
+    R"###(     <par align="center">按<t color="red">NO</t>退出游戏</par> )###""\n"
+    R"###( </layout>                                                     )###""\n";
 #endif
 
 ProcessConnectionError::ProcessConnectionError()
@@ -56,11 +56,11 @@ ProcessConnectionError::ProcessConnectionError()
     const auto [host, port] = g_client->serverAddress();
     m_promptXMLStr = str_printf
     (
-        R"###( <layout>                                                                             )###""\n"
-        R"###(     <par align="center">无法连接到服务器<t color="red">%s:%d</t></par>               )###""\n"
-        R"###(     <par align="center">请输入服务器<t color="red">地址:端口</t>，默认端口为%d</par> )###""\n"
-        R"###(     <par align="center">留空则重试此服务器，按NO退出游戏</par>                       )###""\n"
-        R"###( </layout>                                                                            )###""\n",
+        R"###( <layout>                                                                                                )###""\n"
+        R"###(     <par align="center">无法连接到服务器<t color="red">%s</t>:<t color="red">%d</t></par>               )###""\n"
+        R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par> )###""\n"
+        R"###(     <par align="center">留空则重试此服务器，按<t color="red">NO</t>退出游戏</par>                       )###""\n"
+        R"###( </layout>                                                                                               )###""\n",
 
         host.c_str(), port,
         g_clientArgParser->serverPort.first
@@ -85,10 +85,10 @@ void ProcessConnectionError::prompt()
         const auto [host, port] = g_client->serverAddress();
         m_board.waitChoice(to_u8rawstr(str_printf
         (
-            R"###( <layout>                                                               )###""\n"
-            R"###(     <par align="center">无法连接到服务器<t color="red">%s:%d</t></par> )###""\n"
-            R"###(     <par align="center">按NO退出游戏</par>                             )###""\n"
-            R"###( </layout>                                                              )###""\n",
+            R"###( <layout>                                                                                  )###""\n"
+            R"###(     <par align="center">无法连接到服务器<t color="red">%s</t>:<t color="red">%d</t></par> )###""\n"
+            R"###(     <par align="center">按<t color="red">NO</t>退出游戏</par>                             )###""\n"
+            R"###( </layout>                                                                                 )###""\n",
 
             host.c_str(), port
         )),
@@ -135,11 +135,11 @@ void ProcessConnectionError::prompt()
                 const auto [lastHost, lastPort] = g_client->serverAddress();
                 m_promptXMLStr = str_printf
                 (
-                    R"###( <layout>                                                                             )###""\n"
-                    R"###(     <par align="center">无效的输入<t color="red">%s</t></par>                        )###""\n"
-                    R"###(     <par align="center">请输入服务器<t color="red">地址:端口</t>，默认端口为%d</par> )###""\n"
-                    R"###(     <par align="center">留空则重试服务器<t color="red">%s:%d</t>，按NO退出游戏</par> )###""\n"
-                    R"###( </layout>                                                                            )###""\n",
+                    R"###( <layout>                                                                                                                   )###""\n"
+                    R"###(     <par align="center">无效的输入<t color="red">%s</t></par>                                                              )###""\n"
+                    R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>                    )###""\n"
+                    R"###(     <par align="center">留空则重试服务器<t color="red">%s</t>:<t color="red">%d</t>，按<t color="red">NO</t>退出游戏</par> )###""\n"
+                    R"###( </layout>                                                                                                                  )###""\n",
 
                     addr.c_str(),
                     g_clientArgParser->serverPort.first,
@@ -177,10 +177,10 @@ void ProcessConnectionError::connectServer(std::string host, int port)
     m_connecting = true;
     m_promptXMLStr = str_printf
     (
-        R"###( <layout>                                                             )###""\n"
-        R"###(     <par align="center">正在连接服务器<t color="red">%s:%d</t></par> )###""\n"
-        R"###(     <par align="center">按NO退出游戏</par>                           )###""\n"
-        R"###( </layout>                                                            )###""\n",
+        R"###( <layout>                                                                                )###""\n"
+        R"###(     <par align="center">正在连接服务器<t color="red">%s</t>:<t color="red">%d</t></par> )###""\n"
+        R"###(     <par align="center">按<t color="red">NO</t>退出游戏</par>                           )###""\n"
+        R"###( </layout>                                                                               )###""\n",
 
         host.c_str(), port
     );
