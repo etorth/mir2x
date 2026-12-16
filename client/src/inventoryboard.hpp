@@ -122,6 +122,14 @@ class InventoryBoard: public Widget
         bool processEventDefault(const SDL_Event &, bool, Widget::ROIMap) override;
 
     private:
+        // on mobile, cuts whole grid rows out of the middle of the frame, the board stays within 90% of the window height
+        // the board's y in [0, cutY()) draws the frame as is, y >= cutY() draws the frame at y + cutH()
+        int cutRows() const;
+        int cutY() const;
+        int cutH() const;
+        int gridRows() const; // rows shown, SYS_INVGRIDGH - cutRows()
+
+    private:
         size_t getStartRow() const;
         size_t getRowCount() const;
 

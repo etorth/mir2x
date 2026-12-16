@@ -6,6 +6,7 @@
 #include "mathf.hpp"
 #include "parserf.hpp"
 #include "xmlf.hpp"
+#include "platform.hpp"
 #include "pngtexdb.hpp"
 #include "progusedb.hpp"
 #include "sdldevice.hpp"
@@ -64,7 +65,7 @@ InventoryBoard::InventoryBoard(InventoryBoard::InitArgs args)
               .x = 410,
               .y = 63,
               .w = 8,
-              .h = 369,
+              .h = [this]{ return 369 - cutH(); },
               .v = true,
           },
 
@@ -90,7 +91,7 @@ InventoryBoard::InventoryBoard(InventoryBoard::InitArgs args)
     , m_closeButton
       {{
           .x = 394,
-          .y = 498,
+          .y = [this]{ return 498 - cutH(); },
 
           .texAniOpt = 0X0000001C,
 
@@ -107,7 +108,7 @@ InventoryBoard::InventoryBoard(InventoryBoard::InitArgs args)
     , m_invOpButton
       {{
           .x = m_invOpButtonX + 3,
-          .y = m_invOpButtonY + 3,
+          .y = [this]{ return m_invOpButtonY + 3 - cutH(); },
 
           .texIDFunc = [this](int state) -> TritexButton::AniFrameOpt
           {
@@ -153,7 +154,7 @@ InventoryBoard::InventoryBoard(InventoryBoard::InitArgs args)
       {{
           .dir = DIR_NONE,
           .x = 132,
-          .y = 486,
+          .y = [this]{ return 486 - cutH(); },
 
           .textFunc = [this] -> std::string
           {
@@ -178,7 +179,7 @@ InventoryBoard::InventoryBoard(InventoryBoard::InitArgs args)
       {{
           .dir = DIR_NONE,
           .x = 132,
-          .y = 503,
+          .y = [this]{ return 503 - cutH(); },
 
           .textFunc = [this]{ return str_ksep(m_invOpCost, ','); },
           .font
@@ -196,7 +197,7 @@ InventoryBoard::InventoryBoard(InventoryBoard::InitArgs args)
     }
 
     setW(SDLDeviceHelper::getTextureWidth (texPtr));
-    setH(SDLDeviceHelper::getTextureHeight(texPtr));
+    setH([frameH = SDLDeviceHelper::getTextureHeight(texPtr), this]{ return frameH - cutH(); });
 }
 
 void InventoryBoard::drawItem(int dstX, int dstY, size_t startRow, const PackBin &bin, uint32_t fillColor) const
@@ -231,7 +232,7 @@ void InventoryBoard::drawItem(int dstX, int dstY, size_t startRow, const PackBin
                         drawSrcH,
 
                         0, 0, -1, -1,
-                        viewX, viewY, SYS_INVGRIDPW * SYS_INVGRIDGW, SYS_INVGRIDPH * SYS_INVGRIDGH)){
+                        viewX, viewY, SYS_INVGRIDPW * SYS_INVGRIDGW, SYS_INVGRIDPH * gridRows())){
                 g_sdlDevice->drawTexture(texPtr, drawDstX, drawDstY, drawSrcX, drawSrcY, drawSrcW, drawSrcH);
             }
 
@@ -240,7 +241,7 @@ void InventoryBoard::drawItem(int dstX, int dstY, size_t startRow, const PackBin
             int binGridW = bin.w;
             int binGridH = bin.h;
 
-            if(mathf::rectangleOverlapRegion<int>(0, startRow, SYS_INVGRIDGW, SYS_INVGRIDGH, binGridX, binGridY, binGridW, binGridH)){
+            if(mathf::rectangleOverlapRegion<int>(0, startRow, SYS_INVGRIDGW, gridRows(), binGridX, binGridY, binGridW, binGridH)){
                 g_sdlDevice->fillRectangle(fillColor,
                         startX + binGridX * SYS_INVGRIDPW,
                         startY + binGridY * SYS_INVGRIDPH, // startY is for (0, 0), not for (0, startRow)
@@ -286,7 +287,16 @@ void InventoryBoard::drawDefault(Widget::ROIMap m) const
     const auto startOffY = m.y - m.ro->y;
 
     if(auto texPtr = g_progUseDB->retrieve(0X0000001B)){
-        g_sdlDevice->drawTexture(texPtr, m.x, m.y, m.ro->x, m.ro->y, m.ro->w, m.ro->h);
+        const int roiY0 = m.ro->y;
+        const int roiY1 = m.ro->y + m.ro->h;
+
+        if(const int drawY1 = std::min<int>(roiY1, cutY()); roiY0 < drawY1){
+            g_sdlDevice->drawTexture(texPtr, m.x, m.y, m.ro->x, roiY0, m.ro->w, drawY1 - roiY0);
+        }
+
+        if(const int drawY0 = std::max<int>(roiY0, cutY()); drawY0 < roiY1){
+            g_sdlDevice->drawTexture(texPtr, m.x, m.y + drawY0 - roiY0, m.ro->x, drawY0 + cutH(), m.ro->w, roiY1 - drawY0);
+        }
     }
 
     const auto myHeroPtr = m_processRun->getMyHero();
@@ -323,7 +333,7 @@ void InventoryBoard::drawDefault(Widget::ROIMap m) const
         drawChild(&m_sortButton, m);
     }
     else if(m_selectedIndex >= 0){
-        g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X0000B0), startOffX + m_invOpButtonX, startOffY + m_invOpButtonY);
+        g_sdlDevice->drawTexture(g_progUseDB->retrieve(0X0000B0), startOffX + m_invOpButtonX, startOffY + m_invOpButtonY - cutH());
         drawChild(&m_invOpButton, m);
         if(m_invOpCost >= 0){
             drawChild(&m_invOpCostStr, m);
@@ -531,10 +541,10 @@ bool InventoryBoard::processEventDefault(const SDL_Event &event, bool valid, Wid
         case SDL_EVENT_MOUSE_WHEEL:
             {
                 const auto [mousePX, mousePY] = g_sdlDevice->getMousePLoc();
-                if(mathf::pointInRectangle<int>(mousePX, mousePY, startXOff + m_invGridX0, startYOff + m_invGridY0, SYS_INVGRIDGW * SYS_INVGRIDPW, SYS_INVGRIDGH * SYS_INVGRIDPH)){
+                if(mathf::pointInRectangle<int>(mousePX, mousePY, startXOff + m_invGridX0, startYOff + m_invGridY0, SYS_INVGRIDGW * SYS_INVGRIDPW, gridRows() * SYS_INVGRIDPH)){
                     const auto rowCount = getRowCount();
-                    if(rowCount > SYS_INVGRIDGH){
-                        m_slider.addValue((to_d(event.wheel.y) > 0 ? -1.0 : 1.0) / (rowCount - SYS_INVGRIDGH), false);
+                    if(const auto rows = to_uz(gridRows()); rowCount > rows){
+                        m_slider.addValue((to_d(event.wheel.y) > 0 ? -1.0 : 1.0) / (rowCount - rows), false);
                     }
                     return consumeFocus(true);
                 }
@@ -564,10 +574,43 @@ size_t InventoryBoard::getRowCount() const
 size_t InventoryBoard::getStartRow() const
 {
     const size_t rowCount = getRowCount();
-    if(rowCount <= SYS_INVGRIDGH){
+    const size_t rows = to_uz(gridRows());
+
+    if(rowCount <= rows){
         return 0;
     }
-    return std::lround((rowCount - SYS_INVGRIDGH) * m_slider.getValue());
+    return std::lround((rowCount - rows) * m_slider.getValue());
+}
+
+int InventoryBoard::cutRows() const
+{
+    if(!MIR2X_PLATFORM_MOBILE){
+        return 0; // the default 800x600 desktop window is 2 pixels short of the 90%, keeps the full frame
+    }
+
+    const int frameH = SDLDeviceHelper::getTextureHeight(g_progUseDB->retrieve(0X0000001B));
+    const int maxH = g_sdlDevice->getWindowLogicalHeight() * 9 / 10;
+
+    if(frameH <= maxH){
+        return 0;
+    }
+    return std::min<int>((frameH - maxH + SYS_INVGRIDPH - 1) / SYS_INVGRIDPH, SYS_INVGRIDGH - 1); // keeps one row at least
+}
+
+int InventoryBoard::cutY() const
+{
+    // on a grid line, half of the rows shown stay above it
+    return m_invGridY0 + (gridRows() / 2) * SYS_INVGRIDPH;
+}
+
+int InventoryBoard::cutH() const
+{
+    return cutRows() * SYS_INVGRIDPH;
+}
+
+int InventoryBoard::gridRows() const
+{
+    return SYS_INVGRIDGH - cutRows();
 }
 
 int InventoryBoard::getPackBinIndex(int locPDX, int locPDY) const
@@ -595,7 +638,7 @@ std::tuple<int, int> InventoryBoard::getInvGrid(int locPDX, int locPDY) const
     const int gridPX0 = m_invGridX0;
     const int gridPY0 = m_invGridY0;
 
-    if(!mathf::pointInRectangle<int>(locPDX, locPDY, gridPX0, gridPY0, SYS_INVGRIDGW * SYS_INVGRIDPW, SYS_INVGRIDGH * SYS_INVGRIDPH)){
+    if(!mathf::pointInRectangle<int>(locPDX, locPDY, gridPX0, gridPY0, SYS_INVGRIDGW * SYS_INVGRIDPW, gridRows() * SYS_INVGRIDPH)){
         return {-1, -1};
     }
 
