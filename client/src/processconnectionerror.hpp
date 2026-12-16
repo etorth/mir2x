@@ -2,6 +2,7 @@
 #include <string>
 #include <cstdint>
 #include <utility>
+#include <variant>
 #include <optional>
 #include "platform.hpp"
 #include "process.hpp"
@@ -10,17 +11,25 @@
 class ProcessConnectionError: public Process
 {
     private:
+        struct StateInput       { std::string badInput; };           // type a server address, badInput is the input rejected last time, empty for the first prompt
+        struct StateConnecting  { std::string host; int port = 0; }; // waits for g_client->connectServer(), a failure creates a new ProcessConnectionError
+
+#if MIR2X_PLATFORM_ANDROID
+        struct StateChoose      {};                                  // type a server address, or start the local server
+        struct StateLocalServer { uint64_t retryTime = 0; };         // connects 127.0.0.1 at this SDL_GetTicks(), 0 while a connection is pending
+#endif
+
+#if MIR2X_PLATFORM_ANDROID
+        using State = std::variant<StateInput, StateConnecting, StateChoose, StateLocalServer>;
+#else
+        using State = std::variant<StateInput, StateConnecting>;
+#endif
+
+    private:
         InputStringBoard m_board;
 
     private:
-        bool m_connecting = false;
-        std::string m_promptXMLStr;
-
-#if MIR2X_PLATFORM_ANDROID
-    private:
-        bool m_addressInput = false; // chose to type a server address, not the local server
-        uint64_t m_retryTime = 0;    // SDL_GetTicks() to connect the local server again, 0 if not waiting
-#endif
+        State m_state;
 
     public:
         ProcessConnectionError();
@@ -32,13 +41,11 @@ class ProcessConnectionError: public Process
         }
 
     private:
-        void prompt();
-        void connectServer(std::string, int);
+        void setState(State);
 
 #if MIR2X_PLATFORM_ANDROID
     private:
         void startLocalServer();
-        static void connectLocalServer();
 #endif
 
     public:
