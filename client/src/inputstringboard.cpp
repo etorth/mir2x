@@ -98,8 +98,8 @@ InputStringBoard::InputStringBoard(
 
           .onCR = [this]
           {
+              setShow(false); // before the callback, it may open the next prompt
               acceptInput();
-              setShow(false);
           },
 
           .codeXfer = [argSecurity, codeMask = utf8f::str2code("*")](uint32_t codePoint)
@@ -127,8 +127,8 @@ InputStringBoard::InputStringBoard(
 
           .onTrigger = [this](Widget *, int)
           {
+              setShow(false); // before the callback, it may open the next prompt
               acceptInput();
-              setShow(false);
           },
 
           .parent{this},
