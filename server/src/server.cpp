@@ -411,12 +411,12 @@ void Server::loadMapBinDB()
     }();
 
 #if MIR2X_PLATFORM_ANDROID
-    // the map is inside the APK, mapPath is an asset path, e.g. res/map/mapbin.zsdb
-    if(!g_mapBinDB->load(std::make_unique<ZSDBAssetReader>(mapPath.c_str())))
+    using MapBinReader = ZSDBAssetReader; // the map is inside the APK, mapPath is an asset path, e.g. res/map/mapbin.zsdb
 #else
-    if(!g_mapBinDB->load(std::make_unique<ZSDBFileReader>(mapPath.c_str())))
+    using MapBinReader = ZSDBFileReader;
 #endif
-    {
+
+    if(!g_mapBinDB->load(std::make_unique<MapBinReader>(mapPath.c_str()))){
         throw fflpanic("Failed to load mapbindb");
     }
 }
