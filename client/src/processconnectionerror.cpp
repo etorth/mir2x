@@ -212,7 +212,9 @@ void ProcessConnectionError::update(double elapsed)
 #if MIR2X_PLATFORM_ANDROID
 void ProcessConnectionError::startLocalServer()
 {
-    // MainActivity.startLocalServer() binds LocalServerService, it runs the server in its own process
+    // MainActivity.startLocalServer() binds LocalServerService
+    // it runs the server in its own process
+
     auto env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
     auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
 
