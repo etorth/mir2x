@@ -14,11 +14,11 @@
 extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
 
-SkillBoard::SkillBoard(int argX, int argY, ProcessRun *runPtr, Widget *argParent, bool argAutoDelete)
+SkillBoard::SkillBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *runPtr, Widget *argParent, bool argAutoDelete)
     : Widget
       {{
-          .x = argX,
-          .y = argY,
+          .x = std::move(argX),
+          .y = std::move(argY),
 
           .parent
           {

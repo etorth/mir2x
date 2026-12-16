@@ -29,8 +29,8 @@ class HorseBoard: public Widget
         HorseBoard(
                 dir8_t,
 
-                int,
-                int,
+                Widget::VarInt,
+                Widget::VarInt,
 
                 ProcessRun *,
 

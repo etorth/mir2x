@@ -166,7 +166,7 @@ class SkillBoard: public Widget
         std::optional<MagicDrag> m_magicDrag;
 
     public:
-        SkillBoard(int, int, ProcessRun *, Widget * = nullptr, bool = false);
+        SkillBoard(Widget::VarInt, Widget::VarInt, ProcessRun *, Widget * = nullptr, bool = false);
 
     public:
         void drawTabName(Widget::ROIMap) const;

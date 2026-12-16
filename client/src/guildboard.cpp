@@ -31,11 +31,11 @@ static std::string noticeXML(const std::string &notice)
     return xml + "</layout>";
 }
 
-GuildBoard::GuildBoard(int argX, int argY, ProcessRun *runPtr, Widget *argParent, bool argAutoDelete)
+GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *runPtr, Widget *argParent, bool argAutoDelete)
     : Widget
       {{
-          .x = argX,
-          .y = argY,
+          .x = std::move(argX),
+          .y = std::move(argY),
           .w = 594,
           .h = 444,
 

@@ -51,10 +51,13 @@ GUIManager::GUIManager(ProcessRun *argProc)
           argProc,
       }
 
+    // boards open around the window center, they follow it when the window resizes
+    // a drag adds an offset, see Widget::moveBy()
+
     , m_friendChatBoard
       {
-          g_sdlDevice->getWindowLogicalWidth()  / 2 - 250,
-          g_sdlDevice->getWindowLogicalHeight() / 2 - 250,
+          []{ return g_sdlDevice->getWindowLogicalWidth()  / 2 - 250; },
+          []{ return g_sdlDevice->getWindowLogicalHeight() / 2 - 250; },
           argProc,
           this,
       }
@@ -62,24 +65,24 @@ GUIManager::GUIManager(ProcessRun *argProc)
     , m_horseBoard
       {
           DIR_UPLEFT,
-          g_sdlDevice->getWindowLogicalWidth()  / 2 - 128,
-          g_sdlDevice->getWindowLogicalHeight() / 2 - 161,
+          []{ return g_sdlDevice->getWindowLogicalWidth()  / 2 - 128; },
+          []{ return g_sdlDevice->getWindowLogicalHeight() / 2 - 161; },
           argProc,
           this,
       }
 
     , m_skillBoard
       {
-          g_sdlDevice->getWindowLogicalWidth()  / 2 - 180,
-          g_sdlDevice->getWindowLogicalHeight() / 2 - 224,
+          []{ return g_sdlDevice->getWindowLogicalWidth()  / 2 - 180; },
+          []{ return g_sdlDevice->getWindowLogicalHeight() / 2 - 224; },
           argProc,
           this,
       }
 
     , m_guildBoard
       {
-          g_sdlDevice->getWindowLogicalWidth()  / 2 - 297,
-          g_sdlDevice->getWindowLogicalHeight() / 2 - 222,
+          []{ return g_sdlDevice->getWindowLogicalWidth()  / 2 - 297; },
+          []{ return g_sdlDevice->getWindowLogicalHeight() / 2 - 222; },
           argProc,
           this,
       }
@@ -112,8 +115,8 @@ GUIManager::GUIManager(ProcessRun *argProc)
 
     , m_stallBoard
       {{
-          .x = std::max<int>(0, g_sdlDevice->getWindowLogicalWidth() / 2 - 141 - 282),
-          .y = g_sdlDevice->getWindowLogicalHeight() / 2 - 233,
+          .x = []{ return std::max<int>(0, g_sdlDevice->getWindowLogicalWidth() / 2 - 141 - 282); },
+          .y = []{ return g_sdlDevice->getWindowLogicalHeight() / 2 - 233; },
 
           .runProc = argProc,
           .parent{this},
@@ -132,16 +135,16 @@ GUIManager::GUIManager(ProcessRun *argProc)
 
     , m_teamStateBoard
       {
-          g_sdlDevice->getWindowLogicalWidth()  / 2 - 300,
-          g_sdlDevice->getWindowLogicalHeight() / 2 - 220,
+          []{ return g_sdlDevice->getWindowLogicalWidth()  / 2 - 300; },
+          []{ return g_sdlDevice->getWindowLogicalHeight() / 2 - 220; },
           argProc,
           this,
       }
 
     , m_inventoryBoard
       {{
-          .x = g_sdlDevice->getWindowLogicalWidth()  / 2 - 141,
-          .y = g_sdlDevice->getWindowLogicalHeight() / 2 - 233,
+          .x = []{ return g_sdlDevice->getWindowLogicalWidth()  / 2 - 141; },
+          .y = [this]{ return (g_sdlDevice->getWindowLogicalHeight() - m_inventoryBoard.h()) / 2; }, // h() is smaller on mobile, see InventoryBoard::cutRows()
 
           .runProc = argProc,
           .parent{this},
@@ -150,8 +153,8 @@ GUIManager::GUIManager(ProcessRun *argProc)
     , m_questStateBoard
       {
           DIR_UPLEFT,
-          g_sdlDevice->getWindowLogicalWidth()  / 2 - 145,
-          g_sdlDevice->getWindowLogicalHeight() / 2 - 223,
+          []{ return g_sdlDevice->getWindowLogicalWidth()  / 2 - 145; },
+          []{ return g_sdlDevice->getWindowLogicalHeight() / 2 - 223; },
           argProc,
           this,
       }
@@ -160,15 +163,15 @@ GUIManager::GUIManager(ProcessRun *argProc)
       {
           DIR_UPLEFT,
           0,
-          g_sdlDevice->getWindowLogicalHeight() - m_controlBoard.h() - 48,
+          [this]{ return g_sdlDevice->getWindowLogicalHeight() - m_controlBoard.h() - 48; },
           argProc,
           this,
       }
 
     , m_myHeroStateBoard
       {
-          g_sdlDevice->getWindowLogicalWidth()  / 2 - 164,
-          g_sdlDevice->getWindowLogicalHeight() / 2 - 233,
+          []{ return g_sdlDevice->getWindowLogicalWidth()  / 2 - 164; },
+          []{ return g_sdlDevice->getWindowLogicalHeight() / 2 - 233; },
           argProc,
           this,
       }
@@ -176,15 +179,15 @@ GUIManager::GUIManager(ProcessRun *argProc)
     , m_inputStringBoard
       {
           DIR_UPLEFT,
-          g_sdlDevice->getWindowLogicalWidth()  / 2 - 179,
-          g_sdlDevice->getWindowLogicalHeight() / 2 - 134,
+          []{ return g_sdlDevice->getWindowLogicalWidth()  / 2 - 179; },
+          []{ return g_sdlDevice->getWindowLogicalHeight() / 2 - 134; },
           false,
       }
 
     , m_runtimeConfigBoard
       {
-          g_sdlDevice->getWindowLogicalWidth()  / 2 - 255,
-          g_sdlDevice->getWindowLogicalHeight() / 2 - 234,
+          []{ return g_sdlDevice->getWindowLogicalWidth()  / 2 - 255; },
+          []{ return g_sdlDevice->getWindowLogicalHeight() / 2 - 234; },
 
           600,
           480,

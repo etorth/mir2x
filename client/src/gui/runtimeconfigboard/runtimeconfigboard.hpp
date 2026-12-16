@@ -65,7 +65,7 @@ class RuntimeConfigBoard: public Widget
         ProcessRun *m_processRun;
 
     public:
-        RuntimeConfigBoard(int, int, int, int, ProcessRun *, Widget * = nullptr, bool = false);
+        RuntimeConfigBoard(Widget::VarInt, Widget::VarInt, int, int, ProcessRun *, Widget * = nullptr, bool = false);
 
     public:
         void drawDefault(Widget::ROIMap) const override;

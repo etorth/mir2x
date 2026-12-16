@@ -24,8 +24,8 @@ extern SDLDevice *g_sdlDevice;
 InventoryBoard::InventoryBoard(InventoryBoard::InitArgs args)
     : Widget
       {{
-          .x = args.x,
-          .y = args.y,
+          .x = std::move(args.x),
+          .y = std::move(args.y),
 
           .parent = std::move(args.parent),
       }}

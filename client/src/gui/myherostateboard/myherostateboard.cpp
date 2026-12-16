@@ -18,11 +18,11 @@ extern SoundEffectDB *g_seffDB;
 extern SDLDevice *g_sdlDevice;
 extern ClientArgParser *g_clientArgParser;
 
-MyHeroStateBoard::MyHeroStateBoard(int argX, int argY, ProcessRun *runPtr, Widget *argParent, bool argAutoDelete)
+MyHeroStateBoard::MyHeroStateBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *runPtr, Widget *argParent, bool argAutoDelete)
     : Widget
       {{
-          .x = argX,
-          .y = argY,
+          .x = std::move(argX),
+          .y = std::move(argY),
           .parent
           {
               .widget = argParent,

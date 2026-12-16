@@ -55,8 +55,8 @@ class QuickAccessBoard: public Widget
 
     public:
         QuickAccessBoard(dir8_t,
-                int,
-                int,
+                Widget::VarInt,
+                Widget::VarInt,
 
                 ProcessRun *,
 

@@ -100,7 +100,7 @@ class GuildBoard: public Widget
         TexSlider m_slider;
 
     public:
-        GuildBoard(int, int, ProcessRun *, Widget * = nullptr, bool = false);
+        GuildBoard(Widget::VarInt, Widget::VarInt, ProcessRun *, Widget * = nullptr, bool = false);
 
     public:
         bool processEventDefault(const SDL_Event &, bool, Widget::ROIMap) override;

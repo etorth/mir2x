@@ -8,8 +8,8 @@ extern SDLDevice *g_sdlDevice;
 HorseBoard::HorseBoard(
         dir8_t argDir,
 
-        int argX,
-        int argY,
+        Widget::VarInt argX,
+        Widget::VarInt argY,
 
         ProcessRun *argProc,
 
@@ -20,8 +20,8 @@ HorseBoard::HorseBoard(
       {{
           .dir = argDir,
 
-          .x = argX,
-          .y = argY,
+          .x = std::move(argX),
+          .y = std::move(argY),
 
           .w = 257,
           .h = 322,

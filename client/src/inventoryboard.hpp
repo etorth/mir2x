@@ -23,8 +23,8 @@ class InventoryBoard: public Widget
     private:
         struct InitArgs final
         {
-            int x = 0;
-            int y = 0;
+            Widget::VarInt x = 0;
+            Widget::VarInt y = 0;
 
             ProcessRun *runProc {};
             Widget::WADPair parent{};

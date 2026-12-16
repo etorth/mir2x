@@ -35,7 +35,7 @@ class MyHeroStateBoard: public Widget
         bool m_dragBoard = false; // left press landed on empty board space, motion moves the board
 
     public:
-        MyHeroStateBoard(int, int, ProcessRun *, Widget * = nullptr, bool = false);
+        MyHeroStateBoard(Widget::VarInt, Widget::VarInt, ProcessRun *, Widget * = nullptr, bool = false);
 
     public:
         void updateDefault(double) override;

@@ -46,8 +46,8 @@ class QuestStateBoard: public Widget
     public:
         QuestStateBoard(
                 dir8_t,
-                int,
-                int,
+                Widget::VarInt,
+                Widget::VarInt,
 
                 ProcessRun *,
 

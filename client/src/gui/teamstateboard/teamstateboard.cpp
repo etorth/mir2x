@@ -8,11 +8,11 @@
 #include "teamstateboard.hpp"
 
 extern SDLDevice *g_sdlDevice;
-TeamStateBoard::TeamStateBoard(int argX, int argY, ProcessRun *runPtr, Widget *argParent, bool argAutoDelete)
+TeamStateBoard::TeamStateBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *runPtr, Widget *argParent, bool argAutoDelete)
     : Widget
       {{
-          .x = argX,
-          .y = argY,
+          .x = std::move(argX),
+          .y = std::move(argY),
           .w = m_boardW,
           .h = m_boardH,
 

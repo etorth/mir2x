@@ -40,11 +40,11 @@ extern ClientArgParser *g_clientArgParser;
     __VA_ARGS__ __VA_OPT__(,) true \
 }
 
-RuntimeConfigBoard::RuntimeConfigBoard(int argX, int argY, int argW, int argH, ProcessRun *proc, Widget *argParent, bool argAutoDelete)
+RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY, int argW, int argH, ProcessRun *proc, Widget *argParent, bool argAutoDelete)
     : Widget
       {{
-           .x = argX,
-           .y = argY,
+           .x = std::move(argX),
+           .y = std::move(argY),
            .w = argW,
            .h = argH,
 

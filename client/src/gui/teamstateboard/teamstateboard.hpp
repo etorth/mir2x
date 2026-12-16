@@ -82,7 +82,7 @@ class TeamStateBoard: public Widget
         TeamApplicantPage   m_pageApplicant;
 
     public:
-        TeamStateBoard(int, int, ProcessRun *, Widget * = nullptr, bool = false);
+        TeamStateBoard(Widget::VarInt, Widget::VarInt, ProcessRun *, Widget * = nullptr, bool = false);
 
     public:
         bool processEventDefault(const SDL_Event &, bool, Widget::ROIMap) override;
