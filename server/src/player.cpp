@@ -3600,25 +3600,29 @@ corof::awaitable<bool> Player::followTeamLeader()
 
     const auto fnRequestMove = [thisptr = this](this auto, int dstX, int dstY) -> corof::awaitable<bool>
     {
-        BattleObject::BOPathFinder finder(thisptr, 1);
-        if(!finder.search(thisptr->X(), thisptr->Y(), thisptr->Direction(), dstX, dstY).hasPath()){
+        // NDK r30's clang segfaults constant-evaluating a variable initializer that reads a capture of a this-auto lambda
+        // e.g. the BOPathFinder below, or a const int, go through a local, a pointer's initializer is never evaluated
+        const auto player = thisptr;
+
+        BattleObject::BOPathFinder finder(player, 1);
+        if(!finder.search(player->X(), player->Y(), player->Direction(), dstX, dstY).hasPath()){
             co_return false;
         }
 
-        const auto oldX = thisptr->X();
-        const auto oldY = thisptr->Y();
+        const auto oldX = player->X();
+        const auto oldY = player->Y();
 
         const auto nextGLoc = finder.getPathNode().at(1);
-        const auto doneMove = co_await thisptr->requestMove(nextGLoc.X, nextGLoc.Y, thisptr->moveSpeed(), false, false);
+        const auto doneMove = co_await player->requestMove(nextGLoc.X, nextGLoc.Y, player->moveSpeed(), false, false);
 
         if(doneMove){
-            thisptr->reportAction(thisptr->UID(), thisptr->mapUID(), ActionMove
+            player->reportAction(player->UID(), player->mapUID(), ActionMove
             {
                 .speed = SYS_DEFSPEED,
                 .x = oldX,
                 .y = oldY,
-                .aimX = thisptr->X(),
-                .aimY = thisptr->Y(),
+                .aimX = player->X(),
+                .aimY = player->Y(),
             });
         }
 
