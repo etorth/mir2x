@@ -584,17 +584,16 @@ size_t InventoryBoard::getStartRow() const
 
 int InventoryBoard::cutRows() const
 {
-    if(!MIR2X_PLATFORM_MOBILE){
-        return 0; // the default 800x600 desktop window is 2 pixels short of the 90%, keeps the full frame
-    }
+    if(MIR2X_PLATFORM_MOBILE){
+        const int frameH = SDLDeviceHelper::getTextureHeight(g_progUseDB->retrieve(0X0000001B));
+        const int maxH = g_sdlDevice->getWindowLogicalHeight() * 9 / 10;
 
-    const int frameH = SDLDeviceHelper::getTextureHeight(g_progUseDB->retrieve(0X0000001B));
-    const int maxH = g_sdlDevice->getWindowLogicalHeight() * 9 / 10;
-
-    if(frameH <= maxH){
-        return 0;
+        if(frameH <= maxH){
+            return 0;
+        }
+        return std::min<int>((frameH - maxH + SYS_INVGRIDPH - 1) / SYS_INVGRIDPH, SYS_INVGRIDGH - 1); // keeps one row at least
     }
-    return std::min<int>((frameH - maxH + SYS_INVGRIDPH - 1) / SYS_INVGRIDPH, SYS_INVGRIDGH - 1); // keeps one row at least
+    return 0;
 }
 
 int InventoryBoard::cutY() const
