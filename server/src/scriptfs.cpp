@@ -2,7 +2,6 @@
 #include "scriptfs.hpp"
 
 #if MIR2X_PLATFORM_ANDROID
-
 #include <regex>
 #include <memory>
 #include <cstdint>
@@ -10,21 +9,31 @@
 #include "strf.hpp"
 #include "totype.hpp"
 #include "fflerror.hpp"
+#else
+#include "filesys.hpp"
+#endif
 
+#if MIR2X_PLATFORM_ANDROID
 extern AAssetManager *g_assetManager;
+#endif
 
 bool scriptfs::hasFile(const char *path)
 {
+#if MIR2X_PLATFORM_ANDROID
     fflassert(g_assetManager);
     if(auto asset = AAssetManager_open(g_assetManager, path, AASSET_MODE_UNKNOWN)){
         AAsset_close(asset);
         return true;
     }
     return false;
+#else
+    return filesys::hasFile(path);
+#endif
 }
 
 std::string scriptfs::readFile(const char *path)
 {
+#if MIR2X_PLATFORM_ANDROID
     fflassert(g_assetManager);
     const std::unique_ptr<AAsset, decltype(&AAsset_close)> asset(AAssetManager_open(g_assetManager, path, AASSET_MODE_BUFFER), &AAsset_close);
 
@@ -41,10 +50,14 @@ std::string scriptfs::readFile(const char *path)
         done += static_cast<size_t>(count);
     }
     return result;
+#else
+    return filesys::readFile(path);
+#endif
 }
 
 std::vector<std::string> scriptfs::getFileList(const char *dir, const char *reg)
 {
+#if MIR2X_PLATFORM_ANDROID
     fflassert(g_assetManager);
     fflassert(str_haschar(dir));
 
@@ -53,7 +66,9 @@ std::vector<std::string> scriptfs::getFileList(const char *dir, const char *reg)
         return {};
     }
 
-    // AAssetDir lists the files of dir only, its subdirectories are skipped as the desktop listing does
+    // AAssetDir lists the files of dir only
+    // its subdirectories are skipped as the desktop listing does
+
     const std::regex matchRegex(str_haschar(reg) ? reg : ".*");
     std::vector<std::string> result;
 
@@ -63,25 +78,7 @@ std::vector<std::string> scriptfs::getFileList(const char *dir, const char *reg)
         }
     }
     return result;
-}
-
 #else
-
-#include "filesys.hpp"
-
-bool scriptfs::hasFile(const char *path)
-{
-    return filesys::hasFile(path);
-}
-
-std::string scriptfs::readFile(const char *path)
-{
-    return filesys::readFile(path);
-}
-
-std::vector<std::string> scriptfs::getFileList(const char *dir, const char *reg)
-{
     return filesys::getFileList(dir, false, reg);
-}
-
 #endif
+}
