@@ -946,10 +946,12 @@ void XMLTypeset::resetBoardPixelRegion()
         int maxH1 = 0;
         int maxH2 = 0;
 
-        for(int token = 0; token < lineTokenCount(argLine); ++token){
-            const auto &leafInfo = m_leafInfoList.at(getToken(token, argLine)->leaf);
-            maxH1 = std::max<int>(maxH1, leafInfo.maxH1);
-            maxH2 = std::max<int>(maxH2, leafInfo.maxH2);
+        // tokens are built leaf by leaf
+        // a line holds every leaf from its first token's to its last token's
+
+        for(int leaf = getToken(0, argLine)->leaf; leaf <= getLineBackToken(argLine)->leaf; ++leaf){
+            maxH1 = std::max<int>(maxH1, m_leafInfoList.at(leaf).maxH1);
+            maxH2 = std::max<int>(maxH2, m_leafInfoList.at(leaf).maxH2);
         }
 
         // the baseline is at startY + 1, see setLineTokenStartY()
