@@ -161,9 +161,9 @@ GUIManager::GUIManager(ProcessRun *argProc)
 
     , m_quickAccessBoard
       {
-          DIR_UPLEFT,
-          0,
-          [this]{ return g_sdlDevice->getWindowLogicalHeight() - m_controlBoard.h() - 48; },
+          DIR_NONE,
+          []{ return g_sdlDevice->getWindowLogicalWidth () / 2; },
+          []{ return g_sdlDevice->getWindowLogicalHeight() / 2; },
           argProc,
           this,
       }
