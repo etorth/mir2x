@@ -238,5 +238,5 @@ void QuestStateBoard::loadQuestDesp()
     xmlStrs.push_back("</layout>");
 
     m_despBoard.clear();
-    m_despBoard.loadXML(str_join(xmlStrs, '\n').c_str());
+    m_despBoard.loadXML(str_join(xmlStrs).c_str());
 }
