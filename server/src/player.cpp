@@ -2391,7 +2391,7 @@ corof::awaitable<> Player::onCMActionSpell(CMAction cmA)
         case DBCOM_MAGICID(u8"召唤骷髅"):
         case DBCOM_MAGICID(u8"超强召唤骷髅"):
             {
-                const auto [nFrontX, nFrontY] = pathf::getFrontGLoc(X(), Y(), Direction(), 2);
+                const auto [nFrontX, nFrontY] = pathf::getFrontGLoc(X(), Y(), Direction(), 1);
 
                 SMCastMagic smFM;
                 std::memset(&smFM, 0, sizeof(smFM));
