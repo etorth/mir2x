@@ -923,7 +923,7 @@ void XMLTypeset::resetBoardPixelRegion()
 
     int minPX = INT_MAX;
     int minPY = INT_MAX;
-    int maxPX = INT_MIN; // exclusive
+    int maxPX = INT_MIN;
     int maxPY = INT_MIN;
 
     int maxFX = 0;
@@ -937,29 +937,32 @@ void XMLTypeset::resetBoardPixelRegion()
         maxFX = std::max<int>(maxFX, lineReachMaxX(argLine, false));
         maxFY = std::max<int>(maxFY, lineReachMaxY(argLine, false));
 
+        // the ink is the bgColor boxes, see draw(), each glyph is inside its own box
+        // bgColor is a VarU32, its alpha is only known when drawing, so the boxes always count
+        //
+        //     x: the boxes are contiguous, from the first token's w1 to the last token's w2
+        //     y: a box is as high as the tallest token of its leaf, which can be on another line
+
+        int maxH1 = 0;
+        int maxH2 = 0;
+
         for(int token = 0; token < lineTokenCount(argLine); ++token){
-            const auto tokenPtr = getToken(token, argLine);
-            const auto &leafInfo = m_leafInfoList.at(tokenPtr->leaf);
-
-            // the glyph box, and the bgColor box, see draw()
-            // bgColor is a VarU32, its alpha is only known when drawing, so the box always counts
-
-            const int glyphX = tokenPtr->box.state.x;
-            const int glyphY = tokenPtr->box.state.y;
-            const int bgX    = tokenPtr->box.state.x - tokenPtr->box.state.w1;
-            const int bgY    = tokenPtr->box.state.y + tokenPtr->box.state.h1 - leafInfo.maxH1;
-
-            minPX = std::min<int>({minPX, glyphX, bgX});
-            minPY = std::min<int>({minPY, glyphY, bgY});
-            maxPX = std::max<int>({maxPX, glyphX + tokenPtr->box.info.w, bgX + tokenPtr->box.state.w1 + tokenPtr->box.info.w + tokenPtr->box.state.w2});
-            maxPY = std::max<int>({maxPY, glyphY + tokenPtr->box.info.h, bgY + leafInfo.maxH1 + leafInfo.maxH2});
+            const auto &leafInfo = m_leafInfoList.at(getToken(token, argLine)->leaf);
+            maxH1 = std::max<int>(maxH1, leafInfo.maxH1);
+            maxH2 = std::max<int>(maxH2, leafInfo.maxH2);
         }
+
+        // the baseline is at startY + 1, see setLineTokenStartY()
+        minPX = std::min<int>(minPX, lineReachMinX(argLine, false));
+        maxPX = std::max<int>(maxPX, lineReachMaxX(argLine, false));
+        minPY = std::min<int>(minPY, m_lineList[argLine].startY + 1 - maxH1);
+        maxPY = std::max<int>(maxPY, m_lineList[argLine].startY +     maxH2);
     }
 
     m_px = minPX;
     m_py = minPY;
-    m_pw = maxPX - minPX;
-    m_ph = maxPY - minPY;
+    m_pw = maxPX + 1 - minPX;
+    m_ph = maxPY + 1 - minPY;
 
     // a wrapping typeset keeps its full line width even if no line reaches it
     m_fw = (maxLineWidth() > 0) ? std::max<int>(maxFX + 1, lineTargetWidth()) : (maxFX + 1);
