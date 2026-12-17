@@ -1,6 +1,7 @@
 #include <memory>
 #include <algorithm>
 #include "uidf.hpp"
+#include "vrf.hpp"
 #include "fflerror.hpp"
 #include "buff.hpp"
 #include "buffact.hpp"
@@ -95,7 +96,7 @@ corof::awaitable<> BaseBuff::runOnBOMove()
 
         // aura source is gone, or out of radius
         const auto coLocOpt = co_await bo->getCOLocation(fromUID());
-        if(!coLocOpt.has_value() || (bo->mapUID() != coLocOpt.value().mapUID) || (mathf::LDistance2<int>(bo->X(), bo->Y(), coLocOpt.value().x, coLocOpt.value().y) > bap->aura.radius * bap->aura.radius)){
+        if(!coLocOpt.has_value() || (bo->mapUID() != coLocOpt.value().mapUID) || !vrf::inView(bo->X(), bo->Y(), coLocOpt.value().x, coLocOpt.value().y, bap->aura.radius)){
             bo->removeBuff(seq, true);
         }
     }

@@ -1,5 +1,5 @@
 #include "uidf.hpp"
-#include "mathf.hpp"
+#include "vrf.hpp"
 #include "dbcomid.hpp"
 #include "fflerror.hpp"
 #include "friendtype.hpp"
@@ -82,7 +82,7 @@ corof::awaitable<> BaseBuffActAura::transmit(uint64_t targetUID)
                     co_return;
                 }
 
-                if(mathf::LDistance2<int>(bo->X(), bo->Y(), coLocOpt.value().x, coLocOpt.value().y) > radius * radius){
+                if(!vrf::inView(bo->X(), bo->Y(), coLocOpt.value().x, coLocOpt.value().y, radius)){
                     co_return;
                 }
 
