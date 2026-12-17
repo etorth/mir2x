@@ -31,7 +31,21 @@ LayoutBoard::LayoutBoard(LayoutBoard::InitArgs args)
           {
               int maxW = 0;
               for(const auto &node: m_parNodeList){
-                  maxW = std::max<int>(maxW, node.margin[2] + node.tpset->fw() + node.margin[3]);
+                  // tpset->fw() ends at the right-most token, it misses the room on the right of a centered line
+                  // a par not left aligned or justified counts the full width its lines align in, a centered par stays centered in w()
+                  const int parW = [&node]
+                  {
+                      if(node.tpset->empty()){
+                          return 0;
+                      }
+
+                      switch(node.tpset->lineAlign()){
+                          case LALIGN_LEFT:
+                          case LALIGN_JUSTIFY: return node.tpset->fw();
+                          default            : return std::max<int>(node.tpset->fw(), node.tpset->lineTargetWidth());
+                      }
+                  }();
+                  maxW = std::max<int>(maxW, node.margin[2] + parW + node.margin[3]);
               }
 
               if(Widget::evalBool(m_canEdit, this)){

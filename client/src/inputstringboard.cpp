@@ -236,8 +236,8 @@ int InputStringBoard::choiceGap() const
 
 int InputStringBoard::contentY() const
 {
-    // center prompt and choices vertically around y = 120
-    return 120 - (textInfoH() + choiceGap() + (m_choice ? m_choice->h() : 0)) / 2;
+    // center prompt and choices vertically in the dark area of 0X07000000, y in [81, 183)
+    return 132 - (textInfoH() + choiceGap() + (m_choice ? m_choice->h() : 0)) / 2;
 }
 
 void InputStringBoard::waitInput(InputStringBoard::WaitInputArgs args)

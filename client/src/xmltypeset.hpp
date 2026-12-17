@@ -380,7 +380,9 @@ class XMLTypeset // means XMLParagraph typeset
 
     private:
         int LineFullWidth(int) const;
-        int LineTargetWidth() const;
+
+    public:
+        int lineTargetWidth() const; // maxLineWidth() with the line margins, the width lines align in
 
     public:
         auto getToken(this auto && self, int argX, int argY)
@@ -482,9 +484,9 @@ class XMLTypeset // means XMLParagraph typeset
         int lineAlign() const;
 
     public:
-        int MaxLineWidth() const
+        int maxLineWidth() const
         {
-            return m_initArgs.lineWidth;
+            return std::max<int>(0, m_initArgs.lineWidth); // a negative lineWidth is no wrap, the same as 0
         }
 
         bool CanThrough() const

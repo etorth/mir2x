@@ -47,9 +47,9 @@ int XMLTypeset::LineFullWidth(int argLine) const
     return fullWidth;
 }
 
-int XMLTypeset::LineTargetWidth() const
+int XMLTypeset::lineTargetWidth() const
 {
-    return MaxLineWidth() + m_initArgs.lineMargin[0] + m_initArgs.lineMargin[1];
+    return maxLineWidth() + m_initArgs.lineMargin[0] + m_initArgs.lineMargin[1];
 }
 
 std::array<int, 2> XMLTypeset::getTokenNaturalPadding(const TOKEN &token) const
@@ -162,11 +162,11 @@ void XMLTypeset::LinePadding(int argLine)
             }
     }
 
-    if(MaxLineWidth() == 0){
+    if(maxLineWidth() == 0){
         throw fflpanic("do line justify-padding while board is configured as infinite single line mode");
     }
 
-    const int targetWidth = LineTargetWidth();
+    const int targetWidth = lineTargetWidth();
     if(LineFullWidth(argLine) >= targetWidth){
         return; // An oversized unbreakable leaf was already reported by addRawTokenLine().
     }
@@ -262,7 +262,7 @@ void XMLTypeset::LinePadding(int argLine)
         return;
     }
 
-    g_mir2xLog->addLog(LOGTYPE_WARNING, "can't do justify padding to width: %d", MaxLineWidth());
+    g_mir2xLog->addLog(LOGTYPE_WARNING, "can't do justify padding to width: %d", maxLineWidth());
 }
 
 // build one line, after this call the built line is fully-ready
@@ -309,20 +309,20 @@ void XMLTypeset::resetOneLine(int argLine, bool crEnd)
     }
 
     // see addRawTokenLine()/InitArgs::allowExtend
-    // an unbreakable leaf/huge token wider than lineWidth can force this line to extend beyond LineTargetWidth()
+    // an unbreakable leaf/huge token wider than lineWidth can force this line to extend beyond lineTargetWidth()
     //
     // LALIGN_RIGHT / LALIGN_CENTER:
-    // align to the widest line built so far (including LineTargetWidth())
+    // align to the widest line built so far (including lineTargetWidth())
     // this width can also shrink after editing or removing an oversized line
     // shift affected upper lines *before* this line's startY is computed
     // since startY may look at the (n - 1)-th line's token X
     //
     // LALIGN_JUSTIFY / LALIGN_DISTRIBUTED:
-    // intentionally left as-is, keep using LineTargetWidth()
+    // intentionally left as-is, keep using lineTargetWidth()
     // even if this line overflows: lines above are not touched and this line's startY is set up as if the width limit was not broken
     // it may look ugly, but avoids rebuilding everything above
 
-    int fullWidth = LineTargetWidth();
+    int fullWidth = lineTargetWidth();
     if(m_initArgs.allowExtend){
         switch(const int align = lineAlign()){
             case LALIGN_RIGHT:
@@ -1579,7 +1579,7 @@ int XMLTypeset::LineMaxHk(int argLine, int k, bool strict) const
 
 int XMLTypeset::lineAlign() const
 {
-    if(MaxLineWidth() == 0){
+    if(maxLineWidth() == 0){
         return LALIGN_LEFT;
     }
     return m_initArgs.lineAlign;
