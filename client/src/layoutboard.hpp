@@ -238,6 +238,21 @@ class LayoutBoard: public Widget
             return m_parNodeConfig.lineWidth;
         }
 
+    public:
+        // (   0,    0,  w(),  h()) is the full frame, with par margins and the room alignment leaves, see XMLTypeset::fw()
+        // (px(), py(), pw(), ph()) is the ink, nothing is drawn outside it, includes the text cursor of an editable board
+
+        // e.g. a short left-aligned line with pre-allocated width is pw() wide
+        // but its w() keeps the whole line width
+
+        int px() const { return inkROI().x; }
+        int py() const { return inkROI().y; }
+        int pw() const { return inkROI().w; }
+        int ph() const { return inkROI().h; }
+
+    private:
+        Widget::ROI inkROI() const;
+
     private:
         void drawCursorBlink(int, int) const;
 

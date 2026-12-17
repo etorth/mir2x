@@ -226,10 +226,11 @@ void ProcessSelectChar::drawCharName() const
         const auto [offX, offY] = centerOffset();
         const int drawBoardX = offX + 120;
         const int drawBoardY = offY + 260 - charBoard.h();
+        const int drawBoardW = charBoard.px() + charBoard.pw(); // w() is the whole line width
         const int drawBoardMargin = 15;
 
-        g_sdlDevice->fillRectangle(colorf::RGBA(  0,   0,   0, 128), drawBoardX - drawBoardMargin, drawBoardY - drawBoardMargin, charBoard.w() + drawBoardMargin * 2, charBoard.h() + drawBoardMargin * 2, 5);
-        g_sdlDevice->drawRectangle(colorf::RGBA(231, 231, 189, 128), drawBoardX - drawBoardMargin, drawBoardY - drawBoardMargin, charBoard.w() + drawBoardMargin * 2, charBoard.h() + drawBoardMargin * 2, 5);
+        g_sdlDevice->fillRectangle(colorf::RGBA(  0,   0,   0, 128), drawBoardX - drawBoardMargin, drawBoardY - drawBoardMargin, drawBoardW + drawBoardMargin * 2, charBoard.h() + drawBoardMargin * 2, 5);
+        g_sdlDevice->drawRectangle(colorf::RGBA(231, 231, 189, 128), drawBoardX - drawBoardMargin, drawBoardY - drawBoardMargin, drawBoardW + drawBoardMargin * 2, charBoard.h() + drawBoardMargin * 2, 5);
         charBoard.draw({.x=drawBoardX, .y=drawBoardY});
     }
 }

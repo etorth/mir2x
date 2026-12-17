@@ -155,12 +155,8 @@ ChatItemRef::ChatItemRef(
     else{
         setW([argShowButton, this](const Widget *)
         {
-            if(argShowButton){
-                return ChatItemRef::MARGIN + m_message.w() + ChatItemRef::BUTTON_MARGIN * 2 + ChatItemRef::BUTTON_D;
-            }
-            else{
-                return ChatItemRef::MARGIN * 2 + m_message.w();
-            }
+            if(argShowButton){ return ChatItemRef::MARGIN     + m_message.px() + m_message.pw() + ChatItemRef::BUTTON_MARGIN * 2 + ChatItemRef::BUTTON_D; }
+            else             { return ChatItemRef::MARGIN * 2 + m_message.px() + m_message.pw(); }
         });
     }
 

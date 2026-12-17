@@ -64,7 +64,7 @@ void MessageStackBoard::addXMLMessage(const std::u8string &xml)
         {
             .widget = new Widget
             {{
-                .w = [msgptr = message.get()]{ return msgptr->typeset->fw(); },
+                .w = [msgptr = message.get()]{ return msgptr->typeset->px() + msgptr->typeset->pw(); }, // fw() keeps the whole line width
                 .h = [msgptr = message.get()]{ return msgptr->typeset->fh(); },
 
                 .attrs

@@ -151,8 +151,8 @@ namespace
             }
         }
 
-        // resetBoardPixelRegion() only measures already-arranged tokens: it does not
-        // guarantee reserving the full alignment frame when no line's content reaches it
+        // fw() is the full frame: a wrapping typeset with any line keeps its whole target
+        // width even when no line's content reaches it, an empty one stays 0
         int expectedFW = 0;
         for(int y = 0; y < typeset.lineCount(); ++y){
             const int logical = widths.at(y);
@@ -160,6 +160,9 @@ namespace
             const int offset = align == LALIGN_RIGHT ? std::max(0, ref - logical)
                 : center ? std::max(0, (ref - logical) / 2) : 0;
             expectedFW = std::max(expectedFW, offset + logical);
+        }
+        if(args.lineWidth > 0 && typeset.lineCount() > 0){
+            expectedFW = std::max(expectedFW, target);
         }
         { INFO("wrong board width: align=" + std::to_string(align)
                 + " expected=" + std::to_string(expectedFW) + " actual=" + std::to_string(typeset.fw())); REQUIRE((typeset.fw() == expectedFW)); }
@@ -171,9 +174,8 @@ namespace
                 : center ? std::max(0, (ref - logical) / 2) : 0;
             { INFO("wrong alignment offset"); REQUIRE((typeset.getToken(0, y)->box.state.x == offset + args.lineMargin[0])); }
             if(center && logical <= ref){
-                // room is measured against ref (the alignment baseline), not fw(): fw() is a tight
-                // measurement of arranged tokens and may be smaller than ref when no line's content
-                // reaches it, so comparing room against fw() would be wrong for shorter lines.
+                // room is measured against ref (the alignment baseline), not fw(): fw() can be wider
+                // than ref when a LALIGN_DISTRIBUTED line overflows it.
                 // skip the check when logical > ref: an unbreakable leaf/single token can overflow
                 // ref (e.g. LALIGN_DISTRIBUTED never widens for a single-token line), and there's
                 // no "room" left to balance in that case (matches the intentional "ugly" overflow

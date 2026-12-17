@@ -82,23 +82,15 @@ NPCChatBoard::NPCChatBoard(
 
     , m_chatBoard
       {{
-          .dir = [this]
-          {
-              if(g_progUseDB->retrieve(getNPCFaceKey())){
-                  return DIR_LEFT;
-              }
-              else{
-                  return DIR_NONE;
-              }
-          },
-
+          // the board is as wide as the ink, see setSize(), w() keeps the whole line width
+          .dir = DIR_LEFT,
           .x = [this]
           {
               if(auto texPtr = g_progUseDB->retrieve(getNPCFaceKey())){
                   return m_margin * 2 + SDLDeviceHelper::getTextureWidth(texPtr);
               }
               else{
-                  return w() / 2;
+                  return m_margin;
               }
           },
 
@@ -151,10 +143,10 @@ NPCChatBoard::NPCChatBoard(
     setSize([this]
     {
         if(auto texPtr = g_progUseDB->retrieve(getNPCFaceKey())){
-            return m_margin * 3 + SDLDeviceHelper::getTextureWidth(texPtr) + m_chatBoard.w();
+            return m_margin * 3 + SDLDeviceHelper::getTextureWidth(texPtr) + m_chatBoard.px() + m_chatBoard.pw();
         }
         else{
-            return m_margin * 2 + m_chatBoard.w();
+            return m_margin * 2 + m_chatBoard.px() + m_chatBoard.pw();
         }
     },
 

@@ -15,7 +15,17 @@ ChatItem::ChatItem(ChatItem::InitArgs args)
           .x = std::move(args.x),
           .y = std::move(args.y),
 
-          .w = std::nullopt,
+          // not the children's bounding box
+          // the message's w() keeps its whole line width
+          .w = [this]
+          {
+              return ChatItem::AVATAR_WIDTH + ChatItem::GAP + ChatItem::TRIANGLE_WIDTH + std::max<int>
+              ({
+                  showName ? name.w() : 0,
+                  std::max<int>(message.px() + message.pw(), ChatItem::MESSAGE_MIN_WIDTH) + ChatItem::MESSAGE_MARGIN * 2,
+                  msgref ? msgref->w() : 0,
+              });
+          },
           .h = std::nullopt,
 
           .attrs
@@ -118,8 +128,8 @@ ChatItem::ChatItem(ChatItem::InitArgs args)
 
     , background
       {{
-          .w = [this](const Widget *){ return ChatItem::MESSAGE_MARGIN * 2 + std::max<int>(message.w(), ChatItem::MESSAGE_MIN_WIDTH ) + ChatItem::TRIANGLE_WIDTH; },
-          .h = [this](const Widget *){ return ChatItem::MESSAGE_MARGIN * 2 + std::max<int>(message.h(), ChatItem::MESSAGE_MIN_HEIGHT)                           ; },
+          .w = [this](const Widget *){ return ChatItem::MESSAGE_MARGIN * 2 + std::max<int>(message.px() + message.pw(), ChatItem::MESSAGE_MIN_WIDTH ) + ChatItem::TRIANGLE_WIDTH; },
+          .h = [this](const Widget *){ return ChatItem::MESSAGE_MARGIN * 2 + std::max<int>(message.h(),                 ChatItem::MESSAGE_MIN_HEIGHT)                           ; },
 
           .drawFunc = [this](const Widget *, int drawDstX, int drawDstY)
           {
@@ -142,8 +152,8 @@ ChatItem::ChatItem(ChatItem::InitArgs args)
                       drawDstX + (avatarLeft ? ChatItem::TRIANGLE_WIDTH : 0),
                       drawDstY,
 
-                      std::max<int>(message.w(), ChatItem::MESSAGE_MIN_WIDTH ) + ChatItem::MESSAGE_MARGIN * 2,
-                      std::max<int>(message.h(), ChatItem::MESSAGE_MIN_HEIGHT) + ChatItem::MESSAGE_MARGIN * 2,
+                      std::max<int>(message.px() + message.pw(), ChatItem::MESSAGE_MIN_WIDTH ) + ChatItem::MESSAGE_MARGIN * 2,
+                      std::max<int>(message.h(),                 ChatItem::MESSAGE_MIN_HEIGHT) + ChatItem::MESSAGE_MARGIN * 2,
 
                       ChatItem::MESSAGE_CORNER);
 
@@ -151,9 +161,9 @@ ChatItem::ChatItem(ChatItem::InitArgs args)
               const auto triangleX2_avatarLeft = drawDstX + ChatItem::TRIANGLE_WIDTH - 1;
               const auto triangleX3_avatarLeft = drawDstX + ChatItem::TRIANGLE_WIDTH - 1;
 
-              const auto triangleX1_avatarRight = drawDstX + ChatItem::MESSAGE_MARGIN * 2 + std::max<int>(message.w(), ChatItem::MESSAGE_MIN_WIDTH) + ChatItem::TRIANGLE_WIDTH - 1;
-              const auto triangleX2_avatarRight = drawDstX + ChatItem::MESSAGE_MARGIN * 2 + std::max<int>(message.w(), ChatItem::MESSAGE_MIN_WIDTH);
-              const auto triangleX3_avatarRight = drawDstX + ChatItem::MESSAGE_MARGIN * 2 + std::max<int>(message.w(), ChatItem::MESSAGE_MIN_WIDTH);
+              const auto triangleX1_avatarRight = drawDstX + ChatItem::MESSAGE_MARGIN * 2 + std::max<int>(message.px() + message.pw(), ChatItem::MESSAGE_MIN_WIDTH) + ChatItem::TRIANGLE_WIDTH - 1;
+              const auto triangleX2_avatarRight = drawDstX + ChatItem::MESSAGE_MARGIN * 2 + std::max<int>(message.px() + message.pw(), ChatItem::MESSAGE_MIN_WIDTH);
+              const auto triangleX3_avatarRight = drawDstX + ChatItem::MESSAGE_MARGIN * 2 + std::max<int>(message.px() + message.pw(), ChatItem::MESSAGE_MIN_WIDTH);
 
               const auto triangleY1_showName = drawDstY + (ChatItem::AVATAR_HEIGHT - ChatItem::NAME_HEIGHT) / 2;
               const auto triangleY2_showName = drawDstY + (ChatItem::AVATAR_HEIGHT - ChatItem::NAME_HEIGHT) / 2 - ChatItem::TRIANGLE_HEIGHT / 2;
@@ -202,31 +212,21 @@ ChatItem::ChatItem(ChatItem::InitArgs args)
         }
     }
     else{
-        const auto fnRealWidth = [this]()
-        {
-            return ChatItem::AVATAR_WIDTH + ChatItem::GAP + ChatItem::TRIANGLE_WIDTH + std::max<int>
-            ({
-                showName ? name.w() : 0,
-                std::max<int>(message.w(), ChatItem::MESSAGE_MIN_WIDTH) + ChatItem::MESSAGE_MARGIN * 2,
-                msgref ? msgref->w() : 0,
-            });
-        };
-
-        addChildAt(&avatar, DIR_UPRIGHT, [fnRealWidth](const Widget *){ return fnRealWidth() - 1; }, 0, false);
+        addChildAt(&avatar, DIR_UPRIGHT, [this](const Widget *){ return w() - 1; }, 0, false);
         if(showName){
-            addChildAt(&name      , DIR_RIGHT  , [fnRealWidth](const Widget *){ return fnRealWidth() - 1 - ChatItem::AVATAR_WIDTH - ChatItem::GAP - ChatItem::TRIANGLE_WIDTH                           ; }, ChatItem::NAME_HEIGHT / 2                       , false);
-            addChildAt(&background, DIR_UPRIGHT, [fnRealWidth](const Widget *){ return fnRealWidth() - 1 - ChatItem::AVATAR_WIDTH - ChatItem::GAP                                                      ; }, ChatItem::NAME_HEIGHT                           , false);
-            addChildAt(&message   , DIR_UPRIGHT, [fnRealWidth](const Widget *){ return fnRealWidth() - 1 - ChatItem::AVATAR_WIDTH - ChatItem::GAP - ChatItem::TRIANGLE_WIDTH - ChatItem::MESSAGE_MARGIN; }, ChatItem::NAME_HEIGHT + ChatItem::MESSAGE_MARGIN, false);
+            addChildAt(&name      , DIR_RIGHT  , [this](const Widget *){ return w() - 1 - ChatItem::AVATAR_WIDTH - ChatItem::GAP - ChatItem::TRIANGLE_WIDTH                                                           ; }, ChatItem::NAME_HEIGHT / 2                       , false);
+            addChildAt(&background, DIR_UPRIGHT, [this](const Widget *){ return w() - 1 - ChatItem::AVATAR_WIDTH - ChatItem::GAP                                                                                      ; }, ChatItem::NAME_HEIGHT                           , false);
+            addChildAt(&message   , DIR_UPLEFT , [this](const Widget *){ return w()     - ChatItem::AVATAR_WIDTH - ChatItem::GAP - ChatItem::TRIANGLE_WIDTH - ChatItem::MESSAGE_MARGIN - (message.px() + message.pw()); }, ChatItem::NAME_HEIGHT + ChatItem::MESSAGE_MARGIN, false);
         }
         else{
-            addChildAt(&background, DIR_UPRIGHT, [fnRealWidth](const Widget *){ return fnRealWidth() - 1 - ChatItem::AVATAR_WIDTH - ChatItem::GAP                                                      ; }, 0                                               , false);
-            addChildAt(&message   , DIR_UPRIGHT, [fnRealWidth](const Widget *){ return fnRealWidth() - 1 - ChatItem::AVATAR_WIDTH - ChatItem::GAP - ChatItem::TRIANGLE_WIDTH - ChatItem::MESSAGE_MARGIN; }, ChatItem::MESSAGE_MARGIN                        , false);
+            addChildAt(&background, DIR_UPRIGHT, [this](const Widget *){ return w() - 1 - ChatItem::AVATAR_WIDTH - ChatItem::GAP                                                                                      ; }, 0                                               , false);
+            addChildAt(&message   , DIR_UPLEFT , [this](const Widget *){ return w()     - ChatItem::AVATAR_WIDTH - ChatItem::GAP - ChatItem::TRIANGLE_WIDTH - ChatItem::MESSAGE_MARGIN - (message.px() + message.pw()); }, ChatItem::MESSAGE_MARGIN                        , false);
         }
     }
 
     if(msgref){
-        if(avatarLeft) addChildAt(msgref, DIR_UPLEFT , [this](const Widget *){ return message.dx()                   - ChatItem::MESSAGE_MARGIN; }, [this](const Widget *){ return message.dy() + message.h() - 1 + ChatItem::REF_GAP; }, true);
-        else           addChildAt(msgref, DIR_UPRIGHT, [this](const Widget *){ return message.dx() + message.w() - 1 + ChatItem::MESSAGE_MARGIN; }, [this](const Widget *){ return message.dy() + message.h() - 1 + ChatItem::REF_GAP; }, true);
+        if(avatarLeft) addChildAt(msgref, DIR_UPLEFT , [this](const Widget *){ return message.dx()                                   - ChatItem::MESSAGE_MARGIN; }, [this](const Widget *){ return message.dy() + message.h() - 1 + ChatItem::REF_GAP; }, true);
+        else           addChildAt(msgref, DIR_UPRIGHT, [this](const Widget *){ return message.dx() + message.px() + message.pw() - 1 + ChatItem::MESSAGE_MARGIN; }, [this](const Widget *){ return message.dy() + message.h() - 1 + ChatItem::REF_GAP; }, true);
     }
 }
 

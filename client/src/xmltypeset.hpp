@@ -73,6 +73,8 @@ class XMLTypeset // means XMLParagraph typeset
         };
 
     private:
+        // (px, py, pw, ph): the ink, nothing is drawn outside it, includes bgColor boxes
+        // ( 0,  0, fw, fh): the full frame, includes line margins and the room alignment leaves, a wrapping typeset is at least lineTargetWidth() wide
         int m_px = 0;
         int m_py = 0;
         int m_pw = 0;

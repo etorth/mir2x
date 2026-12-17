@@ -142,8 +142,8 @@ ChatItemContainer::ChatItemContainer(
               g_sdlDevice->fillRectangle(colorf::RGB(231, 231, 189) + colorf::A_SHF(64),
                       startDstX - ChatItemContainer::BACKGROUND_MARGIN,
                       startDstY - ChatItemContainer::BACKGROUND_MARGIN,
-                      ops.w() + ChatItemContainer::BACKGROUND_MARGIN * 2,
-                      ops.h() + ChatItemContainer::BACKGROUND_MARGIN * 2, ChatItemContainer::BACKGROUND_CORNER);
+                      ops.px() + ops.pw() + ChatItemContainer::BACKGROUND_MARGIN * 2,
+                      ops.h()             + ChatItemContainer::BACKGROUND_MARGIN * 2, ChatItemContainer::BACKGROUND_CORNER);
           },
       }}
 {

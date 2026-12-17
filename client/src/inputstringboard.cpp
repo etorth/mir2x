@@ -46,9 +46,11 @@ InputStringBoard::InputStringBoard(
 
     , m_textInfo
       {{
-          .dir = DIR_NONE,
+          // centers the ink
+          // w() keeps the whole line width even for a short left-aligned prompt
+          .dir = DIR_LEFT,
 
-          .x = [this](){ return w() / 2; },
+          .x = [this](){ return w() / 2 - (m_textInfo.px() + m_textInfo.pw() / 2); },
           .y = [this](){ return contentY() + textInfoH() / 2; },
 
           .lineWidth = 250,

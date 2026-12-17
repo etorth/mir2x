@@ -1,4 +1,5 @@
 #include <cmath>
+#include <optional>
 #include <algorithm>
 #include "colorf.hpp"
 #include "fflerror.hpp"
@@ -31,21 +32,7 @@ LayoutBoard::LayoutBoard(LayoutBoard::InitArgs args)
           {
               int maxW = 0;
               for(const auto &node: m_parNodeList){
-                  // tpset->fw() ends at the right-most token, it misses the room on the right of a centered line
-                  // a par not left aligned or justified counts the full width its lines align in, a centered par stays centered in w()
-                  const int parW = [&node]
-                  {
-                      if(node.tpset->empty()){
-                          return 0;
-                      }
-
-                      switch(node.tpset->lineAlign()){
-                          case LALIGN_LEFT:
-                          case LALIGN_JUSTIFY: return node.tpset->fw();
-                          default            : return std::max<int>(node.tpset->fw(), node.tpset->lineTargetWidth());
-                      }
-                  }();
-                  maxW = std::max<int>(maxW, node.margin[2] + parW + node.margin[3]);
+                  maxW = std::max<int>(maxW, node.margin[2] + node.tpset->fw() + node.margin[3]);
               }
 
               if(Widget::evalBool(m_canEdit, this)){
@@ -583,6 +570,39 @@ void LayoutBoard::setLineWidth(int argLineWidth, const std::array<int, 2> &argLi
             m_onCursorMove();
         }
     }
+}
+
+Widget::ROI LayoutBoard::inkROI() const
+{
+    std::optional<Widget::ROI> ink;
+    const auto fnAdd = [&ink](int x, int y, int w, int h)
+    {
+        if(w <= 0 || h <= 0){
+            return;
+        }
+
+        if(!ink.has_value()){
+            ink = Widget::ROI{.x = x, .y = y, .w = w, .h = h};
+            return;
+        }
+
+        const int x0 = std::min<int>(ink->x, x);
+        const int y0 = std::min<int>(ink->y, y);
+        const int x1 = std::max<int>(ink->x + ink->w, x + w);
+        const int y1 = std::max<int>(ink->y + ink->h, y + h);
+
+        ink = Widget::ROI{.x = x0, .y = y0, .w = x1 - x0, .h = y1 - y0};
+    };
+
+    for(const auto &node: m_parNodeList){
+        fnAdd(node.margin[2] + node.tpset->px(), node.startY + node.tpset->py(), node.tpset->pw(), node.tpset->ph());
+    }
+
+    if(Widget::evalBool(m_canEdit, this) && cursorLocValid(m_cursorLoc)){
+        const auto [cursorX, cursorY, cursorW, cursorH] = getCursorPLoc();
+        fnAdd(cursorX, cursorY, cursorW, cursorH);
+    }
+    return ink.value_or(Widget::ROI{});
 }
 
 bool LayoutBoard::processEventDefault(const SDL_Event &event, bool valid, Widget::ROIMap m)

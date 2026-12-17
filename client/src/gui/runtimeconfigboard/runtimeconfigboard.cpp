@@ -80,9 +80,11 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
 
     , m_leftMenu
       {{
-          .dir = DIR_NONE,
+          // centers the ink
+          // the items are left aligned and w() keeps the whole line width
+          .dir = DIR_LEFT,
 
-          .x = m_leftMenuBackground.dx() + m_leftMenuBackground.w() / 2,
+          .x = [this]{ return m_leftMenuBackground.dx() + m_leftMenuBackground.w() / 2 - (m_leftMenu.px() + m_leftMenu.pw() / 2); },
           .y = m_leftMenuBackground.dy() + m_leftMenuBackground.h() / 2,
 
           .lineWidth = to_dround(m_leftMenuBackground.w() * 0.7),

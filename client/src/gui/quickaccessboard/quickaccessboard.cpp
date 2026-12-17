@@ -303,8 +303,8 @@ std::tuple<int, int> QuickAccessBoard::menuBoxSize() const
 {
     return
     {
-        m_menuText.w() + 20,
-        m_menuText.h() + 20,
+        m_menuText.px() + m_menuText.pw() + 20,
+        m_menuText.h()                    + 20,
     };
 }
 

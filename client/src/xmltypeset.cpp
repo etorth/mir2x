@@ -921,31 +921,48 @@ void XMLTypeset::resetBoardPixelRegion()
     // it only measures the pixel region from tokens that are already fully arranged
     // means all tokens has been positioned by resetOneLine()/setLineTokenStartX()/ setLineTokenStartY()
 
-    int maxPX = 0;
-    int maxPY = 0;
-    int maxFX = 0;
-    int maxFY = 0;
     int minPX = INT_MAX;
     int minPY = INT_MAX;
+    int maxPX = INT_MIN; // exclusive
+    int maxPY = INT_MIN;
+
+    int maxFX = 0;
+    int maxFY = 0;
 
     for(int argLine = 0; lineValid(argLine); ++argLine){
         if(!lineTokenCount(argLine)){
             throw fflpanic("found empty line in XMLTypeset: line = {}", argLine);
         }
 
-        maxPX = std::max<int>(maxPX, lineReachMaxX(argLine, true ));
-        maxPY = std::max<int>(maxPY, lineReachMaxY(argLine, true ));
-        minPX = std::min<int>(minPX, lineReachMinX(argLine, true ));
-        minPY = std::min<int>(minPY, lineReachMinY(argLine, true ));
         maxFX = std::max<int>(maxFX, lineReachMaxX(argLine, false));
         maxFY = std::max<int>(maxFY, lineReachMaxY(argLine, false));
+
+        for(int token = 0; token < lineTokenCount(argLine); ++token){
+            const auto tokenPtr = getToken(token, argLine);
+            const auto &leafInfo = m_leafInfoList.at(tokenPtr->leaf);
+
+            // the glyph box, and the bgColor box, see draw()
+            // bgColor is a VarU32, its alpha is only known when drawing, so the box always counts
+
+            const int glyphX = tokenPtr->box.state.x;
+            const int glyphY = tokenPtr->box.state.y;
+            const int bgX    = tokenPtr->box.state.x - tokenPtr->box.state.w1;
+            const int bgY    = tokenPtr->box.state.y + tokenPtr->box.state.h1 - leafInfo.maxH1;
+
+            minPX = std::min<int>({minPX, glyphX, bgX});
+            minPY = std::min<int>({minPY, glyphY, bgY});
+            maxPX = std::max<int>({maxPX, glyphX + tokenPtr->box.info.w, bgX + tokenPtr->box.state.w1 + tokenPtr->box.info.w + tokenPtr->box.state.w2});
+            maxPY = std::max<int>({maxPY, glyphY + tokenPtr->box.info.h, bgY + leafInfo.maxH1 + leafInfo.maxH2});
+        }
     }
 
     m_px = minPX;
     m_py = minPY;
-    m_pw = maxPX + 1 - minPX;
-    m_ph = maxPY + 1 - minPY;
-    m_fw = maxFX + 1;
+    m_pw = maxPX - minPX;
+    m_ph = maxPY - minPY;
+
+    // a wrapping typeset keeps its full line width even if no line reaches it
+    m_fw = (maxLineWidth() > 0) ? std::max<int>(maxFX + 1, lineTargetWidth()) : (maxFX + 1);
     m_fh = maxFY + 1;
 }
 
