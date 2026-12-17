@@ -13,6 +13,7 @@
 #include "logprof.hpp"
 #include "pathf.hpp"
 #include "mathf.hpp"
+#include "vrf.hpp"
 #include "totype.hpp"
 #include "sysconst.hpp"
 #include "serdesmsg.hpp"
@@ -337,7 +338,7 @@ class ServerMap final: public ServerObject
         void expireGridItemLater(uint64_t, std::set<std::pair<int, int>>);
 
     private:
-        SDGroundItemIDList getGroundItemIDList(int, int, size_t);
+        SDGroundItemIDList getGroundItemIDList(int, int, int);
 
     private:
         void postGridItemIDList(int, int);
@@ -348,7 +349,7 @@ class ServerMap final: public ServerObject
         void attackFireWall(int, int, const FireWallMagicNode &);
 
     private:
-        SDGroundFireWallList getGroundFireWallList(int, int, size_t);
+        SDGroundFireWallList getGroundFireWallList(int, int, int);
 
     private:
         void postGridFireWallList(int, int);
@@ -375,17 +376,17 @@ class ServerMap final: public ServerObject
     private:
         template<std::predicate<int, int> F> static bool doCircle(const Mir2xMapData *data, int cx0, int cy0, int r, const F &f)
         {
-            int doW = 2 * r - 1;
-            int doH = 2 * r - 1;
+            int doW = 2 * r + 1;
+            int doH = 2 * r + 1;
 
-            int x0 = cx0 - r + 1;
-            int y0 = cy0 - r + 1;
+            int x0 = cx0 - r;
+            int y0 = cy0 - r;
 
             if((doW > 0) && (doH > 0) && (!data || mathf::rectangleOverlapRegion<int>(0, 0, data->w(), data->h(), x0, y0, doW, doH))){
                 for(int x = x0; x < x0 + doW; ++x){
                     for(int y = y0; y < y0 + doH; ++y){
                         if(!data || data->validC(x, y)){
-                            if(mathf::LDistance2<int>(x, y, cx0, cy0) <= (r - 1) * (r - 1)){
+                            if(vrf::inView(x, y, cx0, cy0, r)){
                                 if(f(x, y)){
                                     return true;
                                 }
@@ -429,7 +430,7 @@ class ServerMap final: public ServerObject
                 /**/ std::pair<std::vector<std::pair<int, int>>,
                 /**/           std::vector<std::pair<int, int>>>> result;
 
-            for(int r = 1; r <= MAX_CACHED_R; ++r){
+            for(int r = 0; r <= MAX_CACHED_R; ++r){
                 const auto oldCircle = fnGetCircle(0, 0, r);
                 for(int dir = DIR_BEGIN; dir < DIR_END; ++dir){
                     for(int step = 1; step <= MAX_CACHED_STEP; ++step){

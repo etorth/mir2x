@@ -6,6 +6,7 @@
 #include "uidf.hpp"
 #include "strf.hpp"
 #include "mathf.hpp"
+#include "vrf.hpp"
 #include "pathf.hpp"
 #include "dbcomid.hpp"
 #include "monster.hpp"
@@ -987,31 +988,16 @@ corof::awaitable<uint64_t> Monster::searchNearestTarget()
     }
 
     const auto viewDistance = getMR().view;
-    if(viewDistance <= 0){
-        co_return 0;
-    }
-
-    // for monster like ServerCannibalPlant with view distance 1
-    // need to use Chebyshev's distance, otherwise dirs for DIR_UPLEFT, DIR_UPRIGHT, DIR_DOWNLEFT, DIR_DOWNRIGHT are not reachable
-
     const auto fnSearchNearestUID = [viewDistance, this](std::unordered_set<uint64_t> &seen) -> uint64_t
     {
         int minDistance = INT_MAX;
         uint64_t minDistanceUID = 0;
 
         for(const auto &[uid, coLoc]: m_inViewCOList){
-            if(!seen.contains(uid)){
-                const auto distCb = mathf::CDistance <int>(X(), Y(), coLoc.x, coLoc.y);
-                const auto distL2 = mathf::LDistance2<int>(X(), Y(), coLoc.x, coLoc.y);
-
-                if(false
-                        || ((viewDistance <= 1) && (distCb <= viewDistance))
-                        || ((viewDistance >  1) && (distL2 <= viewDistance * viewDistance))){
-
-                    if(distL2 < minDistance){
-                        minDistance    = distL2;
-                        minDistanceUID = uid;
-                    }
+            if(!seen.contains(uid) && vrf::inView(X(), Y(), coLoc.x, coLoc.y, viewDistance)){
+                if(const auto distL2 = mathf::LDistance2<int>(X(), Y(), coLoc.x, coLoc.y); distL2 < minDistance){
+                    minDistance    = distL2;
+                    minDistanceUID = uid;
                 }
             }
         }
@@ -1487,14 +1473,5 @@ corof::awaitable<bool> Monster::validTarget(uint64_t targetUID)
     if(!inView(coLoc.mapUID, coLoc.x, coLoc.y)){
         co_return false;
     }
-
-    const auto viewDistance = getMR().view;
-    if(viewDistance <= 0){
-        co_return false;
-    }
-
-    if(mathf::LDistance2<int>(X(), Y(), coLoc.x, coLoc.y) > viewDistance * viewDistance){
-        co_return false;
-    }
-    co_return true;
+    co_return vrf::inView(X(), Y(), coLoc.x, coLoc.y, getMR().view);
 }

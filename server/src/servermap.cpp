@@ -1015,7 +1015,7 @@ void ServerMap::updateGridObserver(uint64_t uid, int x, int y, bool add)
 
 void ServerMap::updateGridObserverCircle(std::pair<uint64_t, int> uidRange, int x, int y, bool add)
 {
-    if(const auto [uid, range] = uidRange; range > 0){
+    if(const auto [uid, range] = uidRange; range >= 0){
         doCircle(x, y, range, [this, uid, add](int gridX, int gridY)
         {
             updateGridObserver(uid, gridX, gridY, add);
@@ -1032,7 +1032,7 @@ void ServerMap::moveGridObserverCircle(std::pair<uint64_t, int> uidRange, int sr
     const auto [uid, range] = uidRange;
     const int step = std::max<int>(std::abs(dstX - srcX), std::abs(dstY - srcY));
 
-    if(range <= 0 || step == 0){
+    if(range < 0 || step == 0){
         return;
     }
 
@@ -1053,7 +1053,7 @@ void ServerMap::moveGridObserverCircle(std::pair<uint64_t, int> uidRange, int sr
 
     const auto fnInCircle = [range](int x, int y, int cx, int cy)
     {
-        return mathf::LDistance2<int>(x, y, cx, cy) <= (range - 1) * (range - 1);
+        return vrf::inView(x, y, cx, cy, range);
     };
 
     doCircle(srcX, srcY, range, [uid, dstX, dstY, &fnInCircle, this](int x, int y)
@@ -1080,7 +1080,7 @@ void ServerMap::resizeGridObserverCircle(uint64_t uid, int x, int y, int oldRang
 
     const auto fnInCircle = [x, y](int gridX, int gridY, int range)
     {
-        return (range > 0) && (mathf::LDistance2<int>(gridX, gridY, x, y) <= (range - 1) * (range - 1));
+        return vrf::inView(gridX, gridY, x, y, range);
     };
 
     if(oldRange > newRange){
@@ -1250,11 +1250,11 @@ bool ServerMap::DoCenterCircle(int nCX0, int nCY0, int nCR, bool bPriority, cons
         return doCircle(nCX0, nCY0, nCR, fnOP);
     }
 
-    int nW = 2 * nCR - 1;
-    int nH = 2 * nCR - 1;
+    int nW = 2 * nCR + 1;
+    int nH = 2 * nCR + 1;
 
-    int nX0 = nCX0 - nCR + 1;
-    int nY0 = nCY0 - nCR + 1;
+    int nX0 = nCX0 - nCR;
+    int nY0 = nCY0 - nCR;
 
     if(true
             && nW > 0
@@ -1270,7 +1270,7 @@ bool ServerMap::DoCenterCircle(int nCX0, int nCY0, int nCR, bool bPriority, cons
             const int nY = rc.y();
 
             if(mapBin()->validC(nX, nY)){
-                if(mathf::LDistance2(nX, nY, nCX0, nCY0) <= (nCR - 1) * (nCR - 1)){
+                if(vrf::inView(nX, nY, nCX0, nCY0, nCR)){
                     if(!fnOP){
                         return false;
                     }
@@ -1481,9 +1481,9 @@ void ServerMap::removeGridItemID(uint32_t itemID, int x, int y, bool post)
     }
 }
 
-SDGroundItemIDList ServerMap::getGroundItemIDList(int x, int y, size_t r)
+SDGroundItemIDList ServerMap::getGroundItemIDList(int x, int y, int r)
 {
-    fflassert(r > 0);
+    fflassert(r >= 0, r);
 
     // center (x, y) can be invalid
     // an invalid center can cover valid grids
@@ -1509,7 +1509,7 @@ SDGroundItemIDList ServerMap::getGroundItemIDList(int x, int y, size_t r)
 void ServerMap::postGridItemIDList(int x, int y)
 {
     fflassert(mapBin()->groundValid(x, y));
-    const auto sdBuf = cerealf::serialize(getGroundItemIDList(x, y, 1), true);
+    const auto sdBuf = cerealf::serialize(getGroundItemIDList(x, y, 0), true);
 
     for(const auto uid: getGrid(x, y).observerList){
         if(uidf::isPlayer(uid)){
@@ -1529,9 +1529,9 @@ void ServerMap::postGroundItemIDList(std::pair<uint64_t, int> uidRange, int x, i
     forwardNetPackage(uidRange.first, SM_GROUNDITEMIDLIST, cerealf::serialize(getGroundItemIDList(x, y, uidRange.second)));
 }
 
-SDGroundFireWallList ServerMap::getGroundFireWallList(int x, int y, size_t r)
+SDGroundFireWallList ServerMap::getGroundFireWallList(int x, int y, int r)
 {
-    fflassert(r > 0);
+    fflassert(r >= 0, r);
 
     // center (x, y) can be invalid
     // an invalid center can cover valid grids
@@ -1557,7 +1557,7 @@ SDGroundFireWallList ServerMap::getGroundFireWallList(int x, int y, size_t r)
 void ServerMap::postGridFireWallList(int x, int y)
 {
     fflassert(mapBin()->groundValid(x, y));
-    const auto sdBuf = cerealf::serialize(getGroundFireWallList(x, y, 1), true);
+    const auto sdBuf = cerealf::serialize(getGroundFireWallList(x, y, 0), true);
 
     for(const auto uid: getGrid(x, y).observerList){
         if(uidf::isPlayer(uid)){

@@ -1,5 +1,6 @@
 #include <climits>
 #include <cstdlib>
+#include "vrf.hpp"
 #include "dbpod.hpp"
 #include "dbcomid.hpp"
 #include "fflerror.hpp"
@@ -216,10 +217,10 @@ std::expected<DBStallBuyResult, int> dbBuyStallItem(uint32_t buyerDBID, SDInvent
             return std::unexpected(STALLERR_NOTALLOWED);
         }
 
-        const auto stallX = query.getColumn("fld_mapx").getInt64();
-        const auto stallY = query.getColumn("fld_mapy").getInt64();
+        const auto stallX = check_cast<int, int64_t>(query.getColumn("fld_mapx").getInt64());
+        const auto stallY = check_cast<int, int64_t>(query.getColumn("fld_mapy").getInt64());
 
-        if(std::abs(stallX - buyerX) > SYS_MAX_VIEWR || std::abs(stallY - buyerY) > SYS_MAX_VIEWR){
+        if(!vrf::inView(stallX, stallY, buyerX, buyerY, SYS_MAX_VIEWR)){
             return std::unexpected(STALLERR_NOTALLOWED);
         }
     }

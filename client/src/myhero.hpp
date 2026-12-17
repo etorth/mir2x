@@ -3,6 +3,7 @@
 #include <optional>
 #include <functional>
 #include "hero.hpp"
+#include "vrf.hpp"
 #include "mathf.hpp"
 #include "invpack.hpp"
 #include "combatnode.hpp"
@@ -68,7 +69,7 @@ class MyHero: public Hero
 
             const auto fnInView = [x, y, this](int heroX, int heroY)
             {
-                return mathf::LDistance2<int>(heroX, heroY, x, y) <= (m_viewRange - 1) * (m_viewRange - 1);
+                return vrf::inView(heroX, heroY, x, y, m_viewRange);
             };
 
             return fnInView(this->x(), this->y())

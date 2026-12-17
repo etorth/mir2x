@@ -33,3 +33,9 @@ mir2x_add_unit_test(
     SOURCES test_safezone.cpp
     LIBS common
 )
+
+mir2x_add_unit_test(
+    NAME vrf
+    SOURCES test_vrf.cpp
+    LIBS common
+)

@@ -4,6 +4,7 @@
 #include "inplacevector.hpp"
 #include "totype.hpp"
 #include "mathf.hpp"
+#include "vrf.hpp"
 #include "uidsf.hpp"
 #include "mapbindb.hpp"
 #include "fflerror.hpp"
@@ -144,13 +145,7 @@ bool CharObject::inView(uint64_t argMapUID, int argX, int argY) const
     if(!mapBin()->validC(argX, argY)){
         return false;
     }
-
-    if(const auto r = viewRange(); r <= 0){
-        return false; // always blind
-    }
-    else{
-        return mathf::LDistance2<int>(X(), Y(), argX, argY) <= (r - 1) * (r - 1);
-    }
+    return vrf::inView(X(), Y(), argX, argY, viewRange());
 }
 
 void CharObject::trimInViewCO()
