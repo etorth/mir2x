@@ -69,9 +69,9 @@ ProcessSelectChar::ProcessSelectChar()
           true,
       }
 {
-    m_start .setShow([this]{ return hasChar(); });
-    m_create.setShow([this]{ return hasChar(); });
-    m_delete.setShow([this]{ return hasChar(); });
+    m_start .setActive([this]{ return  hasChar(); });
+    m_create.setActive([this]{ return !hasChar(); });
+    m_delete.setActive([this]{ return  hasChar(); });
 
     m_notifyBoard.addMessage(u8"正在下载游戏角色");
 
