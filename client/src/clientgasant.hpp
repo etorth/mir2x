@@ -41,7 +41,6 @@ class ClientGasAnt: public ClientMonster
 
                     0,
                     (motionPtr->direction - DIR_BEGIN) * 2,
-                    SYS_FLYSPEED,
 
                     targetUID,
                     m_processRun,

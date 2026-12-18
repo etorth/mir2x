@@ -306,6 +306,10 @@ struct MagicRecord
     const int coolDown    = 0;
     const int checkGround = 0;
 
+    // pixels per second, for magic flies to target, like 火球术
+    // server uses it to estimate when the magic hits on client, then dispatches the damage
+    const int flySpeed = SYS_FLYSPEED;
+
     const int mp = 0;
     const int mpInc = 0;
 

@@ -2332,7 +2332,7 @@ corof::awaitable<> Player::onCMActionSpell(CMAction cmA)
 
                     const auto &coLoc = coLocOpt.value();
                     const auto flyDistance = mathf::LDistance<double>(cmA.action.x * SYS_MAPGRIDXP, cmA.action.y * SYS_MAPGRIDYP, coLoc.x * SYS_MAPGRIDXP, coLoc.y * SYS_MAPGRIDYP);
-                    const auto flyTime     = to_ldround(flyDistance * 1000.0 / SYS_FLYSPEED);
+                    const auto flyTime     = to_ldround(flyDistance * 1000.0 / DBCOM_MAGICRECORD(magicID).flySpeed);
 
                     addDelay(castTime + flyTime, [cmA, thisptr = this](this auto, bool) -> corof::awaitable<>
                     {

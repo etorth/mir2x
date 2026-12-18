@@ -59,7 +59,6 @@ bool ClientSandCactus::onActionAttack(const ActionNode &action)
 
             0,
             (m_currMotion->direction - DIR_BEGIN) * 2,
-            SYS_FLYSPEED,
 
             targetUID,
             m_processRun,

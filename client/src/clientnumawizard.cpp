@@ -36,7 +36,6 @@ bool ClientNumaWizard::onActionAttack_fireBall(const ActionNode &action)
 
             gfx16DirIndex,
             gfx16DirIndex,
-            SYS_FLYSPEED,
 
             targetUID,
             m_processRun,

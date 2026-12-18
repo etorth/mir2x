@@ -16,7 +16,6 @@ class FollowUIDMagic: public BaseMagic
     protected:
         int m_x;
         int m_y;
-        int m_moveSpeed; // pixels per second
         double m_moveRemainder = 0.0; // fractional movement accumulation
 
     protected:
@@ -42,7 +41,6 @@ class FollowUIDMagic: public BaseMagic
                 int,             // y
                 int,             // gfxDirIndex, can be [0, m_gfxEntry->gfxDirIndex), used to indexing gfx resource
                 int,             // flyDirIndex, flying direction when targetUID is unavailable and lastFlyOff is not set, always use [0, 16), only used to calculate location off, this is not gfxDirIndex
-                int,             // moveSpeed, pixels per second
                 uint64_t,        // targetUID
                 ProcessRun *);   // ProcessRun
 

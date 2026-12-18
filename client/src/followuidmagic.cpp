@@ -42,7 +42,6 @@ FollowUIDMagic::FollowUIDMagic(
         int y,
         int gfxDirIndex,
         int flyDirIndex,
-        int moveSpeed,
 
         uint64_t uid,
         ProcessRun *runPtr)
@@ -52,7 +51,6 @@ FollowUIDMagic::FollowUIDMagic(
     , m_flyDirIndex(flyDirIndex)
     , m_x(x)
     , m_y(y)
-    , m_moveSpeed(moveSpeed)
     , m_uid(uid)
     , m_process(runPtr)
 {
@@ -99,9 +97,9 @@ void FollowUIDMagic::updateRotateDegree(int aimDX, int aimDY, double fUpdateTime
 bool FollowUIDMagic::update(double fUpdateTime)
 {
     // flies by time
-    // server estimates when it hits by SYS_FLYSPEED
+    // server estimates when it hits by MagicRecord::flySpeed
 
-    const auto fullMoveDistance = m_moveRemainder + m_moveSpeed * fUpdateTime / 1000.0;
+    const auto fullMoveDistance = m_moveRemainder + m_magicRecord.flySpeed * fUpdateTime / 1000.0;
     const auto moveDistance = to_d(std::floor(fullMoveDistance));
     m_moveRemainder = fullMoveDistance - moveDistance;
 
@@ -130,7 +128,7 @@ bool FollowUIDMagic::update(double fUpdateTime)
         }
 
         m_lastLDistance2 = INT_MAX;
-        const auto [flyDX, flyDY] = m_lastFlyDir.value_or(pathf::getDir16Off(m_flyDirIndex, m_moveSpeed));
+        const auto [flyDX, flyDY] = m_lastFlyDir.value_or(pathf::getDir16Off(m_flyDirIndex, m_magicRecord.flySpeed));
         const auto [moveX, moveY] = pathf::getDirOff(flyDX, flyDY, moveDistance);
         return {moveX, moveY, flyDX, flyDY};
     }();

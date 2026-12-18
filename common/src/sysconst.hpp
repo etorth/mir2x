@@ -93,8 +93,8 @@ constexpr uint64_t SYS_MOTIONTIME(int frames, int speed) // ms
 constexpr uint64_t SYS_ENTERGRACETIME = SYS_MOTIONTIME(SYS_HOPFRAMES, SYS_DEFSPEED) / 2;
 
 // pixels per second, a flying magic like 火球术 flies by time, not by refresh rate
-// server uses it to estimate when the magic hits on client
-constexpr int SYS_FLYSPEED = 1920;
+// default of MagicRecord::flySpeed
+constexpr int SYS_FLYSPEED = 1000;
 
 constexpr int SYS_INVGRIDGW = 10;
 constexpr int SYS_INVGRIDGH = 10;
