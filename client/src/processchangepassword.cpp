@@ -46,7 +46,7 @@ ProcessChangePassword::ProcessChangePassword()
           {
               m_boxID           .setFocus(false);
               m_boxPwd          .setFocus(true );
-              m_boxNewPwd       .setFocus(true );
+              m_boxNewPwd       .setFocus(false);
               m_boxNewPwdConfirm.setFocus(false);
           },
 
@@ -81,8 +81,8 @@ ProcessChangePassword::ProcessChangePassword()
           {
               m_boxID           .setFocus(false);
               m_boxPwd          .setFocus(false);
-              m_boxNewPwd       .setFocus(false);
-              m_boxNewPwdConfirm.setFocus(true );
+              m_boxNewPwd       .setFocus(true );
+              m_boxNewPwdConfirm.setFocus(false);
           },
 
           .onCR = [this]
@@ -119,10 +119,10 @@ ProcessChangePassword::ProcessChangePassword()
 
           .onTab = [this]
           {
-              m_boxID           .setFocus(true );
+              m_boxID           .setFocus(false);
               m_boxPwd          .setFocus(false);
               m_boxNewPwd       .setFocus(false);
-              m_boxNewPwdConfirm.setFocus(false);
+              m_boxNewPwdConfirm.setFocus(true );
           },
 
           .onCR = [this]
