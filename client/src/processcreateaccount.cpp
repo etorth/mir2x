@@ -147,8 +147,6 @@ ProcessCreateAccount::ProcessCreateAccount()
           {
               doPostAccount();
           },
-
-          .radioMode = true,
       }}
 
     , m_quit
@@ -162,17 +160,15 @@ ProcessCreateAccount::ProcessCreateAccount()
           {
               doExit();
           },
-
-          .radioMode = true,
       }}
 
     , m_hintStr
       {{
           .dir = DIR_DOWN,
-          .x = m_x + 222, // center of id box in gfx, box spans [129, 315]
-          .y = m_y +  67, // id box in gfx starts at m_y + 71, leave 4 pixels gap
+          .x = m_x + 222,
+          .y = m_y +  67,
 
-          .lineWidth = 270, // keep away from the corner decorations in gfx
+          .lineWidth = 270,
           .font
           {
               .color = colorf::YELLOW_A255,
@@ -183,15 +179,13 @@ ProcessCreateAccount::ProcessCreateAccount()
 
     , m_infoStr
       {{
-          .dir = DIR_DOWNLEFT,
-          .x = m_x + 129, // left of id box in gfx
-          .y = m_y +  67, // id box in gfx starts at m_y + 71, leave 4 pixels gap
+          .dir = DIR_DOWN,
+          .x = m_x + 222,
+          .y = m_y +  67,
 
           .font
           {
-              .id = 1,
-              .size = 15,
-              .color = colorf::YELLOW_A255,
+              .color = colorf::RED_A255,
           },
       }}
 {

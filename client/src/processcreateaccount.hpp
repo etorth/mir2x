@@ -38,8 +38,8 @@ class ProcessCreateAccount: public Process
 
     private:
         LabelBoard m_infoStr;
-        uint32_t   m_infoStrSec;
-        hres_timer m_infoStrTimer;
+        uint32_t   m_infoStrSec {};
+        hres_timer m_infoStrTimer {};
 
     public:
         ProcessCreateAccount();
