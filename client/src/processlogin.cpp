@@ -42,12 +42,6 @@ ProcessLogin::ProcessLogin()
               .w = 146,
               .h =  18,
 
-              .font
-              {
-                  .id = 2,
-                  .size = 18,
-              },
-
               .cursor
               {
                   .align = DIR_LEFT,
@@ -74,12 +68,6 @@ ProcessLogin::ProcessLogin()
 
               .w = 146,
               .h =  18,
-
-              .font
-              {
-                  .id = 2,
-                  .size = 18,
-              },
 
               .cursor
               {
@@ -114,8 +102,6 @@ ProcessLogin::ProcessLogin()
 
           .font
           {
-              .id = 1,
-              .size = 14,
               .color = colorf::YELLOW_A255,
           },
 
@@ -141,8 +127,6 @@ ProcessLogin::ProcessLogin()
           .width = 0,
           .font
           {
-              .id = 1,
-              .size = 15,
               .color = colorf::YELLOW_A255,
           },
           .showTime = 5000,
