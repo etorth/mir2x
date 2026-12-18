@@ -197,8 +197,20 @@ corof::awaitable<bool> Monster::attackUID(uint64_t uid, int magicID)
     //   1. immediately change target CO's HP and MP, but don't report
     //   2. delay 550ms, then report RM_ATTACK with CO's new HP and MP
     //   3. target CO reports to client for motion change (_MOTION_HITTED) and new HP/MP
+    //
+    // for magic flies to target, like 祖玛弓箭手_射箭, client launches it at about 550ms
+    // add the fly time, otherwise the damage comes before the magic hits the target on client
 
-    addDelay(550, [this, uid, magicID, modifierID](bool)
+    const auto flyTime = [&mr, &coLoc, magicID, this]() -> uint64_t
+    {
+        if(const auto gfxEntry = DBCOM_MAGICGFXENTRY(magicID, u8"运行").first; gfxEntry && gfxEntry->checkType(u8"跟随")){
+            const auto flyDistance = mathf::LDistance<double>(X() * SYS_MAPGRIDXP, Y() * SYS_MAPGRIDYP, coLoc.x * SYS_MAPGRIDXP, coLoc.y * SYS_MAPGRIDYP);
+            return to_ldround(flyDistance * 1000.0 / mr.flySpeed);
+        }
+        return 0;
+    }();
+
+    addDelay(550 + flyTime, [this, uid, magicID, modifierID](bool)
     {
         dispatchAttackDamage(uid, magicID, modifierID);
     });
