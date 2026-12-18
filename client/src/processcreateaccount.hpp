@@ -5,6 +5,7 @@
 #include "raiitimer.hpp"
 #include "labelboard.hpp"
 #include "inputline.hpp"
+#include "layoutboard.hpp"
 #include "tritexbutton.hpp"
 
 class ProcessCreateAccount: public Process
@@ -31,6 +32,9 @@ class ProcessCreateAccount: public Process
     private:
         TritexButton m_submit;
         TritexButton m_quit;
+
+    private:
+        LayoutBoard m_hintStr; // live input check hint, doesn't block input
 
     private:
         LabelBoard m_infoStr;

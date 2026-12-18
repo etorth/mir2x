@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "log.hpp"
+#include "xmlf.hpp"
 #include "utf8f.hpp"
 #include "idstrf.hpp"
 #include "client.hpp"
@@ -165,11 +166,26 @@ ProcessCreateAccount::ProcessCreateAccount()
           .radioMode = true,
       }}
 
+    , m_hintStr
+      {{
+          .dir = DIR_DOWN,
+          .x = m_x + 222, // center of id box in gfx, box spans [129, 315]
+          .y = m_y +  67, // id box in gfx starts at m_y + 71, leave 4 pixels gap
+
+          .lineWidth = 270, // keep away from the corner decorations in gfx
+          .font
+          {
+              .color = colorf::YELLOW_A255,
+          },
+
+          .lineAlign = LALIGN_CENTER,
+      }}
+
     , m_infoStr
       {{
-          .dir = DIR_NONE,
-          .x = 400,
-          .y = 190,
+          .dir = DIR_DOWNLEFT,
+          .x = m_x + 129, // left of id box in gfx
+          .y = m_y +  67, // id box in gfx starts at m_y + 71, leave 4 pixels gap
 
           .font
           {
@@ -231,6 +247,9 @@ void ProcessCreateAccount::draw() const
         g_sdlDevice->fillRectangle(colorf::BLUE + colorf::A_SHF(32), offX, offY + 75, 800, 450);
         m_infoStr.drawRoot({.x = offX, .y = offY});
     }
+    else{
+        m_hintStr.drawRoot({.x = offX, .y = offY});
+    }
 }
 
 void ProcessCreateAccount::processEvent(const SDL_Event &event)
@@ -246,6 +265,7 @@ void ProcessCreateAccount::processEvent(const SDL_Event &event)
     }
 
     if(m_submit.processEventRoot(event, true, {.x = offX, .y = offY})){
+        localCheck(); // submit may clear input boxes
         return;
     }
 
@@ -354,9 +374,26 @@ void ProcessCreateAccount::localCheck()
         }
     };
 
-    fnCheckInput(idStr, m_LBCheckID, idstrf::isEmail(idStr));
-    fnCheckInput(pwdStr, m_LBCheckPwd, idstrf::isPassword(pwdStr));
-    fnCheckInput(pwdConfirmStr, m_LBCheckPwdConfirm, idstrf::isPassword(pwdConfirmStr) && pwdStr == pwdConfirmStr);
+    const bool         idGood = idstrf::isEmail(idStr);
+    const bool        pwdGood = idstrf::isPassword(pwdStr);
+    const bool pwdConfirmGood = idstrf::isPassword(pwdConfirmStr) && (pwdStr == pwdConfirmStr);
+
+    fnCheckInput(idStr        , m_LBCheckID        ,         idGood);
+    fnCheckInput(pwdStr       , m_LBCheckPwd       ,        pwdGood);
+    fnCheckInput(pwdConfirmStr, m_LBCheckPwdConfirm, pwdConfirmGood);
+
+    const char8_t *hint = nullptr;
+
+    if     (!idStr        .empty() &&         !idGood) hint = idstrf::idHint;
+    else if(!pwdStr       .empty() &&        !pwdGood) hint = idstrf::passwordHint;
+    else if(!pwdConfirmStr.empty() && !pwdConfirmGood) hint = u8"两次密码输入不一致";
+
+    if(hint){
+        m_hintStr.loadXML(("<layout>" + xmlf::toParString("%s", to_cstr(hint)) + "</layout>").c_str());
+    }
+    else{
+        m_hintStr.clear();
+    }
 }
 
 void ProcessCreateAccount::clearInput()

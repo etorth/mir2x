@@ -213,9 +213,9 @@ ProcessChangePassword::ProcessChangePassword()
 
     , m_infoStr
       {{
-          .dir = DIR_NONE,
-          .x = 400,
-          .y = 190,
+          .dir = DIR_DOWNLEFT,
+          .x = m_x + 129, // left of id box in gfx
+          .y = m_y +  60, // id box in gfx starts at m_y + 64, leave 4 pixels gap
 
           .font
           {
