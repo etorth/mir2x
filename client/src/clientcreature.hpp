@@ -287,16 +287,23 @@ class ClientCreature
         };
 
     protected:
-        static TargetBox getTargetBoxHelper(int startX, int startY, int bodyFrameW, int bodyFrameH)
+        // x is centered at the grid of anchorPLoc(), not body frame
+        // body frame can extend much to one side, like monsters holding a long weapon, but body is always above the grid it stands on
+        TargetBox getTargetBoxHelper(int bodyFrameDY, int bodyFrameW, int bodyFrameH) const
         {
             const int maxTargetW = SYS_MAPGRIDXP + SYS_TARGETRGN_GAPX;
             const int maxTargetH = SYS_MAPGRIDYP + SYS_TARGETRGN_GAPY;
+
+            const int targetW = std::min<int>(bodyFrameW, maxTargetW);
+            const int targetH = std::min<int>(bodyFrameH, maxTargetH);
+
+            const auto [anchorPX, anchorPY] = anchorPLoc();
             return
             {
-                .x = startX + std::max<int>((bodyFrameW - maxTargetW) / 2, 0),
-                .y = startY + std::max<int>((bodyFrameH - maxTargetH) / 2, 0),
-                .w = std::min<int>(bodyFrameW, maxTargetW),
-                .h = std::min<int>(bodyFrameH, maxTargetH),
+                .x = anchorPX               + (SYS_MAPGRIDXP - targetW) / 2,
+                .y = anchorPY + bodyFrameDY + (   bodyFrameH - targetH) / 2,
+                .w = targetW,
+                .h = targetH,
             };
         }
 
