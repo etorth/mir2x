@@ -98,7 +98,14 @@ void FollowUIDMagic::updateRotateDegree(int aimDX, int aimDY, double fUpdateTime
 
 bool FollowUIDMagic::update(double fUpdateTime)
 {
-    const auto [dx, dy, aimDX, aimDY] = [this]() -> std::tuple<int, int, int, int>
+    // flies by time
+    // server estimates when it hits by SYS_FLYSPEED
+
+    const auto fullMoveDistance = m_moveRemainder + m_moveSpeed * fUpdateTime / 1000.0;
+    const auto moveDistance = to_d(std::floor(fullMoveDistance));
+    m_moveRemainder = fullMoveDistance - moveDistance;
+
+    const auto [dx, dy, aimDX, aimDY] = [moveDistance, this]() -> std::tuple<int, int, int, int>
     {
         if(const auto coPtr = m_process->findUID(m_uid)){
             if(const auto box = coPtr->getTargetBox()){
@@ -112,26 +119,29 @@ bool FollowUIDMagic::update(double fUpdateTime)
                 if(xdiff == 0 && ydiff == 0){
                     return {0, 0, 0, 0};
                 }
+                else if(to_i64(xdiff) * xdiff + to_i64(ydiff) * ydiff <= to_i64(moveDistance) * moveDistance){
+                    return {xdiff, ydiff, xdiff, ydiff}; // reaches the target, don't fly over it
+                }
                 else{
-                    const auto [moveX, moveY] = pathf::getDirOff(xdiff, ydiff, m_moveSpeed);
+                    const auto [moveX, moveY] = pathf::getDirOff(xdiff, ydiff, moveDistance);
                     return {moveX, moveY, xdiff, ydiff};
                 }
             }
         }
 
         m_lastLDistance2 = INT_MAX;
-        const auto [moveX, moveY] = m_lastFlyOff.value_or(pathf::getDir16Off(m_flyDirIndex, m_moveSpeed));
-        return {moveX, moveY, moveX, moveY};
+        const auto [flyDX, flyDY] = m_lastFlyDir.value_or(pathf::getDir16Off(m_flyDirIndex, m_moveSpeed));
+        const auto [moveX, moveY] = pathf::getDirOff(flyDX, flyDY, moveDistance);
+        return {moveX, moveY, flyDX, flyDY};
     }();
 
     if(aimDX || aimDY){
         updateRotateDegree(aimDX, aimDY, fUpdateTime);
+        m_lastFlyDir = {aimDX, aimDY};
     }
 
     m_x += dx;
     m_y += dy;
-
-    m_lastFlyOff = {dx, dy};
     return BaseMagic::update(fUpdateTime);
 }
 

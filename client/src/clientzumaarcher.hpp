@@ -51,7 +51,7 @@ class ClientZumaArcher: public ClientMonster
 
                     gfx16DirIndex,
                     gfx16DirIndex,
-                    20,
+                    SYS_FLYSPEED,
 
                     targetUID,
                     m_processRun,

@@ -2317,11 +2317,24 @@ corof::awaitable<> Player::onCMActionSpell(CMAction cmA)
                         co_return;
                     }
 
-                    const auto &coLoc = coLocOpt.value();
-                    const auto ld = mathf::LDistance<float>(coLoc.x, coLoc.y, cmA.action.x, cmA.action.y);
-                    const auto delay = ld * 100;
+                    // damage when the magic hits the target on client, the client doesn't report the hit
+                    // estimate the time that client launches the magic as when its 启动 effect has 2 frames left
 
-                    addDelay(delay, [cmA, thisptr = this](this auto, bool) -> corof::awaitable<>
+                    const auto castTime = [magicID]() -> uint64_t
+                    {
+                        if(const auto gfxEntry = DBCOM_MAGICGFXENTRY(magicID, u8"启动").first){
+                            const auto motionFrames = (gfxEntry->motion == MOTION_SPELL0) ? 8 : 10;
+                            const auto effectFrames = std::max<int>(gfxEntry->frameCount, motionFrames); // HeroSpellMagicEffect::frameCount()
+                            return SYS_MOTIONTIME(effectFrames - 2, gfxEntry->speed);
+                        }
+                        return 0;
+                    }();
+
+                    const auto &coLoc = coLocOpt.value();
+                    const auto flyDistance = mathf::LDistance<double>(cmA.action.x * SYS_MAPGRIDXP, cmA.action.y * SYS_MAPGRIDYP, coLoc.x * SYS_MAPGRIDXP, coLoc.y * SYS_MAPGRIDYP);
+                    const auto flyTime     = to_ldround(flyDistance * 1000.0 / SYS_FLYSPEED);
+
+                    addDelay(castTime + flyTime, [cmA, thisptr = this](this auto, bool) -> corof::awaitable<>
                     {
                         if(!co_await thisptr->canDamageTarget(cmA.action.aimUID)){
                             co_return;

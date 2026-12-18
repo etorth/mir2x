@@ -41,7 +41,7 @@ class ClientDarkWarrior: public ClientMonster
 
                     (m_currMotion->direction - DIR_BEGIN) * 2,
                     (m_currMotion->direction - DIR_BEGIN) * 2,
-                    20,
+                    SYS_FLYSPEED,
 
                     targetUID,
                     m_processRun,

@@ -92,7 +92,7 @@ bool ClientMinotaurGuardian::onActionAttack(const ActionNode &action)
 
                         gfx16DirIndex,
                         gfx16DirIndex,
-                        20,
+                        SYS_FLYSPEED,
 
                         targetUID,
                         m_processRun,

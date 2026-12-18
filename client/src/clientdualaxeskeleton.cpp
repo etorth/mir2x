@@ -58,7 +58,7 @@ bool ClientDualAxeSkeleton::onActionAttack(const ActionNode &action)
 
             gfxDirIndex,
             gfxDirIndex * 2,
-            20,
+            SYS_FLYSPEED,
 
             targetUID,
             m_processRun,

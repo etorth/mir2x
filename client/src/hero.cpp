@@ -1034,7 +1034,7 @@ bool Hero::parseAction(const ActionNode &action)
 
                                         gfxDirIndex,
                                         flyDir16Index,
-                                        20,
+                                        SYS_FLYSPEED,
 
                                         targetUID,
                                         m_processRun,
