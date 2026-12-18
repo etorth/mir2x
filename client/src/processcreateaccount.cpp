@@ -290,13 +290,13 @@ void ProcessCreateAccount::doPostAccount()
     const auto pwdStr = m_boxPwd.getRawString();
     const auto pwdConfirmStr = m_boxPwdConfirm.getRawString();
 
-    if(!idstrf::isEmail(idStr.c_str())){
+    if(!idstrf::isEmail(idStr)){
         setInfoStr(u8"无效账号", 2);
         clearInput();
         return;
     }
 
-    if(!idstrf::isPassword(pwdStr.c_str())){
+    if(!idstrf::isPassword(pwdStr)){
         setInfoStr(u8"无效密码", 2);
         m_boxPwd.clear();
         m_boxPwdConfirm.clear();
@@ -339,9 +339,9 @@ void ProcessCreateAccount::localCheck()
         }
     };
 
-    fnCheckInput(idStr, m_LBCheckID, idstrf::isEmail(idStr.c_str()));
-    fnCheckInput(pwdStr, m_LBCheckPwd, idstrf::isPassword(pwdStr.c_str()));
-    fnCheckInput(pwdConfirmStr, m_LBCheckPwdConfirm, idstrf::isPassword(pwdConfirmStr.c_str()) && pwdStr == pwdConfirmStr);
+    fnCheckInput(idStr, m_LBCheckID, idstrf::isEmail(idStr));
+    fnCheckInput(pwdStr, m_LBCheckPwd, idstrf::isPassword(pwdStr));
+    fnCheckInput(pwdConfirmStr, m_LBCheckPwdConfirm, idstrf::isPassword(pwdConfirmStr) && pwdStr == pwdConfirmStr);
 }
 
 void ProcessCreateAccount::clearInput()

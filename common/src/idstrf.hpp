@@ -1,7 +1,9 @@
-#include "strf.hpp"
+#pragma once
+#include <string_view>
+
 namespace idstrf
 {
-    bool isEmail   (const char *);
-    bool isCharName(const char *);
-    bool isPassword(const char *);
+    bool isEmail   (std::string_view);
+    bool isCharName(std::string_view);
+    bool isPassword(std::string_view);
 }

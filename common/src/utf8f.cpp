@@ -217,7 +217,12 @@ std::string utf8f::toupper(std::string s)
     return s;
 }
 
-bool utf8f::valid(const std::string &s)
+bool utf8f::valid(std::string_view s)
 {
     return utf8::is_valid(s);
+}
+
+size_t utf8f::length(std::string_view s)
+{
+    return static_cast<size_t>(utf8::distance(s.begin(), s.end()));
 }

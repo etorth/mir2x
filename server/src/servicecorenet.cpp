@@ -230,12 +230,12 @@ corof::awaitable<> ServiceCore::net_CM_CREATEACCOUNT(uint32_t channID, uint8_t, 
     const auto id = cmCA.id.to_str();
     const auto password = cmCA.password.to_str();
 
-    if(!idstrf::isEmail(id.c_str())){
+    if(!idstrf::isEmail(id)){
         fnCreateAccountError(CRTACCERR_BADACCOUNT);
         return {};
     }
 
-    if(!idstrf::isPassword(password.c_str())){
+    if(!idstrf::isPassword(password)){
         fnCreateAccountError(CRTACCERR_BADPASSWORD);
         return {};
     }
@@ -272,17 +272,17 @@ corof::awaitable<> ServiceCore::net_CM_CHANGEPASSWORD(uint32_t channID, uint8_t,
     const auto password = cmCP.password.to_str();
     const auto passwordNew = cmCP.passwordNew.to_str();
 
-    if(!idstrf::isEmail(id.c_str())){
+    if(!idstrf::isEmail(id)){
         fnChangePasswordError(CHGPWDERR_BADACCOUNT);
         return {};
     }
 
-    if(!idstrf::isPassword(password.c_str())){
+    if(!idstrf::isPassword(password)){
         fnChangePasswordError(CHGPWDERR_BADPASSWORD);
         return {};
     }
 
-    if(!idstrf::isPassword(passwordNew.c_str())){
+    if(!idstrf::isPassword(passwordNew)){
         fnChangePasswordError(CHGPWDERR_BADNEWPASSWORD);
         return {};
     }
@@ -386,7 +386,7 @@ corof::awaitable<> ServiceCore::net_CM_CREATECHAR(uint32_t channID, uint8_t, con
     }
 
     const auto name = cmCC.name.to_str();
-    if(!idstrf::isCharName(name.c_str())){
+    if(!idstrf::isCharName(name)){
         fnCreateCharError(CRTCHARERR_BADNAME);
         return {};
     }

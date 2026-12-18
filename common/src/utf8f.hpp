@@ -76,6 +76,7 @@ namespace utf8f
 
     std::vector<int> buildUTF8Off(const char *);
 
-    bool valid(const std::string &);
+    bool valid(std::string_view);
+    size_t length(std::string_view);
     std::string toupper(std::string);
 }
