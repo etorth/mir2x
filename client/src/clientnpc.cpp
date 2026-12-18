@@ -264,10 +264,7 @@ ClientCreature::TargetBox ClientNPC::getTargetBox() const
         return {};
     }
 
+    const auto [anchorPX, anchorPY] = anchorPLoc();
     const auto [bodyFrameW, bodyFrameH] = SDLDeviceHelper::getTextureSize(bodyFrameTexPtr);
-
-    const int startX = x() * SYS_MAPGRIDXP + dx;
-    const int startY = y() * SYS_MAPGRIDYP + dy;
-
-    return getTargetBoxHelper(startX, startY, bodyFrameW, bodyFrameH);
+    return getTargetBoxHelper(anchorPX + dx, anchorPY + dy, bodyFrameW, bodyFrameH);
 }

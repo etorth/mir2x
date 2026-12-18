@@ -99,6 +99,9 @@ class CreatureMovable: public ClientCreature
         std::tuple<int, int> getShift(int) const;
 
     public:
+        std::tuple<int, int> anchorPLoc() const override;
+
+    public:
         std::array<std::tuple<int, int, int>, 3> motionEndGLoc() const;
 
     public:

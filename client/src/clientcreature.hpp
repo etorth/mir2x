@@ -303,6 +303,14 @@ class ClientCreature
     public:
         virtual TargetBox getTargetBox() const = 0;
 
+    public:
+        // pixel location of current motion, includes motion shift
+        // body frames and attach magics are drawn relative to this point
+        virtual std::tuple<int, int> anchorPLoc() const = 0;
+
+    public:
+        std::tuple<int, int> hitOffset() const;
+
     protected:
         class CallOnExitHelper final
         {

@@ -22,6 +22,27 @@ extern Log *g_mir2xLog;
 extern SDLDevice *g_sdlDevice;
 extern SoundEffectDB *g_seffDB;
 
+std::tuple<int, int> ClientCreature::hitOffset() const
+{
+    // hit gfx of flying magics, like 火球术 裂解, is an attach magic drawn relative to anchorPLoc()
+    // the gfx is designed for human body, whose target point is about anchorPLoc() + (24, -22)
+    // returns the offset to move the hit gfx to target point of current body, otherwise big monsters get hit at legs
+
+    constexpr int humanTargetOffX = SYS_MAPGRIDXP / 2;
+    constexpr int humanTargetOffY = -22;
+
+    if(const auto box = getTargetBox()){
+        const auto [targetPX, targetPY] = box.targetPLoc();
+        const auto [anchorPX, anchorPY] = anchorPLoc();
+        return
+        {
+            targetPX - anchorPX - humanTargetOffX,
+            targetPY - anchorPY - humanTargetOffY,
+        };
+    }
+    return {0, 0};
+}
+
 bool ClientCreature::showName(int focusMask) const
 {
     return m_processRun->getRuntimeConfig<RTCFG_显示角色名字>() || (focusMask & (1 << FOCUS_MOUSE));

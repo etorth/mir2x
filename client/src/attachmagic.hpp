@@ -6,14 +6,23 @@
 #include "basemagic.hpp"
 #include "magicrecord.hpp"
 
+class ClientCreature;
 class AttachMagic: public BaseMagic
 {
+    protected:
+        int m_drawOffX = 0;
+        int m_drawOffY = 0;
+
     public:
         AttachMagic(const char8_t *magicName, const char8_t *magicStage, int gfxDirIndex = 0)
             : BaseMagic(magicName, magicStage, gfxDirIndex)
         {
             fflassert(m_gfxEntry->checkType(u8"附着"));
         }
+
+        // hit gfx of flying magic attached to attachedCreature
+        // aligns to the target point of its current body when created, attachedCreature is not kept
+        AttachMagic(const char8_t *, const char8_t *, const ClientCreature *attachedCreature, int gfxDirIndex = 0);
 
     public:
         virtual void drawShift(int, int, uint32_t) const;

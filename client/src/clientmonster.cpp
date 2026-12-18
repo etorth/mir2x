@@ -699,13 +699,9 @@ ClientCreature::TargetBox ClientMonster::getTargetBox() const
         return {};
     }
 
+    const auto [anchorPX, anchorPY] = anchorPLoc();
     const auto [bodyFrameW, bodyFrameH] = SDLDeviceHelper::getTextureSize(bodyFrameTexPtr);
-
-    const auto [shiftX, shiftY] = getShift(m_currMotion->frame);
-    const int startX = m_currMotion->x * SYS_MAPGRIDXP + shiftX + dx;
-    const int startY = m_currMotion->y * SYS_MAPGRIDYP + shiftY + dy;
-
-    return getTargetBoxHelper(startX, startY, bodyFrameW, bodyFrameH);
+    return getTargetBoxHelper(anchorPX + dx, anchorPY + dy, bodyFrameW, bodyFrameH);
 }
 
 bool ClientMonster::deadFadeOut()

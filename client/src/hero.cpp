@@ -1050,7 +1050,7 @@ bool Hero::parseAction(const ActionNode &action)
                                     })->addOnDone([targetUID, magicID, proc = m_processRun](BaseMagic *)
                                     {
                                         if(auto coPtr = proc->findUID(targetUID)){
-                                            coPtr->addAttachMagic(std::unique_ptr<AttachMagic>(new AttachMagic(DBCOM_MAGICRECORD(magicID).name, u8"裂解")))->addTrigger([targetUID, proc](BaseMagic *magic)
+                                            coPtr->addAttachMagic(std::unique_ptr<AttachMagic>(new AttachMagic(DBCOM_MAGICRECORD(magicID).name, u8"裂解", coPtr)))->addTrigger([targetUID, proc](BaseMagic *magic)
                                             {
                                                 if(auto targetPtr = proc->findUID(targetUID)){
                                                     if(const auto seffIDOpt = magic->getSeffID(); seffIDOpt.has_value()){
@@ -1525,13 +1525,9 @@ ClientCreature::TargetBox Hero::getTargetBox() const
         return {};
     }
 
+    const auto [anchorPX, anchorPY] = anchorPLoc();
     const auto [bodyFrameW, bodyFrameH] = SDLDeviceHelper::getTextureSize(bodyFrameTexPtr);
-
-    const auto [shiftX, shiftY] = getShift(m_currMotion->frame);
-    const int startX = m_currMotion->x * SYS_MAPGRIDXP + shiftX + dx;
-    const int startY = m_currMotion->y * SYS_MAPGRIDYP + shiftY + dy;
-
-    return getTargetBoxHelper(startX, startY, bodyFrameW, bodyFrameH);
+    return getTargetBoxHelper(anchorPX + dx, anchorPY + dy, bodyFrameW, bodyFrameH);
 }
 
 const SDItem &Hero::getWLItem(int wltype) const

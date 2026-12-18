@@ -60,6 +60,16 @@ class ClientNPC: public ClientCreature
         }
 
     public:
+        std::tuple<int, int> anchorPLoc() const override
+        {
+            return
+            {
+                x() * SYS_MAPGRIDXP,
+                y() * SYS_MAPGRIDYP,
+            };
+        }
+
+    public:
         bool parseAction(const ActionNode &) override;
 
     public:

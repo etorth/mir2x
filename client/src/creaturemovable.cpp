@@ -220,6 +220,16 @@ bool CreatureMovable::moveNextMotion()
     return false;
 }
 
+std::tuple<int, int> CreatureMovable::anchorPLoc() const
+{
+    const auto [shiftX, shiftY] = getShift(m_currMotion->frame);
+    return
+    {
+        m_currMotion->x * SYS_MAPGRIDXP + shiftX,
+        m_currMotion->y * SYS_MAPGRIDYP + shiftY,
+    };
+}
+
 std::tuple<int, int> CreatureMovable::getShift(int frame) const
 {
     if(!hopMotion(m_currMotion->type)){

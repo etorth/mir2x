@@ -66,7 +66,7 @@ bool ClientSandCactus::onActionAttack(const ActionNode &action)
         }))->addOnDone([targetUID, proc = m_processRun](BaseMagic *)
         {
             if(auto coPtr = proc->findUID(targetUID)){
-                coPtr->addAttachMagic(std::unique_ptr<AttachMagic>(new AttachMagic(u8"沙漠树魔_喷刺", u8"裂解")));
+                coPtr->addAttachMagic(std::unique_ptr<AttachMagic>(new AttachMagic(u8"沙漠树魔_喷刺", u8"裂解", coPtr)));
             }
         });
         return true;
