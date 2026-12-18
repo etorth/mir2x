@@ -115,7 +115,7 @@ struct MonsterRecord
     const char8_t *dcName = nullptr;
     const char8_t *description = nullptr;
 
-    operator bool() const
+    constexpr operator bool() const
     {
         return name && name[0] != '\0';
     }

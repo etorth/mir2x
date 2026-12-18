@@ -149,7 +149,7 @@ struct ItemRecord
 
     const char8_t * const description = nullptr;
 
-    operator bool() const
+    constexpr operator bool() const
     {
         return true
             && name && !std::u8string_view(name).empty()

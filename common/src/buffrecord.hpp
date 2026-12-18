@@ -152,7 +152,7 @@ struct BuffActRecord
     }
     attributeModifier {};
 
-    operator bool () const
+    constexpr operator bool () const
     {
         return true
             && name && !std::u8string_view(name).empty()
