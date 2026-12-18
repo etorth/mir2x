@@ -36,7 +36,8 @@ ProcessCreateChar::ProcessCreateChar()
           .w = 85,
           .h = 15,
 
-          .enableIME = IME_SYSTEM,
+          .align = DIR_NONE,
+          .enableIME = IME_EMBEDED,
           .font
           {
               .id = 1,
