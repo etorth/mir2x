@@ -37,6 +37,11 @@ ProcessChangePassword::ProcessChangePassword()
               .size = 15,
           },
 
+          .cursor
+          {
+              .align = DIR_LEFT,
+          },
+
           .onTab = [this]
           {
               m_boxID           .setFocus(false);
@@ -65,6 +70,11 @@ ProcessChangePassword::ProcessChangePassword()
           {
               .id = 2,
               .size = 15,
+          },
+
+          .cursor
+          {
+              .align = DIR_LEFT,
           },
 
           .onTab = [this]
@@ -102,6 +112,11 @@ ProcessChangePassword::ProcessChangePassword()
               .size = 15,
           },
 
+          .cursor
+          {
+              .align = DIR_LEFT,
+          },
+
           .onTab = [this]
           {
               m_boxID           .setFocus(true );
@@ -135,6 +150,11 @@ ProcessChangePassword::ProcessChangePassword()
           {
               .id = 2,
               .size = 15,
+          },
+
+          .cursor
+          {
+              .align = DIR_LEFT,
           },
 
           .onTab = [this]

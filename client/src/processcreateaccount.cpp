@@ -35,6 +35,11 @@ ProcessCreateAccount::ProcessCreateAccount()
               .size = 15,
           },
 
+          .cursor
+          {
+              .align = DIR_LEFT,
+          },
+
           .onTab = [this]
           {
               m_boxID        .setFocus(false);
@@ -62,6 +67,11 @@ ProcessCreateAccount::ProcessCreateAccount()
           {
               .id = 2,
               .size = 15,
+          },
+
+          .cursor
+          {
+              .align = DIR_LEFT,
           },
 
           .onTab = [this]
@@ -96,6 +106,11 @@ ProcessCreateAccount::ProcessCreateAccount()
           {
               .id = 2,
               .size = 15,
+          },
+
+          .cursor
+          {
+              .align = DIR_LEFT,
           },
 
           .onTab = [this]
