@@ -58,29 +58,8 @@ void Hero::setHorse(uint8_t horse)
         m_onHorse = false;
     }
 
-    // stand and on-horse stand have the same frame count, switched keeping the frame
-    // other motions, like a hop or hitted, finish as they are
-    const auto fnSwitchStand = [this](std::unique_ptr<MotionNode> &motion)
-    {
-        if(motion->type == MOTION_STAND || motion->type == MOTION_ONHORSESTAND){
-            std::unique_ptr<MotionNode> stand(new MotionNode
-            {
-                .type = onHorse() ? MOTION_ONHORSESTAND : MOTION_STAND,
-                .direction = motion->direction,
-                .speed = motion->speed,
-                .x = motion->x,
-                .y = motion->y,
-            });
-
-            stand->frame = motion->frame;
-            motion = std::move(stand);
-        }
-    };
-
-    fnSwitchStand(m_currMotion);
-    for(auto &motion: m_motionQueue){
-        fnSwitchStand(motion);
-    }
+    // motions already queued play as they are, only motions made from now on honor it
+    // an idle stand moves on to a new stand in update()
 }
 
 std::optional<uint32_t> Hero::gfxHorseKey(int motion, int direction, bool shadow) const
@@ -456,7 +435,10 @@ bool Hero::update(double fUpdateTime)
         case MOTION_STAND:
         case MOTION_ONHORSESTAND:
             {
-                if(stayIdle() && !queueActionOnIdle()){
+                // a stand made before mount or dismount moves on
+                // the new idle stand honors onHorse()
+
+                if(stayIdle() && !queueActionOnIdle() && ((m_currMotion->type == MOTION_ONHORSESTAND) == onHorse())){
                     return advanceMotionFrame();
                 }
 
