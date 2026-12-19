@@ -88,6 +88,11 @@ void Player::dbUpdateViewRange()
     g_dbPod->exec(u8R"###( update tbl_char set fld_viewr = %d where fld_dbid = %llu )###", viewRange(), to_llu(dbid()));
 }
 
+void Player::dbUpdateHorse()
+{
+    g_dbPod->exec(u8R"###( update tbl_char set fld_horse = %d where fld_dbid = %llu )###", m_horse, to_llu(dbid()));
+}
+
 void Player::dbUpdateMapGLoc()
 {
     if(uidf::isBaseMap(mapUID())){

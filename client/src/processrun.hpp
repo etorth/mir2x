@@ -356,6 +356,7 @@ class ProcessRun: public Process
         _support_sm(SM_STALL);
         _support_sm(SM_STALLERROR);
         _support_sm(SM_PLAYERSTALL);
+        _support_sm(SM_PLAYERHORSE);
         _support_sm(SM_QUERYSTALLOK);
         _support_sm(SM_PLAYERGUILD);
         _support_sm(SM_GUILDERROR);
@@ -616,6 +617,7 @@ class ProcessRun: public Process
 
     public:
         void requestPickUp();
+        void requestMount(bool);
         void requestMagicDamage(int, uint64_t);
         void requestBuy(uint64_t, uint32_t, uint32_t, size_t);
         void requestMakeItem(uint32_t, size_t);

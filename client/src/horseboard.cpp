@@ -1,6 +1,7 @@
 #include "sdldevice.hpp"
 #include "progusedb.hpp"
 #include "horseboard.hpp"
+#include "processrun.hpp"
 
 extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
@@ -80,8 +81,9 @@ HorseBoard::HorseBoard(
 
           .texAniOpt = 0X00000710,
 
-          .onTrigger = [](Widget *, int)
+          .onTrigger = [this](Widget *, int)
           {
+              m_processRun->requestMount(true);
           },
 
           .parent{this},
@@ -94,8 +96,9 @@ HorseBoard::HorseBoard(
 
           .texAniOpt = 0X00000720,
 
-          .onTrigger = [](Widget *, int)
+          .onTrigger = [this](Widget *, int)
           {
+              m_processRun->requestMount(false);
           },
 
           .parent{this},

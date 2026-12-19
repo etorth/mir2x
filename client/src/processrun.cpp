@@ -675,7 +675,7 @@ void ProcessRun::processEvent(const SDL_Event &event)
                                 requestDropItem(grabbedItem.itemID, grabbedItem.seqID, grabbedItem.count);
                             }
 
-                            else if(m_mir2xMapData.validC(mouseGridX, mouseGridY) && !getGroundItemIDList(mouseGridX, mouseGridY).empty()){
+                            else if(m_mir2xMapData.validC(mouseGridX, mouseGridY) && !getGroundItemIDList(mouseGridX, mouseGridY).empty() && !getMyHero()->onHorse()){
                                 // for small map becasue hero may be forced to put in center
                                 // then there are some grid on screen are actually invalid, skip them
                                 getMyHero()->emplaceAction(ActionPickUp
@@ -686,7 +686,7 @@ void ProcessRun::processEvent(const SDL_Event &event)
                                 });
                             }
 
-                            else if(m_mir2xMapData.cell(mouseGridX, mouseGridY).land.canMine() && DBCOM_ITEMRECORD(getMyHero()->getWLItem(WLG_WEAPON).itemID).equip.weapon.mine){
+                            else if(m_mir2xMapData.cell(mouseGridX, mouseGridY).land.canMine() && DBCOM_ITEMRECORD(getMyHero()->getWLItem(WLG_WEAPON).itemID).equip.weapon.mine && !getMyHero()->onHorse()){
                                 getMyHero()->emplaceAction(ActionMine
                                 {
                                     .speed = SYS_DEFSPEED,
@@ -782,6 +782,11 @@ void ProcessRun::processEvent(const SDL_Event &event)
                                         {
                                             const auto attackMode = dynamic_cast<RuntimeConfigBoard *>(getWidget("RuntimeConfigBoard"))->cycleAttackMode();
                                             addCBLog(CBLOG_SYS, u8"攻击模式：%s", to_cstr(attackModeName(attackMode)));
+                                            break;
+                                        }
+                                    case 'm':
+                                        {
+                                            requestMount(!getMyHero()->onHorse());
                                             break;
                                         }
                                     default:
@@ -1672,6 +1677,13 @@ ClientCreature *ProcessRun::findUID(uint64_t uid, bool checkVisible) const
 
 bool ProcessRun::trackAttack(bool bForce, uint64_t nUID)
 {
+    if(getMyHero()->onHorse()){
+        if(bForce){
+            addCBLog(CBLOG_ERR, u8"骑马时不能攻击");
+        }
+        return false;
+    }
+
     if(findUID(nUID)){
         if(bForce || getMyHero()->stayIdle()){
             const auto [x, y, direction] = getMyHero()->actionStartGLoc();
@@ -2903,6 +2915,11 @@ void ProcessRun::useMagic(uint32_t magicID)
         return;
     }
 
+    if(getMyHero()->onHorse()){
+        addCBLog(CBLOG_ERR, u8"骑马时不能使用魔法");
+        return;
+    }
+
     // recorded even with repeat spell off
     // turning it on repeats this one
 
@@ -3177,6 +3194,10 @@ bool ProcessRun::repeatMagic()
         return false;
     }
 
+    if(getMyHero()->onHorse()){
+        return false;
+    }
+
     if(!getMyHero()->stayIdle()){
         return false;
     }
@@ -3244,6 +3265,29 @@ void ProcessRun::requestPickUp()
     cmPU.y = y;
     cmPU.mapUID = mapUID();
     g_client->send({CM_PICKUP, cmPU});
+}
+
+void ProcessRun::requestMount(bool mount)
+{
+    if(getMyHero()->dead().value_or(true)){
+        return;
+    }
+
+    if(mount && getMyHero()->stallSelling()){
+        addCBLog(CBLOG_ERR, u8"摆摊时不能骑马");
+        return;
+    }
+
+    // the server takes the mount only when it has no action pending
+    if(!getMyHero()->stayIdle()){
+        addCBLog(CBLOG_ERR, mount ? u8"请先停下再上马" : u8"请先停下再下马");
+        return;
+    }
+
+    g_client->send({CM_MOUNT, CMMount
+    {
+        .mount = to_u8(mount),
+    }});
 }
 
 void ProcessRun::requestMagicDamage(int magicID, uint64_t aimUID)

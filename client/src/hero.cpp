@@ -23,20 +23,21 @@ extern PNGTexOffDB *g_heroDB;
 extern PNGTexOffDB *g_hairDB;
 extern PNGTexOffDB *g_weaponDB;
 extern PNGTexOffDB *g_helmetDB;
+extern PNGTexOffDB *g_monsterDB;
 extern SoundEffectDB *g_seffDB;
 extern ClientArgParser *g_clientArgParser;
 
-Hero::Hero(uint64_t uid, bool argGender, int argJob, ProcessRun *proc, const ActionNode &action)
+Hero::Hero(uint64_t uid, bool argGender, int argJob, ProcessRun *proc, const ActionNode &action, uint8_t argHorse)
     : CreatureMovable(uid, proc)
-    , m_horse(0)
-    , m_onHorse(false)
+    , m_horse((argHorse >= HORSE_BEGIN && argHorse < HORSE_END) ? argHorse : to_u8(HORSE_NONE))
+    , m_onHorse(m_horse != HORSE_NONE)
     , m_gender(argGender)
     , m_job(argJob)
     , m_underBodyBoard{{.hero = this}}
 {
     m_currMotion.reset(new MotionNode
     {
-        .type = MOTION_STAND,
+        .type = onHorse() ? MOTION_ONHORSESTAND : MOTION_STAND,
         .direction = DIR_DOWN,
         .x = action.x,
         .y = action.y,
@@ -47,11 +48,84 @@ Hero::Hero(uint64_t uid, bool argGender, int argJob, ProcessRun *proc, const Act
     }
 }
 
+void Hero::setHorse(uint8_t horse)
+{
+    if(horse >= HORSE_BEGIN && horse < HORSE_END){
+        m_horse = horse;
+        m_onHorse = true;
+    }
+    else{
+        m_onHorse = false;
+    }
+
+    // stand and on-horse stand have the same frame count, switched keeping the frame
+    // other motions, like a hop or hitted, finish as they are
+    const auto fnSwitchStand = [this](std::unique_ptr<MotionNode> &motion)
+    {
+        if(motion->type == MOTION_STAND || motion->type == MOTION_ONHORSESTAND){
+            std::unique_ptr<MotionNode> stand(new MotionNode
+            {
+                .type = onHorse() ? MOTION_ONHORSESTAND : MOTION_STAND,
+                .direction = motion->direction,
+                .speed = motion->speed,
+                .x = motion->x,
+                .y = motion->y,
+            });
+
+            stand->frame = motion->frame;
+            motion = std::move(stand);
+        }
+    };
+
+    fnSwitchStand(m_currMotion);
+    for(auto &motion: m_motionQueue){
+        fnSwitchStand(motion);
+    }
+}
+
+std::optional<uint32_t> Hero::gfxHorseKey(int motion, int direction, bool shadow) const
+{
+    // horse frames are monster frames
+    // drawn at the rider's anchor with the rider's frame index
+
+    const auto monMotion = [motion]() -> int
+    {
+        switch(motion){
+            case MOTION_ONHORSESTAND : return MOTION_MON_STAND;
+            case MOTION_ONHORSEWALK  : return MOTION_MON_WALK;
+            case MOTION_ONHORSERUN   : return MOTION_MON_SPECIAL;
+            case MOTION_ONHORSEHITTED: return MOTION_MON_HITTED;
+            default                  : return MOTION_MON_NONE;
+        }
+    }();
+
+    if(monMotion == MOTION_MON_NONE){
+        return {};
+    }
+
+    if(!(m_horse >= HORSE_BEGIN && m_horse < HORSE_END)){
+        return {};
+    }
+
+    if(!(direction >= DIR_BEGIN && direction < DIR_END)){
+        return {};
+    }
+
+    const auto &mr = DBCOM_MONSTERRECORD(SYS_HORSENAME(m_horse));
+    if(!mr){
+        return {};
+    }
+    return PNGTexOffDB::creatureKey(mr.lookID - LID_BEGIN, monMotion - MOTION_MON_BEGIN, direction - DIR_BEGIN, shadow);
+}
+
 void Hero::drawFrame(int viewX, int viewY, int focusMask, int frame, bool)
 {
     const auto [shiftX, shiftY] = getShift(frame);
     const auto startX = m_currMotion->x * SYS_MAPGRIDXP + shiftX - viewX;
     const auto startY = m_currMotion->y * SYS_MAPGRIDYP + shiftY - viewY;
+
+    const auto horseKey = gfxHorseKey(m_currMotion->gfxType(frame), m_currMotion->direction, false);
+    const auto drawWeapon = !horseKey.has_value();
 
     const auto fnDrawWeapon = [startX, startY, frame, this](bool shadow)
     {
@@ -73,7 +147,16 @@ void Hero::drawFrame(int viewX, int viewY, int focusMask, int frame, bool)
         }
     };
 
-    fnDrawWeapon(true);
+    if(drawWeapon){
+        fnDrawWeapon(true);
+    }
+
+    if(horseKey.has_value()){
+        if(const auto [horseShadow, horseShadowDX, horseShadowDY] = g_monsterDB->retrieve(gfxHorseKey(m_currMotion->gfxType(frame), m_currMotion->direction, true).value(), m_currMotion->gfxFrame(frame)); horseShadow){
+            const SDLDeviceHelper::EnableTextureModColor modColor(horseShadow, colorf::WHITE | colorf::A_SHF(128));
+            g_sdlDevice->drawTexture(horseShadow, startX + horseShadowDX, startY + horseShadowDY);
+        }
+    }
 
     const auto [dressGfxIndex, modDressColor] = [this]() -> std::tuple<int, uint32_t>
     {
@@ -100,7 +183,14 @@ void Hero::drawFrame(int viewX, int viewY, int focusMask, int frame, bool)
     const SDLDeviceHelper::EnableTextureModColor modColor(shadowFrame, colorf::WHITE | colorf::A_SHF(128));
     g_sdlDevice->drawTexture(shadowFrame, startX + shadowDX, startY + shadowDY);
 
+    if(horseKey.has_value()){
+        if(const auto [horseFrame, horseDX, horseDY] = g_monsterDB->retrieve(horseKey.value(), m_currMotion->gfxFrame(frame)); horseFrame){
+            g_sdlDevice->drawTexture(horseFrame, startX + horseDX, startY + horseDY);
+        }
+    }
+
     if(true
+            && drawWeapon
             && getWLItem(WLG_WEAPON)
             && weaponOrder(m_currMotion->gfxType(frame), m_currMotion->direction, m_currMotion->gfxFrame(frame)).value_or(-1) == 1){
         fnDrawWeapon(false);
@@ -144,6 +234,7 @@ void Hero::drawFrame(int viewX, int viewY, int focusMask, int frame, bool)
     }
 
     if(true
+            && drawWeapon
             && getWLItem(WLG_WEAPON)
             && weaponOrder(m_currMotion->gfxType(frame), m_currMotion->direction, m_currMotion->gfxFrame(frame)).value_or(-1) == 0){
         fnDrawWeapon(false);
@@ -220,6 +311,17 @@ std::tuple<int, int> Hero::getOverHeadLoc(int frame, int viewX, int viewY) const
     const auto startX = m_currMotion->x * SYS_MAPGRIDXP + shiftX - viewX;
     const auto startY = m_currMotion->y * SYS_MAPGRIDYP + shiftY - viewY;
 
+    // a rider sits higher
+    // how much depends on the direction, use the top of the body frame
+
+    if(gfxHorseKey(m_currMotion->gfxType(frame), m_currMotion->direction, false).has_value()){
+        const int dressGfxIndex = getWLItem(WLG_DRESS) ? to_d(DBCOM_ITEMRECORD(getWLItem(WLG_DRESS).itemID).shape) : to_d(DRESS_BEGIN);
+        if(const auto nGfxDressID = gfxDressID(dressGfxIndex, m_currMotion->gfxType(frame), m_currMotion->direction); nGfxDressID.has_value()){
+            if(const auto [texPtr, dx, dy] = g_heroDB->retrieve(PNGTexOffDB::humanKey(nGfxDressID.value(), gender()), m_currMotion->gfxFrame(frame)); texPtr){
+                return {startX + 23, startY + std::min<int>(-50, dy - 3)};
+            }
+        }
+    }
     return {startX + 23, startY - 50};
 }
 
@@ -320,18 +422,19 @@ bool Hero::update(double fUpdateTime)
         };
 
         switch(m_currMotion->type){
-            case MOTION_WALK        : fnPlayStepSound(0X01000000 +  1); break;
-            case MOTION_RUN         : fnPlayStepSound(0X01000000 +  3); break;
-            case MOTION_ONHORSEWALK : fnPlayStepSound(0X01000000 + 33); break;
-            case MOTION_ONHORSERUN  : fnPlayStepSound(0X01000000 + 35); break;
-            case MOTION_ONEHSWING   :
-            case MOTION_ONEVSWING   :
-            case MOTION_TWOHSWING   :
-            case MOTION_TWOVSWING   :
-            case MOTION_RANDSWING   :
-            case MOTION_SPEARHSWING :
-            case MOTION_SPEARVSWING : fnPlayAttackSound(); break;
-            case MOTION_HITTED      : fnPlayHittedSound(); break;
+            case MOTION_WALK         : fnPlayStepSound(0X01000000 +  1); break;
+            case MOTION_RUN          : fnPlayStepSound(0X01000000 +  3); break;
+            case MOTION_ONHORSEWALK  : fnPlayStepSound(0X01000000 + 33); break;
+            case MOTION_ONHORSERUN   : fnPlayStepSound(0X01000000 + 35); break;
+            case MOTION_ONEHSWING    :
+            case MOTION_ONEVSWING    :
+            case MOTION_TWOHSWING    :
+            case MOTION_TWOVSWING    :
+            case MOTION_RANDSWING    :
+            case MOTION_SPEARHSWING  :
+            case MOTION_SPEARVSWING  : fnPlayAttackSound(); break;
+            case MOTION_HITTED       :
+            case MOTION_ONHORSEHITTED: fnPlayHittedSound(); break;
             default: break;
         }
     });
@@ -365,6 +468,7 @@ bool Hero::update(double fUpdateTime)
                 return moveNextMotion();
             }
         case MOTION_HITTED:
+        case MOTION_ONHORSEHITTED:
             {
                 if(stayIdle()){
                     return updateMotion(true);
@@ -424,12 +528,12 @@ bool Hero::motionValid(const std::unique_ptr<MotionNode> &motionPtr) const
         switch(motionPtr->type){
             case MOTION_STAND:
                 {
-                    return !onHorse() && (nLDistance2 == 0);
+                    return (nLDistance2 == 0);
                 }
             case MOTION_SPELL0:
             case MOTION_SPELL1:
                 {
-                    return !onHorse() && (nLDistance2 == 0);
+                    return (nLDistance2 == 0);
                 }
             case MOTION_ARROWATTACK:
             case MOTION_HOLD:
@@ -441,7 +545,7 @@ bool Hero::motionValid(const std::unique_ptr<MotionNode> &motionPtr) const
             case MOTION_ATTACKMODE:
             case MOTION_CUT:
                 {
-                    return !onHorse() && (nLDistance2 == 0);
+                    return (nLDistance2 == 0);
                 }
             case MOTION_ONEVSWING:
             case MOTION_TWOVSWING:
@@ -454,23 +558,23 @@ bool Hero::motionValid(const std::unique_ptr<MotionNode> &motionPtr) const
             case MOTION_RANDSWING:
             case MOTION_SPINKICK:
                 {
-                    return !onHorse() && (nLDistance2 == 0);
+                    return (nLDistance2 == 0);
                 }
             case MOTION_DIE:
                 {
-                    return !onHorse() && (nLDistance2 == 0);
+                    return (nLDistance2 == 0);
                 }
             case MOTION_ONHORSEDIE:
                 {
-                    return  onHorse() && (nLDistance2 == 0);
+                    return (nLDistance2 == 0);
                 }
             case MOTION_WALK:
                 {
-                    return !onHorse() && (nLDistance2 == 1 || nLDistance2 == 2);
+                    return (nLDistance2 == 1 || nLDistance2 == 2);
                 }
             case MOTION_RUN:
                 {
-                    return !onHorse() && (nLDistance2 == 4 || nLDistance2 == 8);
+                    return (nLDistance2 == 4 || nLDistance2 == 8);
                 }
             case MOTION_MOODEPO:
             case MOTION_ROLL:
@@ -483,19 +587,19 @@ bool Hero::motionValid(const std::unique_ptr<MotionNode> &motionPtr) const
                 }
             case MOTION_ONHORSESTAND:
                 {
-                    return onHorse() && (nLDistance2 == 0);
+                    return (nLDistance2 == 0);
                 }
             case MOTION_ONHORSEWALK:
                 {
-                    return onHorse() && (nLDistance2 == 1 || nLDistance2 == 2);
+                    return (nLDistance2 == 1 || nLDistance2 == 2);
                 }
             case MOTION_ONHORSERUN:
                 {
-                    return onHorse() && (nLDistance2 == 9 || nLDistance2 == 18);
+                    return (nLDistance2 == 9 || nLDistance2 == 18);
                 }
             case MOTION_ONHORSEHITTED:
                 {
-                    return onHorse() && (nLDistance2 == 0);
+                    return (nLDistance2 == 0);
                 }
             case MOTION_EXT_COMBINED:
                 {
@@ -1258,17 +1362,14 @@ bool Hero::parseAction(const ActionNode &action)
             }
         case ACTION_DIE:
             {
+                // the server dismounts before the die
+                // it may still arrive first
+                m_onHorse = false;
+
                 const auto [dieX, dieY, dieDir] = motionEndGLoc().at(1);
                 m_forcedMotionQueue.push_back(std::unique_ptr<MotionNode>(new MotionNode
                 {
-                    .type = [this]() -> int
-                    {
-                        if(onHorse()){
-                            return MOTION_ONHORSEDIE;
-                        }
-                        return MOTION_DIE;
-                    }(),
-
+                    .type = MOTION_DIE,
                     .direction = dieDir,
                     .x = dieX,
                     .y = dieY,
@@ -1524,7 +1625,18 @@ ClientCreature::TargetBox Hero::getTargetBox() const
         return {};
     }
 
-    const auto [bodyFrameW, bodyFrameH] = SDLDeviceHelper::getTextureSize(bodyFrameTexPtr);
+    auto [bodyFrameW, bodyFrameH] = SDLDeviceHelper::getTextureSize(bodyFrameTexPtr);
+    if(const auto horseKey = gfxHorseKey(currMotion()->type, currMotion()->direction, false); horseKey.has_value()){
+        if(const auto [horseFrameTexPtr, horseDX, horseDY] = g_monsterDB->retrieve(horseKey.value(), currMotion()->frame); horseFrameTexPtr){
+            const auto [horseFrameW, horseFrameH] = SDLDeviceHelper::getTextureSize(horseFrameTexPtr);
+            const auto y0 = std::min<int>(dy, horseDY);
+            const auto y1 = std::max<int>(dy + bodyFrameH, horseDY + horseFrameH);
+
+            dy = y0;
+            bodyFrameW = std::max<int>(bodyFrameW, horseFrameW);
+            bodyFrameH = y1 - y0;
+        }
+    }
     return getTargetBoxHelper(dy, bodyFrameW, bodyFrameH);
 }
 

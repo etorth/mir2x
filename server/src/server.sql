@@ -26,6 +26,7 @@ create table tbl_char(
     fld_haircolor      integer default 0,
     fld_pkpoint        integer default 0,
     fld_viewr          integer default (SYS_PLY_VIEWR()),
+    fld_horse          integer default 0, -- HorseType, owned horse
 
     foreign key (fld_account) references tbl_account(fld_account) on delete cascade
 ) strict;

@@ -111,9 +111,11 @@ struct SDInitPlayer
     int pkPoint = 0;
     int viewRange = SYS_PLY_VIEWR;
 
+    int horse = HORSE_NONE; // owned horse, player always logs in dismounted
+
     template<typename Archive> void serialize(Archive & ar)
     {
-        ar(dbid, channID, name, mapUID, x, y, strictLoc, hp, mp, exp, gold, gender, job, hair, hairColor, pkPoint, viewRange);
+        ar(dbid, channID, name, mapUID, x, y, strictLoc, hp, mp, exp, gold, gender, job, hair, hairColor, pkPoint, viewRange, horse);
     }
 };
 

@@ -10,7 +10,7 @@ class ProcessRun;
 class HorseBoard: public Widget
 {
     private:
-        [[maybe_unused]] ProcessRun *m_processRun;
+        ProcessRun *m_processRun;
 
     private:
         GfxShapeBoard m_greyBg;

@@ -194,6 +194,7 @@ corof::awaitable<> ServiceCore::net_CM_ONLINE(uint32_t channID, uint8_t, const u
         .hairColor = queryChar.getColumn("fld_haircolor"),
         .pkPoint   = queryChar.getColumn("fld_pkpoint"),
         .viewRange = queryChar.getColumn("fld_viewr"),
+        .horse     = queryChar.getColumn("fld_horse"),
     };
 
     AMLoadMap amLM;

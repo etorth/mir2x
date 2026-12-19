@@ -339,7 +339,7 @@ void ProcessRun::on_SM_CORECORD(const uint8_t *bufPtr, size_t)
             }
         case UID_PLY:
             {
-                auto heroPtr = new Hero(smCOR.UID, smCOR.Player.gender, smCOR.Player.job, this, smCOR.action);
+                auto heroPtr = new Hero(smCOR.UID, smCOR.Player.gender, smCOR.Player.job, this, smCOR.action, smCOR.Player.horse);
                 heroPtr->setTeamLeader(smCOR.Player.teamLeader);
                 heroPtr->setStallSelling(smCOR.Player.stall);
 
@@ -1374,6 +1374,14 @@ void ProcessRun::on_SM_PLAYERSTALL(const uint8_t *buf, size_t bufSize)
         if(auto stallBoard = dynamic_cast<StallBoard *>(getWidget("StallBoard")); stallBoard->stallDBID() == dbid){
             stallBoard->loadStall(SDStall{.dbid = dbid});
         }
+    }
+}
+
+void ProcessRun::on_SM_PLAYERHORSE(const uint8_t *buf, size_t bufSize)
+{
+    const auto smPH = ServerMsg::conv<SMPlayerHorse>(buf, bufSize);
+    if(auto heroPtr = dynamic_cast<Hero *>(findUID(smPH.uid, false))){
+        heroPtr->setHorse(smPH.horse);
     }
 }
 

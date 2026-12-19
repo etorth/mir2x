@@ -94,6 +94,10 @@ class Player final: public BattleObject
         uint32_t m_hair;
         uint32_t m_hairColor;
 
+    private:
+        int  m_horse   = HORSE_NONE; // owned horse, saved in fld_horse
+        bool m_onHorse = false;      // riding m_horse, not saved, player logs in dismounted
+
     protected:
         std::set<uint64_t> m_slaveList;
 
@@ -393,6 +397,7 @@ class Player final: public BattleObject
         corof::awaitable<> net_CM_SETGUILDMEMBERTITLE       (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_GUILDCHAT                 (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_CLIENTPLATFORM            (uint8_t, const uint8_t *, size_t, uint64_t);
+        corof::awaitable<> net_CM_MOUNT                     (uint8_t, const uint8_t *, size_t, uint64_t);
 
     protected:
         void reportGold();
@@ -547,8 +552,21 @@ class Player final: public BattleObject
 
         bool onHorse() const
         {
-            return false;
+            return m_onHorse;
         }
+
+        uint8_t ridingHorse() const
+        {
+            if(m_onHorse){
+                return to_u8(m_horse);
+            }
+            return HORSE_NONE;
+        }
+
+    private:
+        void setHorse(int);
+        void setOnHorse(bool);
+        void dispatchHorseState();
 
     protected:
         int maxStep() const override
@@ -577,6 +595,7 @@ class Player final: public BattleObject
         void dbUpdateExp();
         void dbUpdatePKPoint();
         void dbUpdateViewRange();
+        void dbUpdateHorse();
         void dbUpdateHealth();
         void dbUpdateMapGLoc();
 

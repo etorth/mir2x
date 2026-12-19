@@ -22,7 +22,7 @@ struct HeroFrameGfxSeq final
 class Hero: public CreatureMovable
 {
     protected:
-        uint8_t m_horse;
+        uint8_t m_horse;   // last ridden horse, kept after dismount, on-horse motions still playing draw it
         bool    m_onHorse;
 
     protected:
@@ -60,7 +60,7 @@ class Hero: public CreatureMovable
         UnderBodyBoard m_underBodyBoard;
 
     public:
-        Hero(uint64_t, bool, int, ProcessRun *, const ActionNode &);
+        Hero(uint64_t, bool, int, ProcessRun *, const ActionNode &, uint8_t = HORSE_NONE);
 
     public:
         ~Hero() = default;
@@ -98,6 +98,9 @@ class Hero: public CreatureMovable
         {
             return m_onHorse;
         }
+
+        // HORSE_NONE dismounts
+        void setHorse(uint8_t);
 
     public:
         bool motionValid(const std::unique_ptr<MotionNode> &) const override;
@@ -165,6 +168,7 @@ class Hero: public CreatureMovable
         std::optional<uint32_t> gfxDressID (int, int, int) const;
         std::optional<uint32_t> gfxWeaponID(int, int, int) const;
         std::optional<uint32_t> gfxHelmetID(int, int, int) const;
+        std::optional<uint32_t> gfxHorseKey(int, int, bool) const;
 
     public:
         int maxStep() const override

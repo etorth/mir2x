@@ -1606,6 +1606,37 @@ corof::awaitable<> Player::net_CM_CLIENTPLATFORM(uint8_t, const uint8_t *buf, si
     return {};
 }
 
+corof::awaitable<> Player::net_CM_MOUNT(uint8_t, const uint8_t *buf, size_t, uint64_t)
+{
+    const auto cmM = ClientMsg::conv<CMMount>(buf);
+    if(!cmM.mount){
+        setOnHorse(false);
+        return {};
+    }
+
+    if(onHorse() || m_sdHealth.dead()){
+        return {};
+    }
+
+    if(m_horse == HORSE_NONE){
+        postNetMessage(SM_TEXT, std::string(to_cstr(u8"你没有坐骑")));
+        return {};
+    }
+
+    if(stallSelling()){
+        postNetMessage(SM_TEXT, std::string(to_cstr(u8"摆摊时不能骑马")));
+        return {};
+    }
+
+    // mount only when standing, the client checks it too
+    if(!m_cmActionQueue.empty()){
+        return {};
+    }
+
+    setOnHorse(true);
+    return {};
+}
+
 corof::awaitable<> Player::net_CM_REQUESTLATESTCHATMESSAGE(uint8_t, const uint8_t *buf, size_t, uint64_t)
 {
     const auto cmRLCM = ClientMsg::conv<CMRequestLatestChatMessage>(buf);
@@ -2108,6 +2139,7 @@ corof::awaitable<> Player::net_CM_STARTSTALL(uint8_t, const uint8_t *buf, size_t
     reloadStall();
 
     if(stallSelling()){
+        setOnHorse(false);
         const auto stand = makeActionStand();
         dispatchAction(stand);
         reportAction(UID(), mapUID(), stand);

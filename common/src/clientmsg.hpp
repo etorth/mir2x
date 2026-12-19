@@ -104,6 +104,7 @@ enum CMType: uint8_t
     CM_SETGUILDMEMBERTITLE,
     CM_GUILDCHAT,
     CM_CLIENTPLATFORM,
+    CM_MOUNT,
     CM_END,
 };
 
@@ -276,6 +277,11 @@ struct CMSetRuntimeConfig
 struct CMClientPlatform
 {
     uint8_t platform; // PlatformType
+};
+
+struct CMMount
+{
+    uint8_t mount; // 0: dismount, otherwise ride the owned horse
 };
 
 struct CMNPCEvent
@@ -639,6 +645,7 @@ namespace
         _RSVD_register_clientmsg(CM_SETGUILDMEMBERTITLE,        1, sizeof(CMSetGuildMemberTitle)       );
         _RSVD_register_clientmsg(CM_GUILDCHAT,                  1, sizeof(CMGuildChat)                 );
         _RSVD_register_clientmsg(CM_CLIENTPLATFORM,             1, sizeof(CMClientPlatform)            );
+        _RSVD_register_clientmsg(CM_MOUNT,                      1, sizeof(CMMount)                     );
 
 #undef _RSVD_register_clientmsg
         return result;

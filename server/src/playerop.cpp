@@ -639,6 +639,7 @@ corof::awaitable<> Player::on_AM_CORECORD(const ActorMsgPack &mpk)
                 smCOR.Player.job = amCOR.Player.job;
                 smCOR.Player.teamLeader = amCOR.Player.teamLeader;
                 smCOR.Player.stall      = amCOR.Player.stall;
+                smCOR.Player.horse      = amCOR.Player.horse;
                 smCOR.Player.Level = amCOR.Player.Level;
                 break;
             }

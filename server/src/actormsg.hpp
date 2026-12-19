@@ -877,6 +877,7 @@ struct AMCORecord
         uint8_t job        : 3;
         uint8_t teamLeader : 1;
         uint8_t stall      : 1;
+        uint8_t horse;
         uint32_t Level;
     };
 

@@ -124,6 +124,7 @@ enum SMType: uint8_t
     SM_GUILDINFO,
     SM_GUILDCHAT,
     SM_GUILDWARLIST,
+    SM_PLAYERHORSE,
     SM_END,
 };
 
@@ -229,6 +230,7 @@ struct SMCORecord
         uint8_t job;
         uint8_t teamLeader;
         uint8_t stall;
+        uint8_t horse;
         uint32_t Level;
     };
 
@@ -469,6 +471,12 @@ struct SMPlayerStall
     uint8_t  selling;
 };
 
+struct SMPlayerHorse
+{
+    uint64_t uid;
+    uint8_t  horse; // HORSE_NONE if not riding
+};
+
 struct SMNPCError
 {
     uint8_t error;
@@ -646,6 +654,7 @@ namespace
         _RSVD_register_servermsg(SM_GUILDINFO,              3                                  );
         _RSVD_register_servermsg(SM_GUILDCHAT,              1, sizeof(SMGuildChat)             );
         _RSVD_register_servermsg(SM_GUILDWARLIST,           3                                  );
+        _RSVD_register_servermsg(SM_PLAYERHORSE,            1, sizeof(SMPlayerHorse)           );
 
 #undef _RSVD_register_servermsg
         return result;

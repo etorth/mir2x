@@ -39,6 +39,29 @@ enum SysTriggerType: int
     SYS_ON_END,
 };
 
+enum HorseType: int
+{
+    HORSE_NONE  = 0,
+    HORSE_BEGIN = 1,
+
+    HORSE_BROWN = HORSE_BEGIN,
+    HORSE_WHITE,
+    HORSE_BLACK,
+
+    HORSE_END,
+};
+
+// monster name in monsterrecord.inc, client draws horse with its gfx
+constexpr const char8_t *SYS_HORSENAME(int horse)
+{
+    switch(horse){
+        case HORSE_BROWN: return u8"褐色马";
+        case HORSE_WHITE: return u8"白马";
+        case HORSE_BLACK: return u8"黑马";
+        default         : return nullptr;
+    }
+}
+
 // In code of mirx, the MAX_Y_COUNT_FOR_OBJ_H is 44, means we need to check 44 * 32 in
 // height when drawing map because of the long object slice. Do some math the screen
 // height is 600, then for object slice it's (44 * 32 - 600) / 32 = 25.25, means there

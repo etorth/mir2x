@@ -1009,6 +1009,20 @@ bool MyHero::emplaceAction(const ActionNode &action)
         return false;
     }
 
+    if(onHorse()){
+        switch(action.type){
+            case ACTION_MOVE:
+            case ACTION_STAND:
+                {
+                    break;
+                }
+            default:
+                {
+                    return false;
+                }
+        }
+    }
+
     m_motionQueue.clear();
     m_actionQueue.clear();
     m_actionQueue.push_back(action);

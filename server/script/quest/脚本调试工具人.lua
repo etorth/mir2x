@@ -59,6 +59,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
                 dialog.link('npc_test_random_move', '狂奔', {close = true}),
                 dialog.link('npc_test_add_view_range', '增加视野'),
                 dialog.link('npc_test_sub_view_range', '减少视野'),
+                dialog.link('npc_test_horse', '测试坐骑'),
                 getNPCMapLocXML("event", {id="npc_test_switch_map", close="1"}),
                 dialog.link(SYS_EXIT, '退出'),
             })
@@ -109,6 +110,17 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
         npc_test_sub_view_range = function(uid, value)
             local viewRange = uidRemoteCall(uid, [=[ return addViewRange(-1) ]=])
             server.player.postString(uid, '当前视野：%d', viewRange)
+        end,
+
+        npc_test_horse = function(uid, value)
+            -- cycles 褐色马, 白马, 黑马
+            local horse = uidRemoteCall(uid,
+            [=[
+                local horse = getHorse() % 3 + 1
+                setHorse(horse)
+                return horse
+            ]=])
+            server.player.postString(uid, '你获得了坐骑：%s，按ALT+M上马或下马', ({'褐色马', '白马', '黑马'})[horse])
         end,
 
         npc_test_deliver_iterms = function(uid, value)

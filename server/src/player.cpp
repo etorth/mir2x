@@ -234,6 +234,18 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         return getPlayer()->viewRange();
     });
 
+    // owned horse: 0 none, 1 褐色马, 2 白马, 3 黑马
+    bindFunction("getHorse", [this]() -> int
+    {
+        return getPlayer()->m_horse;
+    });
+
+    bindFunction("setHorse", [this](int horse)
+    {
+        fflassert((horse == HORSE_NONE) || (horse >= HORSE_BEGIN && horse < HORSE_END), horse);
+        getPlayer()->setHorse(horse);
+    });
+
     bindFunction("addViewRange", [this](int added) -> int
     {
         getPlayer()->setViewRange(getPlayer()->viewRange() + added);
@@ -751,6 +763,7 @@ Player::Player(const SDInitPlayer &initParam)
     , m_viewRange(std::clamp<int>(initParam.viewRange, 1, SYS_MAX_VIEWR))
     , m_hair(initParam.hair)
     , m_hairColor(initParam.hairColor)
+    , m_horse((initParam.horse >= HORSE_BEGIN && initParam.horse < HORSE_END) ? initParam.horse : to_d(HORSE_NONE))
 {
     m_sdHealth.uid = UID();
     m_sdHealth.hp = initParam.hp;
@@ -1076,6 +1089,7 @@ corof::awaitable<> Player::operateNet(uint8_t nType, const uint8_t *pData, size_
         _support_cm(CM_SETGUILDMEMBERTITLE       );
         _support_cm(CM_GUILDCHAT                 );
         _support_cm(CM_CLIENTPLATFORM            );
+        _support_cm(CM_MOUNT                     );
         default:
             {
                 throw fflvalue(ClientMsg(nType).name());
@@ -1099,6 +1113,7 @@ void Player::reportCO(uint64_t toUID)
     amCOR.Player.job = job();
     amCOR.Player.teamLeader = (m_teamLeader == UID());
     amCOR.Player.stall = stallSelling();
+    amCOR.Player.horse = ridingHorse();
     amCOR.Player.Level = level();
 
     if(m_sdHealth.dead()){
@@ -1279,6 +1294,9 @@ void Player::onDie()
     if(stallSelling() || !m_sdStall.empty()){
         closeStall();
     }
+
+    // dismount before ACTION_DIE, client plays the on-foot die
+    setOnHorse(false);
 
     m_luaRunner->spawn(m_threadKey++, "_RSVD_NAME_trigger(SYS_ON_DIE)");
     const ActionDie die
@@ -1724,6 +1742,12 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
         }
 
         if(stallSelling()){
+            reportStand();
+            return false;
+        }
+
+        // riding allows stand and move only
+        if(onHorse() && cmA.action.type != ACTION_STAND && cmA.action.type != ACTION_MOVE){
             reportStand();
             return false;
         }
@@ -3782,6 +3806,46 @@ void Player::dispatchStallState()
     smPS.uid = UID();
     smPS.selling = stallSelling();
     dispatchNetPackage(true, SM_PLAYERSTALL, smPS);
+}
+
+void Player::setHorse(int horse)
+{
+    if(!(horse >= HORSE_BEGIN && horse < HORSE_END)){
+        horse = HORSE_NONE;
+    }
+
+    if(horse == m_horse){
+        return;
+    }
+
+    m_horse = horse;
+    dbUpdateHorse();
+
+    if(m_horse == HORSE_NONE){
+        setOnHorse(false);
+    }
+    else if(onHorse()){
+        dispatchHorseState();
+    }
+}
+
+void Player::setOnHorse(bool riding)
+{
+    riding = riding && (m_horse != HORSE_NONE);
+    if(riding != m_onHorse){
+        m_onHorse = riding;
+        dispatchHorseState();
+    }
+}
+
+void Player::dispatchHorseState()
+{
+    SMPlayerHorse smPH;
+    std::memset(&smPH, 0, sizeof(smPH));
+
+    smPH.uid = UID();
+    smPH.horse = ridingHorse();
+    dispatchNetPackage(true, SM_PLAYERHORSE, smPH);
 }
 
 int Player::createGuild(const std::string &guildName, size_t cost, uint32_t itemID)
