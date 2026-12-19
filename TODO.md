@@ -7,6 +7,60 @@
 - follow UID magic should vanish when tracking
 - regenerate APNGs since SDL_image has fixed issues I opened
 
+# Missing features, compared with Mir2/Mir3 and Zircon
+Most of the core Mir2 game is already in mir2x. What's missing is mainly Mir3/Zircon-era systems, item upgrading,
+castle sieges and client conveniences. Items tagged "(verified)" were checked in the code, others come only from
+searches that showed no matching code.
+
+## Missing gameplay
+| Feature | mir2x state |
+|---|---|
+| Castle siege / conquest | No castle ownership, siege war, gates or guards. Guild war itself exists. |
+| Player mail (with item attachments) | Only system item delivery exists, not mail between players. |
+| Marriage, butchering corpses, fishing | None found; butchering verified. |
+| Assassin class | Only Warrior, Taoist and Wizard exist. (verified) |
+| Poison and status effects | Only green poison (damage over time from 施毒术) exists. No red poison, paralysis, slow, freeze or silence. (verified) |
+| Day/night visuals, weather | A server-side day/night clock exists but only quests use it. The client never darkens the screen. (verified) |
+| Item upgrading | No refining, accessory upgrades, weapon crafting, dismantling, weapon levelling, item sets or random item stats. |
+| Inventory actions | No splitting a stack, sorting or locking items. Stacks of up to 99 do work. (verified) |
+| Guild economy | No guild tax, funds, guild storage, guild levels, flag/colour, or a starter guild for new players. |
+| Other systems | Loot companions, discipline, fame, loot boxes/bundles, and premium currency with a cash shop. |
+
+## Partly done
+- Mounts: riding works, but a horse can only be obtained from the debug NPC link 测试坐骑 (Lua `setHorse()`).
+  No horse item, NPC sale or stable, no horse stat bonuses, and no maps that forbid riding.
+- Groups: no "looking for group" finder, no toggle to refuse invites.
+- Instances: instance maps exist, but there's no dungeon finder.
+- Pets: summoning and taming work, but there are no follow/attack/stay modes and no pet levelling.
+- No spectator mode.
+
+## Missing client UI
+Auto-potion, drop filter, world map with click-to-move, monster encyclopedia, boss respawn timers, help screen,
+key binding, chat tabs and options, and character editing (gender, hair, dye, name, title, helmet toggle).
+
+## Missing account and tooling
+Only one character per account (by design). Also missing:
+- email account activation and password reset;
+- account bans;
+- language selection;
+- a launcher/patcher for auto-updates;
+- plugins;
+- a web server (Zircon uses it for activation and payments).
+
+## Already in mir2x
+- Mounts: ALT+M or the horse board mounts and dismounts. The owned horse is saved in `tbl_char.fld_horse`, riding
+  isn't saved. Riding hops 1 or 3 grids and allows stand and move only. Death and opening a stall dismount.
+- Warehouse storage at NPCs, with a warehouse password (verified)
+- Guild creation through an NPC (verified)
+- Block list, rankings, viewing another player's equipment, and shout (verified)
+- Group experience sharing (verified)
+- Mining, safe zones, red-name PK and guild-war name colours, and 4 attack modes
+- Repulsion, Shoulder Dash, Poisoning and Taming skills (verified)
+- Repair and special repair, auction, stalls and player-to-player trade
+
+## Suggested priority
+Castle siege, red poison and paralysis, night visuals, player mail and splitting stacks.
+
 # HonChonDo / HonChonMado — the two legendary blade questlines
 
 Everything found while surveying `Envir/QuestDiary/HonChonDo` and `Envir/QuestDiary/HonChonMado`
