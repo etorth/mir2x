@@ -567,6 +567,7 @@ class Player final: public BattleObject
         void setHorse(int);
         void setOnHorse(bool);
         void dispatchHorseState();
+        void postMountError(int);
 
     protected:
         int maxStep() const override

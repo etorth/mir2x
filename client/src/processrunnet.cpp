@@ -1385,6 +1385,28 @@ void ProcessRun::on_SM_PLAYERHORSE(const uint8_t *buf, size_t bufSize)
     }
 }
 
+void ProcessRun::on_SM_MOUNTERROR(const uint8_t *buf, size_t bufSize)
+{
+    const auto smME = ServerMsg::conv<SMMountError>(buf, bufSize);
+    const char8_t *errStr = [&smME]() -> const char8_t *
+    {
+        switch(smME.error){
+            case MNTERR_NOHORSE     : return u8"你没有坐骑";
+            case MNTERR_DEAD        : return u8"死亡状态无法骑马";
+            case MNTERR_BUSY        : return u8"请先停下再上马";
+            case MNTERR_STALLSELLING: return u8"摆摊时不能骑马";
+            default                 : return nullptr;
+        }
+    }();
+
+    if(errStr){
+        addCBLog(CBLOG_ERR, u8"%s", to_cstr(errStr));
+    }
+    else{
+        addCBLog(CBLOG_ERR, u8"骑马错误：%d", to_d(smME.error));
+    }
+}
+
 void ProcessRun::on_SM_QUERYSTALLOK(const uint8_t *buf, size_t bufSize)
 {
     auto sdS = cerealf::deserialize<SDStall>(buf, bufSize);

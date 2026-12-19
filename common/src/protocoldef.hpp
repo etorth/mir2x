@@ -267,6 +267,15 @@ enum StallErrorType: uint8_t
     STALLERR_DBFAILED,
 };
 
+enum MountErrorType: uint8_t
+{
+    MNTERR_NONE = 0,
+    MNTERR_NOHORSE,
+    MNTERR_DEAD,
+    MNTERR_BUSY,
+    MNTERR_STALLSELLING,
+};
+
 enum GuildRankType: int
 {
     GUILDRANK_NONE   = 0,

@@ -1614,22 +1614,28 @@ corof::awaitable<> Player::net_CM_MOUNT(uint8_t, const uint8_t *buf, size_t, uin
         return {};
     }
 
-    if(onHorse() || m_sdHealth.dead()){
+    if(onHorse()){
+        return {};
+    }
+
+    if(m_sdHealth.dead()){
+        postMountError(MNTERR_DEAD);
         return {};
     }
 
     if(m_horse == HORSE_NONE){
-        postNetMessage(SM_TEXT, std::string(to_cstr(u8"你没有坐骑")));
+        postMountError(MNTERR_NOHORSE);
         return {};
     }
 
     if(stallSelling()){
-        postNetMessage(SM_TEXT, std::string(to_cstr(u8"摆摊时不能骑马")));
+        postMountError(MNTERR_STALLSELLING);
         return {};
     }
 
     // mount only when standing, the client checks it too
     if(!m_cmActionQueue.empty()){
+        postMountError(MNTERR_BUSY);
         return {};
     }
 

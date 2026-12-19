@@ -357,6 +357,7 @@ class ProcessRun: public Process
         _support_sm(SM_STALLERROR);
         _support_sm(SM_PLAYERSTALL);
         _support_sm(SM_PLAYERHORSE);
+        _support_sm(SM_MOUNTERROR);
         _support_sm(SM_QUERYSTALLOK);
         _support_sm(SM_PLAYERGUILD);
         _support_sm(SM_GUILDERROR);

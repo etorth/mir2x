@@ -3848,6 +3848,15 @@ void Player::dispatchHorseState()
     dispatchNetPackage(true, SM_PLAYERHORSE, smPH);
 }
 
+void Player::postMountError(int error)
+{
+    SMMountError smME;
+    std::memset(&smME, 0, sizeof(smME));
+
+    smME.error = to_u8(error);
+    postNetMessage(SM_MOUNTERROR, smME);
+}
+
 int Player::createGuild(const std::string &guildName, size_t cost, uint32_t itemID)
 {
     if(m_guild){
