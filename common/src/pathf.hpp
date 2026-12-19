@@ -487,10 +487,16 @@ namespace pathf
                 //
                 // this helps to avoid h(v) to be exact tight
                 // tight h(v) sometimes causes reduced_cost(v) be a very small negative decimal while it should always be non-negative
+                //
+                // the remainder cost is capped by one maxStep hop to keep h(v) consistent
+                // a maxStep hop changes the distance by 1 ~ maxStep, i.e. hop (5, 3) -> (2, 3) for maxStep = 3 reduces distance 5 -> 3
+                // without the cap h(v) drops 2.2 by this hop of cost 1.3, which makes reduced_cost(v) negative
+                // the cap only affects maxStep = 3, for maxStep = 1, 2 the remainder cost never exceeds one maxStep hop
 
-                return 0.0
-                    + (1.0 + 0.1 * m_maxStep - lowb_eps) * (d / m_maxStep)
-                    + (1.0 + 0.1 *         1 - lowb_eps) * (d % m_maxStep);
+                const double maxStepCost = 1.0 + 0.1 * m_maxStep - lowb_eps;
+                const double oneStepCost = 1.0 + 0.1 *         1 - lowb_eps;
+
+                return maxStepCost * (d / m_maxStep) + std::min<double>(oneStepCost * (d % m_maxStep), maxStepCost);
             }
 
             double pf(int x, int y) const
