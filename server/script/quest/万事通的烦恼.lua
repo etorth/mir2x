@@ -94,8 +94,8 @@ quest.setQuestFSMTable(
 
                     uidRemoteCall(uid,
                     [=[
-                        player.addItem(getItemID('铁剑'), 1)
-                        player.addItem(getItemID('太阳水'), 5)
+                        player.addItem(dbcom.getItemID('铁剑'), 1)
+                        player.addItem(dbcom.getItemID('太阳水'), 5)
                     ]=])
                 end,
             }

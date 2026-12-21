@@ -40,13 +40,13 @@ end
 function invop.itemNameFilter(names)
     local accepted = {}
     for _, name in ipairs(names) do
-        if not getItemID(name) then
+        if not dbcom.getItemID(name) then
             fatalPrintf('Unknown trade item: %s', name)
         end
         accepted[name] = true
     end
     return function(itemID)
-        return accepted[getItemName(itemID)] == true
+        return accepted[dbcom.getItemName(itemID)] == true
     end
 end
 
@@ -90,10 +90,10 @@ local function queryRepair(uid, value, queryTag, commitTag, typeList, special)
     local cost, curr, max = repairCost(uid, itemID, seqID, special)
 
     if cost == nil then
-        dialog.post(uid, string.format('你的%s还很结实，不需要修理。', getItemName(itemID)),
+        dialog.post(uid, string.format('你的%s还很结实，不需要修理。', dbcom.getItemName(itemID)),
         dialog.link(SYS_ENTER, '前一步'))
     else
-        dialog.post(uid, string.format('你的%s持久为%d/%d，%s费用是%d金币。', getItemName(itemID), curr, max, special and '特殊修理' or '修理', cost),
+        dialog.post(uid, string.format('你的%s持久为%d/%d，%s费用是%d金币。', dbcom.getItemName(itemID), curr, max, special and '特殊修理' or '修理', cost),
         dialog.link(SYS_ENTER, '前一步'))
 
         invop.postRepairCost(uid, itemID, seqID, cost)
@@ -107,11 +107,11 @@ local function commitRepair(uid, value, queryTag, commitTag, typeList, special, 
     local cost = repairCost(uid, itemID, seqID, special)
 
     if cost == nil then
-        dialog.post(uid, string.format('你的%s不需要修理。', getItemName(itemID)),
+        dialog.post(uid, string.format('你的%s不需要修理。', dbcom.getItemName(itemID)),
         dialog.link(SYS_ENTER, '前一步'))
 
     elseif npchar.uidQueryGold(uid) < cost then
-        dialog.post(uid, string.format('修理%s需要%d金币，你带的钱不够。', getItemName(itemID), cost),
+        dialog.post(uid, string.format('修理%s需要%d金币，你带的钱不够。', dbcom.getItemName(itemID), cost),
         dialog.link(SYS_ENTER, '前一步'))
 
     elseif not api.player.removeGold(uid, cost) then
@@ -127,7 +127,7 @@ local function commitRepair(uid, value, queryTag, commitTag, typeList, special, 
         if sayDone then
             table.insert(text, sayDone)
         end
-        table.insert(text, string.format('你的%s已经修理完毕，花费%d金币。', getItemName(itemID), cost))
+        table.insert(text, string.format('你的%s已经修理完毕，花费%d金币。', dbcom.getItemName(itemID), cost))
 
         if backLabel == false then
             table.insert(text, '')
@@ -169,7 +169,7 @@ local function rejectTrade(uid, itemID, queryTag, commitTag, typeList, acceptIte
     if acceptItem == nil or acceptItem(itemID) then
         return false
     end
-    dialog.post(uid, string.format('这里不收购%s。', getItemName(itemID)),
+    dialog.post(uid, string.format('这里不收购%s。', dbcom.getItemName(itemID)),
     dialog.link(SYS_ENTER, '前一步'))
     invop.uidStartTrade(uid, queryTag, commitTag, typeList)
     return true
@@ -183,7 +183,7 @@ function invop.postQueryTrade(uid, value, queryTag, commitTag, typeList, price, 
 
     dialog.post(uid,
     {
-        string.format('你的%s我看过了，出价%d金币。', getItemName(itemID), price),
+        string.format('你的%s我看过了，出价%d金币。', dbcom.getItemName(itemID), price),
         '你要卖吗？',
     },
     dialog.link(SYS_ENTER, '前一步'))
@@ -203,7 +203,7 @@ function invop.postCommitTrade(uid, value, queryTag, commitTag, typeList, price,
         dialog.post(uid, string.format('成交，这是%d金币，收好了。', price),
         dialog.link(SYS_ENTER, '前一步'))
     else
-        dialog.post(uid, string.format('你的%s已经不在身上了。', getItemName(itemID)),
+        dialog.post(uid, string.format('你的%s已经不在身上了。', dbcom.getItemName(itemID)),
         dialog.link(SYS_ENTER, '前一步'))
     end
 

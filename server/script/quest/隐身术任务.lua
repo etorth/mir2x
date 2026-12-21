@@ -220,14 +220,14 @@ local function setupTeacher(uid, retry)
             local worn = api.player.getWLItem(uid, WLG_TORCH)
             if worn then
                 for _, name in ipairs(candles) do
-                    if worn.itemID == getItemID(name) then
+                    if worn.itemID == dbcom.getItemID(name) then
                         postLightFound(uid, '洋蜡', '身上')
                         return false
                     end
                 end
 
                 for _, name in ipairs(torches) do
-                    if worn.itemID == getItemID(name) then
+                    if worn.itemID == dbcom.getItemID(name) then
                         postLightFound(uid, '火把', '身上')
                         return false
                     end

@@ -25,7 +25,7 @@ function addmon.monGener(monGenList)
 
     local badNameKeyList = {}
     for i, genList in pairs(monGenList) do
-        if not getMonsterID(genList.name) then
+        if not dbcom.getMonsterID(genList.name) then
             addLog(LOGTYPE_WARNING, 'invalid monster name: %s', genList.name)
             table.insert(badNameKeyList, i)
         else

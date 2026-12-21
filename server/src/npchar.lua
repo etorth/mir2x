@@ -121,7 +121,7 @@ local _RSVD_NAME_EPUID_eventHandlers = {}
 function npchar.uidSpaceMove(uid, map, x, y)
     local mapID = nil
     if type(map) == 'string' then
-        mapID = getMapID(map)
+        mapID = dbcom.getMapID(map)
         if not mapID then
             fatalPrintf("Invalid map: %s", map)
         end

@@ -85,8 +85,8 @@ quest.setQuestFSMTable(
         [[
             local playerUID, questUID = ...
             player.addTrigger(SYS_ON_GAINITEM, function(itemID, seqID)
-                local has_cowHair    = player.hasItem(getItemID('牛毛'), 0, 1)
-                local has_bambooPole = player.hasItem(getItemID('竹棍'), 0, 1)
+                local has_cowHair    = player.hasItem(dbcom.getItemID('牛毛'), 0, 1)
+                local has_bambooPole = player.hasItem(dbcom.getItemID('竹棍'), 0, 1)
 
                 if has_cowHair and has_bambooPole then
                     player.postString('已经收集到牛毛和竹棍了，快回去找杂货商吧！')
@@ -191,7 +191,7 @@ quest.setQuestFSMTable(
 
                     api.player.removeItem(uid, '牛毛', 1)
                     api.player.removeItem(uid, '竹棍', 1)
-                    api.player.addItem(uid, getItemID('苍蝇拍'), 1)
+                    api.player.addItem(uid, dbcom.getItemID('苍蝇拍'), 1)
                 end,
             }
         ]])
@@ -211,7 +211,7 @@ quest.setQuestFSMTable(
             return
             {
                 [SYS_ENTER] = function(uid, args)
-                    if api.player.hasItem(uid, getItemID('苍蝇拍'), 0, 1) then
+                    if api.player.hasItem(uid, dbcom.getItemID('苍蝇拍'), 0, 1) then
                         if not api.quest.setState(questUID, {uid=uid, from='quest_get_fly_swatter', state=SYS_DONE}) then
                             return
                         end
@@ -223,8 +223,8 @@ quest.setQuestFSMTable(
                         },
                         dialog.link(SYS_EXIT, '结束'))
 
-                        api.player.removeItem(uid, getItemID('苍蝇拍'), 0, 1)
-                        api.player.   addItem(uid, getItemID('蝉翼刀'), 1)
+                        api.player.removeItem(uid, dbcom.getItemID('苍蝇拍'), 0, 1)
+                        api.player.   addItem(uid, dbcom.getItemID('蝉翼刀'), 1)
                     else
                         dialog.post(uid, questPath, '你给我带的苍蝇拍呢？',
                         dialog.link(SYS_EXIT, '结束'))

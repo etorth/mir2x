@@ -266,7 +266,7 @@ Monster *EnableAddCO::addMonster(SDInitMonster sdIM)
     // guard-mode monsters only come from addGuard()
     // the client renders them by ClientGuard which takes few actions
 
-    if(DBCOM_MONSTERRECORD(sdIM.monsterID).behaveMode == BM_GUARD){
+    if(DBCOM_MONSTERRECORD(sdIM.monsterID).isGuardMode()){
         return nullptr;
     }
 

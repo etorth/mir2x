@@ -2,7 +2,7 @@
 
 local smith = require('npc.include.merchant.smith')
 local dialog = require('include.dialog')
-local spiritItemID = getItemID('潘夜天灵')
+local spiritItemID = dbcom.getItemID('潘夜天灵')
 
 if not spiritItemID then
     addLog(LOGTYPE_WARNING, 'Pan Ye spirit exchange unavailable: missing item record for 潘夜天灵')
@@ -98,7 +98,7 @@ smith.setSmith
             -- Select the reward and exchange items together so closing the conversation
             -- cannot consume the spirit without granting the weapon.
             local received = uidRemoteCall(uid, spiritItemID,
-                getItemID('潘夜炼狱'), getItemID('潘夜魔杖'), getItemID('潘夜银蛇'),
+                dbcom.getItemID('潘夜炼狱'), dbcom.getItemID('潘夜魔杖'), dbcom.getItemID('潘夜银蛇'),
             [[
                 local spiritItemID, warriorReward, wizardReward, taoistReward = ...
                 local reward = taoistReward

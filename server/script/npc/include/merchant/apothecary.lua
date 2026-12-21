@@ -112,7 +112,7 @@ function apothecary.setApothecary(spec)
 
     for _, potion in ipairs(apothecary.SPECIAL_POTIONS) do
         if spec[potion.flag] then
-            local itemID = getItemID(potion.item)
+            local itemID = dbcom.getItemID(potion.item)
             assert(itemID, 'unknown special potion: ' .. potion.item)
             local buyTag = potion.tag .. '_buy'
             local declineTag = potion.tag .. '_decline'

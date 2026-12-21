@@ -16,6 +16,11 @@
 #include "luaf.hpp"
 #include "xmlf.hpp"
 
+// records have implicit operator bool, sol2 automagic sees a == b and a < b as valid and binds them as __eq/__lt
+// which compares the bools, disable automagic and bind __eq explicitly
+template<> struct sol::is_automagical<ItemRecord   >: std::false_type {};
+template<> struct sol::is_automagical<MonsterRecord>: std::false_type {};
+
 LuaModule::LuaModule()
     : m_luaState()
     , m_replaceEnv(m_luaState, sol::create)
@@ -287,7 +292,7 @@ LuaModule::LuaModule()
     });
 
     // mirrors of uidf.hpp, all take an UID
-    // put them in table uidf to avoid confusion with functions taking monster ID/name, like getMonsterID()
+    // put them in table uidf to avoid confusion with functions taking monster ID/name, like dbcom.getMonsterID()
 
     sol::table uidfTable = m_luaState.create_named_table("uidf");
 
@@ -396,7 +401,93 @@ LuaModule::LuaModule()
         std::exit(exitCode);
     });
 
-    bindFunction("getItemName", [](sol::object arg, sol::this_state s) -> sol::object
+    // mirrors of dbcom.hpp, all take a DB ID or name, never an UID
+    // getItem()/getMonster() return the constexpr record itself as usertype, or nil if not exist
+
+    sol::table dbcomTable = m_luaState.create_named_table("dbcom");
+
+    // integer is DB ID, string is DB name
+    // returns 0 for any invalid ID/name, throws for other argument type
+    const auto fnArgToDBID = [](const sol::object &arg, uint32_t endID, auto fnNameToID) -> uint32_t
+    {
+        if(arg.is<lua_Integer>()){
+            if(const auto id = arg.as<lua_Integer>(); id > 0 && id < to_luaInt(endID)){
+                return to_u32(id);
+            }
+            return 0;
+        }
+        else if(arg.is<std::string>()){
+            return fnNameToID(arg.as<std::string>().c_str());
+        }
+        else{
+            throw fflpanic("invalid argument type: {}", luaf::luaObjTypeString(arg));
+        }
+    };
+
+    // always push a pointer to the record in _inn_XXXRecordList, never a copy
+    // id() is computed as offset in the list, which is per translation unit since the list is in anonymous namespace
+    // usertype global names get cleared, scripts can only get records by dbcom.getItem()/dbcom.getMonster()
+
+    m_luaState.new_usertype<ItemRecord>(
+        "_RSVD_NAME_ItemRecord",
+        sol::no_constructor,
+        sol::meta_function::equal_to, [](const ItemRecord &x, const ItemRecord &y){ return &x == &y; },
+
+        "id"         , [](const ItemRecord &ir){ return to_luaInt(&ir - &DBCOM_ITEMRECORD(nullptr)); },
+        "name"       , [](const ItemRecord &ir){ return std::string(to_cstr(ir.name)); },
+        "type"       , [](const ItemRecord &ir){ return std::string(to_cstr(ir.type)); },
+        "weight"     , [](const ItemRecord &ir){ return ir.weight; },
+        "price"      , [](const ItemRecord &ir){ return to_luaInt(ir.price); },
+
+        "isGold"     , &ItemRecord::isGold,
+        "canStack"   , &ItemRecord::canStack,
+        "canBelt"    , &ItemRecord::canBelt,
+        "canWear"    , &ItemRecord::canWear,
+        "isDress"    , &ItemRecord::isDress,
+        "isWeapon"   , &ItemRecord::isWeapon,
+        "isRing"     , &ItemRecord::isRing,
+        "isHelmet"   , &ItemRecord::isHelmet,
+        "isBook"     , &ItemRecord::isBook,
+        "isMagicBook", &ItemRecord::isMagicBook,
+        "isPotion"   , &ItemRecord::isPotion,
+        "isDope"     , &ItemRecord::isDope,
+        "isPowder"   , &ItemRecord::isPowder);
+
+    m_luaState.new_usertype<MonsterRecord>(
+        "_RSVD_NAME_MonsterRecord",
+        sol::no_constructor,
+        sol::meta_function::equal_to, [](const MonsterRecord &x, const MonsterRecord &y){ return &x == &y; },
+
+        "id"           , [](const MonsterRecord &mr){ return to_luaInt(&mr - &DBCOM_MONSTERRECORD(nullptr)); },
+        "name"         , [](const MonsterRecord &mr){ return std::string(to_cstr(mr.name)); },
+
+        "isGuardMode"  , &MonsterRecord::isGuardMode,
+        "isNeutralMode", &MonsterRecord::isNeutralMode);
+
+    m_luaState["_RSVD_NAME_ItemRecord"   ] = sol::lua_nil;
+    m_luaState["_RSVD_NAME_MonsterRecord"] = sol::lua_nil;
+
+    bindFunction(dbcomTable, "getItem", [fnArgToDBID](sol::object arg, sol::this_state s) -> sol::object
+    {
+        if(const auto itemID = fnArgToDBID(arg, DBCOM_ITEMENDID(), [](const char *name){ return DBCOM_ITEMID(name); })){
+            if(const auto &ir = DBCOM_ITEMRECORD(itemID)){
+                return sol::make_object(sol::state_view(s), &ir);
+            }
+        }
+        return sol::lua_nil;
+    });
+
+    bindFunction(dbcomTable, "getMonster", [fnArgToDBID](sol::object arg, sol::this_state s) -> sol::object
+    {
+        if(const auto monsterID = fnArgToDBID(arg, DBCOM_MONSTERENDID(), [](const char *name){ return DBCOM_MONSTERID(name); })){
+            if(const auto &mr = DBCOM_MONSTERRECORD(monsterID)){
+                return sol::make_object(sol::state_view(s), &mr);
+            }
+        }
+        return sol::lua_nil;
+    });
+
+    bindFunction(dbcomTable, "getItemName", [](sol::object arg, sol::this_state s) -> sol::object
     {
         if(arg.is<lua_Integer>()){
             if(const auto name = DBCOM_ITEMRECORD(arg.as<lua_Integer>()).name; str_haschar(name)){
@@ -412,7 +503,7 @@ LuaModule::LuaModule()
         }
     });
 
-    bindFunction("getItemID", [](std::string itemName, sol::this_state s) -> sol::object
+    bindFunction(dbcomTable, "getItemID", [](std::string itemName, sol::this_state s) -> sol::object
     {
         if(const auto id = DBCOM_ITEMID(to_u8rawstr(itemName).c_str()); id > 0){
             return sol::object(sol::state_view(s), sol::in_place_type<lua_Integer>, to_luaInt(id));
@@ -420,7 +511,7 @@ LuaModule::LuaModule()
         return sol::lua_nil;
     });
 
-    bindFunction("getMonsterName", [](int monsterID, sol::this_state s) -> sol::object
+    bindFunction(dbcomTable, "getMonsterName", [](int monsterID, sol::this_state s) -> sol::object
     {
         sol::state_view sv(s);
         if(const auto name = DBCOM_MONSTERRECORD(monsterID).name; str_haschar(name)){
@@ -429,7 +520,7 @@ LuaModule::LuaModule()
         return sol::lua_nil;
     });
 
-    bindFunction("getMonsterID", [](std::string monsterName, sol::this_state s) -> sol::object
+    bindFunction(dbcomTable, "getMonsterID", [](std::string monsterName, sol::this_state s) -> sol::object
     {
         // takes monster name only
         // use uidf.getMonsterID(uid) to get monster ID from an UID
@@ -439,53 +530,12 @@ LuaModule::LuaModule()
         return sol::lua_nil;
     });
 
-    struct _RSVD_NAME_luaMonsterRecord
-    {
-        const uint32_t id = 0;
-
-        bool isGuardMode  () const { return DBCOM_MONSTERRECORD(id).behaveMode == BM_GUARD  ; }
-        bool isNeutralMode() const { return DBCOM_MONSTERRECORD(id).behaveMode == BM_NEUTRAL; }
-    };
-
-    m_luaState.new_usertype<_RSVD_NAME_luaMonsterRecord>(
-        "_RSVD_NAME_luaMonsterRecord",
-        sol::no_constructor,
-
-        "id"           , sol::readonly(&_RSVD_NAME_luaMonsterRecord::id),
-        "isGuardMode"  , &_RSVD_NAME_luaMonsterRecord::isGuardMode,
-        "isNeutralMode", &_RSVD_NAME_luaMonsterRecord::isNeutralMode);
-
-    m_luaState["_RSVD_NAME_luaMonsterRecord"] = sol::lua_nil;
-
-    bindFunction("getMonster", [](sol::object arg, sol::this_state s) -> sol::object
-    {
-        sol::state_view sv(s);
-        uint32_t monsterID = 0;
-
-        if(arg.is<lua_Integer>()){
-            if(const auto id = arg.as<lua_Integer>(); id > 0){
-                monsterID = check_cast<uint32_t>(id);
-            }
-        }
-        else if(arg.is<std::string>()){
-            monsterID = DBCOM_MONSTERID(arg.as<std::string>().c_str());
-        }
-        else{
-            throw fflpanic("invalid argument type: {}", luaf::luaObjTypeString(arg));
-        }
-
-        if(!DBCOM_MONSTERRECORD(monsterID)){
-            return sol::lua_nil;
-        }
-        return sol::make_object(sv, _RSVD_NAME_luaMonsterRecord{monsterID});
-    });
-
-    bindFunction("getMapName", [](int mapID) -> std::string
+    bindFunction(dbcomTable, "getMapName", [](int mapID) -> std::string
     {
         return to_cstr(DBCOM_MAPRECORD(mapID).name);
     });
 
-    bindFunction("getMapID", [](std::string mapName, sol::this_state s) -> sol::object
+    bindFunction(dbcomTable, "getMapID", [](std::string mapName, sol::this_state s) -> sol::object
     {
         if(const auto id = DBCOM_MAPID(to_u8rawstr(mapName).c_str()); id > 0){
             return sol::object(sol::state_view(s), sol::in_place_type<lua_Integer>, to_luaInt(id));

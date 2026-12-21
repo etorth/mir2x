@@ -5,7 +5,7 @@ do
     local itemNameList = {}
 
     while(true) do
-        local itemName = getItemName(itemID)
+        local itemName = dbcom.getItemName(itemID)
         if not hasChar(itemName) then
             break
         end

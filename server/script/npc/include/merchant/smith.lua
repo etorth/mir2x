@@ -145,7 +145,7 @@ function smith.setSmith(spec)
             local held = api.player.getWLItem(uid, WLG_WEAPON)
             if held then
                 for _, name in ipairs(smith.BOUND_SWORD) do
-                    if held.itemID == getItemID(name) and api.player.removeWearItem(uid, WLG_WEAPON) then
+                    if held.itemID == dbcom.getItemID(name) and api.player.removeWearItem(uid, WLG_WEAPON) then
                         dialog.post(uid, spec.removeSwordText or smith.REMOVE_SWORD, back)
                         return
                     end

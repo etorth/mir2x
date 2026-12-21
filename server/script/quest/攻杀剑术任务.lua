@@ -141,7 +141,7 @@ local function teacherBehavior(uid, retry)
 
         local function wearingSword(uid)
             local item = api.player.getWLItem(uid, WLG_WEAPON)
-            return item ~= nil and item.itemID == getItemID('攻杀铁剑')
+            return item ~= nil and item.itemID == dbcom.getItemID('攻杀铁剑')
         end
 
         return
@@ -211,7 +211,7 @@ local function teacherBehavior(uid, retry)
 
                 uidRemoteCall(uid,
                 [=[
-                    player.addBoundItem(getItemID('攻杀铁剑'))
+                    player.addBoundItem(dbcom.getItemID('攻杀铁剑'))
                 ]=])
             end,
 
@@ -440,7 +440,7 @@ uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQue
 
             uidRemoteCall(uid,
             [=[
-                player.addBoundItem(getItemID('攻杀铁剑'))
+                player.addBoundItem(dbcom.getItemID('攻杀铁剑'))
             ]=])
         end,
     })

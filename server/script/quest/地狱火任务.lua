@@ -116,7 +116,7 @@ quest.addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
         return
     end
 
-    local monsterName = getMonsterName(uidf.getMonsterID(monsterUID))
+    local monsterName = dbcom.getMonsterName(uidf.getMonsterID(monsterUID))
 
     if monsterName == markedMonster then
         return
@@ -137,7 +137,7 @@ quest.addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
 end)
 
 quest.addQuestTrigger(SYS_ON_GAINITEM, function(uid, itemID)
-    if itemID ~= getItemID(bookName) or quest.dbGetQuestState(uid) ~= 'quest_in_trial' then
+    if itemID ~= dbcom.getItemID(bookName) or quest.dbGetQuestState(uid) ~= 'quest_in_trial' then
         return
     end
 

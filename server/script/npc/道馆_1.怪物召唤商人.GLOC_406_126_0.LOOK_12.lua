@@ -6,14 +6,14 @@ local eventHandlerTable = {}
 local postMonsterDialogFunc = nil
 
 while true do
-    local monsterName = getMonsterName(monsterID)
+    local monsterName = dbcom.getMonsterName(monsterID)
     if not hasChar(monsterName) then
         break
     end
 
     local suffixDigits = string.match(monsterName, '^.-(%d+)$')
     if suffixDigits == nil then
-        if monsterName ~= '未知' and not getMonster(monsterID):isGuardMode() then
+        if monsterName ~= '未知' and not dbcom.getMonster(monsterID):isGuardMode() then
             local tagName = string.format('goto_tag_%d', monsterID)
             monsterNameList[#monsterNameList + 1] = dialog.link(tagName, monsterName .. '，', {wrap = false})
 

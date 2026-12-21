@@ -116,7 +116,7 @@ local function setupTailor(uid)
             -- back, both, and the man branch calls you by name where the woman branch does not
             npc_coat = function(uid, value)
                 local worn = api.player.getWLItem(uid, WLG_DRESS)
-                local wearingRobe = worn ~= nil and worn.itemID == getItemID(robeName)
+                local wearingRobe = worn ~= nil and worn.itemID == dbcom.getItemID(robeName)
 
                 if not (api.player.hasItem(uid, '树脂', 1) and wearingRobe) then
                     if api.player.getGender(uid) then

@@ -878,7 +878,7 @@ ClientMonster *ClientMonster::create(uint64_t uid, uint64_t masterUID, ProcessRu
             }
         default:
             {
-                if(DBCOM_MONSTERRECORD(monID).behaveMode == BM_GUARD){
+                if(DBCOM_MONSTERRECORD(monID).isGuardMode()){
                     return new ClientGuard(uid, masterUID, proc, action);
                 }
                 else{

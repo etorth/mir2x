@@ -34,7 +34,7 @@ function npcbattle.turnHostile(args)
     local monsterList = (type(args.monster) == 'string') and {args.monster} or args.monster
     for _, monster in ipairs(monsterList) do
         assertType(monster, 'string')
-        if not getMonsterID(monster) then
+        if not dbcom.getMonsterID(monster) then
             fatalPrintf('Can not spawn unknown monster %s', monster)
         end
     end

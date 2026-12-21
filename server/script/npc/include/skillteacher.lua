@@ -41,7 +41,7 @@ end
 
 -- one handler tag per skill, kept stable so a stale XML tag can not land on another skill
 local function skillTag(book)
-    return 'npc_skill_' .. getItemID(book)
+    return 'npc_skill_' .. dbcom.getItemID(book)
 end
 
 function skillteacher.setTeacher(args)
@@ -65,11 +65,11 @@ function skillteacher.setTeacher(args)
                 assertType(book, 'string')
                 assertType(price, 'integer')
 
-                if not getItemID(book) then
+                if not dbcom.getItemID(book) then
                     fatalPrintf('Teacher offers unknown book %s', book)
                 end
 
-                if not getItemID(manualName(book)) then
+                if not dbcom.getItemID(manualName(book)) then
                     fatalPrintf('No 秘籍 exists for %s', book)
                 end
                 priceList[book] = price

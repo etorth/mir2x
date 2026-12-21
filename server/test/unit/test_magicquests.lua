@@ -23,8 +23,7 @@ local function harness(name)
         if not ids[s] then h.nextID = h.nextID + 1; ids[s] = h.nextID; labels[h.nextID] = s end
         return ids[s]
     end
-    env.getItemID, env.getMapID, env.getMonsterID = id, id, id
-    env.getMonsterName = function(v) return labels[v] end
+    env.dbcom = {getItemID = id, getMapID = id, getMonsterID = id, getMonsterName = function(v) return labels[v] end}
     env.getUID = function() return 99 end
     env.getQuestName = function() return name end
     env.getNPCharUID = function() return 88 end
@@ -50,7 +49,7 @@ local function harness(name)
     env.deleteTrigger = function() end
     -- a monster uid is its monster id here, see h.spawn()
     env.uidf = {isMonster = function() return true end, getMonsterID = function(uid) return uid end}
-    -- a monster uid whose getMonsterName() is its name, as a real uid carries its monster id
+    -- a monster uid whose dbcom.getMonsterName() is its name, as a real uid carries its monster id
     h.spawn = function(n)
         h.nextID = h.nextID + 1
         labels[h.nextID] = n
@@ -137,7 +136,7 @@ for _, spec in ipairs({{10, 10}, {4, 4}, {3, 3}}) do
     h.state = 'active'
     local call = h.module.addDropTrigger(1, {{monster = '测试', counterMode = {threshold = spec[1], initial = 3}, give = '奖励'}})
     for kill = 1, spec[2] do
-        h.module._runDropOnKill(1, call, h.env.getMonsterID('测试'))
+        h.module._runDropOnKill(1, call, h.env.dbcom.getMonsterID('测试'))
         assert((h.items['奖励'] or 0) == (kill == spec[2] and 1 or 0), 'counter boundary')
     end
 end
@@ -147,11 +146,11 @@ do
     local drop = {monster = '测试', counterMode = {threshold = 3, initial = 3, completed = 5},
                   once = true, give = '骨头'}
     local call = h.module.addDropTrigger(1, {drop})
-    for _ = 1, 3 do h.module._runDropOnKill(1, call, h.env.getMonsterID('测试')) end
+    for _ = 1, 3 do h.module._runDropOnKill(1, call, h.env.dbcom.getMonsterID('测试')) end
     assert(h.items['骨头'] == 1 and h.vars['mondrop_测试'] == 5, 'source completion counter latched')
     h.items['骨头'] = nil
     call = h.module.addDropTrigger(1, {drop})
-    for _ = 1, 10 do h.module._runDropOnKill(1, call, h.env.getMonsterID('测试')) end
+    for _ = 1, 10 do h.module._runDropOnKill(1, call, h.env.dbcom.getMonsterID('测试')) end
     assert(not h.items['骨头'] and h.vars['mondrop_测试'] == 5, 'lost item and reinstalled trigger cannot drop again')
 end
 for _, mode in ipairs({
@@ -166,7 +165,7 @@ for _, mode in ipairs({
     end}, {__index = math})
     h.state = 'active'
     local call = h.module.addDropTrigger(1, {{monster = '测试', counterMode = mode, give = '奖励'}})
-    local kill = function() h.module._runDropOnKill(1, call, h.env.getMonsterID('测试')) end
+    local kill = function() h.module._runDropOnKill(1, call, h.env.dbcom.getMonsterID('测试')) end
     while (h.vars['mondrop_测试'] or 0) < mode.randomFrom do kill() end
     assert(rolls == 0, 'early ramp deterministic')
     kill()
@@ -181,9 +180,9 @@ do
     local h = harness('刺杀剑术任务')
     h.state = 'active'
     local call = h.module.addDropTrigger(1, {{monster = '测试', kills = 3, give = '奖励'}})
-    h.module._runDropOnKill(1, call, h.env.getMonsterID('测试'))
+    h.module._runDropOnKill(1, call, h.env.dbcom.getMonsterID('测试'))
     assert(not h.items['奖励'])
-    h.module._runDropOnKill(1, call, h.env.getMonsterID('测试'))
+    h.module._runDropOnKill(1, call, h.env.dbcom.getMonsterID('测试'))
     assert(h.items['奖励'] == 1, 'legacy behavior unchanged')
 end
 do
@@ -218,12 +217,12 @@ for count = 0, 5 do
         end}, {__index = math})
         h.items['诺玛石'] = count
         h.env.setQuestState{uid = 1, state = 'quest_find_stones'}
-        h.module._runDropOnKill(1, 1, h.env.getMonsterID('诺玛法老'))
+        h.module._runDropOnKill(1, 1, h.env.dbcom.getMonsterID('诺玛法老'))
         assert(rolls == (count < 5 and 1 or 0), 'one roll, not overlapping branches')
         assert(h.items['诺玛石'] == count + ((count < 5 and roll == 1) and 1 or 0))
         if count == 4 and roll == 1 then
             assert(h.state == 'quest_found_stones')
-            h.module._runDropOnKill(1, 2, h.env.getMonsterID('诺玛法老'))
+            h.module._runDropOnKill(1, 2, h.env.dbcom.getMonsterID('诺玛法老'))
             assert(h.items['诺玛石'] == 5, 'never sixth stone')
         end
     end
@@ -295,13 +294,13 @@ end
 for _, name in ipairs({'雷电术任务', '地狱火任务'}) do
     local h = harness(name)
     h.state = 'quest_in_trial'; h.runtime.trialMapUID = 500; h.playerMap = 900
-    h.triggers.SYS_ON_KILL(1, h.env.getMonsterID(h.env.bossName or h.env.markedMonster))
+    h.triggers.SYS_ON_KILL(1, h.env.dbcom.getMonsterID(h.env.bossName or h.env.markedMonster))
     assert(h.state == 'quest_in_trial', 'foreign trial kill ignored')
 end
 do
     local h = harness('雷电术任务')
     h.state = 'quest_in_trial'; h.runtime.trialMapUID = 500; h.playerMap = 500
-    h.triggers.SYS_ON_KILL(1, h.env.getMonsterID(h.env.bossName))
+    h.triggers.SYS_ON_KILL(1, h.env.dbcom.getMonsterID(h.env.bossName))
     assert(h.state == 'quest_trial_passed', 'boss killed in the trial passes')
 end
 do
@@ -311,13 +310,13 @@ do
     -- MonItems/火焰沃玛62.txt: the book only, no default drop, on the ground
     assert(h.drops[1].opts == nil, 'book drops on ground, nothing else')
     h.playerMap = h.runtime.trialMapUID
-    h.triggers.SYS_ON_KILL(1, h.env.getMonsterID(h.env.markedMonster))
+    h.triggers.SYS_ON_KILL(1, h.env.dbcom.getMonsterID(h.env.markedMonster))
     assert(h.state == 'quest_in_trial' and not h.items['新火镜'], 'kill does not grant book or pass')
     h.playerMap = 900
-    h.triggers.SYS_ON_GAINITEM(1, h.env.getItemID('新火镜'))
+    h.triggers.SYS_ON_GAINITEM(1, h.env.dbcom.getItemID('新火镜'))
     assert(h.state == 'quest_in_trial')
     h.playerMap = h.runtime.trialMapUID; h.items['新火镜'] = 1
-    h.triggers.SYS_ON_GAINITEM(1, h.env.getItemID('新火镜'))
+    h.triggers.SYS_ON_GAINITEM(1, h.env.dbcom.getItemID('新火镜'))
     assert(h.state == 'quest_trial_passed', 'pickup passes')
 end
 print('magic fidelity: all 13 scripts, gates, ramps, stone branches, maps, timer, and pickup passed')

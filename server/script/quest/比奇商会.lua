@@ -1290,7 +1290,7 @@ quest.setQuestFSMTable(fsmName_persuade_librarian,
             return
             {
                 [SYS_ENTER] = function(uid, value)
-                    if uidRemoteCall(uid, [=[ return player.hasItem(getItemID('烧酒'), 0, 1) ]=]) then
+                    if uidRemoteCall(uid, [=[ return player.hasItem(dbcom.getItemID('烧酒'), 0, 1) ]=]) then
                         dialog.post(uid, questPath,
                         {
                             '啊！又是你，你能不能离我远<t wrap="0">···</t>等等！这是烧酒的味道，好香啊！',
@@ -1542,8 +1542,8 @@ quest.setQuestFSMTable(fsmName_persuade_librarian,
             return
             {
                 [SYS_ENTER] = function(uid, value)
-                    local hasSoju    = uidRemoteCall(uid, [=[ return player.hasItem(getItemID('烧酒'), 0, 1) ]=])
-                    local hasSoju_x5 = uidRemoteCall(uid, [=[ return player.hasItem(getItemID('烧酒'), 0, 5) ]=])
+                    local hasSoju    = uidRemoteCall(uid, [=[ return player.hasItem(dbcom.getItemID('烧酒'), 0, 1) ]=])
+                    local hasSoju_x5 = uidRemoteCall(uid, [=[ return player.hasItem(dbcom.getItemID('烧酒'), 0, 5) ]=])
 
                     if not hasSoju then
                         dialog.post(uid, questPath, '快去买啊！1个金币还不够吗？',
@@ -1992,8 +1992,8 @@ quest.setQuestFSMTable(fsmName_persuade_pharmacist,
                 uidRemoteCall(playerUID, askedGold,
                 [=[
                     local askedGold = ...
-                    player.removeItem(getItemID('金币'), 0, askedGold)
-                    player.addItem(getItemID('毒蛇牙齿'), 10)
+                    player.removeItem(dbcom.getItemID('金币'), 0, askedGold)
+                    player.addItem(dbcom.getItemID('毒蛇牙齿'), 10)
                 ]=])
 
             else
@@ -2097,7 +2097,7 @@ quest.setQuestFSMTable(fsmName_persuade_pharmacist,
                     dialog.post(uid, questPath, '我是看药剂师的面子才免费的！东西都在这儿快快拿去，赶紧返回<t color="red">比奇省</t>吧！',
                     dialog.link(SYS_EXIT, '好的'))
 
-                    uidRemoteCall(uid, [=[ player.addItem(getItemID('毒蛇牙齿'), 10) ]=])
+                    uidRemoteCall(uid, [=[ player.addItem(dbcom.getItemID('毒蛇牙齿'), 10) ]=])
                 end,
             }
         ]])

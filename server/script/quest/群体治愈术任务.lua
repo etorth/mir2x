@@ -223,7 +223,7 @@ quest.addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
         return
     end
 
-    local monsterName = getMonsterName(uidf.getMonsterID(monsterUID))
+    local monsterName = dbcom.getMonsterName(uidf.getMonsterID(monsterUID))
 
     -- massheal1, the one fouling the water
     -- the remote call above yields, the run can have ended meanwhile, i.e. by a logout

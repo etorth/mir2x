@@ -138,7 +138,7 @@ function player.spaceMove(arg1, arg2, arg3)
         assert(tableSize(arg1) >= 3)
 
         if type(arg1[1]) == 'string' then
-            mapID = getMapID(arg1[1])
+            mapID = dbcom.getMapID(arg1[1])
             if not mapID then
                 fatalPrintf("Invalid map: %s", arg1[1])
             end
@@ -162,7 +162,7 @@ function player.spaceMove(arg1, arg2, arg3)
         assertType(arg3, 'integer')
 
         if type(arg1) == 'string' then
-            mapID = getMapID(arg1)
+            mapID = dbcom.getMapID(arg1)
             if not mapID then
                 fatalPrintf("Invalid map: %s", arg1)
             end

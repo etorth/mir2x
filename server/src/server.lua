@@ -8,6 +8,6 @@ end
 function listMap()
     local mapNameTable = {}
     for k, v in ipairs(getMapIDList()) do
-        addCWLogString(0, ".", string.format('%s %s', tostring(v), getMapName(v)))
+        addCWLogString(0, ".", string.format('%s %s', tostring(v), dbcom.getMapName(v)))
     end
 end

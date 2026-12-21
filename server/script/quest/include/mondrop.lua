@@ -253,7 +253,7 @@ local function buildDropListByMonster(dropList)
         }
 
         for _, mapName in ipairs(parsed.map) do
-            if not getMapID(mapName) then
+            if not dbcom.getMapID(mapName) then
                 fatalPrintf('Monster drop refers to unknown map %s', mapName)
             end
         end
@@ -264,14 +264,14 @@ local function buildDropListByMonster(dropList)
 
         for _, list in ipairs({parsed.need, parsed.exclude, parsed.give, parsed.take}) do
             for _, item in ipairs(list) do
-                if not getItemID(item[1]) then
+                if not dbcom.getItemID(item[1]) then
                     fatalPrintf('Monster drop refers to unknown item %s', item[1])
                 end
             end
         end
 
         for _, monsterName in ipairs(monsterNameList) do
-            local monsterID = getMonsterID(monsterName)
+            local monsterID = dbcom.getMonsterID(monsterName)
             if not monsterID then
                 fatalPrintf('Monster drop refers to unknown monster %s', monsterName)
             end

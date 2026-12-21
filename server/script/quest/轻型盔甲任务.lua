@@ -53,7 +53,7 @@ quest.setQuestFSMTable(
         [[
             local playerUID, questUID = ...
             player.addTrigger(SYS_ON_GAINITEM, function(itemID)
-                if player.hasItemQuality(getItemID('铁矿'), 13, 5) then
+                if player.hasItemQuality(dbcom.getItemID('铁矿'), 13, 5) then
                     player.postString('已经收集到5块纯度13以上的铁矿了，快回去找怡美吧！')
                     api.quest.setState(questUID, {uid=playerUID, from=SYS_ENTER, state='quest_got_iron'})
                     return true
@@ -139,7 +139,7 @@ uidRemoteCall(quest.getNPCharUID('比奇县_0', '怡美_1'), getUID(), quest.get
                 dialog.link(SYS_EXIT, '结束'))
 
             else
-                local dressName = getItemName((api.player.getWLItem(uid, WLG_DRESS) or {}).itemID)
+                local dressName = dbcom.getItemName((api.player.getWLItem(uid, WLG_DRESS) or {}).itemID)
                 if not dressName then
                     dialog.post(uid, questPath,
                     {

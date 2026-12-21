@@ -119,4 +119,14 @@ struct MonsterRecord
     {
         return name && name[0] != '\0';
     }
+
+    constexpr bool isGuardMode() const
+    {
+        return behaveMode == BM_GUARD;
+    }
+
+    constexpr bool isNeutralMode() const
+    {
+        return behaveMode == BM_NEUTRAL;
+    }
 };

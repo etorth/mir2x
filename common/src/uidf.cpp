@@ -317,10 +317,10 @@ bool uidf::isMonster(uint64_t uid, const char8_t *name)
 
 bool uidf::isGuardMode(uint64_t uid)
 {
-    return uidf::isMonster(uid) && (DBCOM_MONSTERRECORD(uidf::getMonsterID(uid)).behaveMode == BM_GUARD);
+    return uidf::isMonster(uid) && (DBCOM_MONSTERRECORD(uidf::getMonsterID(uid)).isGuardMode());
 }
 
 bool uidf::isNeutralMode(uint64_t uid)
 {
-    return uidf::isMonster(uid) && (DBCOM_MONSTERRECORD(uidf::getMonsterID(uid)).behaveMode == BM_NEUTRAL);
+    return uidf::isMonster(uid) && (DBCOM_MONSTERRECORD(uidf::getMonsterID(uid)).isNeutralMode());
 }

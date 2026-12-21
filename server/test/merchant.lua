@@ -48,8 +48,10 @@ function assertType(value, ...)
     error('unexpected type: ' .. type(value))
 end
 function fatalPrintf(fmt, ...) error(string.format(fmt, ...)) end
-function getItemID(name) return itemIDs[name] end
-function getItemName(id) return assert(items[id]).name end
+dbcom = {
+    getItemID = function(name) return itemIDs[name] end,
+    getItemName = function(id) return assert(items[id]).name end,
+}
 function npchar.getNPCName() return 'test NPC' end
 function npchar.getSubukGuildName() return 'test guild' end
 function getTLSTable() return {} end
@@ -85,7 +87,7 @@ function npchar.setEventHandler(value)
     handler = value
 end
 function npchar.setNPCSell(goods)
-    for _, name in ipairs(goods) do assert(getItemID(name), 'unknown stock: ' .. name) end
+    for _, name in ipairs(goods) do assert(dbcom.getItemID(name), 'unknown stock: ' .. name) end
     state.goods = goods
 end
 function npchar.uidPostXML(uid, arg2, arg3, ...)
@@ -123,13 +125,13 @@ api = {player = {
         return (state.inventory[name] or 0) >= (count or 1)
     end,
     removeItem = function(uid, name, count)
-        assert(getItemID(name))
+        assert(dbcom.getItemID(name))
         if (state.inventory[name] or 0) < count then return false end
         state.inventory[name] = state.inventory[name] - count
         return true
     end,
     addItem = function(uid, name, count)
-        assert(getItemID(name))
+        assert(dbcom.getItemID(name))
         state.inventory[name] = (state.inventory[name] or 0) + count
     end,
     removeGold = function(uid, gold)
@@ -186,9 +188,9 @@ function uidRemoteCall(uid, ...)
         hasMagic = function(name) return state.magic == name end,
         dbGetQuestState = function(uid, fsm) return state.questState end,
         removeGold = function(gold) return api.player.removeGold(uid, gold) end,
-        hasItem = function(id, seq, count) return api.player.hasItem(uid, getItemName(id), count) end,
-        removeItem = function(id, seq, count) return api.player.removeItem(uid, getItemName(id), count) end,
-        addItem = function(id, count) return api.player.addItem(uid, getItemName(id), count) end,
+        hasItem = function(id, seq, count) return api.player.hasItem(uid, dbcom.getItemName(id), count) end,
+        removeItem = function(id, seq, count) return api.player.removeItem(uid, dbcom.getItemName(id), count) end,
+        addItem = function(id, count) return api.player.addItem(uid, dbcom.getItemName(id), count) end,
     }, {__index = _G})
     for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do env[c] = setmetatable({}, {__index = env}) end
     local results = table.pack(assert(load(code, 'player remote call', 't', env))(table.unpack(args, 1, args.n - 1)))
@@ -274,7 +276,7 @@ do
     local savedUID = getUID
     function getUID() return 1 end
     function player.hasItem(id, seq, count)
-        assert(id == getItemID('铁矿') and seq == 0)
+        assert(id == dbcom.getItemID('铁矿') and seq == 0)
         return count == 1
     end
     assert(playerAPI.hasItem(getUID(), '铁矿', 1))
@@ -365,7 +367,7 @@ for _, contract in ipairs(contracts) do
         contains('sell prompt')
         assert(state.operation == INVOP_TRADE)
         local tradeItems = modules[contract.name].module.TRADE_ITEMS
-        local value = tradeItems and getItemID(tradeItems[1]) .. ':1' or '1:1'
+        local value = tradeItems and dbcom.getItemID(tradeItems[1]) .. ':1' or '1:1'
         call('npc_sell_query', value)
         call('npc_sell_commit', value)
         assert(state.removed == 1)
@@ -436,7 +438,7 @@ for name, modes in pairs({apothecary = {[0] = true, [3] = true}, buyer = {[52] =
     local expected, actual = {}, {}
     for line in read('readme/sql2csv/King_StdItems.csv'):gmatch('[^\r\n]+') do
         local item, mode = line:match('^"%d+","(.-)","(%d+)"')
-        if item and modes[tonumber(mode)] and getItemID(item) then expected[item] = true end
+        if item and modes[tonumber(mode)] and dbcom.getItemID(item) then expected[item] = true end
     end
     for _, item in ipairs(modules[name].module.TRADE_ITEMS) do actual[item] = true end
     for item in pairs(expected) do assert(actual[item], 'missing legacy trade item: ' .. item) end
@@ -528,7 +530,7 @@ do
     assert(state.gold == 0)
 end
 
-local repairType = items[getItemID(modules.smith.module.BOUND_SWORD[1])].type
+local repairType = items[dbcom.getItemID(modules.smith.module.BOUND_SWORD[1])].type
 for _, name in ipairs({'apothecary', 'bookseller', 'butcher', 'buyer'}) do
     local spec = fixture()
     spec.repair, spec.special = {repairType}, true
@@ -583,7 +585,7 @@ build('smith', spec)
 local smith = modules.smith.module
 call('npc_qweapon')
 for _, line in ipairs(smith.QWEAPON) do contains(line) end
-state.held = {itemID = getItemID(smith.BOUND_SWORD[1])}
+state.held = {itemID = dbcom.getItemID(smith.BOUND_SWORD[1])}
 call('npc_remove_sword')
 assert(state.unbound == 1)
 state.held = {itemID = 1}
@@ -661,7 +663,7 @@ for _, path in ipairs(arg) do
         if handler.npc_hntl_receive then
             -- Pan Ye spirit exchange: professions, replay and cancellation at an RPC boundary.
             local spirit = '\u{6f58}\u{591c}\u{5929}\u{7075}'
-            local missingSpiritRecord = not getItemID(spirit)
+            local missingSpiritRecord = not dbcom.getItemID(spirit)
             if missingSpiritRecord then
                 assert(#state.warnings > 0)
                 call('npc_hntl_receive')

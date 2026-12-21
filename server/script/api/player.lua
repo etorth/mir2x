@@ -25,7 +25,7 @@ function player.hasJob(uid, job)
 end
 
 -- the map the player is standing on, by name
-function player.getMapName(uid) return callPlayer(uid, [[ return getMapName(player.getMap()) ]]) end
+function player.getMapName(uid) return callPlayer(uid, [[ return dbcom.getMapName(player.getMap()) ]]) end
 
 -- gold and one item are taken only when the guild gets created, returns GUILDERR_NONE or why it failed
 function player.createGuild(uid, guildName, gold, item)
@@ -38,7 +38,7 @@ function player.createGuild(uid, guildName, gold, item)
 
     -- an unknown name gives nil itemID, which would quietly drop the item from the cost
     assertType(item, 'string')
-    local itemID = getItemID(item)
+    local itemID = dbcom.getItemID(item)
     assert(itemID, item)
 
     return callPlayer(uid, guildName, gold, itemID, [[ return player.createGuild(...) ]])
@@ -50,7 +50,7 @@ function player.addItem(uid, item, count)
 
     assertType(item, 'string', 'integer')
     if type(item) == 'string' then
-        item = getItemID(item)
+        item = dbcom.getItemID(item)
     end
     assert(item and item > 0)
 
@@ -73,7 +73,7 @@ function player.deliverItem(uid, item, count)
 
     assertType(item, 'string', 'integer')
     if type(item) == 'string' then
-        item = getItemID(item)
+        item = dbcom.getItemID(item)
     end
     assert(item and item > 0)
 
@@ -101,7 +101,7 @@ function player.removeItem(uid, item, arg1, arg2)
     assertType(item, 'string', 'integer')
 
     if type(item) == 'string' then
-        item = getItemID(item)
+        item = dbcom.getItemID(item)
     end
 
     assert(item and item > 0)
@@ -136,7 +136,7 @@ function player.removeUpToItem(uid, item, count)
 
     assertType(item, 'string', 'integer')
     if type(item) == 'string' then
-        item = getItemID(item)
+        item = dbcom.getItemID(item)
     end
     assert(item and item > 0)
 
@@ -152,7 +152,7 @@ function player.hasItemQuality(uid, item, minQuality, count)
     assert(uidf.isPlayer(uid))
     assertType(item, 'string', 'integer')
     if type(item) == 'string' then
-        item = getItemID(item)
+        item = dbcom.getItemID(item)
     end
     assert(item and item > 0)
     assertType(minQuality, 'integer')
@@ -168,7 +168,7 @@ function player.removeItemQuality(uid, item, minQuality, count)
     assert(uidf.isPlayer(uid))
     assertType(item, 'string', 'integer')
     if type(item) == 'string' then
-        item = getItemID(item)
+        item = dbcom.getItemID(item)
     end
     assert(item and item > 0)
     assertType(minQuality, 'integer')
@@ -185,7 +185,7 @@ function player.hasItem(uid, item, arg1, arg2)
     assertType(item, 'string', 'integer')
 
     if type(item) == 'string' then
-        item = getItemID(item)
+        item = dbcom.getItemID(item)
     end
 
     assert(item and item > 0)
@@ -225,7 +225,7 @@ function player.addBoundItem(uid, item)
 
     assertType(item, 'string', 'integer')
     if type(item) == 'string' then
-        item = getItemID(item)
+        item = dbcom.getItemID(item)
     end
     assert(item and item > 0)
 

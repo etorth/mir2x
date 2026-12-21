@@ -53,7 +53,7 @@ quest.setQuestFSMTable(
             local killCount = 0
 
             return player.addTrigger(SYS_ON_KILL, function(monsterUID)
-                local monsterName = getMonsterName(uidf.getMonsterID(monsterUID))
+                local monsterName = dbcom.getMonsterName(uidf.getMonsterID(monsterUID))
                 if monsterName then
                     killCount = killCount + 1
                     player.postString([=[任务『%s』正在进行中，消灭一只%s，你已经消灭%d只怪物。]=], questName, monsterName, killCount)

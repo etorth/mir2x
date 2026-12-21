@@ -15,8 +15,7 @@ local function fixture(file)
     env.WLG_DRESS = 1
     env.getUID = function() return 91 end
     env.getQuestName = function() return file end
-    env.getItemID = function(name) return name end
-    env.getItemName = function(name) return name end
+    env.dbcom = {getItemID = function(name) return name end, getItemName = function(name) return name end}
     env.getNPCharUID = function(map, npc) return map .. '/' .. npc end
     env.asInitString = function(v)
         local function encode(x)

@@ -155,7 +155,7 @@ local function setupTeacher(uid, retry)
 
         local function wearingSword(uid)
             local item = api.player.getWLItem(uid, WLG_WEAPON)
-            return item ~= nil and item.itemID == getItemID('焱火剑')
+            return item ~= nil and item.itemID == dbcom.getItemID('焱火剑')
         end
 
         -- @upfireball_next6_1 and @upfireball_retry3_1, the same offer down to a word each

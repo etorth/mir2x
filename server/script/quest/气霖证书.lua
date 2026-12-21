@@ -205,7 +205,7 @@ quest.setQuestFSMTable(
             return
             {
                 [SYS_ENTER] = function(uid, args)
-                    if api.player.hasItem(uid, getItemID('玉指环'), 0, 1) then
+                    if api.player.hasItem(uid, dbcom.getItemID('玉指环'), 0, 1) then
                         dialog.post(uid, questPath, '天啊！这个玉指环不是我作为定情信物送给妻子的吗？请快快告诉我，你是从哪儿得到这个指环的？',
                         dialog.link('npc_where_it_is_from', '是从棉布店的苏白花夫人那得到的！'))
                     else
@@ -251,7 +251,7 @@ quest.setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    api.player.addItem(uid, getItemID('制魔宝玉'), 1)
+                    api.player.addItem(uid, dbcom.getItemID('制魔宝玉'), 1)
                 end,
             }
         ]])

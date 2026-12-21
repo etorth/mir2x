@@ -268,7 +268,7 @@ quest.addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
         return
     end
 
-    local monsterName = getMonsterName(uidf.getMonsterID(monsterUID))
+    local monsterName = dbcom.getMonsterName(uidf.getMonsterID(monsterUID))
     local side = (monsterName == leftMonster) and 'L' or ((monsterName == rightMonster) and 'R' or nil)
 
     if not side then

@@ -272,7 +272,7 @@ function convItemSeqID(item)
         end
 
     elseif type(item) == 'string' then
-        return getItemID(item), 0
+        return dbcom.getItemID(item), 0
 
     elseif isArray(item) then
         local itemID = convItemSeqID(item[1])

@@ -5,7 +5,7 @@ local monsterNameList = {}
 local eventHandlerTable = {}
 
 while true do
-    local monsterName = getMonsterName(monsterID)
+    local monsterName = dbcom.getMonsterName(monsterID)
     if not hasChar(monsterName) then
         break
     end
@@ -13,7 +13,7 @@ while true do
     local suffixDigits = string.match(monsterName, '^.-(%d+)$')
     if suffixDigits == nil then
         -- guard-mode monsters must be spawned by addGuard(), skip them
-        if monsterName ~= '未知' and not getMonster(monsterID):isGuardMode() then
+        if monsterName ~= '未知' and not dbcom.getMonster(monsterID):isGuardMode() then
             local tagName = string.format('goto_tag_%d', monsterID)
             monsterNameList[#monsterNameList + 1] = dialog.link(tagName, monsterName .. '，', {wrap = false})
 

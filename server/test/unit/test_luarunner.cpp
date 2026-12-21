@@ -1380,7 +1380,7 @@ namespace
                 end
 
                 for _, name in ipairs(TEST.spawned) do
-                    if getMonster(name):isGuardMode() then
+                    if dbcom.getMonster(name):isGuardMode() then
                         TEST.guardSpawned = TEST.guardSpawned + 1
                     end
                 end
@@ -1389,7 +1389,7 @@ namespace
                 for _, name in ipairs(TEST.spawned) do
                     TEST.archerOffered = TEST.archerOffered or (name == '弓箭卫士')
                 end
-                TEST.daggerIsGuard = getMonster('大刀卫士'):isGuardMode()
+                TEST.daggerIsGuard = dbcom.getMonster('大刀卫士'):isGuardMode()
             )###").valid(), "failed to click the NPC links");
 
             require(f.isTrue("daggerIsGuard"), "大刀卫士 is no longer guard-mode, the test checks nothing");
@@ -1398,6 +1398,41 @@ namespace
             require(f.isInteger("guardSpawned", 0), "the NPC spawns a guard-mode monster");
             require(f.isTrue("archerOffered"), "the NPC skips 弓箭卫士, which is not guard-mode");
         }
+    }
+
+    // dbcom.getItem()/getMonster() return the record in the DB list, never a copy, id() depends on it
+    void testDBCom()
+    {
+        RunnerFixture f;
+        require(f.runner.execRawString(R"###(
+            local gold = dbcom.getItem('金币')
+            TEST.goldID = gold:id()
+            TEST.goldIsGold = gold:isGold() and not gold:canStack() and not gold:canBelt()
+            TEST.goldName = gold:name()
+            TEST.sameRecord = gold == dbcom.getItem(gold:id()) and gold ~= dbcom.getItem('金币（小）')
+            TEST.itemIDRoundTrip = dbcom.getItem(dbcom.getItemID('金币（小）')):name() == '金币（小）'
+
+            local guard = dbcom.getMonster('大刀卫士')
+            TEST.guardIsGuard = guard:isGuardMode() and not guard:isNeutralMode()
+            TEST.monsterIDRoundTrip = guard:id() == dbcom.getMonsterID('大刀卫士') and dbcom.getMonster(guard:id()):name() == '大刀卫士'
+
+            TEST.unknownNil = dbcom.getItem('no such item') == nil and dbcom.getItem(0) == nil and dbcom.getItem(1 << 30) == nil
+                and dbcom.getMonster('no such monster') == nil and dbcom.getMonster(-1) == nil
+
+            TEST.badArgRaised = not pcall(dbcom.getItem, {})
+            TEST.typeHidden = _RSVD_NAME_ItemRecord == nil and _RSVD_NAME_MonsterRecord == nil
+        )###").valid(), "failed to run dbcom lookups");
+
+        require(f.isInteger("goldID", 1), "金币 is not item 1, or id() is not the offset in the DB list");
+        require(f.isTrue("goldIsGold"), "金币 record has wrong predicates");
+        require(f.isString("goldName", "金币"), "name() doesn't return the record name");
+        require(f.isTrue("sameRecord"), "__eq doesn't tell records apart");
+        require(f.isTrue("itemIDRoundTrip"), "dbcom.getItem(id) doesn't match dbcom.getItemID()");
+        require(f.isTrue("guardIsGuard"), "大刀卫士 is not guard-mode");
+        require(f.isTrue("monsterIDRoundTrip"), "dbcom.getMonster(id) doesn't match dbcom.getMonsterID()");
+        require(f.isTrue("unknownNil"), "unknown ID/name doesn't return nil");
+        require(f.isTrue("badArgRaised"), "table argument doesn't raise");
+        require(f.isTrue("typeHidden"), "record usertype is exposed as a global");
     }
 
     // a class table finds the functions of its base classes, never the ones of a derived class
@@ -1679,6 +1714,11 @@ TEST_CASE_METHOD(ServerTestEnvironment, "Teardown", "[unit][luarunner]")
 TEST_CASE_METHOD(ServerTestEnvironment, "Monster Summon NPC", "[unit][luarunner][npc]")
 {
     testMonsterSummonNPC();
+}
+
+TEST_CASE_METHOD(ServerTestEnvironment, "DBCom", "[unit][luarunner]")
+{
+    testDBCom();
 }
 
 TEST_CASE_METHOD(ServerTestEnvironment, "Class Table", "[unit][luarunner]")

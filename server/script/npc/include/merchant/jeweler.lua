@@ -97,7 +97,7 @@ function jeweler.setJeweler(spec)
     if spec.rustAccessory then
         local oldItemIDs = {}
         for _, base in ipairs(jeweler.RUST_ACCESSORIES) do
-            local itemID = getItemID('生锈' .. base)
+            local itemID = dbcom.getItemID('生锈' .. base)
             assert(itemID, 'unknown rusty accessory: ' .. base)
             table.insert(oldItemIDs, itemID)
         end
@@ -111,7 +111,7 @@ function jeweler.setJeweler(spec)
         for _, element in ipairs(jeweler.RUST_ELEMENTS) do
             local rewardIDs = {}
             for _, base in ipairs(jeweler.RUST_ACCESSORIES) do
-                local itemID = getItemID(base .. '（' .. element.name .. '）')
+                local itemID = dbcom.getItemID(base .. '（' .. element.name .. '）')
                 assert(itemID, 'unknown elemental accessory: ' .. base .. element.name)
                 table.insert(rewardIDs, itemID)
             end
