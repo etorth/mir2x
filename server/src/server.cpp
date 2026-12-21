@@ -10,6 +10,7 @@
 
 #include "log.hpp"
 #include "jobf.hpp"
+#include "colorf.hpp"
 #include "dbpod.hpp"
 #include "chatdb.hpp"
 #include "inventorydb.hpp"
@@ -217,10 +218,10 @@ bool Server::createAccountCharacter(const char *id, const char *charName, bool g
     {
         auto queryInsert = g_dbPod->createQuery
         (
-            u8R"###( insert into tbl_char(fld_account, fld_name, fld_gender, fld_job, fld_map, fld_mapx, fld_mapy) )###"
-            u8R"###( values                                                                                        )###"
-            u8R"###(     ('%s', '%s', %d, %d, %d, %d, %d)                                                          )###"
-            u8R"###( returning fld_dbid                                                                            )###",
+            u8R"###( insert into tbl_char(fld_account, fld_name, fld_gender, fld_job, fld_map, fld_mapx, fld_mapy, fld_hair, fld_haircolor) )###"
+            u8R"###( values                                                                                                                 )###"
+            u8R"###(     ('%s', '%s', %d, %d, %d, %d, %d, %d, %u)                                                                           )###"
+            u8R"###( returning fld_dbid                                                                                                     )###",
 
             id,
             charName,
@@ -228,7 +229,9 @@ bool Server::createAccountCharacter(const char *id, const char *charName, bool g
             job,
             to_d(mapID),
             mapx,
-            mapy
+            mapy,
+            to_d(HAIR_BEGIN),
+            colorf::YELLOW_A255
         );
 
         if(!queryInsert.executeStep()){
