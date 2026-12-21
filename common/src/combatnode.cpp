@@ -138,5 +138,6 @@ int CombatNode::checkEquip(const SDItem &item, int job, int level) const
     if(maxSC() < req.sc){
         return EQWERR_SC;
     }
+
     return EQWERR_NONE;
 }

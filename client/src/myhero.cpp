@@ -1087,26 +1087,85 @@ void MyHero::setBelt(int slot, SDItem item, bool playSound)
     m_sdBelt.list.at(slot) = std::move(item);
 }
 
-bool MyHero::canWear(uint32_t itemID, int wltype) const
+bool MyHero::checkEquip(const SDItem &item, int wltype, bool verbose) const
 {
-    fflassert(itemID, itemID);
     fflassert(wltype >= WLG_BEGIN, wltype);
     fflassert(wltype <  WLG_END  , wltype);
 
-    const auto &ir = DBCOM_ITEMRECORD(itemID);
-    if(!ir){
-        return false;
-    }
+    const auto &ir = DBCOM_ITEMRECORD(item.itemID);
+    fflassert(ir);
 
     if(!ir.canWear(wltype)){
+        if(verbose){
+            m_processRun->addCBLog(CBLOG_ERR, u8"无法放置：%s", to_cstr(ir.name));
+        }
         return false;
     }
 
-    if(wltype == WLG_DRESS && (!ir.clothGender().has_value() || ir.clothGender().value() != gender())){
-        return false;
+    if(wltype == WLG_DRESS){
+        if(!ir.clothGender().has_value()){
+            if(verbose){
+                m_processRun->addCBLog(CBLOG_ERR, u8"不是服装");
+            }
+            return false;
+        }
+
+        if(ir.clothGender().value() != gender()){
+            if(verbose){
+                m_processRun->addCBLog(CBLOG_ERR, u8"性别不符");
+            }
+            return false;
+        }
     }
 
-    return true;
+    switch(getCombatNode().checkEquip(item, job(), to_d(getLevel()))){
+        case EQWERR_NONE:
+            {
+                return true;
+            }
+        case EQWERR_JOB:
+            {
+                if(verbose){
+                    m_processRun->addCBLog(CBLOG_ERR, u8"职业不符");
+                }
+                return false;
+            }
+        case EQWERR_LEVEL:
+            {
+                if(verbose){
+                    m_processRun->addCBLog(CBLOG_ERR, u8"等级不足");
+                }
+                return false;
+            }
+        case EQWERR_DC:
+            {
+                if(verbose){
+                    m_processRun->addCBLog(CBLOG_ERR, u8"攻击力不足");
+                }
+                return false;
+            }
+        case EQWERR_MC:
+            {
+                if(verbose){
+                    m_processRun->addCBLog(CBLOG_ERR, u8"魔法力不足");
+                }
+                return false;
+            }
+        case EQWERR_SC:
+            {
+                if(verbose){
+                    m_processRun->addCBLog(CBLOG_ERR, u8"精神力不足");
+                }
+                return false;
+            }
+        default:
+            {
+                if(verbose){
+                    m_processRun->addCBLog(CBLOG_ERR, u8"未知错误");
+                }
+                return false;
+            }
+    }
 }
 
 void MyHero::setMagicCastTime(uint32_t magicID)

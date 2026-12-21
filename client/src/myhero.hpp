@@ -259,7 +259,7 @@ class MyHero: public Hero
         void setBelt(int, SDItem, bool playSound = true);
 
     public:
-        bool canWear(uint32_t, int) const;
+        bool checkEquip(const SDItem &, int, bool) const;
 
     public:
         void setMagicCastTime(uint32_t);

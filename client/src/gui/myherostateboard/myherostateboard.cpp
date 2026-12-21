@@ -390,8 +390,8 @@ bool MyHeroStateBoard::processEventDefault(const SDL_Event &event, bool valid, W
                                 if(mathf::pointInRectangle(to_d(event.button.x), to_d(event.button.y), startX + m_gridList[i].x, startY + m_gridList[i].y, m_gridList[i].w, m_gridList[i].h)){
                                     pressedItem = myHeroPtr->getWLItem(i);
                                     if(const auto grabbedItem = invPackRef.getGrabbedItem()){
-                                        if(myHeroPtr->canWear(grabbedItem.itemID, i)){
-                                            m_processRun->requestEquipWear(grabbedItem, i);
+                                        if(myHeroPtr->checkEquip(grabbedItem, i, true)){
+                                            m_processRun->requestEquipWear(grabbedItem.itemID, grabbedItem.seqID, i);
                                         }
                                         else{
                                             invPackRef.add(grabbedItem);

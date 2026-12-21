@@ -3409,45 +3409,22 @@ void ProcessRun::requestMakeItem(uint32_t itemID, size_t count)
     g_client->send({CM_MAKEITEM, cmMI});
 }
 
-void ProcessRun::requestEquipWear(const SDItem &item, int wltype)
+void ProcessRun::requestEquipWear(uint32_t itemID, uint32_t seqID, int wltype)
 {
-    if(!(wltype >= WLG_BEGIN && wltype < WLG_END)){
-        throw fflpanic("invalid wltype: {}", wltype);
-    }
+    const auto &ir = DBCOM_ITEMRECORD(itemID);
 
-    const auto &ir = DBCOM_ITEMRECORD(item.itemID);
-    if(!ir){
-        throw fflpanic("invalid itemID: {}", item.itemID);
-    }
+    fflassert(ir                , itemID, seqID);
+    fflassert(ir.canWear(wltype), itemID, seqID);
+    fflassert(seqID             , itemID, seqID);
 
-    if(!item.seqID){
-        throw fflpanic("invalid seqID: {}", item.seqID);
-    }
-
-    if(!ir.canWear(wltype)){
-        throw fflpanic("can't equip {} to wltype {}", to_cstr(ir.name), wltype);
-    }
-
-    if(!getMyHero()->canWear(item.itemID, wltype)){
-        return;
-    }
-
-    if(const auto equipError = getMyHero()->getCombatNode().checkEquip(item, getMyHero()->job(), to_d(getMyHero()->getLevel())); equipError != EQWERR_NONE){
-        SMEquipWearError smEWE;
-        std::memset(&smEWE, 0, sizeof(smEWE));
-
-        smEWE.itemID = item.itemID;
-        smEWE.seqID = item.seqID;
-        smEWE.error = equipError;
-        on_SM_EQUIPWEARERROR(reinterpret_cast<const uint8_t *>(&smEWE), sizeof(smEWE)); // same error report as from server
-        return;
-    }
+    fflassert(wltype >= WLG_BEGIN, wltype);
+    fflassert(wltype <  WLG_END  , wltype);
 
     CMRequestEquipWear cmREW;
     std::memset(&cmREW, 0, sizeof(cmREW));
 
-    cmREW.itemID = item.itemID;
-    cmREW.seqID  = item.seqID;
+    cmREW.itemID = itemID;
+    cmREW.seqID  =  seqID;
     cmREW.wltype = wltype;
     g_client->send({CM_REQUESTEQUIPWEAR, cmREW});
 }
