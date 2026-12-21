@@ -268,6 +268,25 @@ local function reset()
     handler, captured = nil, nil
     state = {gold = 10000, red = false, charges = 0, repairs = 0, purchases = 0, unbound = 0, removed = 0, inventory = {}, warnings = {}, remoteCalls = 0}
 end
+
+do
+    reset()
+    local savedUID = getUID
+    function getUID() return 1 end
+    function player.hasItem(id, seq, count)
+        assert(id == getItemID('铁矿') and seq == 0)
+        return count == 1
+    end
+    assert(playerAPI.hasItem(getUID(), '铁矿', 1))
+    assert(not playerAPI.hasItem(getUID(), '铁矿', 2))
+    assert(state.remoteCalls == 0)
+    player.hasItem = nil
+    function getUID() return 2 end
+    state.inventory['铁矿'] = 1
+    assert(playerAPI.hasItem(1, '铁矿', 1) and state.remoteCalls == 1)
+    getUID = savedUID
+end
+
 local function build(name, spec)
     reset()
     local entry = assert(modules[name])

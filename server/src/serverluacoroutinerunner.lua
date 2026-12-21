@@ -481,7 +481,7 @@ end
 --     api.servermap.getMapName(mapUID)
 --     api.player.getMapUID(playerUID) -- from charobject
 --
--- arguments and results go by value, as uidRemoteCall() does
+-- remote calls pass arguments and results by value; forwarders and api.player wrappers call self locally
 
 api = {}
 api.utils = require 'api.utils'

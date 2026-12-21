@@ -53,7 +53,6 @@ quest.setQuestFSMTable(
         [[
             local playerUID, questUID = ...
             player.addTrigger(SYS_ON_GAINITEM, function(itemID)
-                -- runs in the player actor: api.player.* would remote-call the player itself, which raises
                 if player.hasItemQuality(getItemID('铁矿'), 13, 5) then
                     player.postString('已经收集到5块纯度13以上的铁矿了，快回去找怡美吧！')
                     api.quest.setState(questUID, {uid=playerUID, from=SYS_ENTER, state='quest_got_iron'})

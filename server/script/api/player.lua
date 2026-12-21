@@ -2,6 +2,18 @@
 -- any other player.X is api.player.X(uid, ...), by the forwarder in serverluacoroutinerunner.lua
 local player = {}
 
+-- Run the same chunk against the player's class table, not this wrapper table.
+local function callPlayer(uid, ...)
+    if uid ~= getUID() then
+        return uidRemoteCall(uid, ...)
+    end
+
+    assert(uidf.isPlayer(uid))
+    local args = table.pack(...)
+    local func = assert(load(args[args.n]))
+    return func(table.unpack(args, 1, args.n - 1))
+end
+
 function player.hasJob(uid, job)
     assertType(job, 'string')
     for _, v in ipairs(player.getJobList(uid) or {}) do
@@ -13,7 +25,7 @@ function player.hasJob(uid, job)
 end
 
 -- the map the player is standing on, by name
-function player.getMapName(uid) return uidRemoteCall(uid, [[ return getMapName(player.getMap()) ]]) end
+function player.getMapName(uid) return callPlayer(uid, [[ return getMapName(player.getMap()) ]]) end
 
 -- gold and one item are taken only when the guild gets created, returns GUILDERR_NONE or why it failed
 function player.createGuild(uid, guildName, gold, item)
@@ -29,7 +41,7 @@ function player.createGuild(uid, guildName, gold, item)
     local itemID = getItemID(item)
     assert(itemID, item)
 
-    return uidRemoteCall(uid, guildName, gold, itemID, [[ return player.createGuild(...) ]])
+    return callPlayer(uid, guildName, gold, itemID, [[ return player.createGuild(...) ]])
 end
 
 function player.addItem(uid, item, count)
@@ -48,7 +60,7 @@ function player.addItem(uid, item, count)
     end
     assert(count > 0)
 
-    return uidRemoteCall(uid, item, count,
+    return callPlayer(uid, item, count,
     [[
         local item, count = ...
         return player.addItem(item, count)
@@ -71,7 +83,7 @@ function player.deliverItem(uid, item, count)
     end
     assert(count > 0)
 
-    return uidRemoteCall(uid, item, count,
+    return callPlayer(uid, item, count,
     [[
         local item, count = ...
         return player.deliverItem(item, count)
@@ -108,7 +120,7 @@ function player.removeItem(uid, item, arg1, arg2)
     assert(seq >= 0)
     assert(count > 0)
 
-    return uidRemoteCall(uid, item, seq, count,
+    return callPlayer(uid, item, seq, count,
     [[
         local item, seq, count = ...
         return player.removeItem(item, seq, count)
@@ -131,7 +143,7 @@ function player.removeUpToItem(uid, item, count)
     assertType(count, 'integer')
     assert(count > 0)
 
-    return uidRemoteCall(uid, item, count, [[ return player.removeUpToItem(...) ]])
+    return callPlayer(uid, item, count, [[ return player.removeUpToItem(...) ]])
 end
 
 -- Ore purity / meat quality, inclusive threshold; missing quality never qualifies.
@@ -147,7 +159,7 @@ function player.hasItemQuality(uid, item, minQuality, count)
     assert(minQuality >= 0)
     assertType(count, 'integer')
     assert(count > 0)
-    return uidRemoteCall(uid, item, minQuality, count, [[ return player.hasItemQuality(...) ]])
+    return callPlayer(uid, item, minQuality, count, [[ return player.hasItemQuality(...) ]])
 end
 
 -- All-or-nothing; only the qualifying copies identified by their seqIDs are removed.
@@ -163,7 +175,7 @@ function player.removeItemQuality(uid, item, minQuality, count)
     assert(minQuality >= 0)
     assertType(count, 'integer')
     assert(count > 0)
-    return uidRemoteCall(uid, item, minQuality, count, [[ return player.removeItemQuality(...) ]])
+    return callPlayer(uid, item, minQuality, count, [[ return player.removeItemQuality(...) ]])
 end
 
 function player.hasItem(uid, item, arg1, arg2)
@@ -197,7 +209,7 @@ function player.hasItem(uid, item, arg1, arg2)
     assert(seq >= 0)
     assert(count > 0)
 
-    return uidRemoteCall(uid, item, seq, count,
+    return callPlayer(uid, item, seq, count,
     [[
         local item, seq, count = ...
         return player.hasItem(item, seq, count)
@@ -217,7 +229,7 @@ function player.addBoundItem(uid, item)
     end
     assert(item and item > 0)
 
-    return uidRemoteCall(uid, item, [[ return player.addBoundItem(...) ]])
+    return callPlayer(uid, item, [[ return player.addBoundItem(...) ]])
 end
 
 function player.addTrigger(playerUID, triggerType, funcStr)
@@ -227,7 +239,7 @@ function player.addTrigger(playerUID, triggerType, funcStr)
     assertType(triggerType, 'integer')
     assertType(funcStr, 'string')
 
-    return uidRemoteCall(playerUID, triggerType, funcStr,
+    return callPlayer(playerUID, triggerType, funcStr,
     [[
         local triggerType, funcStr = ...
         return player.addTrigger(triggerType, load(funcStr))

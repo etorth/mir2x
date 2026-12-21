@@ -463,15 +463,13 @@ do
 end
 
 do
-    -- the ore trigger runs in the player actor: a api.player call there is a remote call to itself, which raises
+    -- the ore trigger runs in the player actor
     local f = fixture('轻型盔甲任务')
     f:enter('SYS_ENTER')
     assert(f.state == 'SYS_ENTER' and #f.triggers == 1)
 
-    local player = f.env.api.player
-    local hasItemQuality = player.hasItemQuality
+    local hasItemQuality = f.env.api.player.hasItemQuality
     f.env.hasItemQuality = function(item, quality, count) return hasItemQuality(11, item, quality, count) end
-    player.hasItemQuality = function() error('Sending remote call to self is not allowed') end
 
     f.items['铁矿'], f.quality['铁矿'] = 5, 12
     assert(not f.triggers[1]('铁矿') and f.state == 'SYS_ENTER', 'ore below purity 13 counted')
