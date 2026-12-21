@@ -95,19 +95,19 @@ local function closeTrial(uid)
         local mapUID = getQuestRuntimeVar(uid, key)
         if mapUID then
             setQuestRuntimeVar(uid, key, nil)
-            closeInstanceMap(mapUID, exitMap, exitX, exitY)
+            quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
         end
     end
 end
 
 -- @mugong_hiding_next6_3 through next9
 local function enterTrial(uid)
-    local firstUID  = loadInstanceMap(firstMap)
-    local secondUID = firstUID and loadInstanceMap(secondMap)
+    local firstUID  = quest.loadInstanceMap(firstMap)
+    local secondUID = firstUID and quest.loadInstanceMap(secondMap)
 
     if not (firstUID and secondUID) then
         if firstUID then
-            closeInstanceMap(firstUID, exitMap, exitX, exitY)
+            quest.closeInstanceMap(firstUID, exitMap, exitX, exitY)
         end
         server.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}

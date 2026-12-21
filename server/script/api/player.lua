@@ -29,7 +29,7 @@ end
 function player.getGender(uid) return uidRemoteCall(uid, [[ return getGender() ]]) end
 
 -- the map the player is standing on, by name
-function player.getMapName(uid) return uidRemoteCall(uid, [[ return getMapName(getMap()) ]]) end
+function player.getMapName(uid) return uidRemoteCall(uid, [[ return getMapName(player.getMap()) ]]) end
 function player.getName (uid) return uidRemoteCall(uid, [[ return getName () ]]) end
 
 -- nil if not in a guild
@@ -323,7 +323,7 @@ function player.addTrigger(playerUID, triggerType, funcStr)
     return uidRemoteCall(playerUID, triggerType, funcStr,
     [[
         local triggerType, funcStr = ...
-        return addTrigger(triggerType, load(funcStr))
+        return player.addTrigger(triggerType, load(funcStr))
     ]])
 end
 

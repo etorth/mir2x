@@ -222,6 +222,9 @@ namespace
 
         MapFixture()
         {
+            runner.createClassTable("serverobject", nullptr);
+            runner.createClassTable("servermap", "serverobject");
+
             require(runner.execRawString(mapBindings).valid(), "failed to setup map bindings");
             require(runner.execRawString(to_rawcstr(mapScript)).valid(), "failed to load servermap.lua");
         }

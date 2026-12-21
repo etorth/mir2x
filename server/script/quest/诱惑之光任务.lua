@@ -40,13 +40,13 @@ local function closeTrial(uid)
     local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
     if mapUID then
         setQuestRuntimeVar(uid, 'trialMapUID', nil)
-        closeInstanceMap(mapUID, exitMap, exitX, exitY)
+        quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
     end
 end
 
 -- @mugong_lightwave_next5 from Monclear onwards
 local function enterTrial(uid)
-    local mapUID = loadInstanceMap(trialMap)
+    local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
         server.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}
@@ -78,7 +78,7 @@ local function enterTrial(uid)
         {
             [SYS_LABEL] = '考场',
             [SYS_ENTER] = function(uid, value)
-                if uidRemoteCall(getMapUID(), [=[ return getMonsterCount() ]=]) > 0 then
+                if uidRemoteCall(npchar.getMapUID(), [=[ return getMonsterCount() ]=]) > 0 then
                     dialog.post(uid, questPath, '你还没有完全制服半兽人嘛。剩下的时间不多了<t wrap="0">···</t>显示你的威力嘛。',
                     dialog.link(SYS_EXIT, '结束'))
                     return

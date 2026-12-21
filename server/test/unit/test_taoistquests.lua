@@ -8,6 +8,8 @@ local function fixture(name)
     }
     local env = setmetatable({}, {__index = _G})
     env._G = env
+    -- class tables of the lua runners, every one resolves to env, which mocks all objects
+    for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do env[c] = setmetatable({}, {__index = env}) end
     for _, key in ipairs({
         'SYS_ENTER', 'SYS_DONE', 'SYS_EXIT', 'SYS_LUANIL', 'SYS_CHECKACTIVE',
         'SYS_LABEL', 'SYS_ON_KILL', 'SYS_ON_ONLINE', 'SYS_ON_OFFLINE', 'SYS_ON_DIE',

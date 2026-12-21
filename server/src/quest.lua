@@ -124,7 +124,7 @@ function deleteQuestFlag(uid, flagName)
 end
 
 function getNPCharUID(mapName, npcName)
-    local mapUID = loadBaseMap(mapName)
+    local mapUID = quest.loadBaseMap(mapName)
 
     if not mapUID then
         return nil
@@ -1479,7 +1479,7 @@ end
 _RSVD_NAME_questContext.types.grid = {}
 
 function _RSVD_NAME_questContext.types.grid.prepareInstall(uid, item, mapUID)
-    mapUID = mapUID or loadBaseMap(item.map)
+    mapUID = mapUID or quest.loadBaseMap(item.map)
     if not mapUID then
         fatalPrintf('Can not load map %s', asInitString(item.map))
     end
@@ -1497,7 +1497,7 @@ function _RSVD_NAME_questContext.types.grid.prepareInstall(uid, item, mapUID)
 end
 
 function _RSVD_NAME_questContext.types.grid.prepareRemove(uid, item, mapUID)
-    mapUID = mapUID or (item.map and loadBaseMap(item.map))
+    mapUID = mapUID or (item.map and quest.loadBaseMap(item.map))
     return mapUID, function(version)
         if mapUID then
             uidRemoteCall(mapUID, uid, getQuestName(), item.name, version, [[ _RSVD_NAME_deleteUIDGridTrigger(...) ]])
@@ -1681,7 +1681,7 @@ function setupMapGridTrigger(mapName, ...)
     local config = parseGridTriggerArgs('setupMapGridTrigger', ...)
     local rectList = config.rectList or {{config.x, config.y, 1, 1}}
 
-    local mapUID = loadBaseMap(mapName)
+    local mapUID = quest.loadBaseMap(mapName)
     if not mapUID then
         fatalPrintf('Can not load map %s', asInitString(mapName))
     end
@@ -1700,7 +1700,7 @@ function clearMapGridTrigger(mapName, triggerId)
     assertType(mapName, 'string')
     assertType(triggerId, 'integer')
 
-    local mapUID = loadBaseMap(mapName)
+    local mapUID = quest.loadBaseMap(mapName)
     if mapUID then
         uidRemoteCall(mapUID, triggerId, [[ deleteGridTrigger(...) ]])
     end
@@ -1765,7 +1765,7 @@ function deleteQuestTrigger(triggerPath)
     end
 end
 
--- whenever a player event happens it runs all locally installed triggers by addTrigger(). also
+-- whenever a player event happens it runs all locally installed triggers by player.addTrigger(). also
 -- it sends event{type, args} to servicecore, servicecore dispatches it to all quests that sensitive to this event
 -- which eventually call this function: _RSVD_NAME_trigger()
 function _RSVD_NAME_trigger(triggerType, uid, ...)

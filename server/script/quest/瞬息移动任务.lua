@@ -183,7 +183,7 @@ local function closeTrial(uid)
         local mapUID = forkUID(uid, index)
         if mapUID then
             setQuestRuntimeVar(uid, 'forkMapUID' .. index, nil)
-            closeInstanceMap(mapUID, exitMap, exitX, exitY)
+            quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
         end
     end
 
@@ -221,10 +221,10 @@ local function enterTrial(uid)
     local uidList = {}
 
     for index, fork in ipairs(forks) do
-        local mapUID = loadInstanceMap(fork.map)
+        local mapUID = quest.loadInstanceMap(fork.map)
         if not mapUID then
             for _, openUID in ipairs(uidList) do
-                closeInstanceMap(openUID, exitMap, exitX, exitY)
+                quest.closeInstanceMap(openUID, exitMap, exitX, exitY)
             end
             server.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
             setQuestState{uid = uid, state = 'quest_ready'}

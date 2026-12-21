@@ -16,7 +16,7 @@ function utils.findNPChar(mapName, npcName)
     assertType(mapName, 'string')
     assertType(npcName, 'string')
 
-    local mapUID = assertType(loadBaseMap(mapName), 'integer', 'nil')
+    local mapUID = assertType(serverobject.loadBaseMap(mapName), 'integer', 'nil')
 
     if (not mapUID) or (mapUID == 0) then
         return nil

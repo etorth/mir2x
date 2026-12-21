@@ -10,6 +10,8 @@ local function harness(name)
                threads = {}, closed = {}, spawned = {}, drops = {}, moves = {}, job = '法师'}
     local env = setmetatable({}, {__index = _G})
     env._G = env
+    -- class tables of the lua runners, every one resolves to env, which mocks all objects
+    for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do env[c] = setmetatable({}, {__index = env}) end
     for _, k in ipairs({'SYS_ENTER', 'SYS_DONE', 'SYS_ON_KILL', 'SYS_ON_GAINITEM', 'SYS_ON_ONLINE',
                        'SYS_ON_OFFLINE', 'SYS_ON_DIE', 'SYS_LABEL', 'SYS_CHECKACTIVE', 'SYS_EXIT',
                        'SYS_EPUID', 'SYS_EPQST'}) do env[k] = k end
@@ -93,6 +95,7 @@ local function harness(name)
             assert(uid == 1, 'remote call to a monster')
             return h.playerMap
         end}, {__index = env})
+        for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do remote[c] = setmetatable({}, {__index = remote}) end
         local saved = h.remoteTarget
         h.remoteTarget = uid
         local result = table.pack(assert(load(code, 'remote', 't', remote))(table.unpack(a, 1, a.n - 1)))

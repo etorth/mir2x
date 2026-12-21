@@ -1,2 +1,2 @@
-loadBaseMap(101)
-loadBaseMap(102)
+serverluaobject.loadBaseMap(101)
+serverluaobject.loadBaseMap(102)

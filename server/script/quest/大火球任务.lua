@@ -59,13 +59,13 @@ local function closeTrial(uid)
     local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
     if mapUID then
         setQuestRuntimeVar(uid, 'trialMapUID', nil)
-        closeInstanceMap(mapUID, exitMap, exitX, exitY)
+        quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
     end
 end
 
 -- @mugong_upfireball_next7 from Monclear onwards
 local function enterTrial(uid)
-    local mapUID = loadInstanceMap(trialMap)
+    local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
         server.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}
@@ -101,7 +101,7 @@ local function enterTrial(uid)
         {
             [SYS_LABEL] = '训练场',
             [SYS_ENTER] = function(uid, value)
-                if uidRemoteCall(getMapUID(), [=[ return getMonsterCount() ]=]) > 0 then
+                if uidRemoteCall(npchar.getMapUID(), [=[ return getMonsterCount() ]=]) > 0 then
                     dialog.post(uid, questPath, '请将这里所有的怪物都处理了吧！',
                     dialog.link(SYS_EXIT, '结束'))
                     return

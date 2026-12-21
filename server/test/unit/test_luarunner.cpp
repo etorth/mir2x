@@ -1351,6 +1351,10 @@ namespace
             require(!script.empty(), "failed to read the NPC script");
 
             RunnerFixture f;
+            f.runner.createClassTable("serverobject", nullptr);
+            f.runner.createClassTable("charobject", "serverobject");
+            f.runner.createClassTable("npchar", "charobject");
+
             require(f.runner.execRawString(R"###(
                 package.loaded['include.dialog'] =
                 {
@@ -1394,6 +1398,43 @@ namespace
             require(f.isInteger("guardSpawned", 0), "the NPC spawns a guard-mode monster");
             require(f.isTrue("archerOffered"), "the NPC skips 弓箭卫士, which is not guard-mode");
         }
+    }
+
+    // a class table finds the functions of its base classes, never the ones of a derived class
+    void testClassTable()
+    {
+        RunnerFixture f;
+        f.runner.createClassTable("serverobject", nullptr);
+        f.runner.createClassTable("charobject", "serverobject");
+        f.runner.createClassTable("npchar", "charobject");
+        f.runner.createClassTable("servermap", "serverobject");
+
+        require(f.runner.execRawString(R"###(
+            function serverobject.f() return 'serverobject' end
+            function charobject.g() return 'charobject' end
+            function npchar.f() return 'npchar' end
+
+            TEST.npcharF = npchar.f()
+            TEST.npcharG = npchar.g()
+            TEST.mapF = servermap.f()
+            TEST.serverObjectF = serverobject.f()
+            TEST.mapG = servermap.g
+            TEST.serverObjectG = serverobject.g
+        )###").valid(), "failed to call class table functions");
+
+        require(f.isString("npcharF", "npchar"), "a derived class table doesn't override its base");
+        require(f.isString("npcharG", "charobject") && f.isString("mapF", "serverobject"), "a class table doesn't find the function of its base");
+        require(f.isString("serverObjectF", "serverobject"), "a derived class changes the function of its base");
+        require(f.isNil("mapG") && f.isNil("serverObjectG"), "a class table finds a function of another branch or of a derived class");
+
+        bool refused = false;
+        try{
+            f.runner.createClassTable("npchar", "charobject");
+        }
+        catch(...){
+            refused = true;
+        }
+        require(refused, "a class table is created twice");
     }
 
 
@@ -1567,4 +1608,9 @@ TEST_CASE_METHOD(ServerTestEnvironment, "Teardown", "[unit][luarunner]")
 TEST_CASE_METHOD(ServerTestEnvironment, "Monster Summon NPC", "[unit][luarunner][npc]")
 {
     testMonsterSummonNPC();
+}
+
+TEST_CASE_METHOD(ServerTestEnvironment, "Class Table", "[unit][luarunner]")
+{
+    testClassTable();
 }

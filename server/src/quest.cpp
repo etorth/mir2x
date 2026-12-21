@@ -12,6 +12,8 @@ extern Server *g_server;
 Quest::LuaThreadRunner::LuaThreadRunner(Quest *quest)
     : ServerObject::LuaThreadRunner(quest)
 {
+    createClassTable("quest", "serverobject");
+
     fflassert(dynamic_cast<Quest *>(getSO()));
     fflassert(dynamic_cast<Quest *>(getSO()) == quest);
 

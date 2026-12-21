@@ -26,7 +26,9 @@ extern Server *g_server;
 BattleObject::LuaThreadRunner::LuaThreadRunner(BattleObject *battleObjectPtr)
     : CharObject::LuaThreadRunner(battleObjectPtr)
 {
-    bindFunction("getHealth", [this]()
+    auto classTable = createClassTable("battleobject", "charobject");
+
+    bindFunction(classTable, "getHealth", [this]()
     {
         std::unordered_map<std::string, int> result;
         result["hp"] = getBO()->m_sdHealth.hp;
@@ -38,7 +40,7 @@ BattleObject::LuaThreadRunner::LuaThreadRunner(BattleObject *battleObjectPtr)
         return sol::as_table(result);
     });
 
-    bindFunction("isDead", [this]() -> bool
+    bindFunction(classTable, "isDead", [this]() -> bool
     {
         return getBO()->m_sdHealth.dead();
     });

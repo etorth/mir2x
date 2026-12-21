@@ -102,19 +102,19 @@ local function closeTrial(uid)
         local mapUID = getQuestRuntimeVar(uid, key)
         if mapUID then
             setQuestRuntimeVar(uid, key, nil)
-            closeInstanceMap(mapUID, exitMap, exitX, exitY)
+            quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
         end
     end
 end
 
 -- @mugong_firewind_next5_2 through next8
 local function enterTrial(uid)
-    local firstUID  = loadInstanceMap(firstMap)
-    local secondUID = firstUID and loadInstanceMap(secondMap)
+    local firstUID  = quest.loadInstanceMap(firstMap)
+    local secondUID = firstUID and quest.loadInstanceMap(secondMap)
 
     if not (firstUID and secondUID) then
         if firstUID then
-            closeInstanceMap(firstUID, exitMap, exitX, exitY)
+            quest.closeInstanceMap(firstUID, exitMap, exitX, exitY)
         end
         server.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}
@@ -152,7 +152,7 @@ local function enterTrial(uid)
             [SYS_LABEL] = '考场',
             [SYS_ENTER] = function(uid, value)
                 local firstLeft = uidRemoteCall(firstUID, [=[ return getMonsterCount() ]=])
-                local secondLeft = uidRemoteCall(getMapUID(), [=[ return getMonsterCount() ]=])
+                local secondLeft = uidRemoteCall(npchar.getMapUID(), [=[ return getMonsterCount() ]=])
 
                 -- @mugong_firewind_test_fail
                 if (firstLeft < firstTotal) or (secondLeft < secondTotal) then

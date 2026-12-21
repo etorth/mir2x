@@ -143,7 +143,7 @@ local function closeCaves(uid)
         local mapUID = caveUID(uid, index)
         if mapUID then
             setQuestRuntimeVar(uid, 'caveMapUID' .. index, nil)
-            closeInstanceMap(mapUID, exitMap, exitX, exitY)
+            quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
         end
     end
 end
@@ -166,10 +166,10 @@ local function enterCaves(uid)
     local uidList = {}
 
     for index, cave in ipairs(caves) do
-        local mapUID = loadInstanceMap(cave.map)
+        local mapUID = quest.loadInstanceMap(cave.map)
         if not mapUID then
             for _, openUID in ipairs(uidList) do
-                closeInstanceMap(openUID, exitMap, exitX, exitY)
+                quest.closeInstanceMap(openUID, exitMap, exitX, exitY)
             end
             server.player.postString(uid, '洞窟现在进不去，过一会儿再来吧。')
             return false

@@ -84,7 +84,7 @@ setQuestFSMTable(
         uidRemoteCall(uid, uid, getUID(),
         [[
             local playerUID, questUID = ...
-            addTrigger(SYS_ON_GAINITEM, function(itemID, seqID)
+            player.addTrigger(SYS_ON_GAINITEM, function(itemID, seqID)
                 local has_cowHair    = hasItem(getItemID('牛毛'), 0, 1)
                 local has_bambooPole = hasItem(getItemID('竹棍'), 0, 1)
 

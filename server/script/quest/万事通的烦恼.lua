@@ -29,7 +29,7 @@ setQuestFSMTable(
         uidRemoteCall(uid, getUID(),
         [[
             local questUID = ...
-            addTrigger(SYS_ON_KILL, function(monsterUID)
+            player.addTrigger(SYS_ON_KILL, function(monsterUID)
                 if uidf.isMonster(monsterUID, '钉耙猫') then
                     postString([=[已经消灭一只钉耙猫，去找万拍子交谈获取礼物。]=])
                     uidRemoteCall(questUID, getUID(),

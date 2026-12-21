@@ -41,7 +41,7 @@ end
 
 -- raises before a coop suspends, an error raised in its C++ coroutine body would escape to the actor instead
 local function assertAlive()
-    if isDead() then
+    if player.isDead() then
         error('player is dead', 3)
     end
 end
@@ -75,7 +75,7 @@ local function huntMonster(uid)
             return true
         end
 
-        local x, y = getMapLoc()
+        local x, y = player.getMapLoc()
         if math.max(math.abs(loc[1] - x), math.abs(loc[2] - y)) <= 1 then
             if not attackUID(uid) then
                 return true -- dead, or moved away in the meantime
@@ -282,7 +282,7 @@ end
 
 for triggerType = SYS_ON_BEGIN, (SYS_ON_END - 1)
 do
-    addTrigger(triggerType, function(...)
+    player.addTrigger(triggerType, function(...)
         for _, questUID in ipairs(_RSVD_NAME_callFuncCoop('queryQuestTriggerList', triggerType)) do
             -- a quest failing its trigger doesn't stop the other quests, i.e. their cleanup on SYS_ON_OFFLINE
             local ok, err = pcall(uidRemoteCall, questUID, triggerType, getUID(), table.pack(...),

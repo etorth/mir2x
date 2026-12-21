@@ -53,6 +53,8 @@ std::string NPChar::AESHelper::decode(const char *s)
 NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
     : CharObject::LuaThreadRunner(npc)
 {
+    createClassTable("npchar", "charobject");
+
     fflassert(dynamic_cast<NPChar *>(getSO()));
     fflassert(dynamic_cast<NPChar *>(getSO()) == npc);
 

@@ -39,7 +39,7 @@ local function closeTrial(uid)
     local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
     if mapUID then
         setQuestRuntimeVar(uid, 'trialMapUID', nil)
-        closeInstanceMap(mapUID, exitMap, exitX, exitY)
+        quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
     end
 end
 
@@ -52,7 +52,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
 
     local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
     -- ilgang1/2 are registered on 1_012 only. a monster takes no remote call, the killer stands where it fell
-    if not mapUID or uidRemoteCall(uid, [[ return getMapUID() ]]) ~= mapUID then
+    if not mapUID or uidRemoteCall(uid, [[ return player.getMapUID() ]]) ~= mapUID then
         return
     end
 
@@ -160,7 +160,7 @@ setQuestFSMTable(
 
     -- checkhum/Monclear/MonGen/TimeRecall/map, all of @mugong_ilgang_next4_2 onwards
     quest_enter_trial = function(uid, args)
-        local mapUID = loadInstanceMap(trialMap)
+        local mapUID = quest.loadInstanceMap(trialMap)
         if not mapUID then
             server.player.postString(uid, '修炼场现在进不去，过一会儿再来吧。')
             setQuestState{uid = uid, state = 'quest_ready'}

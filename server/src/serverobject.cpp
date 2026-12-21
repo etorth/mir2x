@@ -30,6 +30,8 @@ bool ServerObject::validMapGLoc(uint32_t mapID, int x, int y)
 ServerObject::LuaThreadRunner::LuaThreadRunner(ServerObject *serverObject)
     : ServerLuaCoroutineRunner(serverObject->m_actorPod)
 {
+    createClassTable("serverobject", nullptr);
+
     bindCoop("_RSVD_NAME_queryQuestUID", [thisptr = this](this auto, LuaCoopResumer onDone, std::string questName) -> corof::awaitable<>
     {
         fflassert(thisptr->m_actorPod->UID() != uidf::getServiceCoreUID());

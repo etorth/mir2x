@@ -158,7 +158,7 @@ local function runDrop(playerUID, drop, fromState)
     if drop.moveTo then
         -- a bare map name is legacy's `map X`, which drops the player anywhere walkable on it
         if #drop.moveTo == 1 then
-            local mapUID = loadBaseMap(drop.moveTo[1])
+            local mapUID = quest.loadBaseMap(drop.moveTo[1])
             if mapUID then
                 local x, y = uidRemoteCall(mapUID, [[ return getRandLoc() ]])
                 server.player.spaceMove(playerUID, drop.moveTo[1], x, y)
@@ -320,7 +320,7 @@ local function _RSVD_NAME_removePlayerTrigger(uid, triggerPath)
     uidRemoteCall(uid, triggerPath,
     [[
         local triggerPath = ...
-        deleteTrigger(triggerPath)
+        player.deleteTrigger(triggerPath)
     ]])
 end
 
@@ -404,7 +404,7 @@ function mondrop.addDropTrigger(uid, dropList, opts)
             monsterIDSet[monsterID] = true
         end
 
-        return addTrigger(SYS_ON_KILL, function(monsterUID)
+        return player.addTrigger(SYS_ON_KILL, function(monsterUID)
             local monsterID = uidf.getMonsterID(monsterUID)
             if monsterIDSet[monsterID] then
                 uidRemoteCall(questUID, getUID(), callID, monsterID,

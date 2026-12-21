@@ -32,6 +32,8 @@ extern ServerArgParser *g_serverArgParser;
 Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
     : BattleObject::LuaThreadRunner(playerPtr)
 {
+    createClassTable("player", "battleobject");
+
     bindFunction("getLevel", [this]() -> uint64_t
     {
         return getPlayer()->level();

@@ -616,6 +616,20 @@ LuaModule::LuaModule()
     m_luaState.script(to_rawcstr(luaScript));
 }
 
+sol::table LuaModule::createClassTable(const char *name, const char *base)
+{
+    fflassert(str_haschar(name));
+    fflassert(!m_luaState[name].valid(), name);
+
+    sol::table classTable = m_luaState.create_named_table(name);
+    if(str_haschar(base)){
+        const sol::object baseTable = m_luaState[base];
+        fflassert(baseTable.is<sol::table>(), name, base);
+        classTable[sol::metatable_key] = m_luaState.create_table_with(sol::meta_function::index, baseTable);
+    }
+    return classTable;
+}
+
 sol::protected_function_result LuaModule::execFile(const char *path)
 {
     // load via fileptr_t (which uses _wfopen on Windows) instead of letting Lua call fopen():

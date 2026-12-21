@@ -22,19 +22,21 @@ extern Server *g_server;
 CharObject::LuaThreadRunner::LuaThreadRunner(CharObject *charObjectPtr)
     : ServerObject::LuaThreadRunner(charObjectPtr)
 {
-    bindFunction("getMap", [this]()
+    auto classTable = createClassTable("charobject", "serverobject");
+
+    bindFunction(classTable, "getMap", [this]()
     {
         return getCO()->mapID();
     });
 
     // the map actor this object stands on, which getMap can not give: a map id names the base
     // copy, so an NPC inside an instance map needs the uid to reach the map it is actually on
-    bindFunction("getMapUID", [this]() -> uint64_t
+    bindFunction(classTable, "getMapUID", [this]() -> uint64_t
     {
         return getCO()->mapUID();
     });
 
-    bindFunction("getMapLoc", [this]()
+    bindFunction(classTable, "getMapLoc", [this]()
     {
         return std::make_tuple(getCO()->X(), getCO()->Y());
     });

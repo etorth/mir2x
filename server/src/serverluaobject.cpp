@@ -4,6 +4,8 @@
 ServerLuaObject::LuaThreadRunner::LuaThreadRunner(ServerLuaObject *serverLuaObjectPtr)
     : ServerObject::LuaThreadRunner(serverLuaObjectPtr)
 {
+    createClassTable("serverluaobject", "serverobject");
+
     fflassert(dynamic_cast<ServerLuaObject *>(getSO()));
     fflassert(dynamic_cast<ServerLuaObject *>(getSO()) == serverLuaObjectPtr);
 }

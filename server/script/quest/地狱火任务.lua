@@ -73,13 +73,13 @@ local function closeTrial(uid)
     local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
     if mapUID then
         setQuestRuntimeVar(uid, 'trialMapUID', nil)
-        closeInstanceMap(mapUID, exitMap, exitX, exitY)
+        quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
     end
 end
 
 -- @mugong_fireline_next4_2 from Monclear onwards
 local function enterTrial(uid)
-    local mapUID = loadInstanceMap(trialMap)
+    local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
         server.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}
@@ -112,7 +112,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
 
     -- a monster takes no remote call, the killer stands where it fell
     local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
-    if not mapUID or uidRemoteCall(uid, [[ return getMapUID() ]]) ~= mapUID then
+    if not mapUID or uidRemoteCall(uid, [[ return player.getMapUID() ]]) ~= mapUID then
         return
     end
 
@@ -142,7 +142,7 @@ addQuestTrigger(SYS_ON_GAINITEM, function(uid, itemID)
     end
 
     local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
-    if not mapUID or uidRemoteCall(uid, [[ return getMapUID() ]]) ~= mapUID then
+    if not mapUID or uidRemoteCall(uid, [[ return player.getMapUID() ]]) ~= mapUID then
         return
     end
 

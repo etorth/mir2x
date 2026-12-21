@@ -149,7 +149,7 @@ local function closeTrial(uid)
         local mapUID = getQuestRuntimeVar(uid, key)
         if mapUID then
             setQuestRuntimeVar(uid, key, nil)
-            closeInstanceMap(mapUID, exitMap, exitX, exitY)
+            quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
         end
     end
 end
@@ -197,7 +197,7 @@ local function setupTalkers(uid, yardUID)
                     dialog.post(uid, questPath, rude.punish,
                     dialog.link(SYS_EXIT, rude.reply))
 
-                    uidRemoteCall(getMapUID(), punishMonster, punishCount, rude.spawnAt[1], rude.spawnAt[2],
+                    uidRemoteCall(npchar.getMapUID(), punishMonster, punishCount, rude.spawnAt[1], rude.spawnAt[2],
                     [=[
                         local name, count, x, y = ...
                         for _ = 1, count do
@@ -335,7 +335,7 @@ end
 
 -- @mugong_recallskel_next4_3 from Monclear onwards
 local function enterYard(uid)
-    local yardUID = loadInstanceMap(yardMap)
+    local yardUID = quest.loadInstanceMap(yardMap)
     if not yardUID then
         server.player.postString(uid, '地牢空间现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}
@@ -373,7 +373,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
 
     -- soulSkel.txt is registered on 1_014 only. a monster takes no remote call, the killer stands where it fell
     local duelUID = getQuestRuntimeVar(uid, 'duelMapUID')
-    if not duelUID or uidRemoteCall(uid, [[ return getMapUID() ]]) ~= duelUID then
+    if not duelUID or uidRemoteCall(uid, [[ return player.getMapUID() ]]) ~= duelUID then
         return
     end
 
@@ -484,7 +484,7 @@ setQuestFSMTable(
         -- set [505]
         dbSetQuestVar(uid, 'duelAccepted', true)
 
-        local duelUID = loadInstanceMap(duelMap)
+        local duelUID = quest.loadInstanceMap(duelMap)
         if not duelUID then
             server.player.postString(uid, '对决场现在进不去，过一会儿再来吧。')
             setQuestState{uid = uid, state = 'quest_in_yard'}
@@ -514,7 +514,7 @@ setQuestFSMTable(
         local duelUID = getQuestRuntimeVar(uid, 'duelMapUID')
         if duelUID then
             setQuestRuntimeVar(uid, 'duelMapUID', nil)
-            closeInstanceMap(duelUID, exitMap, exitX, exitY)
+            quest.closeInstanceMap(duelUID, exitMap, exitX, exitY)
         end
 
         local yardUID = getQuestRuntimeVar(uid, 'yardMapUID')

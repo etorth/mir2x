@@ -326,7 +326,7 @@ uidRemoteCall(getNPCharUID('比奇县_0_003', '石母_1'), getUID(), getQuestNam
     local dialog = require('include.dialog')
 
     local fnLeaveMap = function(uid)
-        local x, y = uidRemoteCall(uid, [=[ return getMapLoc() ]=])
+        local x, y = uidRemoteCall(uid, [=[ return player.getMapLoc() ]=])
         server.player.spaceMove(uid, '比奇县_0', x + 490, y + 360)
     end
 
@@ -402,7 +402,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '母子石像_1'), getUID(), getQuestN
         end,
     })
 
-    addTrigger(SYS_ON_APPEAR, function(uid)
+    npchar.addTrigger(SYS_ON_APPEAR, function(uid)
         if not uidf.isPlayer(uid) then
             return
         end

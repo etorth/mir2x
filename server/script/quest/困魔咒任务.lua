@@ -149,7 +149,7 @@ local function closeRooms(uid)
         local mapUID = roomUID(uid, index)
         if mapUID then
             setQuestRuntimeVar(uid, 'roomMapUID' .. index, nil)
-            closeInstanceMap(mapUID, exitMap, exitX, exitY)
+            quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
         end
     end
 end
@@ -164,7 +164,7 @@ local function linkRooms(uid, fromUID, toUID, x, y, stone, needLine, clearLine)
         return function(uid, gridX, gridY)
             -- checkmonmap on the room behind you, the ward is not repaired until it is
             -- empty and the next gate will not open on a half-finished one
-            if uidRemoteCall(getMapUID(), [=[ return getMonsterCount() ]=]) > 0 then
+            if getMonsterCount() > 0 then
                 server.player.postString(uid, clearLine)
                 return false
             end
@@ -200,10 +200,10 @@ local function enterRooms(uid)
     local uidList = {}
 
     for index, room in ipairs(rooms) do
-        local mapUID = loadInstanceMap(room.map)
+        local mapUID = quest.loadInstanceMap(room.map)
         if not mapUID then
             for _, openUID in ipairs(uidList) do
-                closeInstanceMap(openUID, exitMap, exitX, exitY)
+                quest.closeInstanceMap(openUID, exitMap, exitX, exitY)
             end
             server.player.postString(uid, '困魔咒空间现在进不去，过一会儿再来吧。')
             return false
@@ -251,7 +251,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     end
 
     -- holy2 is registered on 1_019 only. a monster takes no remote call, the killer stands where it fell
-    if uidRemoteCall(uid, [[ return getMapUID() ]]) ~= lastUID then
+    if uidRemoteCall(uid, [[ return player.getMapUID() ]]) ~= lastUID then
         return
     end
 
@@ -272,7 +272,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     if setQuestState{uid = uid, from = 'quest_in_rooms', state = SYS_DONE} then
         for index = #rooms, 1, -1 do
             if roomUIDs[index] then
-                closeInstanceMap(roomUIDs[index], exitMap, exitX, exitY)
+                quest.closeInstanceMap(roomUIDs[index], exitMap, exitX, exitY)
             end
         end
 

@@ -1,6 +1,6 @@
 local _RSVD_NAME_triggers = {}
 local _RSVD_NAME_triggerSeqID = 0
-function addTrigger(triggerType, callback)
+function charobject.addTrigger(triggerType, callback)
     assertType(triggerType, 'integer')
     assertType(callback, 'function')
 
@@ -16,7 +16,7 @@ function addTrigger(triggerType, callback)
     return {triggerType, _RSVD_NAME_triggerSeqID}
 end
 
-function deleteTrigger(triggerPath)
+function charobject.deleteTrigger(triggerPath)
     assert(isArray(triggerPath))
 
     local triggerType  = triggerPath[1]

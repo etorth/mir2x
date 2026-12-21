@@ -6,6 +6,8 @@ local function fixture(file)
     local f = {items = {}, quality = {}, flags = {}, handlers = {}, registrations = {}, state = nil, level = 1, job = '道士', descriptions = {}, vars = {}, triggers = {}}
     local env = setmetatable({}, {__index = _G})
     env._G = env
+    -- class tables of the lua runners, every one resolves to env, which mocks all objects
+    for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do env[c] = setmetatable({}, {__index = env}) end
     for _, key in ipairs({'SYS_ENTER', 'SYS_EXIT', 'SYS_DONE', 'SYS_LUANIL', 'SYS_EPUID', 'SYS_EPQST', 'SYS_QSTFSM', 'SYS_CHECKACTIVE', 'SYS_LABEL', 'SYS_HIDE', 'SYS_ON_GAINITEM', 'SYS_ON_KILL', 'SYS_ON_DIE', 'SYS_ON_OFFLINE'}) do
         env[key] = key
     end
@@ -151,6 +153,7 @@ local function introFixture(t, level)
             f.xml = xml
         end,
     }, {__index = _G})
+    for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do denv[c] = setmetatable({}, {__index = denv}) end
     local dialog = assert(loadfile(root .. '/server/script/include/dialog.lua', 't', denv))()
 
     f.env.require = function(name)
@@ -515,6 +518,7 @@ do
         _RSVD_NAME_trigger = function() end,
         _RSVD_NAME_callFuncCoop = function() return {91} end,
     }, {__index = _G})
+    for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do env[c] = setmetatable({}, {__index = env}) end
     local description = {main = '完成了原来的委托。'}
     local reported
     env.uidRemoteCall = function(uid, playerUID, code)

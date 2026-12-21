@@ -52,7 +52,7 @@ setQuestFSMTable(
         uidRemoteCall(uid, uid, getUID(),
         [[
             local playerUID, questUID = ...
-            addTrigger(SYS_ON_GAINITEM, function(itemID)
+            player.addTrigger(SYS_ON_GAINITEM, function(itemID)
                 -- runs in the player actor: server.player.* would remote-call the player itself, which raises
                 if hasItemQuality(getItemID('铁矿'), 13, 5) then
                     postString('已经收集到5块纯度13以上的铁矿了，快回去找怡美吧！')

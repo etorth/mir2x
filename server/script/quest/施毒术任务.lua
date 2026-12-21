@@ -58,13 +58,13 @@ local function closeTrial(uid)
     local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
     if mapUID then
         setQuestRuntimeVar(uid, 'trialMapUID', nil)
-        closeInstanceMap(mapUID, exitMap, exitX, exitY)
+        quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
     end
 end
 
 -- @mugong_poison_next3 from the takes onwards
 local function enterTrial(uid)
-    local mapUID = loadInstanceMap(trialMap)
+    local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
         server.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}

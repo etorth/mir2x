@@ -18,7 +18,7 @@ setQuestFSMTable(
         uidRemoteCall(uid, getUID(), uid,
         [[
             local questUID, playerUID = ...
-            addTrigger(SYS_ON_DIE, function()
+            player.addTrigger(SYS_ON_DIE, function()
                 uidRemoteCall(questUID, playerUID,
                 [=[
                     local playerUID = ...
@@ -34,7 +34,7 @@ setQuestFSMTable(
         uidRemoteCall(uid, getUID(), uid,
         [[
             local questUID, playerUID = ...
-            addTrigger(SYS_ON_OFFLINE, function()
+            player.addTrigger(SYS_ON_OFFLINE, function()
                 uidRemoteCall(questUID, playerUID,
                 [=[
                     local playerUID = ...
@@ -52,7 +52,7 @@ setQuestFSMTable(
             local questName, threadAddress = ...
             local killCount = 0
 
-            return addTrigger(SYS_ON_KILL, function(monsterUID)
+            return player.addTrigger(SYS_ON_KILL, function(monsterUID)
                 local monsterName = getMonsterName(uidf.getMonsterID(monsterUID))
                 if monsterName then
                     killCount = killCount + 1
@@ -74,7 +74,7 @@ setQuestFSMTable(
             uidRemoteCall(uid, triggerKey,
             [[
                 local triggerKey = ...
-                deleteTrigger(triggerKey)
+                player.deleteTrigger(triggerKey)
                 postString([=[30秒已过，你超时了，挑战失败。]=])
             ]])
             setQuestState{uid=uid, state='quest_failed'}

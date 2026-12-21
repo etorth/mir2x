@@ -85,6 +85,8 @@ static std::vector<std::array<int, 3>> parseCircleList(const sol::table &circleL
 ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
     : ServerObject::LuaThreadRunner(serverMapPtr)
 {
+    createClassTable("servermap", "serverobject");
+
     bindFunction("rollKey", [this]() -> uint64_t
     {
         return getServerMap()->m_threadKey++;

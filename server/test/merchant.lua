@@ -18,6 +18,8 @@ SYS_EPQST = 'sys_epqst'
 INVOP_TRADE = 1
 INVOP_SECURE = 2
 INVOP_REPAIR = 3
+-- class tables of the lua runners, every one resolves to _G, which mocks all objects
+for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do _G[c] = setmetatable({}, {__index = _G}) end
 WLG_WEAPON = 1
 LOGTYPE_WARNING = 1
 
@@ -180,6 +182,7 @@ function uidRemoteCall(uid, ...)
         removeItem = function(id, seq, count) return server.player.removeItem(uid, getItemName(id), count) end,
         addItem = function(id, count) return server.player.addItem(uid, getItemName(id), count) end,
     }, {__index = _G})
+    for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do env[c] = setmetatable({}, {__index = env}) end
     local results = table.pack(assert(load(code, 'player remote call', 't', env))(table.unpack(args, 1, args.n - 1)))
     for i = 1, results.n do checkRPCValue(results[i]) end
     if state.deferRemoteReply then
@@ -591,6 +594,7 @@ local questEnv = setmetatable({
     end,
 }, {__index = _G})
 questEnv._G = questEnv
+for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do questEnv[c] = setmetatable({}, {__index = questEnv}) end
 assert(loadfile('server/script/quest/' .. questName .. '.lua', 't', questEnv))()
 assert(questRegistrations[yimeiNPC], 'missing Yimei quest registration')
 

@@ -685,7 +685,7 @@ function runEventHandler(uid, ...)
 end
 
 function getNPCharUID(mapName, npcName)
-    local mapUID = assertType(loadBaseMap(mapName), 'integer', 'nil')
+    local mapUID = assertType(npchar.loadBaseMap(mapName), 'integer', 'nil')
     if not mapUID then
         return nil
     end
@@ -712,7 +712,7 @@ function getNPCMapLocXML(tag, fargs)
     local     mapName = getNPCMapName(true)
     local fullMapName = getNPCMapName(false)
 
-    local x, y = getMapLoc()
+    local x, y = npchar.getMapLoc()
 
     local text = string.format([[%s（%d，%d）]], mapName, x, y)
     local attrList = {''}

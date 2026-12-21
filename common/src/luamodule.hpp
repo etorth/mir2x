@@ -52,6 +52,15 @@ class LuaModule
             table.set_function(func, std::forward<Callable>(callable));
         }
 
+        // creates global table <name> for lua functions of one C++ class, and chains it to the table of its base class:
+        //
+        //     createClassTable("serverobject", nullptr);
+        //     createClassTable("servermap", "serverobject");
+        //
+        // then servermap.F finds F in serverobject if servermap has no F, but serverobject.G never finds servermap.G
+        sol::table createClassTable(const char *, const char *);
+
+    public:
         template<typename Callable> void bindYielding(const std::string &func, Callable && callable)
         {
             fflassert(str_haschar(func), func);

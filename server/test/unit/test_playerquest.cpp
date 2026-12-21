@@ -172,6 +172,11 @@ namespace
 
         PlayerFixture()
         {
+            runner.createClassTable("serverobject", nullptr);
+            runner.createClassTable("charobject", "serverobject");
+            runner.createClassTable("battleobject", "charobject");
+            runner.createClassTable("player", "battleobject");
+
             require(runner.execRawString(to_rawcstr(charObjectScript)).valid(), "failed to load charobject.lua");
             require(runner.execRawString(to_rawcstr(playerScript)).valid(), "failed to load player.lua");
 

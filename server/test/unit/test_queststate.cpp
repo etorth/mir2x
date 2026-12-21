@@ -160,7 +160,7 @@ namespace
         end
 
         -- quest done looks up the map of a recorded grid trigger, it waits here till TEST.mapLoaded, as for a slow map, then finds no map
-        function loadBaseMap(mapName)
+        function serverobject.loadBaseMap(mapName)
             while not TEST.mapLoaded do
                 coroutine.yield()
             end
@@ -479,6 +479,9 @@ namespace
 
         QuestFixture()
         {
+            runner.createClassTable("serverobject", nullptr);
+            runner.createClassTable("quest", "serverobject");
+
             require(runner.execRawString(questBindings).valid(), "failed to setup quest bindings");
             require(runner.execRawString(to_rawcstr(questScript)).valid(), "failed to load quest.lua");
 
@@ -544,7 +547,7 @@ namespace
             return isTrue("inState");
         }
 
-        // NPC and map actors as stubs, getNPCharUID() finds TEST.npcs[map .. '/' .. npc], loadBaseMap() TEST.maps[map]
+        // NPC and map actors as stubs, getNPCharUID() finds TEST.npcs[map .. '/' .. npc], serverobject.loadBaseMap() TEST.maps[map]
         // a remote call takes effect in TEST.world as it's sent, as the actor handles its messages in order:
         //
         //     TEST.world[npcUID][playerUID]                  the code of the NPC behavior
@@ -560,7 +563,7 @@ namespace
                 TEST.calls = {}
                 TEST.world = {}
 
-                function loadBaseMap(mapName)
+                function serverobject.loadBaseMap(mapName)
                     return TEST.maps[mapName]
                 end
 
@@ -1253,7 +1256,7 @@ namespace
 
         // the remote call runs its code right here, against a stub of the map side
         require(f.runner.execRawString(R"###(
-            function loadBaseMap(mapName)
+            function serverobject.loadBaseMap(mapName)
                 return 9001
             end
 
