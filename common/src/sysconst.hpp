@@ -165,7 +165,6 @@ constexpr char SYS_NAME_CHATDBID_GROUP [] =   "群助手";
 constexpr char SYS_NAME_CHATDBID_AI    [] =   "AI助手";
 
 constexpr int SYS_MAXNPCDISTANCE = 10;
-constexpr char SYS_GOLDNAME[] = "金币（小）"; // always use 金币（小）to represent the gold item
 constexpr char SYS_QUEST_TBL_PREFIX[] = "tbl_questdb_";
 
 

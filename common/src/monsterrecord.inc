@@ -2686,7 +2686,7 @@
     .dropItemList
     {
         {
-            {   .item = u8"金币（小）",
+            {   .item = u8"金币",
                 .probRecip = 4,
                 .count = 1600,
             },

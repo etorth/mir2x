@@ -311,7 +311,7 @@ quest.setQuestFSMTable(
                     ]=])
 
                     api.player.addItem(uid, '攻杀剑术（秘籍）', 1)
-                    api.player.addItem(uid, SYS_GOLDNAME, 19000)
+                    api.player.addItem(uid, '金币', 19000)
                     api.player.addItem(uid, '黑珍珠戒指', 1)
                 end,
             }

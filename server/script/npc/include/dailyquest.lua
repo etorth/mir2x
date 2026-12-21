@@ -276,7 +276,7 @@ local function registerTargetResponse(playerUID, targetIndex)
                 if reward.kind == 'exp' then
                     api.player.addExp(uid, reward.count)
                 elseif reward.kind == 'gold' then
-                    api.player.addItem(uid, SYS_GOLDNAME, reward.count)
+                    api.player.addItem(uid, '金币', reward.count)
                 elseif reward.kind == 'item' then
                     api.player.addItem(uid, reward.item, reward.count)
                 else

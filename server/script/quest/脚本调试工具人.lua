@@ -126,7 +126,7 @@ uidRemoteCall(quest.getNPCharUID('道馆_1', '物品展示商人'), getUID(), qu
         npc_test_deliver_iterms = function(uid, value)
             uidRemoteCall(uid,
             [=[
-                player.deliverItem(getItemID(SYS_GOLDNAME), 1000)
+                player.deliverItem(getItemID('金币'), 1000)
             ]=])
         end,
 

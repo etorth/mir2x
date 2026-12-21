@@ -795,7 +795,7 @@ quest.setQuestFSMTable(
                 monster  = '半兽勇士',
                 need     = '角笛',
                 take     = '角笛',
-                give     = {{'半块不死牌', 1}, {SYS_GOLDNAME, 5000}},
+                give     = {{'半块不死牌', 1}, {'金币', 5000}},
                 setState = 'quest_return_token',
                 moveTo   = {'半兽洞穴1层_D001', 303, 70},
                 say      = '（艰难的战斗。无论如何，我们掌握了能使沃玛遗骨复活的魔法的精华部分）',
@@ -1184,7 +1184,7 @@ quest.setQuestFSMTable(
                 monster  = '骷髅精灵',
                 need     = '半块不死牌',
                 take     = '半块不死牌',
-                give     = {{'不死牌', 1}, {'诅咒骷髅精灵头盔', 1}, {SYS_GOLDNAME, 7000}},
+                give     = {{'不死牌', 1}, {'诅咒骷髅精灵头盔', 1}, {'金币', 7000}},
                 setState = 'quest_final',
                 say      = '（这个巨大的红骷髅到底是什么？估计半兽人暂时不具有威胁比奇省的实力。）',
             },
@@ -1325,7 +1325,7 @@ quest.setQuestFSMTable(
                     dialog.link(SYS_EXIT, '结束'))
 
                     api.player.removeItem(uid, '不死牌', 1)
-                    api.player.addItem(uid, SYS_GOLDNAME, 30000)
+                    api.player.addItem(uid, '金币', 30000)
                 end,
             }
         ]])

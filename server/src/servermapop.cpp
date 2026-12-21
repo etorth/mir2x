@@ -871,9 +871,22 @@ corof::awaitable<> ServerMap::on_AM_DROPITEMLIST(const ActorMsgPack &mpk)
     const auto groundSeq = m_groundSeq++;
     std::set<std::pair<int, int>> dropItemGLocs;
 
+    std::vector<SDItem> dropItemList;
     for(auto &item: sdDIL.itemList){
         fflassert(item);
+        if(item.isGold()){
+            // gold on ground always uses 金币（小/中/大/特/超）, client tells the amount by itemID
+            for(auto &goldItem: SDItem::buildGoldItem(item.count)){
+                goldItem.seqID = 1;
+                dropItemList.push_back(std::move(goldItem));
+            }
+        }
+        else{
+            dropItemList.push_back(std::move(item));
+        }
+    }
 
+    for(auto &item: dropItemList){
         int bestX = -1;
         int bestY = -1;
         int checkGridCount = 0;
@@ -952,7 +965,7 @@ corof::awaitable<> ServerMap::on_AM_PICKUP(const ActorMsgPack &mpk)
     if(goldCount > 0){
         pickedItemList.push_back(SDItem
         {
-            .itemID = DBCOM_ITEMID(u8"金币（小）"),
+            .itemID = DBCOM_ITEMID(u8"金币"),
             .count  = goldCount,
         });
     }

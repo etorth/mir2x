@@ -610,6 +610,15 @@ def parse_stditem(filename):
 // put all hand-made items here
 // edits here invalidate game server database
 
+// 金币 is the gold placeholder, scripts and code use it for any amount of gold
+// player gold is an integer, never an inventory item
+// gold on ground uses 金币（小/中/大/特/超）based on amount, see SDItem::buildGoldItem()
+
+{   .name = u8"金币",
+    .type = u8"金币",
+    .pkgGfxID = 0X0078,
+},
+
 {   .name = u8"金币（小）",
     .type = u8"金币",
     .pkgGfxID = 0X0078,
@@ -640,6 +649,7 @@ def parse_stditem(filename):
 ''')
 
     found_items = set()
+    found_items.add('金币')
     found_items.add('金币（小）')
     found_items.add('金币（中）')
     found_items.add('金币（大）')

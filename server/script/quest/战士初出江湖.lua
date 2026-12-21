@@ -295,7 +295,7 @@ quest.setQuestFSMTable(
 
                     -- legacy take 牛肉 1 takes any copy, not the one checkdura looked at
                     api.player.removeItemQuality(uid, '牛肉', 10, 1)
-                    api.player.addItem(uid, SYS_GOLDNAME, 1000)
+                    api.player.addItem(uid, '金币', 1000)
                     dialog.post(uid, questPath,
                     {
                         '辛苦了！',
@@ -461,7 +461,7 @@ quest.setQuestFSMTable(
                     end
 
                     api.player.removeItem(uid, '古籍', 1)
-                    api.player.addItem(uid, SYS_GOLDNAME, 1000)
+                    api.player.addItem(uid, '金币', 1000)
                     api.player.addItem(uid, '青铜头盔', 1)
                     api.player.dbAddFlag(uid, 'done_wang_book')
                     dialog.post(uid, questPath,

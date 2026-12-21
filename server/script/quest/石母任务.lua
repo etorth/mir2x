@@ -252,7 +252,7 @@ quest.setQuestFSMTable(
                     end
 
                     if not api.quest.setState(questUID, {uid=uid, from='quest_buy_kid_stone', state='quest_got_kid_statue'}) then
-                        api.player.addItem(uid, SYS_GOLDNAME, 3000)
+                        api.player.addItem(uid, '金币', 3000)
                         return
                     end
 
@@ -312,7 +312,7 @@ quest.setQuestFSMTable(
                     dialog.post(uid, questPath, '啊啊，终于找回我的孩子了，真是太感谢了！这个虽然微薄，但也是我的一片心意！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    api.player.addItem(uid, SYS_GOLDNAME, 3000)
+                    api.player.addItem(uid, '金币', 3000)
                 end,
             }
         ]])

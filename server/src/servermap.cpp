@@ -1424,6 +1424,7 @@ size_t ServerMap::getGridItemIDCount(uint32_t itemID, int x, int y) const
 void ServerMap::addGridItem(SDItem item, uint64_t groundSeq, int x, int y, bool post)
 {
     fflassert(item);
+    fflassert(item.itemID != DBCOM_ITEMID(u8"金币"), item.count); // must be 金币（小/中/大/特/超）on ground
     fflassert(mapBin()->groundValid(x, y));
 
     getGridItemList(x, y).push_back(DroppedItemNode

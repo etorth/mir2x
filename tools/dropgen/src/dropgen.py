@@ -35,7 +35,7 @@ def dropGenOneMonster(name, file):
 
                 probRecip = max(1, round(probDen / probNum))
                 if itemName == '金币' or itemName == '钱币':
-                    printCode('{u8"%s", u8"金币（小）", 0, %d, 1, %s},' % (name, probRecip, itemCount)) # gold in total
+                    printCode('{u8"%s", u8"金币", 0, %d, 1, %s},' % (name, probRecip, itemCount)) # gold in total
                 else:
                     codeLine = '{u8"%s", u8"%s", 0, %d, ' % (name, itemName, probRecip)
                     if codeLine not in codeMap.keys():
@@ -84,8 +84,8 @@ def main():
     printCode('// format:')
     printCode('//     {monsterName, itemName, group, probRecip, repeat, count}')
     printCode('//')
-    printCode('// always use 金币（小）to represent gold')
-    printCode('// code will figure out 小中大 based on SDItem::count')
+    printCode('// always use 金币 to represent gold')
+    printCode('// code will figure out 小中大特超 based on SDItem::count')
     printCode('')
 
     dropGen(sys.argv[1])

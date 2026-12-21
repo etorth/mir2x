@@ -91,7 +91,7 @@ function player.deliverItem(uid, item, count)
 end
 
 function player.deliverGold(uid, count)
-    return player.deliverItem(uid, SYS_GOLDNAME, count)
+    return player.deliverItem(uid, '金币', count)
 end
 
 function player.removeItem(uid, item, arg1, arg2)

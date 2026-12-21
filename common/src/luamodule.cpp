@@ -168,7 +168,6 @@ LuaModule::LuaModule()
     execString("AUCTIONCAT_OTHER    = %d", AUCTIONCAT_OTHER   );
 
     execString("SYS_DEBUG = %s", to_boolcstr(SYS_DEBUG));
-    execString("SYS_GOLDNAME = %s", luaf::quotedLuaString(SYS_GOLDNAME).c_str());
 
     execString("SYS_LABEL = %s", luaf::quotedLuaString(SYS_LABEL).c_str());
     execString("SYS_ENTER = %s", luaf::quotedLuaString(SYS_ENTER).c_str());

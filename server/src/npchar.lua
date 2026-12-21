@@ -171,7 +171,7 @@ function npchar.uidRemove(uid, item, count)
 end
 
 function npchar.uidRemoveGold(uid, count)
-    return npchar.uidRemove(uid, SYS_GOLDNAME, count)
+    return npchar.uidRemove(uid, '金币', count)
 end
 
 function npchar.uidSecureItem(uid, itemID, seqID)
@@ -217,7 +217,7 @@ function npchar.uidGrant(uid, item, count)
 end
 
 function npchar.uidGrantGold(uid, count)
-    npchar.uidGrant(uid, '金币（小）', count)
+    npchar.uidGrant(uid, '金币', count)
 end
 
 function npchar.uidPostXML(uid, arg2, arg3, ...)

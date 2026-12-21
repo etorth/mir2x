@@ -148,17 +148,17 @@ quest.setQuestFSMTable(
                     if api.player.dbHasFlag(uid, 'done_wang_coc_expansion') then
                         dialog.post(uid, questPath, '您为了我们比奇商会做了很多事情，一定会给你个高价来买的，这样吧！收下这15万钱，不<t wrap="0">···</t>20万钱！',
                         dialog.link('npc_thanks', '谢谢！'))
-                        api.player.addItem(uid, SYS_GOLDNAME, 200000)
+                        api.player.addItem(uid, '金币', 200000)
 
                     elseif api.player.dbHasFlag(uid, 'done_wang_coc') then
                         dialog.post(uid, questPath, '您为了我们比奇商会做了很多事情，一定会给你个高价来买的，这样吧！收下这10万钱！',
                         dialog.link('npc_thanks', '谢谢！'))
-                        api.player.addItem(uid, SYS_GOLDNAME, 100000)
+                        api.player.addItem(uid, '金币', 100000)
 
                     else
                         dialog.post(uid, questPath, '那么给你五万钱！',
                         dialog.link('npc_thanks', '谢谢！'))
-                        api.player.addItem(uid, SYS_GOLDNAME, 50000)
+                        api.player.addItem(uid, '金币', 50000)
                     end
                 end,
 

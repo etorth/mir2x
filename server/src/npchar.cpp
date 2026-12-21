@@ -621,7 +621,7 @@ std::vector<SDCostItem> NPChar::getCostItemList(const SDItem &item) const
     {
         SDCostItem
         {
-            .itemID = DBCOM_ITEMID(u8"金币（小）"),
+            .itemID = DBCOM_ITEMID(u8"金币"),
             .count  = std::max<size_t>(DBCOM_ITEMRECORD(item.itemID).price, 1), // zero price actually means not-sellable
         },
     };

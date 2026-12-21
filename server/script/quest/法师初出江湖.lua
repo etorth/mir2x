@@ -295,7 +295,7 @@ quest.setQuestFSMTable(
                     end
 
                     api.player.removeItemQuality(uid, '鸡肉', 4, 1)
-                    api.player.addItem(uid, SYS_GOLDNAME, 1000)
+                    api.player.addItem(uid, '金币', 1000)
                     dialog.post(uid, questPath,
                     {
                         '辛苦了！',
@@ -461,7 +461,7 @@ quest.setQuestFSMTable(
                     end
 
                     api.player.removeItem(uid, '古籍', 1)
-                    api.player.addItem(uid, SYS_GOLDNAME, 1000)
+                    api.player.addItem(uid, '金币', 1000)
                     api.player.addItem(uid, '青铜头盔', 1)
                     api.player.dbAddFlag(uid, 'done_wang_book')
                     dialog.post(uid, questPath,

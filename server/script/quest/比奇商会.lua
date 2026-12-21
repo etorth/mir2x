@@ -808,7 +808,7 @@ quest.setQuestFSMTable(
 
                     -- a flag of the player, player.dbAddFlag() is in player.lua, the quest actor has none
                     uidRemoteCall(uid, [=[ player.dbAddFlag('done_wang_coc') ]=])
-                    api.player.addItem(uid, SYS_GOLDNAME, 5000)
+                    api.player.addItem(uid, '金币', 5000)
                 end,
             }
         ]])
@@ -1017,7 +1017,7 @@ quest.setQuestFSMTable(
                         dialog.link(SYS_EXIT, '结束'))
 
                         api.player.dbAddFlag(uid, 'done_wang_coc_expansion')
-                        api.player.addItem(uid, SYS_GOLDNAME, 25000)
+                        api.player.addItem(uid, '金币', 25000)
                     end
                 end,
             }
@@ -1470,7 +1470,7 @@ quest.setQuestFSMTable(fsmName_persuade_librarian,
                         local playerUID, texts = ...
                         return quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_100_gold', state='quest_guard_3_give_info', args=texts}
                     ]=]) then
-                        api.player.addItem(uid, SYS_GOLDNAME, 100)
+                        api.player.addItem(uid, '金币', 100)
                     end
                 end,
             }
@@ -1523,7 +1523,7 @@ quest.setQuestFSMTable(fsmName_persuade_librarian,
                         local playerUID = ...
                         return quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_1000_gold', state='quest_give_guard_3_soju'}
                     ]=]) then
-                        api.player.addItem(uid, SYS_GOLDNAME, 1)
+                        api.player.addItem(uid, '金币', 1)
                     end
                 end,
             }
@@ -1927,7 +1927,7 @@ quest.setQuestFSMTable(fsmName_persuade_pharmacist,
                         local playerUID = ...
                         return quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from=SYS_ENTER, state='quest_purchased_tooth'}
                     ]=]) then
-                        api.player.addItem(uid, SYS_GOLDNAME, 1000)
+                        api.player.addItem(uid, '金币', 1000)
                         return
                     end
 
@@ -1992,7 +1992,7 @@ quest.setQuestFSMTable(fsmName_persuade_pharmacist,
                 uidRemoteCall(playerUID, askedGold,
                 [=[
                     local askedGold = ...
-                    player.removeItem(getItemID(SYS_GOLDNAME), 0, askedGold)
+                    player.removeItem(getItemID('金币'), 0, askedGold)
                     player.addItem(getItemID('毒蛇牙齿'), 10)
                 ]=])
 

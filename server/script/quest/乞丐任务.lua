@@ -133,7 +133,7 @@ quest.setQuestFSMTable(
                     end
 
                     if not api.quest.setState(questUID, {uid=uid, from='quest_pay_on_behalf', state=SYS_DONE}) then
-                        api.player.addItem(uid, SYS_GOLDNAME, 1000)
+                        api.player.addItem(uid, '金币', 1000)
                         return
                     end
 

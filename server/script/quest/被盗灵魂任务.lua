@@ -490,7 +490,7 @@ quest.setQuestFSMTable(
                     dialog.link(SYS_EXIT, '结束'))
 
                     api.player.addItem(uid, '灵魂护卫', 1)
-                    api.player.addItem(uid, SYS_GOLDNAME, 5000)
+                    api.player.addItem(uid, '金币', 5000)
                 end,
             }
         ]])
@@ -605,7 +605,7 @@ quest.setQuestFSMTable(
 
                     api.player.removeItem(uid, '灵魂护卫', 1)
                     api.player.addItem(uid, '牛肉', 5)
-                    api.player.addItem(uid, SYS_GOLDNAME, 10000)
+                    api.player.addItem(uid, '金币', 10000)
                 end,
             }
         ]])

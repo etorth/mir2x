@@ -107,7 +107,7 @@ npc_buy = function(uid, value)
     end
 
     if not api.quest.setState(questUID, {uid=uid, from='quest_buy', state='quest_bought'}) then
-        api.player.addItem(uid, SYS_GOLDNAME, 3000)
+        api.player.addItem(uid, '金币', 3000)
         return
     end
 

@@ -128,15 +128,13 @@ std::vector<SDItem> getMonsterDropItemList(uint32_t monsterID)
                 fflassert(ir);
 
                 if(ir.isGold()){
-                    const auto adjGold = std::max<size_t>(1, std::lround(dropItem.count * goldRate));
-                    for(const auto &goldItem: SDItem::buildGoldItem(adjGold)){
-                        itemList.push_back(SDItem
-                        {
-                            .itemID = goldItem.itemID,
-                            .seqID  = 1,
-                            .count  = std::max<size_t>(1, std::lround(goldItem.count * mathf::rand<float>(0.9, 1.1))),
-                        });
-                    }
+                    // map splits it into 金币（小/中/大/特/超）when putting on ground
+                    itemList.push_back(SDItem
+                    {
+                        .itemID = dropItem.itemID,
+                        .seqID  = 1,
+                        .count  = std::max<size_t>(1, std::lround(dropItem.count * goldRate * mathf::rand<float>(0.9, 1.1))),
+                    });
                 }
                 else if(to_u8sv(ir.type) == u8"矿石" || to_u8sv(ir.type) == u8"肉"){
                     itemList.append_range(SDItem::buildItemList(dropItem.itemID, to_uz(dropItem.count)));

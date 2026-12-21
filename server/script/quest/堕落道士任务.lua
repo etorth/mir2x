@@ -518,7 +518,7 @@ quest.setQuestFSMTable(
         {
             {
                 monster  = '尸王',
-                give     = {SYS_GOLDNAME, 9000},
+                give     = {'金币', 9000},
                 setState = 'quest_king_dead',
                 say      = '（是僵尸王<t wrap="0">···</t>）',
             },
@@ -755,7 +755,7 @@ quest.setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    api.player.addItem(uid, SYS_GOLDNAME, 10000)
+                    api.player.addItem(uid, '金币', 10000)
                 end,
             }
         ]])
@@ -1144,7 +1144,7 @@ quest.setQuestFSMTable(
                 monster  = '尸王',
                 need     = '毁灭护身符',
                 take     = '毁灭护身符',
-                give     = {{'不死牌', 1}, {SYS_GOLDNAME, 12000}},
+                give     = {{'不死牌', 1}, {'金币', 12000}},
                 setState = 'quest_return_token',
                 say      = '（可怜的人<t wrap="0">···</t>那种怪物就是你所说得不老不死？）',
             },
@@ -1207,7 +1207,7 @@ quest.setQuestFSMTable(
                     dialog.link(SYS_EXIT, '结束'))
 
                     api.player.removeItem(uid, '不死牌', 1)
-                    api.player.addItem(uid, SYS_GOLDNAME, 20000)
+                    api.player.addItem(uid, '金币', 20000)
                     api.player.addItem(uid, '白虎剑', 1)
                     api.player.addItem(uid, '战神油', 2)
                 end,

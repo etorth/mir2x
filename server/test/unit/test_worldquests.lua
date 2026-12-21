@@ -11,7 +11,6 @@ local function harness(name)
     -- class tables of the lua runners, every one resolves to env, which mocks all objects
     for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do env[c] = setmetatable({}, {__index = env}) end
     for _, key in ipairs({'SYS_ENTER', 'SYS_DONE', 'SYS_EXIT', 'SYS_LUANIL', 'SYS_CHECKACTIVE', 'SYS_EPUID', 'SYS_EPQST', 'SYS_LABEL', 'SYS_HIDE', 'SYS_ON_APPEAR', 'SYS_ON_OFFLINE', 'SYS_ON_KILL'}) do env[key] = key end
-    env.SYS_GOLDNAME = '金币'
     env.SYS_QSTFSM = 'main'
     local h = {env=env, name=name, fsms={}, state={}, handlers={}, behavior={}, inventory={}, flags={}, qflags={}, descriptions={}, gold=0, level=30, job='战士', drops={}}
     local context

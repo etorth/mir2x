@@ -11,7 +11,6 @@ local function fixture(file)
     for _, key in ipairs({'SYS_ENTER', 'SYS_EXIT', 'SYS_DONE', 'SYS_LUANIL', 'SYS_EPUID', 'SYS_EPQST', 'SYS_QSTFSM', 'SYS_CHECKACTIVE', 'SYS_LABEL', 'SYS_HIDE', 'SYS_ON_GAINITEM', 'SYS_ON_KILL', 'SYS_ON_DIE', 'SYS_ON_OFFLINE'}) do
         env[key] = key
     end
-    env.SYS_GOLDNAME = '金币'
     env.SYS_QUESTFIELD = {TEAM = {ROLELIST = 'roles'}}
     env.WLG_DRESS = 1
     env.getUID = function() return 91 end

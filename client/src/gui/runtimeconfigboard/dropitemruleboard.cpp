@@ -36,7 +36,11 @@ DropItemRuleBoard::DropItemRuleBoard(RuntimeConfigBoard *configBoard)
       }}
 {
     for(uint32_t itemID = 1; itemID < DBCOM_ITEMENDID(); ++itemID){
-        if(const auto &ir = DBCOM_ITEMRECORD(itemID); ir && ir.pkgGfxID >= 0){
+
+        // skip 金币
+        // gold on ground always uses 金币（小/中/大/特/超）
+
+        if(const auto &ir = DBCOM_ITEMRECORD(itemID); ir && ir.pkgGfxID >= 0 && itemID != DBCOM_ITEMID(u8"金币")){
             m_itemBox.addItem(new DropItemRuleRow(m_viewportW, m_configBoard, itemID), true);
         }
     }
