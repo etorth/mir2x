@@ -72,6 +72,9 @@ class ProcessRun: public Process
         Mir2xMapData m_mir2xMapData;
 
     private:
+        std::optional<uint32_t> m_bgmID;
+
+    private:
         LocHashTable<std::vector<uint32_t>> m_groundItemIDList;
 
     private:

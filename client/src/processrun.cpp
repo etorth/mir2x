@@ -912,13 +912,12 @@ void ProcessRun::loadMap(uint64_t newMapUID, int centerGX, int centerGY)
         }
     }
 
-    const auto lastBGMIDOpt = DBCOM_MAPRECORD(uidf::isMap(lastMapUID) ? uidf::getMapID(lastMapUID): 0).bgmID;
-    const auto  newBGMIDOpt = DBCOM_MAPRECORD(                          uidf::getMapID( newMapUID)   ).bgmID;
-
-    if(lastBGMIDOpt != newBGMIDOpt){
+    if(const auto newBGMIDOpt = DBCOM_MAPRECORD(uidf::getMapID(newMapUID)).bgmID; m_bgmID != newBGMIDOpt){
+        m_bgmID = newBGMIDOpt;
         g_sdlDevice->stopBGM();
-        if(newBGMIDOpt.has_value()){
-            g_sdlDevice->playBGM(g_bgmDB->retrieve(newBGMIDOpt.value()));
+
+        if(m_bgmID.has_value()){
+            g_sdlDevice->playBGM(g_bgmDB->retrieve(m_bgmID.value()));
         }
     }
 }
