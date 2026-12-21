@@ -934,17 +934,13 @@ void RuntimeConfigBoard::fixConfig(bool save)
         }
     }
 
-    switch(SDRuntimeConfig_getConfig<RTCFG_WINDOWMODE>(m_sdRuntimeConfig)){
-        case WMT_FULLSCREEN: break;
-        case WMT_MAXIMIZED : break;
-        default:
-            {
-                SDRuntimeConfig_setConfig<RTCFG_WINDOWSCALE>(m_sdRuntimeConfig, g_sdlDevice->clampedScale(SDRuntimeConfig_getConfig<RTCFG_WINDOWSCALE>(m_sdRuntimeConfig)));
-                if(save){
-                    reportRuntimeConfig<RTCFG_WINDOWSCALE>();
-                }
-                break;
-            }
+    // PC keeps the scale for fullscreen and maximized
+    // mobile is always fullscreen, scale has to fit the screen
+    if(const auto mode = SDRuntimeConfig_getConfig<RTCFG_WINDOWMODE>(m_sdRuntimeConfig); SDLDevice::onlyFullscreen() || (mode != WMT_FULLSCREEN && mode != WMT_MAXIMIZED)){
+        SDRuntimeConfig_setConfig<RTCFG_WINDOWSCALE>(m_sdRuntimeConfig, g_sdlDevice->clampedScale(SDRuntimeConfig_getConfig<RTCFG_WINDOWSCALE>(m_sdRuntimeConfig)));
+        if(save){
+            reportRuntimeConfig<RTCFG_WINDOWSCALE>();
+        }
     }
 }
 

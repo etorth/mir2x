@@ -226,8 +226,17 @@ template<typename T> struct SDRuntimeConfigMandatory
     /**/ using _RSVD_helper_type_RTCFG_WINDOWSCALE_t = std::optional<float>;
     /**/ using _RSVD_helper_type_RTCFG_WINDOWRESOLUTION_t = std::tuple<int, int>;
     /**/
-    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_WINDOWMODE, (), int, static_cast<int>(WMT_WINDOWED))
-    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_WINDOWSCALE, (), _RSVD_helper_type_RTCFG_WINDOWSCALE_t, std::nullopt)
+    /**/ // android and iOS window is always fullscreen, don't let it overwrite the PC setup
+    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_WINDOWMODE, (), int, static_cast<int>(WMT_WINDOWED),
+    /**/                                                  _MACRO_RTCFG_MANDATORY(PLATFORM_ANDROID, WMT_FULLSCREEN),
+    /**/                                                  _MACRO_RTCFG_MANDATORY(PLATFORM_IOS    , WMT_FULLSCREEN))
+    /**/
+    /**/ // mobile has high-dpi screen, without scale the GUI is too small
+    /**/ // the server only keeps the raw config strings, so the default can differ by platform
+    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_WINDOWSCALE, (), _RSVD_helper_type_RTCFG_WINDOWSCALE_t, MIR2X_PLATFORM_MOBILE
+    /**/                                                                                     ? _RSVD_helper_type_RTCFG_WINDOWSCALE_t(1.50f)
+    /**/                                                                                     : _RSVD_helper_type_RTCFG_WINDOWSCALE_t(std::nullopt))
+    /**/
     /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_WINDOWRESOLUTION , (), _RSVD_helper_type_RTCFG_WINDOWRESOLUTION_t, std::make_tuple(800, 600))
     /**/
     /**/ // 0: accept any friend request
@@ -240,7 +249,9 @@ template<typename T> struct SDRuntimeConfigMandatory
     /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_刷新率, (), int, SYS_DEFRPS)
     /**/
     /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_平滑移动    , (), bool, false)
-    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_点击右键移动, (), bool, true, _MACRO_RTCFG_MANDATORY(PLATFORM_ANDROID, false), _MACRO_RTCFG_MANDATORY(PLATFORM_IOS, false))
+    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_点击右键移动, (), bool, true,
+    /**/                                                     _MACRO_RTCFG_MANDATORY(PLATFORM_ANDROID, false),
+    /**/                                                     _MACRO_RTCFG_MANDATORY(PLATFORM_IOS    , false))
     /**/
     /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_MAGICSLOT, (size_t), uint32_t, 0u)
     /**/
