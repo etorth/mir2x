@@ -147,7 +147,15 @@ api = {player = {
     end,
 }}
 
-local playerAPI = require('api.player')
+-- the forwarder of serverluacoroutinerunner.lua, by the mocked uidRemoteCall below
+local playerAPI = setmetatable(require('api.player'), {__index = function(_, fn)
+    return function(uid, ...)
+        return uidRemoteCall(uid, fn, table.pack(...), [[
+            local fn, args = ...
+            return player[fn](table.unpack(args, 1, args.n))
+        ]])
+    end
+end})
 api.player.getLevel = playerAPI.getLevel
 api.player.getJobList = playerAPI.getJobList
 api.player.hasJob = playerAPI.hasJob

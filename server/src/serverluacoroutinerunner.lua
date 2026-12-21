@@ -547,7 +547,7 @@ do
                 return uidRemoteCall(uid, cls, fn, table.pack(...),
                 [[
                     local cls, fn, args = ...
-                    local func = _ENV[cls][fn]
+                    local func = _G[cls][fn]
 
                     if type(func) ~= 'function' then
                         fatalPrintf('%s.%s is not a function', cls, fn)
