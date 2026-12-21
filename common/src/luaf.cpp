@@ -181,9 +181,9 @@ std::string luaf::luaVarTypeString(const luaf::luaVar &var)
     }, var);
 }
 
-sol::object luaf::buildLuaObj(sol::state_view sv, luaf::luaNil)
+sol::object luaf::buildLuaObj(sol::state_view, luaf::luaNil)
 {
-    return sol::make_object(sv, sol::lua_nil);
+    return sol::lua_nil;
 }
 
 sol::object luaf::buildLuaObj(sol::state_view sv, luaf::luaVar v)

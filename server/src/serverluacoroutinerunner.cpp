@@ -211,7 +211,7 @@ ServerLuaCoroutineRunner::ServerLuaCoroutineRunner(ActorPod *podPtr)
         if(const auto error = selfCloseError(s.lua_state())){
             return sol::make_object(sv, selfCloseErrorString(error));
         }
-        return sol::make_object(sv, sol::lua_nil);
+        return sol::lua_nil;
     });
 
     bindCoop("_RSVD_NAME_remoteCall", [thisptr = this](this auto, LuaCoopResumer onDone, LuaCoopState s, uint64_t uid, std::string code, sol::object args) -> corof::awaitable<>
@@ -441,7 +441,7 @@ ServerLuaCoroutineRunner::ServerLuaCoroutineRunner(ActorPod *podPtr)
                 cancelTimer(timer);
             });
         }
-        return sol::make_object(sol::state_view(s), sol::lua_nil);
+        return sol::lua_nil;
     });
 
     bindFunction("clearNotify", [this]()

@@ -80,7 +80,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         if(const auto &guild = getPlayer()->m_guild){
             return sol::make_object(sol::state_view(s), guild->guildName);
         }
-        return sol::make_object(sol::state_view(s), sol::lua_nil);
+        return sol::lua_nil;
     });
 
     // gold and one item are the cost, taken only after the guild is created, itemID 0 for no item
@@ -131,7 +131,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
             return luaf::buildLuaObj(sol::state_view(s), item.asLuaVar());
         }
         else{
-            return sol::make_object(sol::state_view(s), sol::lua_nil);
+            return sol::lua_nil;
         }
     });
 
@@ -142,7 +142,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
             return sol::object(sv, sol::in_place_type<lua_Integer>, getPlayer()->m_teamLeader);
         }
         else{
-            return sol::make_object(sv, sol::lua_nil);
+            return sol::lua_nil;
         }
     });
 
@@ -202,7 +202,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
                 }));
             }
         }
-        return sol::make_object(sol::state_view(s), sol::lua_nil);
+        return sol::lua_nil;
     });
 
     bindFunction("addItem", [this](int itemID, int itemCount)
@@ -543,7 +543,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
                 coLocPtr->y,
             }));
         }
-        return sol::make_object(sol::state_view(s), sol::lua_nil);
+        return sol::lua_nil;
     });
 
     // monsters in view without master and not guards, alive, nearest first

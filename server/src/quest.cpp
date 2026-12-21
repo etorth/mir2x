@@ -66,7 +66,7 @@ Quest::LuaThreadRunner::LuaThreadRunner(Quest *quest)
         if(const auto value = dbLoadQuestField(getQuest()->getQuestDBName(), uidf::getPlayerDBID(uid), fieldName)){
             return luaf::buildLuaObj(sol::state_view(s), value.value());
         }
-        return sol::make_object(sol::state_view(s), sol::lua_nil);
+        return sol::lua_nil;
     });
 
     bindFunction("dbSetQuestField", [this](uint64_t uid, std::string fieldName, sol::object obj)
