@@ -2,6 +2,7 @@
 #include "dbcomid.hpp"
 #include "monster.hpp"
 
+// master is optional, i.e. spawned by 怪物召唤商人, then it acts as a normal monster with no master SC bonus
 class ServerTaoSummon: public Monster
 {
     protected:
@@ -15,25 +16,24 @@ class ServerTaoSummon: public Monster
     public:
         corof::awaitable<> onActivate() override
         {
-            fflassert(masterUID());
             co_await BattleObject::onActivate();
+            if(masterUID()){
+                switch(const auto mpk = co_await m_actorPod->send(masterUID(), AM_CHECKMASTER); mpk.type()){
+                    case AM_CHECKMASTEROK:
+                        {
+                            const auto amCMOK = mpk.conv<AMCheckMasterOK>();
 
-            switch(const auto mpk = co_await m_actorPod->send(masterUID(), AM_CHECKMASTER); mpk.type()){
-                case AM_CHECKMASTEROK:
-                    {
-                        const auto amCMOK = mpk.conv<AMCheckMasterOK>();
-
-                        m_masterSC[0] = amCMOK.sc[0];
-                        m_masterSC[1] = amCMOK.sc[1];
-
-                        co_await runAICoro();
-                        break;
-                    }
-                default:
-                    {
-                        goDie();
-                        break;
-                    }
+                            m_masterSC[0] = amCMOK.sc[0];
+                            m_masterSC[1] = amCMOK.sc[1];
+                            break;
+                        }
+                    default:
+                        {
+                            goDie();
+                            co_return;
+                        }
+                }
             }
+            co_await runAICoro();
         }
 };

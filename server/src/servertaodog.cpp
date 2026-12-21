@@ -34,7 +34,10 @@ corof::awaitable<> ServerTaoDog::runAICoro()
                 setStandMode(false);
             }
 
-            if(co_await queryDead(masterUID())){
+            if(!masterUID()){
+                co_await randomMove();
+            }
+            else if(co_await queryDead(masterUID())){
                 goDie();
             }
             else{

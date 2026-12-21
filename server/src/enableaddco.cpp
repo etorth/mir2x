@@ -290,63 +290,33 @@ Monster *EnableAddCO::addMonster(SDInitMonster sdIM)
         switch(sdIM.monsterID){
             case DBCOM_MONSTERID(u8"变异骷髅"):
                 {
-                    return sdIM.masterUID ? new ServerTaoSkeleton
+                    return new ServerTaoSkeleton
                     {
                         sdIM.mapUID,
                         sdIM.x,
                         sdIM.y,
                         sdIM.masterUID,
-                    }
-
-                    : new Monster
-                    {
-                        sdIM.monsterID,
-                        sdIM.mapUID,
-                        sdIM.x,
-                        sdIM.y,
-                        DIR_UP,
-                        0,
                     };
                 }
             case DBCOM_MONSTERID(u8"超强骷髅"):
                 {
-                    return sdIM.masterUID ? new ServerTaoSkeletonExt
+                    return new ServerTaoSkeletonExt
                     {
                         sdIM.mapUID,
                         sdIM.x,
                         sdIM.y,
                         sdIM.masterUID,
-                    }
-
-                    : new Monster
-                    {
-                        sdIM.monsterID,
-                        sdIM.mapUID,
-                        sdIM.x,
-                        sdIM.y,
-                        DIR_UP,
-                        0,
                     };
                 }
             case DBCOM_MONSTERID(u8"神兽"):
                 {
-                    return sdIM.masterUID ? new ServerTaoDog
+                    return new ServerTaoDog
                     {
                         sdIM.mapUID,
                         sdIM.x,
                         sdIM.y,
                         DIR_UP, // TODO face its master
                         sdIM.masterUID,
-                    }
-
-                    : new Monster
-                    {
-                        sdIM.monsterID,
-                        sdIM.mapUID,
-                        sdIM.x,
-                        sdIM.y,
-                        DIR_UP,
-                        0,
                     };
                 }
             case DBCOM_MONSTERID(u8"食人花"):
