@@ -149,8 +149,8 @@ function setQuestTeam(args)
     local team = uidRemoteCall(args.uid,
     [[
         return {
-            [SYS_QUESTFIELD.TEAM.LEADER] = getTeamLeader(),
-            [SYS_QUESTFIELD.TEAM.MEMBERLIST] = getTeamMemberList(),
+            [SYS_QUESTFIELD.TEAM.LEADER] = player.getTeamLeader(),
+            [SYS_QUESTFIELD.TEAM.MEMBERLIST] = player.getTeamMemberList(),
         }
     ]])
 

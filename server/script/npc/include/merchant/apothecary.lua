@@ -130,10 +130,10 @@ function apothecary.setApothecary(spec)
                 local bought = uidRemoteCall(uid, itemID, potion.price,
                 [[
                     local itemID, price = ...
-                    if not removeGold(price) then
+                    if not player.removeGold(price) then
                         return false
                     end
-                    addItem(itemID, 1)
+                    player.addItem(itemID, 1)
                     return true
                 ]])
                 assertType(bought, 'boolean')

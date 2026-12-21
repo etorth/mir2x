@@ -1,6 +1,6 @@
-function dbHasFlag(flag)
+function player.dbHasFlag(flag)
     assertType(flag, 'string')
-    local found, value = dbHasVar(flag)
+    local found, value = player.dbHasVar(flag)
 
     if found then
         if value == SYS_FLAGVAL then
@@ -14,28 +14,28 @@ function dbHasFlag(flag)
     end
 end
 
-function dbAddFlag(flag)
+function player.dbAddFlag(flag)
     assertType(flag, 'string')
-    return dbSetVar(flag, SYS_FLAGVAL)
+    return player.dbSetVar(flag, SYS_FLAGVAL)
 end
 
-function dbRemoveFlag(flag)
+function player.dbRemoveFlag(flag)
     assertType(flag, 'string')
-    return dbRemoveVar(flag)
+    return player.dbRemoveVar(flag)
 end
 
-function postString(msg, ...)
+function player.postString(msg, ...)
     local fullMsg = msg:format(...)
     local fullPar = '<par>' .. fullMsg .. '</par>'
 
     if validPar(fullPar) then
-        postParString(fullPar)
+        player.postParString(fullPar)
     else
-        postRawString(fullMsg)
+        player.postRawString(fullMsg)
     end
 end
 
-function randomMove()
+function player.randomMove()
     return _RSVD_NAME_callFuncCoop('randomMove')
 end
 
@@ -47,13 +47,13 @@ local function assertAlive()
 end
 
 -- uids of monsters in view without master and not guards, alive, nearest first
-function getWildMonsterList()
+function player.getWildMonsterList()
     assertAlive()
     return _RSVD_NAME_callFuncCoop('getWildMonsterList')
 end
 
 -- one step toward (x, y), false if no step was taken
-function moveToward(x, y)
+function player.moveToward(x, y)
     assertType(x, 'integer')
     assertType(y, 'integer')
     assertAlive()
@@ -61,7 +61,7 @@ function moveToward(x, y)
 end
 
 -- one 物理攻击 on uid standing next to the player, false if it's gone, dead or not adjacent
-function attackUID(uid)
+function player.attackUID(uid)
     assertType(uid, 'integer')
     assertAlive()
     return _RSVD_NAME_callFuncCoop('attackUID', uid)
@@ -70,19 +70,19 @@ end
 -- chases and hits uid till it dies or leaves view, false if stuck
 local function huntMonster(uid)
     while true do
-        local loc = getInViewCOLocation(uid)
+        local loc = player.getInViewCOLocation(uid)
         if not loc then
             return true
         end
 
         local x, y = player.getMapLoc()
         if math.max(math.abs(loc[1] - x), math.abs(loc[2] - y)) <= 1 then
-            if not attackUID(uid) then
+            if not player.attackUID(uid) then
                 return true -- dead, or moved away in the meantime
             end
             pause(1000)
 
-        elseif moveToward(loc[1], loc[2]) then
+        elseif player.moveToward(loc[1], loc[2]) then
             pause(600)
 
         else
@@ -91,16 +91,16 @@ local function huntMonster(uid)
     end
 end
 
--- runs till the player dies or stopAutoAttack(), keeps going while the player is hosted
+-- runs till the player dies or player.stopAutoAttack(), keeps going while the player is hosted
 local function autoAttackLoop()
     while true do
-        local uid = getWildMonsterList()[1]
+        local uid = player.getWildMonsterList()[1]
         if uid and huntMonster(uid) then
             -- coops may return without yielding, pause so a failing hit can't spin
             pause(200)
         else
             assertAlive()
-            randomMove()
+            player.randomMove()
             pause(1000)
         end
     end
@@ -108,12 +108,12 @@ end
 
 local autoAttackKey = nil
 
-function startAutoAttack()
-    stopAutoAttack()
-    autoAttackKey = runPlayerThread(autoAttackLoop)
+function player.startAutoAttack()
+    player.stopAutoAttack()
+    autoAttackKey = player.runPlayerThread(autoAttackLoop)
 end
 
-function stopAutoAttack()
+function player.stopAutoAttack()
     if autoAttackKey then
         closeThread(autoAttackKey)
         autoAttackKey = nil
@@ -125,7 +125,7 @@ end
 -- a name or an id only ever reaches the base copy of that map. pass the uid that
 -- loadInstanceMap handed back to get into an instance copy — the C layer tells the two kinds
 -- of integer apart by the type field, see uidf::isMap
-function spaceMove(arg1, arg2, arg3)
+function player.spaceMove(arg1, arg2, arg3)
     local mapID = nil
     local x     = nil
     local y     = nil
@@ -182,7 +182,7 @@ function spaceMove(arg1, arg2, arg3)
 end
 
 
-function getTeamMemberList()
+function player.getTeamMemberList()
     return _RSVD_NAME_callFuncCoop('getTeamMemberList')
 end
 
@@ -191,19 +191,19 @@ end
 -- same shape as runQuestThread: pause() inside the thread to delay the rest of it, and
 -- closeThread(key) cancels the pause and the thread with it
 --
---     local timer = runPlayerThread(function()
+--     local timer = player.runPlayerThread(function()
 --         pause(3 * 60 * 1000)
---         postString('时间到了！')
+--         player.postString('时间到了！')
 --     end)
-function runPlayerThread(func)
+function player.runPlayerThread(func)
     assertType(func, 'function')
 
-    local key = rollKey()
+    local key = player.rollKey()
     runThread(key, func)
     return key
 end
 
-function getQuestState(questName, fsmName)
+function player.getQuestState(questName, fsmName)
     assertType(questName, 'string')
     assertType(fsmName, 'string', 'nil')
 

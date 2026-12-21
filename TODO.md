@@ -27,7 +27,7 @@ searches that showed no matching code.
 | Other systems | Loot companions, discipline, fame, loot boxes/bundles, and premium currency with a cash shop. |
 
 ## Partly done
-- Mounts: riding works, but a horse can only be obtained from the debug NPC link 测试坐骑 (Lua `setHorse()`).
+- Mounts: riding works, but a horse can only be obtained from the debug NPC link 测试坐骑 (Lua `player.setHorse()`).
   No horse item, NPC sale or stable, no horse stat bonuses, and no maps that forbid riding.
 - Groups: no "looking for group" finder, no toggle to refuse invites.
 - Instances: instance maps exist, but there's no dungeon finder.
@@ -356,7 +356,7 @@ Every line-initial verb in the two directories, with what mir2x has. Counted wit
 | `mapmove` / `MAPMOVE` / `map` | 5/3/5 | ✅ | `spaceMove`, takes a name, id or uid since `b82f2bee` |
 | `return` | 4 | ✅ | |
 | `GiveExp` | 4 | ⚠️ | `Player::gainExp` exists at `player.cpp:1822`, **unbound** |
-| `gender` | 3 | ✅ | `getGender()` (was a broken `getGener`, fixed) |
+| `gender` | 3 | ✅ | `player.getGender()` (was a broken `getGener`, fixed) |
 | `WriteValueSql` | 3 | ❌ | **no script SQL** |
 | `GroupMove` | 3 | ❌ | move the whole party: `GroupMove "D16062,37,48" %USERNAME` |
 | `mapspell` | 2 | ⚠️ | `mapspell [firewall] "D16061,22,33,40,47, +d0, +t10, +r50, +h"` — `ServerMap::MapGrid::fireWallList` exists (`servermap.hpp:87`) with no lua binding |

@@ -137,24 +137,24 @@ function npchar.uidSpaceMove(uid, map, x, y)
     return uidRemoteCall(uid, mapID, x, y,
     [[
         local mapID, x, y = ...
-        return spaceMove(mapID, x, y)
+        return player.spaceMove(mapID, x, y)
     ]])
 end
 
 function npchar.uidQueryName(uid)
-    return uidRemoteCall(uid, [[ return getName() ]])
+    return uidRemoteCall(uid, [[ return player.getName() ]])
 end
 
 function npchar.uidQueryRedName(uid)
-    return uidRemoteCall(uid, [[ return getRedName() ]])
+    return uidRemoteCall(uid, [[ return player.getRedName() ]])
 end
 
 function npchar.uidQueryLevel(uid)
-    return uidRemoteCall(uid, [[ return getLevel() ]])
+    return uidRemoteCall(uid, [[ return player.getLevel() ]])
 end
 
 function npchar.uidQueryGold(uid)
-    return uidRemoteCall(uid, [[ return getGold() ]])
+    return uidRemoteCall(uid, [[ return player.getGold() ]])
 end
 
 function npchar.uidRemove(uid, item, count)
@@ -166,7 +166,7 @@ function npchar.uidRemove(uid, item, count)
     return uidRemoteCall(uid, itemID, seqID, argDefault(count, 1),
     [[
         local itemID, seqID, count = ...
-        return removeItem(itemID, seqID, count)
+        return player.removeItem(itemID, seqID, count)
     ]])
 end
 
@@ -178,12 +178,12 @@ function npchar.uidSecureItem(uid, itemID, seqID)
     uidRemoteCall(uid, itemID, seqID,
     [[
         local itemID, seqID = ...
-        secureItem(itemID, seqID)
+        player.secureItem(itemID, seqID)
     ]])
 end
 
 function npchar.uidShowSecuredItemList(uid)
-    uidRemoteCall(uid, [[ reportSecuredItemList() ]])
+    uidRemoteCall(uid, [[ player.reportSecuredItemList() ]])
 end
 
 -- returns {currDuration, maxDuration}, or nil if the item doesn't exist or has no durability
@@ -191,7 +191,7 @@ function npchar.uidQueryItemDuration(uid, itemID, seqID)
     return uidRemoteCall(uid, itemID, seqID,
     [[
         local itemID, seqID = ...
-        return queryItemDuration(itemID, seqID)
+        return player.queryItemDuration(itemID, seqID)
     ]])
 end
 
@@ -199,7 +199,7 @@ function npchar.uidRepairItem(uid, itemID, seqID, special)
     return uidRemoteCall(uid, itemID, seqID, special or false,
     [[
         local itemID, seqID, special = ...
-        return repairItem(itemID, seqID, special)
+        return player.repairItem(itemID, seqID, special)
     ]])
 end
 
@@ -212,7 +212,7 @@ function npchar.uidGrant(uid, item, count)
     uidRemoteCall(uid, itemID, argDefault(count, 1),
     [[
         local itemID, count = ...
-        addItem(itemID, count)
+        player.addItem(itemID, count)
     ]])
 end
 

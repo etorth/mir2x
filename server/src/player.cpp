@@ -32,20 +32,20 @@ extern ServerArgParser *g_serverArgParser;
 Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
     : BattleObject::LuaThreadRunner(playerPtr)
 {
-    createClassTable("player", "battleobject");
+    auto classTable = createClassTable("player", "battleobject");
 
-    bindFunction("getLevel", [this]() -> uint64_t
+    bindFunction(classTable, "getLevel", [this]() -> uint64_t
     {
         return getPlayer()->level();
     });
 
-    bindFunction("rollKey", [this]() -> uint64_t
+    bindFunction(classTable, "rollKey", [this]() -> uint64_t
     {
         return getPlayer()->m_threadKey++;
     });
 
     // legacy checkmagic: has this player already studied it
-    bindFunction("hasMagic", [this](std::string magicName) -> bool
+    bindFunction(classTable, "hasMagic", [this](std::string magicName) -> bool
     {
         const auto magicID = DBCOM_MAGICID(magicName.c_str());
         fflassert(magicID, magicName);
@@ -53,7 +53,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         return getPlayer()->m_sdLearnedMagicList.has(magicID);
     });
 
-    bindFunction("getGold", [this]() -> uint64_t
+    bindFunction(classTable, "getGold", [this]() -> uint64_t
     {
         return getPlayer()->gold();
     });
@@ -61,7 +61,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
     // charge a fee, false when the player can not cover it and nothing is taken
     //
     // gold does not sit in the inventory so removeItem can not reach it
-    bindFunction("removeGold", [this](int count) -> bool
+    bindFunction(classTable, "removeGold", [this](int count) -> bool
     {
         fflassert(count > 0);
         if(getPlayer()->gold() < to_uz(count)){
@@ -72,12 +72,12 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         return true;
     });
 
-    bindFunction("getGender", [this]() -> bool
+    bindFunction(classTable, "getGender", [this]() -> bool
     {
         return getPlayer()->gender();
     });
 
-    bindFunction("getGuildName", [this](sol::this_state s) -> sol::object
+    bindFunction(classTable, "getGuildName", [this](sol::this_state s) -> sol::object
     {
         if(const auto &guild = getPlayer()->m_guild){
             return sol::make_object(sol::state_view(s), guild->guildName);
@@ -87,28 +87,28 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
 
     // gold and one item are the cost, taken only after the guild is created, itemID 0 for no item
     // returns GUILDERR_NONE or the reason it failed
-    bindFunction("createGuild", [this](std::string guildName, int gold, int itemID) -> int
+    bindFunction(classTable, "createGuild", [this](std::string guildName, int gold, int itemID) -> int
     {
         fflassert(gold >= 0, gold);
         fflassert(itemID >= 0, itemID);
         return getPlayer()->createGuild(guildName, to_uz(gold), to_u32(itemID));
     });
 
-    bindFunction("isGuildLeader", [this]() -> bool
+    bindFunction(classTable, "isGuildLeader", [this]() -> bool
     {
         const auto &guild = getPlayer()->m_guild;
         return guild && guild->rank == GUILDRANK_LEADER;
     });
 
     // gold is taken only when the war gets declared, returns GUILDERR_NONE or the reason it failed
-    bindFunction("declareGuildWar", [this](std::string enemyName, int gold) -> int
+    bindFunction(classTable, "declareGuildWar", [this](std::string enemyName, int gold) -> int
     {
         fflassert(gold >= 0, gold);
         return getPlayer()->declareGuildWar(enemyName, to_uz(gold));
     });
 
     // 战士 / 道士 / 法师, a list because a character can hold more than one
-    bindFunction("getJobList", [this]()
+    bindFunction(classTable, "getJobList", [this]()
     {
         std::vector<std::string> result;
         for(const auto jobstr: jobf::jobName(getPlayer()->job())){
@@ -117,17 +117,17 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         return sol::as_table(std::move(result));
     });
 
-    bindFunction("getName", [this]() -> std::string
+    bindFunction(classTable, "getName", [this]() -> std::string
     {
         return getPlayer()->name();
     });
 
-    bindFunction("getRedName", [this]() -> bool
+    bindFunction(classTable, "getRedName", [this]() -> bool
     {
         return getPlayer()->redName();
     });
 
-    bindFunction("getWLItem", [this](int wlType, sol::this_state s) -> sol::object
+    bindFunction(classTable, "getWLItem", [this](int wlType, sol::this_state s) -> sol::object
     {
         if(const auto &item = getPlayer()->m_sdItemStorage.wear.getWLItem(wlType)){
             return luaf::buildLuaObj(sol::state_view(s), item.asLuaVar());
@@ -137,7 +137,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         }
     });
 
-    bindFunction("getTeamLeader", [this](sol::this_state s) -> sol::object
+    bindFunction(classTable, "getTeamLeader", [this](sol::this_state s) -> sol::object
     {
         sol::state_view sv(s);
         if(getPlayer()->m_teamLeader){
@@ -167,33 +167,33 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         }
     });
 
-    bindFunction("postRawString", [this](std::string msg)
+    bindFunction(classTable, "postRawString", [this](std::string msg)
     {
         getPlayer()->postNetMessage(SM_TEXT, msg);
     });
 
-    bindFunction("postParString", [this](std::string xmlString)
+    bindFunction(classTable, "postParString", [this](std::string xmlString)
     {
         getPlayer()->postNetMessage(SM_PARTEXT, xmlString);
     });
 
-    bindFunction("secureItem", [this](uint32_t itemID, uint32_t seqID)
+    bindFunction(classTable, "secureItem", [this](uint32_t itemID, uint32_t seqID)
     {
         getPlayer()->secureItem(itemID, seqID);
     });
 
-    bindFunction("reportSecuredItemList", [this]()
+    bindFunction(classTable, "reportSecuredItemList", [this]()
     {
         getPlayer()->reportSecuredItemList();
     });
 
-    bindFunction("repairItem", [this](uint32_t itemID, uint32_t seqID, bool special) -> bool
+    bindFunction(classTable, "repairItem", [this](uint32_t itemID, uint32_t seqID, bool special) -> bool
     {
         return getPlayer()->repairInventoryItem(itemID, seqID, special);
     });
 
     // returns {currDuration, maxDuration}, or nil if the item doesn't exist or has no durability
-    bindFunction("queryItemDuration", [this](uint32_t itemID, uint32_t seqID, sol::this_state s) -> sol::object
+    bindFunction(classTable, "queryItemDuration", [this](uint32_t itemID, uint32_t seqID, sol::this_state s) -> sol::object
     {
         if(const auto &ir = DBCOM_ITEMRECORD(itemID); ir && !ir.isGold()){
             if(const auto item = getPlayer()->findInventoryItem(itemID, seqID); item && item->duration[1] > 0){
@@ -207,7 +207,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         return sol::lua_nil;
     });
 
-    bindFunction("addItem", [this](int itemID, int itemCount)
+    bindFunction(classTable, "addItem", [this](int itemID, int itemCount)
     {
         const auto &ir = DBCOM_ITEMRECORD(itemID);
         fflassert(ir);
@@ -225,30 +225,30 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         }
     });
 
-    bindFunction("addExp", [this](int exp)
+    bindFunction(classTable, "addExp", [this](int exp)
     {
         fflassert(exp > 0, exp);
         getPlayer()->gainExp(exp);
     });
 
-    bindFunction("getViewRange", [this]() -> int
+    bindFunction(classTable, "getViewRange", [this]() -> int
     {
         return getPlayer()->viewRange();
     });
 
     // owned horse: 0 none, 1 褐色马, 2 白马, 3 黑马
-    bindFunction("getHorse", [this]() -> int
+    bindFunction(classTable, "getHorse", [this]() -> int
     {
         return getPlayer()->m_horse;
     });
 
-    bindFunction("setHorse", [this](int horse)
+    bindFunction(classTable, "setHorse", [this](int horse)
     {
         fflassert((horse == HORSE_NONE) || (horse >= HORSE_BEGIN && horse < HORSE_END), horse);
         getPlayer()->setHorse(horse);
     });
 
-    bindFunction("addViewRange", [this](int added) -> int
+    bindFunction(classTable, "addViewRange", [this](int added) -> int
     {
         getPlayer()->setViewRange(getPlayer()->viewRange() + added);
         return getPlayer()->viewRange();
@@ -258,7 +258,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
     //
     // returns the seqID, a quest needs it to tell the lent copy from one the player already
     // had, and to take the right one back
-    bindFunction("addBoundItem", [this](int itemID) -> uint32_t
+    bindFunction(classTable, "addBoundItem", [this](int itemID) -> uint32_t
     {
         const auto &ir = DBCOM_ITEMRECORD(itemID);
         fflassert(ir);
@@ -274,7 +274,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
     });
 
     // take a worn item away outright, the one path EA_BIND does not block
-    bindFunction("removeWearItem", [this](int wltype) -> bool
+    bindFunction(classTable, "removeWearItem", [this](int wltype) -> bool
     {
         if(!getPlayer()->m_sdItemStorage.wear.getWLItem(wltype)){
             return false;
@@ -288,14 +288,14 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         return true;
     });
 
-    bindFunction("deliverItem", [this](int itemID, int itemCount) -> std::string
+    bindFunction(classTable, "deliverItem", [this](int itemID, int itemCount) -> std::string
     {
         fflassert(itemID > 0);
         fflassert(itemCount > 0);
         return getPlayer()->sendDelivery(SDItem::buildItemList(to_u32(itemID), to_uz(itemCount)));
     });
 
-    bindFunction("removeItem", [this](int itemID, int seqID, int count) -> bool
+    bindFunction(classTable, "removeItem", [this](int itemID, int seqID, int count) -> bool
     {
         fflassert(itemID >  0, itemID);
         fflassert( seqID >= 0,  seqID);
@@ -338,7 +338,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
     //
     // removeItem is all or nothing, which legacy scripts do not expect: they clear a material
     // out with an oversized take, e.g. take 蛆卵 20 to drop however many the player is holding
-    bindFunction("removeUpToItem", [this](int itemID, int count) -> size_t
+    bindFunction(classTable, "removeUpToItem", [this](int itemID, int count) -> size_t
     {
         fflassert(itemID > 0, itemID);
         fflassert( count > 0,  count);
@@ -350,7 +350,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         return getPlayer()->removeInventoryItem(to_u32(itemID), 0, to_uz(count));
     });
 
-    bindFunction("hasItem", [this](int itemID, int seqID, size_t count) -> bool
+    bindFunction(classTable, "hasItem", [this](int itemID, int seqID, size_t count) -> bool
     {
         fflassert(itemID >  0, itemID);
         fflassert( seqID >= 0,  seqID);
@@ -359,12 +359,12 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         return getPlayer()->hasInventoryItem(to_u32(itemID), to_u32(seqID), count);
     });
 
-    bindFunction("hasItemQuality", [this](uint32_t itemID, int minQuality, size_t count) -> bool
+    bindFunction(classTable, "hasItemQuality", [this](uint32_t itemID, int minQuality, size_t count) -> bool
     {
         return getPlayer()->m_sdItemStorage.inventory.getQualityItemList(itemID, minQuality, count).has_value();
     });
 
-    bindFunction("removeItemQuality", [this](uint32_t itemID, int minQuality, size_t count) -> bool
+    bindFunction(classTable, "removeItemQuality", [this](uint32_t itemID, int minQuality, size_t count) -> bool
     {
         const auto items = getPlayer()->m_sdItemStorage.inventory.getQualityItemList(itemID, minQuality, count);
         if(!items.has_value()){
@@ -379,17 +379,17 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         return true;
     });
 
-    bindFunction("dbGetVar", [this](std::string var, sol::this_state s)
+    bindFunction(classTable, "dbGetVar", [this](std::string var, sol::this_state s)
     {
         return luaf::buildLuaObj(sol::state_view(s), getPlayer()->dbGetVar(var));
     });
 
-    bindFunction("dbSetVar", [this](std::string var, sol::object value)
+    bindFunction(classTable, "dbSetVar", [this](std::string var, sol::object value)
     {
         getPlayer()->dbSetVar(var, luaf::buildLuaVar(value));
     });
 
-    bindFunction("dbHasVar", [this](std::string var, sol::this_state s)
+    bindFunction(classTable, "dbHasVar", [this](std::string var, sol::this_state s)
     {
         auto &&[found, value] = getPlayer()->dbHasVar(var);
 
@@ -409,7 +409,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         return sol::as_returns(resList);
     });
 
-    bindFunction("dbRemoveVar", [this](std::string var)
+    bindFunction(classTable, "dbRemoveVar", [this](std::string var)
     {
         getPlayer()->dbRemoveVar(std::move(var));
     });
@@ -536,7 +536,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
     // they run after the lua thread yields, runtime failures are results, never throws
 
     // returns {x, y} of uid in view on the same map, or nil
-    bindFunction("getInViewCOLocation", [this](uint64_t uid, sol::this_state s) -> sol::object
+    bindFunction(classTable, "getInViewCOLocation", [this](uint64_t uid, sol::this_state s) -> sol::object
     {
         if(const auto coLocPtr = getPlayer()->getInViewCOPtr(uid); coLocPtr && coLocPtr->mapUID == getPlayer()->mapUID()){
             return luaf::buildLuaObj(sol::state_view(s), luaf::buildLuaVar(std::array<int, 2>

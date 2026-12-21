@@ -211,7 +211,7 @@ local function teacherBehavior(uid, retry)
 
                 uidRemoteCall(uid,
                 [=[
-                    addBoundItem(getItemID('攻杀铁剑'))
+                    player.addBoundItem(getItemID('攻杀铁剑'))
                 ]=])
             end,
 
@@ -307,7 +307,7 @@ setQuestFSMTable(
                     -- the sword was only ever a loan, and EA_BIND means this is the one way off
                     uidRemoteCall(uid,
                     [=[
-                        removeWearItem(WLG_WEAPON)
+                        player.removeWearItem(WLG_WEAPON)
                     ]=])
 
                     api.player.addItem(uid, '攻杀剑术（秘籍）', 1)
@@ -440,7 +440,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
             uidRemoteCall(uid,
             [=[
-                addBoundItem(getItemID('攻杀铁剑'))
+                player.addBoundItem(getItemID('攻杀铁剑'))
             ]=])
         end,
     })

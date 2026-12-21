@@ -304,7 +304,7 @@ end
 --         {
 --             timeout   = 100 * 1000,
 --             onTimeout = function()
---                 postString(uid, '时间到了，任务失败。')
+--                 api.player.postString(uid, '时间到了，任务失败。')
 --                 setQuestState{uid=uid, from='quest_wait_kill', state='quest_failed'}
 --             end,
 --         })

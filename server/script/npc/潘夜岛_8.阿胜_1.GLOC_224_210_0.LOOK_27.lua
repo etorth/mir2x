@@ -102,7 +102,7 @@ smith.setSmith
             [[
                 local spiritItemID, warriorReward, wizardReward, taoistReward = ...
                 local reward = taoistReward
-                for _, job in ipairs(getJobList()) do
+                for _, job in ipairs(player.getJobList()) do
                     if job == '战士' then
                         reward = warriorReward
                         break
@@ -110,10 +110,10 @@ smith.setSmith
                         reward = wizardReward
                     end
                 end
-                if not removeItem(spiritItemID, 0, 1) then
+                if not player.removeItem(spiritItemID, 0, 1) then
                     return false
                 end
-                addItem(reward, 1)
+                player.addItem(reward, 1)
                 return true
             ]])
             assertType(received, 'boolean')

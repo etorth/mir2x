@@ -85,11 +85,11 @@ setQuestFSMTable(
         [[
             local playerUID, questUID = ...
             player.addTrigger(SYS_ON_GAINITEM, function(itemID, seqID)
-                local has_cowHair    = hasItem(getItemID('牛毛'), 0, 1)
-                local has_bambooPole = hasItem(getItemID('竹棍'), 0, 1)
+                local has_cowHair    = player.hasItem(getItemID('牛毛'), 0, 1)
+                local has_bambooPole = player.hasItem(getItemID('竹棍'), 0, 1)
 
                 if has_cowHair and has_bambooPole then
-                    postString('已经收集到牛毛和竹棍了，快回去找杂货商吧！')
+                    player.postString('已经收集到牛毛和竹棍了，快回去找杂货商吧！')
                     uidRemoteCall(questUID, playerUID,
                     [=[
                         local playerUID = ...
@@ -101,7 +101,7 @@ setQuestFSMTable(
                 end
 
                 if has_cowHair then
-                    postString('已经收集到牛毛了，快去猎杀钉耙猫获得竹棍吧！')
+                    player.postString('已经收集到牛毛了，快去猎杀钉耙猫获得竹棍吧！')
                     uidRemoteCall(questUID, playerUID,
                     [=[
                         local playerUID = ...
@@ -110,7 +110,7 @@ setQuestFSMTable(
                 end
 
                 if has_bambooPole then
-                    postString('已经收集到竹棍了，快去猎杀牛获得牛毛吧！')
+                    player.postString('已经收集到竹棍了，快去猎杀牛获得牛毛吧！')
                     uidRemoteCall(questUID, playerUID,
                     [=[
                         local playerUID = ...

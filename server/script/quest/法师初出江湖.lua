@@ -41,7 +41,7 @@ setQuestFSMTable(
                     uidRemoteCall(uid, value,
                     [=[
                         local dstStr = ...
-                        spaceMove(load('return' .. dstStr)())
+                        player.spaceMove(load('return' .. dstStr)())
                     ]=])
                 end,
             }
@@ -87,7 +87,7 @@ setQuestFSMTable(
                     uidRemoteCall(uid, value,
                     [=[
                         local dstStr = ...
-                        spaceMove(load('return' .. dstStr)())
+                        player.spaceMove(load('return' .. dstStr)())
                     ]=])
                 end,
             }
@@ -119,7 +119,7 @@ setQuestFSMTable(
                     uidRemoteCall(uid, value,
                     [=[
                         local dstStr = ...
-                        spaceMove(load('return' .. dstStr)())
+                        player.spaceMove(load('return' .. dstStr)())
                     ]=])
                 end,
             }
@@ -191,7 +191,7 @@ setQuestFSMTable(
                     uidRemoteCall(uid, value,
                     [=[
                         local dstStr = ...
-                        spaceMove(load('return' .. dstStr)())
+                        player.spaceMove(load('return' .. dstStr)())
                     ]=])
                 end,
             }
@@ -638,7 +638,7 @@ uidRemoteCall(getNPCharUID('银杏山谷_02', '南宫小姐_1'), getUID(), getQu
             uidRemoteCall(uid, value,
             [=[
                 local dstStr = ...
-                spaceMove(load('return' .. dstStr)())
+                player.spaceMove(load('return' .. dstStr)())
             ]=])
         end,
 

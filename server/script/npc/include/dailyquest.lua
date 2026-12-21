@@ -200,16 +200,16 @@ local function getQuestProgress(playerUID)
     [[
         local DBVAR_ACTIVE_TARGET, DBVAR_COMPLETED_DAY, DBVAR_COMPLETED_COUNT = ...
 
-        local completedCount = dbGetVar(DBVAR_COMPLETED_COUNT) or 0
-        local completedDay = dbGetVar(DBVAR_COMPLETED_DAY)
+        local completedCount = player.dbGetVar(DBVAR_COMPLETED_COUNT) or 0
+        local completedDay = player.dbGetVar(DBVAR_COMPLETED_DAY)
         local currentDay = (launchTime() + uptime()) // (24 * 60 * 60)
 
         if completedDay ~= currentDay then
             completedCount = 0
-            dbSetVar(DBVAR_COMPLETED_DAY, currentDay)
-            dbSetVar(DBVAR_COMPLETED_COUNT, completedCount)
+            player.dbSetVar(DBVAR_COMPLETED_DAY, currentDay)
+            player.dbSetVar(DBVAR_COMPLETED_COUNT, completedCount)
         end
-        return dbGetVar(DBVAR_ACTIVE_TARGET), completedCount
+        return player.dbGetVar(DBVAR_ACTIVE_TARGET), completedCount
     ]])
 end
 
@@ -217,7 +217,7 @@ local function setActiveTarget(playerUID, targetIndex)
     uidRemoteCall(playerUID, DBVAR_ACTIVE_TARGET, targetIndex,
     [[
         local DBVAR_ACTIVE_TARGET, targetIndex = ...
-        dbSetVar(DBVAR_ACTIVE_TARGET, targetIndex)
+        player.dbSetVar(DBVAR_ACTIVE_TARGET, targetIndex)
     ]])
 end
 
@@ -244,22 +244,22 @@ local function registerTargetResponse(playerUID, targetIndex)
                 [=[
                     local targetIndex, MAX_DAILY_ROUNDS, DBVAR_ACTIVE_TARGET, DBVAR_COMPLETED_DAY, DBVAR_COMPLETED_COUNT = ...
 
-                    local completedCount = dbGetVar(DBVAR_COMPLETED_COUNT) or 0
-                    local completedDay = dbGetVar(DBVAR_COMPLETED_DAY)
+                    local completedCount = player.dbGetVar(DBVAR_COMPLETED_COUNT) or 0
+                    local completedDay = player.dbGetVar(DBVAR_COMPLETED_DAY)
                     local currentDay = (launchTime() + uptime()) // (24 * 60 * 60)
 
                     if completedDay ~= currentDay then
                         completedCount = 0
-                        dbSetVar(DBVAR_COMPLETED_DAY, currentDay)
-                        dbSetVar(DBVAR_COMPLETED_COUNT, completedCount)
+                        player.dbSetVar(DBVAR_COMPLETED_DAY, currentDay)
+                        player.dbSetVar(DBVAR_COMPLETED_COUNT, completedCount)
                     end
 
-                    if dbGetVar(DBVAR_ACTIVE_TARGET) ~= targetIndex or completedCount >= MAX_DAILY_ROUNDS then
+                    if player.dbGetVar(DBVAR_ACTIVE_TARGET) ~= targetIndex or completedCount >= MAX_DAILY_ROUNDS then
                         return false, completedCount
                     end
 
-                    dbRemoveVar(DBVAR_ACTIVE_TARGET)
-                    dbSetVar(DBVAR_COMPLETED_COUNT, completedCount + 1)
+                    player.dbRemoveVar(DBVAR_ACTIVE_TARGET)
+                    player.dbSetVar(DBVAR_COMPLETED_COUNT, completedCount + 1)
                     return true, completedCount + 1
                 ]=])
 

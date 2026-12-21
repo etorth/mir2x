@@ -806,8 +806,8 @@ setQuestFSMTable(
                     dialog.post(uid, questPath, '这个虽然菲薄但是我的诚意，请收下吧！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    -- a flag of the player, dbAddFlag() is in player.lua, the quest actor has none
-                    uidRemoteCall(uid, [=[ dbAddFlag('done_wang_coc') ]=])
+                    -- a flag of the player, player.dbAddFlag() is in player.lua, the quest actor has none
+                    uidRemoteCall(uid, [=[ player.dbAddFlag('done_wang_coc') ]=])
                     api.player.addItem(uid, SYS_GOLDNAME, 5000)
                 end,
             }
@@ -1290,11 +1290,11 @@ setQuestFSMTable(fsmName_persuade_librarian,
             return
             {
                 [SYS_ENTER] = function(uid, value)
-                    if uidRemoteCall(uid, [=[ return hasItem(getItemID('烧酒'), 0, 1) ]=]) then
+                    if uidRemoteCall(uid, [=[ return player.hasItem(getItemID('烧酒'), 0, 1) ]=]) then
                         dialog.post(uid, questPath,
                         {
                             '啊！又是你，你能不能离我远<t wrap="0">···</t>等等！这是烧酒的味道，好香啊！',
-                            string.format('这位%s，能不能给我喝口酒啊！', uidRemoteCall(uid, [=[ return getGender() ]=]) and '少侠' or '姑娘'),
+                            string.format('这位%s，能不能给我喝口酒啊！', uidRemoteCall(uid, [=[ return player.getGender() ]=]) and '少侠' or '姑娘'),
                         },
                         {
                             dialog.link('npc_give_soju', '拿去吧！'),
@@ -1498,7 +1498,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                 end,
 
                 npc_guard_3_angry_1 = function(uid, value)
-                    dialog.post(uid, questPath, string.format('你还狡辩什么啊？你这个%s！', uidRemoteCall(uid, [=[ return getGender() ]=]) and '混小子' or '混丫头'),
+                    dialog.post(uid, questPath, string.format('你还狡辩什么啊？你这个%s！', uidRemoteCall(uid, [=[ return player.getGender() ]=]) and '混小子' or '混丫头'),
                     dialog.link('npc_guard_3_angry_2', '你千万不要误会呀！'))
                 end,
 
@@ -1542,8 +1542,8 @@ setQuestFSMTable(fsmName_persuade_librarian,
             return
             {
                 [SYS_ENTER] = function(uid, value)
-                    local hasSoju    = uidRemoteCall(uid, [=[ return hasItem(getItemID('烧酒'), 0, 1) ]=])
-                    local hasSoju_x5 = uidRemoteCall(uid, [=[ return hasItem(getItemID('烧酒'), 0, 5) ]=])
+                    local hasSoju    = uidRemoteCall(uid, [=[ return player.hasItem(getItemID('烧酒'), 0, 1) ]=])
+                    local hasSoju_x5 = uidRemoteCall(uid, [=[ return player.hasItem(getItemID('烧酒'), 0, 5) ]=])
 
                     if not hasSoju then
                         dialog.post(uid, questPath, '快去买啊！1个金币还不够吗？',
@@ -1973,7 +1973,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
         [[
             local playerUID, askedGold, questUID, questName = ...
             local questPath = {SYS_EPUID, questName}
-            local currGold = uidRemoteCall(playerUID, [=[ return getGold() ]=])
+            local currGold = uidRemoteCall(playerUID, [=[ return player.getGold() ]=])
             local dialog = require('include.dialog')
 
             if currGold >= askedGold then
@@ -1992,8 +1992,8 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                 uidRemoteCall(playerUID, askedGold,
                 [=[
                     local askedGold = ...
-                    removeItem(getItemID(SYS_GOLDNAME), 0, askedGold)
-                    addItem(getItemID('毒蛇牙齿'), 10)
+                    player.removeItem(getItemID(SYS_GOLDNAME), 0, askedGold)
+                    player.addItem(getItemID('毒蛇牙齿'), 10)
                 ]=])
 
             else
@@ -2097,7 +2097,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     dialog.post(uid, questPath, '我是看药剂师的面子才免费的！东西都在这儿快快拿去，赶紧返回<t color="red">比奇省</t>吧！',
                     dialog.link(SYS_EXIT, '好的'))
 
-                    uidRemoteCall(uid, [=[ addItem(getItemID('毒蛇牙齿'), 10) ]=])
+                    uidRemoteCall(uid, [=[ player.addItem(getItemID('毒蛇牙齿'), 10) ]=])
                 end,
             }
         ]])
@@ -2186,11 +2186,11 @@ uidRemoteCall(getNPCharUID('比奇县_0', '王大人_1'), getUID(), getQuestName
     npchar.setQuestHandler(questName,
     {
         [SYS_CHECKACTIVE] = function(uid)
-            return SYS_DEBUG or uidRemoteCall(uid, [=[ return dbHasFlag('done_wang_book') ]=])
+            return SYS_DEBUG or uidRemoteCall(uid, [=[ return player.dbHasFlag('done_wang_book') ]=])
         end,
 
         [SYS_ENTER] = function(uid, value)
-            local level = uidRemoteCall(uid, [=[ return getLevel() ]=])
+            local level = uidRemoteCall(uid, [=[ return player.getLevel() ]=])
             if level < 9 then
                 dialog.post(uid, questPath, '我要托付你帮我办点事情，但是现在的你好象还有点应付不了。再去好好修炼一下，等级达到9级的时候才能够得到我的信任让我把这件事情交给你去做。',
                 dialog.link(SYS_EXIT, '退出'))

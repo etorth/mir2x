@@ -80,7 +80,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
             uidRemoteCall(uid, value,
             [=[
                 local dstStr = ...
-                spaceMove(load('return' .. dstStr)())
+                player.spaceMove(load('return' .. dstStr)())
             ]=])
 
             api.player.addItem(uid, '制魔宝玉')
@@ -89,7 +89,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
         npc_test_random_move = function(uid, value)
             local i = 1
             while i < 10000 do
-                local done, firstRes = pcall(uidRemoteCall, uid, [=[ return randomMove() ]=])
+                local done, firstRes = pcall(uidRemoteCall, uid, [=[ return player.randomMove() ]=])
                 if done then
                     if firstRes ~= nil then
                         i = i + 1
@@ -103,12 +103,12 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
         end,
 
         npc_test_add_view_range = function(uid, value)
-            local viewRange = uidRemoteCall(uid, [=[ return addViewRange(1) ]=])
+            local viewRange = uidRemoteCall(uid, [=[ return player.addViewRange(1) ]=])
             api.player.postString(uid, '当前视野：%d', viewRange)
         end,
 
         npc_test_sub_view_range = function(uid, value)
-            local viewRange = uidRemoteCall(uid, [=[ return addViewRange(-1) ]=])
+            local viewRange = uidRemoteCall(uid, [=[ return player.addViewRange(-1) ]=])
             api.player.postString(uid, '当前视野：%d', viewRange)
         end,
 
@@ -116,8 +116,8 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
             -- cycles 褐色马, 白马, 黑马
             local horse = uidRemoteCall(uid,
             [=[
-                local horse = getHorse() % 3 + 1
-                setHorse(horse)
+                local horse = player.getHorse() % 3 + 1
+                player.setHorse(horse)
                 return horse
             ]=])
             api.player.postString(uid, '你获得了坐骑：%s，按ALT+M上马或下马', ({'褐色马', '白马', '黑马'})[horse])
@@ -126,7 +126,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
         npc_test_deliver_iterms = function(uid, value)
             uidRemoteCall(uid,
             [=[
-                deliverItem(getItemID(SYS_GOLDNAME), 1000)
+                player.deliverItem(getItemID(SYS_GOLDNAME), 1000)
             ]=])
         end,
 

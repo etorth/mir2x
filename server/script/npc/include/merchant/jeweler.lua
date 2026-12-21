@@ -121,19 +121,19 @@ function jeweler.setJeweler(spec)
                 local restored = uidRemoteCall(uid, oldItemIDs, rewardIDs, jeweler.RUST_PRICE,
                 [[
                     local oldItemIDs, rewardIDs, price = ...
-                    if getGold() < price then
+                    if player.getGold() < price then
                         return 0
                     end
                     for index, itemID in ipairs(oldItemIDs) do
-                        if hasItem(itemID, 0, 1) then
-                            if not removeItem(itemID, 0, 1) then
+                        if player.hasItem(itemID, 0, 1) then
+                            if not player.removeItem(itemID, 0, 1) then
                                 return 0
                             end
-                            if not removeGold(price) then
-                                addItem(itemID, 1)
+                            if not player.removeGold(price) then
+                                player.addItem(itemID, 1)
                                 return 0
                             end
-                            addItem(rewardIDs[index], 1)
+                            player.addItem(rewardIDs[index], 1)
                             return index
                         end
                     end
@@ -170,11 +170,11 @@ function jeweler.setJeweler(spec)
             local status = uidRemoteCall(uid, oldItemIDs, jeweler.RUST_PRICE,
             [[
                 local oldItemIDs, price = ...
-                if getGold() < price then
+                if player.getGold() < price then
                     return -1
                 end
                 for _, itemID in ipairs(oldItemIDs) do
-                    if hasItem(itemID, 0, 1) then
+                    if player.hasItem(itemID, 0, 1) then
                         return 1
                     end
                 end

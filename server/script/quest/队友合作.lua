@@ -56,7 +56,7 @@ setQuestFSMTable(
                 local monsterName = getMonsterName(uidf.getMonsterID(monsterUID))
                 if monsterName then
                     killCount = killCount + 1
-                    postString([=[任务『%s』正在进行中，消灭一只%s，你已经消灭%d只怪物。]=], questName, monsterName, killCount)
+                    player.postString([=[任务『%s』正在进行中，消灭一只%s，你已经消灭%d只怪物。]=], questName, monsterName, killCount)
 
                     if killCount >= 5 then
                         sendNotify(threadAddress, true)
@@ -67,7 +67,7 @@ setQuestFSMTable(
         ]])
 
         if waitNotify(30 * 1000) then
-            uidRemoteCall(uid, [[ postString([=[挑战成功！]=]) ]])
+            uidRemoteCall(uid, [[ player.postString([=[挑战成功！]=]) ]])
             setQuestState{uid=uid, state=SYS_DONE}
 
         else
@@ -75,7 +75,7 @@ setQuestFSMTable(
             [[
                 local triggerKey = ...
                 player.deleteTrigger(triggerKey)
-                postString([=[30秒已过，你超时了，挑战失败。]=])
+                player.postString([=[30秒已过，你超时了，挑战失败。]=])
             ]])
             setQuestState{uid=uid, state='quest_failed'}
         end
@@ -92,9 +92,9 @@ setQuestFSMTable(
             [[
                 local deadPlayerUID, questName = ...
                 if deadPlayerUID == getUID() then
-                    postString([=[你死了，任务『%s』终止。]=], questName)
+                    player.postString([=[你死了，任务『%s』终止。]=], questName)
                 else
-                    postString([=[你的队友『%s』死了，任务『%s』终止。]=], api.player.getName(deadPlayerUID), questName)
+                    player.postString([=[你的队友『%s』死了，任务『%s』终止。]=], api.player.getName(deadPlayerUID), questName)
                 end
             ]])
 
@@ -134,7 +134,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '士官_1'), getUID(), getQuestName(),
                 dialog.link(SYS_EXIT, '退出'))
 
             else
-                local teamLeader = uidRemoteCall(uid, [=[ return getTeamLeader() ]=])
+                local teamLeader = uidRemoteCall(uid, [=[ return player.getTeamLeader() ]=])
                 if not teamLeader then
                     dialog.post(uid, questPath, '请先组建一个队伍',
                     dialog.link(SYS_EXIT, '退出'))
@@ -144,7 +144,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '士官_1'), getUID(), getQuestName(),
                     dialog.link(SYS_EXIT, '退出'))
 
                 else
-                    local teamMemberList = uidRemoteCall(uid, [=[ return getTeamMemberList() ]=])
+                    local teamMemberList = uidRemoteCall(uid, [=[ return player.getTeamMemberList() ]=])
                     if #teamMemberList >= 2 then
                         dialog.post(uid, questPath, '你拥有一个队伍，愿意接受任务吗？',
                         {
@@ -152,7 +152,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '士官_1'), getUID(), getQuestName(),
                             dialog.link(SYS_EXIT, '退出'),
                         })
 
-                    elseif uidRemoteCall(uid, [=[ return getLevel() ]=]) < 7 then
+                    elseif uidRemoteCall(uid, [=[ return player.getLevel() ]=]) < 7 then
                         dialog.post(uid, questPath, '你的等级太低，请至少添加一名队友结队冒险，或者升到7级再来找我。',
                         dialog.link(SYS_EXIT, '退出'))
 

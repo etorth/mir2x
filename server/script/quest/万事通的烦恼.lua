@@ -6,7 +6,7 @@ addQuestTrigger(SYS_ON_LEVELUP, function(playerUID, oldLevel, newLevel)
         uidRemoteCall(playerUID, newLevel,
         [[
             local newLevel = ...
-            postString([=[恭喜你升到%d级，快去找道馆的万拍子看看，他好像正需要人帮忙。]=], newLevel)
+            player.postString([=[恭喜你升到%d级，快去找道馆的万拍子看看，他好像正需要人帮忙。]=], newLevel)
         ]])
     end
 end)
@@ -31,7 +31,7 @@ setQuestFSMTable(
             local questUID = ...
             player.addTrigger(SYS_ON_KILL, function(monsterUID)
                 if uidf.isMonster(monsterUID, '钉耙猫') then
-                    postString([=[已经消灭一只钉耙猫，去找万拍子交谈获取礼物。]=])
+                    player.postString([=[已经消灭一只钉耙猫，去找万拍子交谈获取礼物。]=])
                     uidRemoteCall(questUID, getUID(),
                     [=[
                         local playerUID = ...
@@ -94,8 +94,8 @@ setQuestFSMTable(
 
                     uidRemoteCall(uid,
                     [=[
-                        addItem(getItemID('铁剑'), 1)
-                        addItem(getItemID('太阳水'), 5)
+                        player.addItem(getItemID('铁剑'), 1)
+                        player.addItem(getItemID('太阳水'), 5)
                     ]=])
                 end,
             }
@@ -115,7 +115,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '万事通_1'), getUID(), getQuestName(),
             local level, hasDoneFlag = uidRemoteCall(uid, questDoneFlag,
             [=[
                 local questDoneFlag = ...
-                return getLevel(), dbHasFlag(questDoneFlag)
+                return player.getLevel(), player.dbHasFlag(questDoneFlag)
             ]=])
 
             if level < minQuestLevel or hasDoneFlag then
@@ -136,7 +136,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '万事通_1'), getUID(), getQuestName(),
         end,
 
         [SYS_ENTER] = function(uid, value)
-            dialog.post(uid, questPath, string.format('我万拍子近日愁眉苦脸，都是被那城门外的<t color="red">钉耙猫</t>害的啊！少侠你已经<t color="green">%d</t>级了，愿意帮助老夫吗？', uidRemoteCall(uid, [=[ return getLevel() ]=])),
+            dialog.post(uid, questPath, string.format('我万拍子近日愁眉苦脸，都是被那城门外的<t color="red">钉耙猫</t>害的啊！少侠你已经<t color="green">%d</t>级了，愿意帮助老夫吗？', uidRemoteCall(uid, [=[ return player.getLevel() ]=])),
             {
                 dialog.link('npc_accept_quest', '同意'),
                 dialog.link(SYS_EXIT, '退出'),
@@ -153,7 +153,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '万事通_1'), getUID(), getQuestName(),
             uidRemoteCall(uid, questDoneFlag,
             [=[
                 local questDoneFlag = ...
-                dbAddFlag(questDoneFlag)
+                player.dbAddFlag(questDoneFlag)
             ]=])
         end,
     })

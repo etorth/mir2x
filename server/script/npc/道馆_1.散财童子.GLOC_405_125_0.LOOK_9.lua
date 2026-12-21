@@ -41,7 +41,7 @@ npchar.setEventHandler(
 
         local i = 1
         while i < 100 do
-            local done, firstRes = pcall(uidRemoteCall, uid, [[ return randomMove() ]])
+            local done, firstRes = pcall(uidRemoteCall, uid, [[ return player.randomMove() ]])
             if done then
                 if firstRes ~= nil then
                     i = i + 1
@@ -56,10 +56,10 @@ npchar.setEventHandler(
 
     -- the loop runs in the player, keeps going after the player goes 离线挂机
     npc_goto_auto_attack = function(uid, value)
-        uidRemoteCall(uid, [[ startAutoAttack() ]])
+        uidRemoteCall(uid, [[ player.startAutoAttack() ]])
     end,
 
     npc_goto_stop_auto_attack = function(uid, value)
-        uidRemoteCall(uid, [[ stopAutoAttack() ]])
+        uidRemoteCall(uid, [[ player.stopAutoAttack() ]])
     end,
 })
