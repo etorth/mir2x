@@ -43,7 +43,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
     local questPath = {SYS_EPQST, questName}
     local dialog = require('include.dialog')
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_ENTER] = function(uid, value)
             dialog.post(uid, questPath,
@@ -60,7 +60,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
                 dialog.link('npc_test_add_view_range', '增加视野'),
                 dialog.link('npc_test_sub_view_range', '减少视野'),
                 dialog.link('npc_test_horse', '测试坐骑'),
-                getNPCMapLocXML("event", {id="npc_test_switch_map", close="1"}),
+                npchar.getNPCMapLocXML("event", {id="npc_test_switch_map", close="1"}),
                 dialog.link(SYS_EXIT, '退出'),
             })
         end,

@@ -90,7 +90,7 @@ function skillteacher.setTeacher(args)
     local handler = {}
 
     handler[SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, args.redName or '跟你这种人我无话可说。',
             dialog.link(SYS_EXIT, '结束'))
             return
@@ -198,7 +198,7 @@ function skillteacher.setTeacher(args)
         dialog.link(SYS_EXIT, '结束'))
     end
 
-    setEventHandler(handler)
+    npchar.setEventHandler(handler)
 end
 
 return skillteacher

@@ -1,5 +1,5 @@
 local dialog = require('include.dialog')
-setNPCSell({
+npchar.setNPCSell({
     '木剑',
     '匕首',
     '青铜剑',
@@ -15,16 +15,16 @@ local invop = require('npc.include.invop')
 local weaponTypeList = {'武器'}
 local tradeGold = 200
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, '我不愿意和你这样丧尽天良的人进行交易。',
             dialog.link(SYS_EXIT, '关闭'))
         else
             dialog.post(uid,
             {
-                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', getSubukGuildName()),
+                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', npchar.getSubukGuildName()),
                 '这里是道馆寄存武器的地方，你需要什么武器吗？',
             },
             {
@@ -45,7 +45,7 @@ setEventHandler(
             '你想要买什么武器？',
         },
         dialog.link(SYS_ENTER, '前一步'))
-        uidPostSell(uid)
+        npchar.uidPostSell(uid)
     end,
 
     ["npc_goto_trade"] = function(uid, value)

@@ -548,7 +548,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(),
     local questPath = {SYS_EPQST, questName}
     local dialog = require('include.dialog')
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_LABEL] = '修炼野蛮冲撞',
 
@@ -586,7 +586,7 @@ local weaponShopCode =
     local questPath = {SYS_EPQST, questName}
     local dialog = require('include.dialog')
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_LABEL] = '聊聊装备',
 
@@ -639,7 +639,7 @@ local armorShopCode =
     local questPath = {SYS_EPQST, questName}
     local dialog = require('include.dialog')
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_LABEL] = '聊聊装备',
 

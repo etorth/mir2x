@@ -1,5 +1,5 @@
 local dialog = require('include.dialog')
-setNPCSell({
+npchar.setNPCSell({
     '金创药（小）',
     '魔法药（小）',
     '金创药（中）',
@@ -16,16 +16,16 @@ local invop = require('npc.include.invop')
 local potionTypeList = {'恢复药水'}
 local tradeGold = 20
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, '我不愿意和你这样丧尽天良的人进行交易。',
             dialog.link(SYS_EXIT, '关闭'))
         else
             dialog.post(uid,
             {
-                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', getSubukGuildName()),
+                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', npchar.getSubukGuildName()),
                 '我是在这里学习药学的研修生，你需要什么东西？',
             },
             {
@@ -40,7 +40,7 @@ setEventHandler(
     ["npc_goto_1"] = function(uid, value)
         dialog.post(uid, '请挑选你所需要的药和用量。',
         dialog.link(SYS_ENTER, '前一步'))
-        uidPostSell(uid)
+        npchar.uidPostSell(uid)
     end,
 
     ["npc_goto_2"] = function(uid, value)

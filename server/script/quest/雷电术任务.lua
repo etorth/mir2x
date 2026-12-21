@@ -271,7 +271,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
     -- of it only comes with the level
     local blurb = [=[雷电术是在敌人的头上<t color="red">放射雷电，使他们受到惨重破坏的强大魔法</t>。一次只可以攻击一个物体，启动时间有些长，但是破坏力非常大。]=]
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_LABEL] = '修炼雷电术',
 

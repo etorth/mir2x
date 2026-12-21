@@ -13,10 +13,10 @@ local greet =
     '你收集材料过来的话我给你制作吧。我想让大家知道我的喜悦<t wrap="0">···</t>哈哈',
 }
 
-setEventHandler
+npchar.setEventHandler
 {
     [SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, '不良的朋友啊<t wrap="0">···</t>马上在我面前消失<t wrap="0">···</t>',
             dialog.link(SYS_EXIT, '结束'))
             return

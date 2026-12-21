@@ -13,10 +13,10 @@ local greet =
     '想制作药的话去找比奇县的老黄和沙漠土城的老郑吧。',
 }
 
-setEventHandler
+npchar.setEventHandler
 {
     [SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, '跟你这种人我无话可说。',
             dialog.link(SYS_EXIT, '结束'))
             return

@@ -223,7 +223,7 @@ end
 
 local function registerTargetResponse(playerUID, targetIndex)
     local target = targetNPCList[targetIndex]
-    local npcUID = getNPCharUID(target.map, target.npc)
+    local npcUID = npchar.getNPCharUID(target.map, target.npc)
 
     if not npcUID then
         fatalPrintf('Daily quest target not found: map=%s, npc=%s', target.map, target.npc)
@@ -236,7 +236,7 @@ local function registerTargetResponse(playerUID, targetIndex)
         local dialog = require('include.dialog')
         local questPath = {SYS_EPUID, QUEST_NAME}
 
-        setUIDQuestHandler(playerUID, QUEST_NAME,
+        npchar.setUIDQuestHandler(playerUID, QUEST_NAME,
         {
             [SYS_LABEL] = '送达消息',
             [SYS_ENTER] = function(uid, args)
@@ -263,7 +263,7 @@ local function registerTargetResponse(playerUID, targetIndex)
                     return true, completedCount + 1
                 ]=])
 
-                deleteUIDQuestHandler(uid, QUEST_NAME)
+                npchar.deleteUIDQuestHandler(uid, QUEST_NAME)
                 if not completed then
                     dialog.post(uid, questPath, '这件事情已经处理过了。',
                     dialog.link(SYS_EXIT, '结束'))

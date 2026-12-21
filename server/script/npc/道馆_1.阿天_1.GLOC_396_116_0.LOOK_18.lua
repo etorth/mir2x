@@ -4,12 +4,12 @@ local invop = require('npc.include.invop')
 local secureGold = 20
 local secureTypeList = {'恢复药水', '武器', '药粉', '传送卷轴', '技能书', '护身符', '头盔', '戒指', '手镯', '项链', '衣服', '鞋'}
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
         dialog.post(uid,
         {
-            string.format('这里是沙巴克城<t color="red">%s</t>行会的领地。', getSubukGuildName()),
+            string.format('这里是沙巴克城<t color="red">%s</t>行会的领地。', npchar.getSubukGuildName()),
             '贫道是仓库管理员，需要的话，可以把东西暂时寄存在我这里。',
         },
         {
@@ -40,12 +40,12 @@ setEventHandler(
     ["npc_goto_secure_commit"] = function(uid, value)
         local itemID, seqID = invop.parseItemString(value)
 
-        if uidQueryGold(uid) < secureGold then
+        if npchar.uidQueryGold(uid) < secureGold then
             dialog.post(uid, string.format('保管费要%d金币，你带的钱不够。', secureGold),
             dialog.link(SYS_ENTER, '前一步'))
 
-        elseif uidRemoveGold(uid, secureGold) then
-            uidSecureItem(uid, itemID, seqID)
+        elseif npchar.uidRemoveGold(uid, secureGold) then
+            npchar.uidSecureItem(uid, itemID, seqID)
             dialog.post(uid, '已经放好了。',
             dialog.link(SYS_ENTER, '前一步'))
         end
@@ -56,7 +56,7 @@ setEventHandler(
     ["npc_goto_get_back"] = function(uid, value)
         dialog.post(uid, '你想找什么，看了目录以后再决定吧。',
         dialog.link(SYS_ENTER, '前一步'))
-        uidShowSecuredItemList(uid)
+        npchar.uidShowSecuredItemList(uid)
     end,
 
     ["npc_goto_set_password"] = function(uid, value)
@@ -66,7 +66,7 @@ setEventHandler(
     end,
 
     ["npc_goto_get_set_password_1"] = function(uid, value)
-        uidRemoteCall(uid, getNPCFullName(), value,
+        uidRemoteCall(uid, npchar.getNPCFullName(), value,
         [[
             local npcName, password = ...
             if not _G.RSVD_NAME_firstPasswordInput then
@@ -81,7 +81,7 @@ setEventHandler(
     end,
 
     ["npc_goto_get_set_password_2"] = function(uid, value)
-        local firstInput = uidRemoteCall(uid, getNPCFullName(),
+        local firstInput = uidRemoteCall(uid, npchar.getNPCFullName(),
         [[
             local npcName = ...
             return _G.RSVD_NAME_firstPasswordInput[npcName]
@@ -101,7 +101,7 @@ setEventHandler(
             })
         end
 
-        uidRemoteCall(uid, getNPCFullName(),
+        uidRemoteCall(uid, npchar.getNPCFullName(),
         [[
             local npcName = ...
             _G.RSVD_NAME_firstPasswordInput[npcName] = nil

@@ -284,7 +284,7 @@ uidRemoteCall(getNPCharUID('毒蛇山谷_2', '蛇谷老太_1'), getUID(), getQue
     local questPath = {SYS_EPQST, questName}
     local dialog = require('include.dialog')
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_CHECKACTIVE] = function(uid)
             return api.quest.getState(questUID, {uid=uid}) == nil

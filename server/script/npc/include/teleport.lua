@@ -8,21 +8,21 @@ function tp.uidReqSpaceMove(uid, mapName, x, y, gold, level)
     assertType(gold, 'integer')
     assertType(level, 'integer')
 
-    if gold > 0 and gold > uidQueryGold(uid) then
+    if gold > 0 and gold > npchar.uidQueryGold(uid) then
         dialog.post(uid, string.format('你没有%d金币！', gold),
         dialog.link(SYS_EXIT, '关闭', {close = false}))
         return
     end
 
-    if level > 0 and level > uidQueryLevel(uid) then
+    if level > 0 and level > npchar.uidQueryLevel(uid) then
         dialog.post(uid, string.format('你还没达到%d级！', level),
         dialog.link(SYS_EXIT, '关闭', {close = false}))
         return
     end
 
-    if uidSpaceMove(uid, mapName, x, y) then
+    if npchar.uidSpaceMove(uid, mapName, x, y) then
         if gold > 0 then
-            uidRemoveGold(uid, gold)
+            npchar.uidRemoveGold(uid, gold)
         end
     end
 end
@@ -66,9 +66,9 @@ function tp.setTeleport(titlePar, dst)
                 table.insert(dstParList, '')
             else
                 if type(d.map) ~= 'string' then
-                    addLog(LOGTYPE_WARNING, 'ignore invalid map: npc = %s', getNPCName())
+                    addLog(LOGTYPE_WARNING, 'ignore invalid map: npc = %s', npchar.getNPCName())
                 elseif type(d.x) ~= 'number' or type(d.y) ~= 'number' then
-                    addLog(LOGTYPE_WARNING, 'ignore invalid map location: npc = %s, map = %s', getNPCName(), d.map)
+                    addLog(LOGTYPE_WARNING, 'ignore invalid map location: npc = %s, map = %s', npchar.getNPCName(), d.map)
                 else
                     local gold = argDefault(d.gold, 0)
                     local level = argDefault(d.level, 0)
@@ -124,7 +124,7 @@ function tp.setTeleport(titlePar, dst)
         dialog.post(uid, titleText,
         choices)
     end
-    setEventHandler(processHandle)
+    npchar.setEventHandler(processHandle)
 end
 
 return tp

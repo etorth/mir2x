@@ -34,7 +34,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         dialog.link(SYS_EXIT, '结束'))
     end
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_LABEL] = '修炼治愈术',
 

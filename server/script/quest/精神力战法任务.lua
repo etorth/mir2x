@@ -247,7 +247,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
     -- he opens with this whether or not you qualify
     local pitch = [=[精神力战法是剑术造诣很深的某个先辈故人创造的<t color="red">为了道士的剑法</t>。道士们终究是比战士们力量弱，如果不学习精神力战法，放弃<t color="red">直接进攻</t>还是好些。]=]
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_LABEL] = '修炼精神力战法',
 

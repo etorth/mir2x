@@ -30,7 +30,7 @@ local butcher = {}
 
 -- @NPC_MeatHelp, the same answer in every shop that has it
 function butcher.MEAT_HELP(uid)
-    local name = uidQueryName(uid)
+    local name = npchar.uidQueryName(uid)
     return
     {
         '可以通过屠宰鸡，鹿，羊，狼等动物获取肉。',
@@ -67,11 +67,11 @@ function butcher.setButcher(spec)
     end
 
     if spec.goods then
-        setNPCSell(spec.goods)
+        npchar.setNPCSell(spec.goods)
         table.insert(menu, dialog.link('npc_buy', spec.buyLabel or '买', {suffix = spec.buySuffix or label}))
         handler.npc_buy = function(uid, value)
             dialog.post(uid, spec.buyText or {'请挑选你想要的商品。'}, back)
-            uidPostSell(uid)
+            npchar.uidPostSell(uid)
         end
     end
 
@@ -110,7 +110,7 @@ function butcher.setButcher(spec)
         end
     end
     handler[SYS_ALLOWREDNAME] = true
-    setEventHandler(handler)
+    npchar.setEventHandler(handler)
     return handler
 end
 

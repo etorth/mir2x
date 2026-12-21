@@ -100,7 +100,7 @@ function buyer.setBuyer(spec)
         end
     end
     handler[SYS_ALLOWREDNAME] = true
-    setEventHandler(handler)
+    npchar.setEventHandler(handler)
     return handler
 end
 

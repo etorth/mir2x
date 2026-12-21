@@ -241,7 +241,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '金氏_1'), getUID(), getQuestName(),
     local questPath = {SYS_EPQST, questName}
     local dialog = require('include.dialog')
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_CHECKACTIVE] = function(uid)
             if api.player.getLevel(uid) < minQuestLevel then

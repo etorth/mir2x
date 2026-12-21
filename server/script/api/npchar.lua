@@ -20,7 +20,7 @@ function npchar.runHandler(npcUID, playerUID, eventPath, event, value)
     uidRemoteCall(npcUID, playerUID, eventPath, event, value,
     [[
         local playerUID, eventPath, event, value = ...
-        runEventHandler(playerUID, eventPath, event, value)
+        npchar.runEventHandler(playerUID, eventPath, event, value)
     ]])
 end
 return npchar

@@ -4,16 +4,16 @@ local invop = require('npc.include.invop')
 local materialTypeList = {'道具'}
 local tradeGold = 30
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, '我不愿意和你这样丧尽天良的人进行交易。',
             dialog.link(SYS_EXIT, '关闭'))
         else
             dialog.post(uid,
             {
-                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', getSubukGuildName()),
+                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', npchar.getSubukGuildName()),
                 '欢迎光临，我收购蚂蚁卵或者骷髅骨之类的材料。',
             },
             {

@@ -1222,7 +1222,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '比奇城城主_1'), getUID(), getQue
     local questPath = {SYS_EPQST, questName}
     local dialog = require('include.dialog')
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_CHECKACTIVE] = function(uid)
             return api.quest.getState(questUID, {uid=uid}) == nil

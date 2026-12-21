@@ -81,7 +81,7 @@ function dialog.post(uid, arg1, arg2, arg3)
     end
 
     table.insert(xml, '</layout>')
-    uidPostXML(uid, eventPath, '%s', table.concat(xml, '\n'))
+    npchar.uidPostXML(uid, eventPath, '%s', table.concat(xml, '\n'))
 end
 
 function dialog.guardRedName(callback, text, exitLabel)
@@ -94,7 +94,7 @@ function dialog.guardRedName(callback, text, exitLabel)
     assertType(exitLabel, 'function', 'string', 'nil')
 
     return function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             if type(exitLabel) == 'function' then
                 exitLabel = assertType(exitLabel(uid), 'string')
             elseif exitLabel == nil then

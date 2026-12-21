@@ -17,13 +17,13 @@ do
         itemID = itemID + 1
     end
 
-    setNPCSell(itemNameList)
+    npchar.setNPCSell(itemNameList)
 end
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        dialog.post(uid, string.format('客官%s你好我是%s，我这里有所有的物品哦！<emoji id="0"/>', uidQueryName(uid), getNPCName()),
+        dialog.post(uid, string.format('客官%s你好我是%s，我这里有所有的物品哦！<emoji id="0"/>', npchar.uidQueryName(uid), npchar.getNPCName()),
         {
             dialog.link('event_post_sell', '购买'),
             dialog.link(SYS_EXIT, '关闭'),
@@ -31,6 +31,6 @@ setEventHandler(
     end,
 
     ["event_post_sell"] = function(uid, value)
-        uidPostSell(uid)
+        npchar.uidPostSell(uid)
     end,
 })

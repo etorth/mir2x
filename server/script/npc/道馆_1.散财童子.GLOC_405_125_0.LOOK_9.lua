@@ -1,8 +1,8 @@
 local dialog = require('include.dialog')
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        dialog.post(uid, string.format('客官%s你好我是%s，欢迎领取礼物！<emoji id="0"/>', uidQueryName(uid), getNPCName()),
+        dialog.post(uid, string.format('客官%s你好我是%s，欢迎领取礼物！<emoji id="0"/>', npchar.uidQueryName(uid), npchar.getNPCName()),
         {
             dialog.link('npc_goto_1', '领取金币'),
             dialog.link('npc_goto_2', '领取装备'),
@@ -15,11 +15,11 @@ setEventHandler(
 
     ["npc_goto_1"] = function(uid, value)
         local currTime = getAbsTime()
-        local lastTime = argDefault(uidDBGetKey(uid, 'fld_time'), 0)
+        local lastTime = argDefault(npchar.uidDBGetKey(uid, 'fld_time'), 0)
 
         if currTime > lastTime + 10 then
-            uidGrantGold(uid, 1000000)
-            uidDBSetKey(uid, 'fld_time', currTime)
+            npchar.uidGrantGold(uid, 1000000)
+            npchar.uidDBSetKey(uid, 'fld_time', currTime)
         else
             dialog.post(uid, '你刚刚领取过金币了，请稍后再来！<emoji id="1"/>',
             {
@@ -30,9 +30,9 @@ setEventHandler(
     end,
 
     ["npc_goto_2"] = function(uid, value)
-        uidGrant(uid, '斩马刀', 2)
-        uidGrant(uid, '五彩鞋', 1)
-        uidGrant(uid, '井中月', 1)
+        npchar.uidGrant(uid, '斩马刀', 2)
+        npchar.uidGrant(uid, '五彩鞋', 1)
+        npchar.uidGrant(uid, '井中月', 1)
     end,
 
     npc_goto_random_move = function(uid, value)

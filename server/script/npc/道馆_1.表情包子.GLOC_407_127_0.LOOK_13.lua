@@ -1,5 +1,5 @@
 local dialog = require('include.dialog')
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
         -- set 0 : 0 ~ 129
@@ -16,7 +16,7 @@ setEventHandler(
 
         dialog.post(uid,
         {
-            string.format('客官%s你好我是%s，我展示所有表情包子！<emoji id="0"/>', uidQueryName(uid), getNPCName()),
+            string.format('客官%s你好我是%s，我展示所有表情包子！<emoji id="0"/>', npchar.uidQueryName(uid), npchar.getNPCName()),
             table .concat(emojis, ' '),
         },
         dialog.link(SYS_EXIT, '关闭'))

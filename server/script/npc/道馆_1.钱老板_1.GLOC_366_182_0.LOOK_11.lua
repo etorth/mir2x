@@ -5,7 +5,7 @@ butcher.setButcher
 {
     greet =
     {
-        '这里是沙巴克城<t color="red">' .. getSubukGuildName() .. '</t><t color="red">行会的领地。</t>',
+        '这里是沙巴克城<t color="red">' .. npchar.getSubukGuildName() .. '</t><t color="red">行会的领地。</t>',
         '你是来卖肉的？',
     },
 

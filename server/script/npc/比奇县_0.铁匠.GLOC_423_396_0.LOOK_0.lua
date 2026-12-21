@@ -1,6 +1,6 @@
 local dialog = require('include.dialog')
 
-setNPCSell({'破山剑', '旋风流星刀', '破魂'})
+npchar.setNPCSell({'破山剑', '旋风流星刀', '破魂'})
 
 local function randomHeadString()
     if math.random(0, 1) == 0 then
@@ -10,10 +10,10 @@ local function randomHeadString()
     end
 end
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        dialog.post(uid, string.format('客官%s你好我是%s，%s<emoji id="0"/>', uidQueryName(uid), getNPCName(), randomHeadString()),
+        dialog.post(uid, string.format('客官%s你好我是%s，%s<emoji id="0"/>', npchar.uidQueryName(uid), npchar.getNPCName(), randomHeadString()),
         {
             dialog.link('event_post_sell', '购买武器'),
             dialog.link(SYS_EXIT, '关闭'),
@@ -21,6 +21,6 @@ setEventHandler(
     end,
 
     ["event_post_sell"] = function(uid, value)
-        uidPostSell(uid)
+        npchar.uidPostSell(uid)
     end,
 })

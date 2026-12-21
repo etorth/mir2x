@@ -82,11 +82,11 @@ function bookseller.setBookseller(spec)
     local handler = {}
 
     if spec.goods then
-        setNPCSell(spec.goods)
+        npchar.setNPCSell(spec.goods)
         table.insert(menu, dialog.link('npc_buy', spec.buyLabel or '购买', {suffix = spec.buySuffix or label}))
         handler.npc_buy = function(uid, value)
             dialog.post(uid, spec.buyText or {'请挑选你想要的书。'}, back)
-            uidPostSell(uid)
+            npchar.uidPostSell(uid)
         end
     end
 
@@ -192,7 +192,7 @@ function bookseller.setBookseller(spec)
         end
     end
     handler[SYS_ALLOWREDNAME] = true
-    setEventHandler(handler)
+    npchar.setEventHandler(handler)
     return handler
 end
 

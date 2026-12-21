@@ -3,10 +3,10 @@ local invop = require('npc.include.invop')
 
 local weaponTypeList = {'武器'}
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, '我不想和你这种坏人做生意。',
             dialog.link(SYS_EXIT, '关闭'))
 

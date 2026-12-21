@@ -1,5 +1,5 @@
 local dialog = require('include.dialog')
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
         dialog.post(uid, '你是来卖肉的？',

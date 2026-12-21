@@ -72,7 +72,7 @@ The existing inventory operations still use mir2x pricing/durability rules,
 not the legacy percentage price multipliers or Volume/Hour replenishment.
 Do not infer buyback categories from the shop's stock.
 
-The server does not expose castle-war state and `getSubukGuildName()` is still
+The server does not expose castle-war state and `npchar.getSubukGuildName()` is still
 a server-side placeholder. Sabuk merchants therefore use their original
 peacetime dialog, evaluated on entry, rather than claiming a perpetual siege.
 

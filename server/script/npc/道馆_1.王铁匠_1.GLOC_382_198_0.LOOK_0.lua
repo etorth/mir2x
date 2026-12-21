@@ -3,10 +3,10 @@ local invop = require('npc.include.invop')
 
 local weaponTypeList = {'武器'}
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, '我不想和你这种坏人做生意。',
             dialog.link(SYS_EXIT, '关闭'))
         else
@@ -15,7 +15,7 @@ setEventHandler(
                 dialog.link('npc_goto_1', '修理', {suffix = '武器'}),
                 dialog.link('npc_goto_2', '特殊修理', {suffix = '武器'}),
                 dialog.link('npc_goto_3', '对今日的任务进行了解'),
-                dialog.link(getSubukGuildName(), '关闭', {close = true}),
+                dialog.link(npchar.getSubukGuildName(), '关闭', {close = true}),
             })
         end
     end,

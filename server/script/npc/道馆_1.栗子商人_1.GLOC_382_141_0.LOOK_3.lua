@@ -11,8 +11,8 @@ local function onSellChestnut(uid, chestnutName, currTagName, lastTagName)
         fatalPrintf('Invalid chestnut name: %s', tostring(chestnutName))
     end
 
-    if uidRemove(uid, chestnutName, 1) then
-        uidGrantGold(uid, priceTable[chestnutName])
+    if npchar.uidRemove(uid, chestnutName, 1) then
+        npchar.uidGrantGold(uid, priceTable[chestnutName])
         dialog.post(uid, string.format('请收下<t color="red">%d</t>金币', priceTable[chestnutName]),
         {
             dialog.link(currTagName, string.format('还卖其它的%s', chestnutName), {args = chestnutName}),
@@ -25,10 +25,10 @@ local function onSellChestnut(uid, chestnutName, currTagName, lastTagName)
     end
 end
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, '跟你这种人我无话可说。',
             dialog.link(SYS_EXIT, '关闭'))
         else

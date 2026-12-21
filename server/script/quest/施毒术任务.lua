@@ -280,7 +280,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
     -- and again as the whole of what he says if you turn him down
     local intro = [=[知道施毒术<t wrap="0">···</t>毒药实际上是药的一部分并不过分的事实吗？就像为了患者调制药材，毒药也是按照天时和地利使用不同调制方法的复杂东西。如果想学习使用毒药的施毒术，必然需要首先对<t color="red">毒药进行学习</t>。]=]
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_LABEL] = '修炼施毒术',
 

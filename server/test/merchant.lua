@@ -50,8 +50,8 @@ end
 function fatalPrintf(fmt, ...) error(string.format(fmt, ...)) end
 function getItemID(name) return itemIDs[name] end
 function getItemName(id) return assert(items[id]).name end
-function getNPCName() return 'test NPC' end
-function getSubukGuildName() return 'test guild' end
+function npchar.getNPCName() return 'test NPC' end
+function npchar.getSubukGuildName() return 'test guild' end
 function getTLSTable() return {} end
 function getNanoTstamp() return 0 end
 uidf = {
@@ -73,45 +73,45 @@ end
 
 -- Use the real NPC event dispatcher, mocking only its game-world dependencies.
 dofile('server/src/npchar.lua')
-local register = setEventHandler
+local register = npchar.setEventHandler
 local state, handler, captured
 function addLog(level, fmt, ...)
     assert(level == LOGTYPE_WARNING)
     table.insert(state.warnings, string.format(fmt, ...))
 end
-function setEventHandler(value)
+function npchar.setEventHandler(value)
     assert(handler == nil, 'registered handlers twice')
     register(value)
     handler = value
 end
-function setNPCSell(goods)
+function npchar.setNPCSell(goods)
     for _, name in ipairs(goods) do assert(getItemID(name), 'unknown stock: ' .. name) end
     state.goods = goods
 end
-function uidPostXML(uid, arg2, arg3, ...)
+function npchar.uidPostXML(uid, arg2, arg3, ...)
     if type(arg2) == 'table' then
         state.xml = string.format(arg3, ...)
     else
         state.xml = string.format(arg2, arg3, ...)
     end
 end
-function uidQueryRedName(uid) return state.red end
-function uidQueryName(uid) return 'test player' end
-function uidQueryGold(uid) return state.gold end
-function uidQueryItemDuration(uid, id, seq) return {5, 10} end
-function uidRepairItem(uid, id, seq, special)
+function npchar.uidQueryRedName(uid) return state.red end
+function npchar.uidQueryName(uid) return 'test player' end
+function npchar.uidQueryGold(uid) return state.gold end
+function npchar.uidQueryItemDuration(uid, id, seq) return {5, 10} end
+function npchar.uidRepairItem(uid, id, seq, special)
     state.repairs = state.repairs + 1
     state.special = special
     return true
 end
-function uidGrantGold(uid, gold) state.gold = state.gold + gold end
-function uidRemove(uid, item)
+function npchar.uidGrantGold(uid, gold) state.gold = state.gold + gold end
+function npchar.uidRemove(uid, item)
     state.removed = state.removed + 1
     return true
 end
-function uidPostSell(uid) state.purchases = state.purchases + 1 end
-function uidPostInvOpCost(uid, operation, id, seq, cost) state.cost = cost end
-function uidPostStartInvOp(uid, operation, query, commit, types)
+function npchar.uidPostSell(uid) state.purchases = state.purchases + 1 end
+function npchar.uidPostInvOpCost(uid, operation, id, seq, cost) state.cost = cost end
+function npchar.uidPostStartInvOp(uid, operation, query, commit, types)
     assert(type(handler[query]) == 'function' and type(handler[commit]) == 'function')
     assert(#types > 0)
     for _, kind in ipairs(types) do assert(itemTypes[kind], 'unknown inventory type: ' .. kind) end
@@ -256,7 +256,7 @@ for _, contract in ipairs(contracts) do
 end
 
 local function reset()
-    deleteEventHandler()
+    npchar.deleteEventHandler()
     handler, captured = nil, nil
     state = {gold = 10000, red = false, charges = 0, repairs = 0, purchases = 0, unbound = 0, removed = 0, inventory = {}, warnings = {}, remoteCalls = 0}
 end
@@ -721,7 +721,7 @@ for _, path in ipairs(arg) do
                 if type(greeting) == 'function' then greeting = greeting(1) end
                 for _, line in ipairs(greeting) do contains(line) end
             end
-            deleteQuestHandler(questName)
+            npchar.deleteQuestHandler(questName)
             questNPCCount = questNPCCount + 1
         end
         npcCount = npcCount + 1

@@ -118,7 +118,7 @@ local _RSVD_NAME_EPQST_eventHandlers = {}
 --    so when server reboot, all these tables of handlers need to be re-generated, this is done by quest system enter function
 local _RSVD_NAME_EPUID_eventHandlers = {}
 
-function uidSpaceMove(uid, map, x, y)
+function npchar.uidSpaceMove(uid, map, x, y)
     local mapID = nil
     if type(map) == 'string' then
         mapID = getMapID(map)
@@ -141,23 +141,23 @@ function uidSpaceMove(uid, map, x, y)
     ]])
 end
 
-function uidQueryName(uid)
+function npchar.uidQueryName(uid)
     return uidRemoteCall(uid, [[ return getName() ]])
 end
 
-function uidQueryRedName(uid)
+function npchar.uidQueryRedName(uid)
     return uidRemoteCall(uid, [[ return getRedName() ]])
 end
 
-function uidQueryLevel(uid)
+function npchar.uidQueryLevel(uid)
     return uidRemoteCall(uid, [[ return getLevel() ]])
 end
 
-function uidQueryGold(uid)
+function npchar.uidQueryGold(uid)
     return uidRemoteCall(uid, [[ return getGold() ]])
 end
 
-function uidRemove(uid, item, count)
+function npchar.uidRemove(uid, item, count)
     local itemID, seqID = convItemSeqID(item)
     if not itemID or itemID == 0 then
         fatalPrintf('invalid item: %s', tostring(item))
@@ -170,11 +170,11 @@ function uidRemove(uid, item, count)
     ]])
 end
 
-function uidRemoveGold(uid, count)
-    return uidRemove(uid, SYS_GOLDNAME, count)
+function npchar.uidRemoveGold(uid, count)
+    return npchar.uidRemove(uid, SYS_GOLDNAME, count)
 end
 
-function uidSecureItem(uid, itemID, seqID)
+function npchar.uidSecureItem(uid, itemID, seqID)
     uidRemoteCall(uid, itemID, seqID,
     [[
         local itemID, seqID = ...
@@ -182,12 +182,12 @@ function uidSecureItem(uid, itemID, seqID)
     ]])
 end
 
-function uidShowSecuredItemList(uid)
+function npchar.uidShowSecuredItemList(uid)
     uidRemoteCall(uid, [[ reportSecuredItemList() ]])
 end
 
 -- returns {currDuration, maxDuration}, or nil if the item doesn't exist or has no durability
-function uidQueryItemDuration(uid, itemID, seqID)
+function npchar.uidQueryItemDuration(uid, itemID, seqID)
     return uidRemoteCall(uid, itemID, seqID,
     [[
         local itemID, seqID = ...
@@ -195,7 +195,7 @@ function uidQueryItemDuration(uid, itemID, seqID)
     ]])
 end
 
-function uidRepairItem(uid, itemID, seqID, special)
+function npchar.uidRepairItem(uid, itemID, seqID, special)
     return uidRemoteCall(uid, itemID, seqID, special or false,
     [[
         local itemID, seqID, special = ...
@@ -203,7 +203,7 @@ function uidRepairItem(uid, itemID, seqID, special)
     ]])
 end
 
-function uidGrant(uid, item, count)
+function npchar.uidGrant(uid, item, count)
     local itemID = convItemSeqID(item)
     if not itemID or itemID == 0 then
         fatalPrintf('invalid item: %s', tostring(item))
@@ -216,11 +216,11 @@ function uidGrant(uid, item, count)
     ]])
 end
 
-function uidGrantGold(uid, count)
-    uidGrant(uid, '金币（小）', count)
+function npchar.uidGrantGold(uid, count)
+    npchar.uidGrant(uid, '金币（小）', count)
 end
 
-function uidPostXML(uid, arg2, arg3, ...)
+function npchar.uidPostXML(uid, arg2, arg3, ...)
     assertType(uid, 'integer')
 
     local eventPath = nil
@@ -245,10 +245,10 @@ function uidPostXML(uid, arg2, arg3, ...)
         fatalPrintf('Invalid event path prefix: %s', eventPath[1])
     end
 
-    uidPostXMLString(uid, eventPathStr, xmlString)
+    npchar.uidPostXMLString(uid, eventPathStr, xmlString)
 end
 
-function setEventHandler(eventHandler)
+function npchar.setEventHandler(eventHandler)
     if _RSVD_NAME_EPDEF_eventHandlers ~= nil then
         fatalPrintf('Call setEventHandler() twice')
     end
@@ -265,11 +265,11 @@ function setEventHandler(eventHandler)
     _RSVD_NAME_EPDEF_eventHandlers = eventHandler
 end
 
-function deleteEventHandler()
+function npchar.deleteEventHandler()
     _RSVD_NAME_EPDEF_eventHandlers = nil
 end
 
-function hasEventHandler(event)
+function npchar.hasEventHandler(event)
     if event == nil then
         return _RSVD_NAME_EPDEF_eventHandlers ~= nil
     end
@@ -290,7 +290,7 @@ function hasEventHandler(event)
     return true
 end
 
-function setQuestHandler(quest, questHandler)
+function npchar.setQuestHandler(quest, questHandler)
     assertType(quest, 'string')
     assertType(questHandler, 'table')
     assertType(questHandler[SYS_ENTER], 'function')
@@ -298,12 +298,12 @@ function setQuestHandler(quest, questHandler)
     _RSVD_NAME_EPQST_eventHandlers[quest] = questHandler
 end
 
-function deleteQuestHandler(quest)
+function npchar.deleteQuestHandler(quest)
     assertType(quest, 'string')
     _RSVD_NAME_EPQST_eventHandlers[quest] = nil
 end
 
-function hasQuestHandler(quest, event)
+function npchar.hasQuestHandler(quest, event)
     assertType(quest, 'string')
     assertType(event, 'string')
 
@@ -323,7 +323,7 @@ function hasQuestHandler(quest, event)
     return true
 end
 
-function setUIDQuestHandler(uid, quest, questHandler)
+function npchar.setUIDQuestHandler(uid, quest, questHandler)
     assertType(uid, 'integer')
     assertType(quest, 'string')
     assertType(questHandler, 'table')
@@ -336,7 +336,7 @@ function setUIDQuestHandler(uid, quest, questHandler)
     _RSVD_NAME_EPUID_eventHandlers[uid][quest] = questHandler
 end
 
-function deleteUIDQuestHandler(uid, quest)
+function npchar.deleteUIDQuestHandler(uid, quest)
     assertType(uid, 'integer')
     assertType(quest, 'string')
 
@@ -354,7 +354,7 @@ function deleteUIDQuestHandler(uid, quest)
     end
 end
 
-function hasUIDQuestHandler(uid, quest, event)
+function npchar.hasUIDQuestHandler(uid, quest, event)
     assertType(uid, 'integer')
     assertType(quest, 'string')
     assertType(event, 'string')
@@ -393,7 +393,7 @@ local function spaceMoveCallback(uid, args)
             map = map[1]
         end
 
-        uidSpaceMove(uid, map, x, y)
+        npchar.uidSpaceMove(uid, map, x, y)
     end
 
     pcall(runSpaceMove)
@@ -417,7 +417,7 @@ function _RSVD_NAME_npc_main(from, path, event, value)
     end
 
     local fnPostInvalidChat = function()
-        uidPostXML(from,
+        npchar.uidPostXML(from,
         [[
             <layout>
                 <par>我听不懂你在说什么。</par>
@@ -428,7 +428,7 @@ function _RSVD_NAME_npc_main(from, path, event, value)
     end
 
     local fnPostRedNameChat = function()
-        uidPostXML(from,
+        npchar.uidPostXML(from,
         [[
             <layout>
                 <par>和你这样的人我无话可说。</par>
@@ -526,7 +526,7 @@ function _RSVD_NAME_npc_main(from, path, event, value)
 
         local entryCount = tableSize(qstEntryList) + tableSize(uidEntryList)
 
-        if hasEventHandler(SYS_ENTER) then
+        if npchar.hasEventHandler(SYS_ENTER) then
             entryCount = entryCount + 1
         end
 
@@ -548,7 +548,7 @@ function _RSVD_NAME_npc_main(from, path, event, value)
                 funcTable = _RSVD_NAME_EPDEF_eventHandlers
             end
 
-            if uidQueryRedName(from) and (not fnAllowRedName(funcTable)) then
+            if npchar.uidQueryRedName(from) and (not fnAllowRedName(funcTable)) then
                 fnPostRedNameChat()
             else
                 funcTable[SYS_ENTER](from, value)
@@ -567,7 +567,7 @@ function _RSVD_NAME_npc_main(from, path, event, value)
                 <layout>
                     <par>你好我是%s，你想询问我什么事？</par>
                     <par></par>
-            ]], getNPCName()))
+            ]], npchar.getNPCName()))
 
             for k, v in pairs(qstEntryList) do
                 table.insert(xmlStrs, string.format([[
@@ -581,7 +581,7 @@ function _RSVD_NAME_npc_main(from, path, event, value)
                 ]], SYS_ENTER, SYS_EPUID, k, v[1]))
             end
 
-            if hasEventHandler(SYS_ENTER) then
+            if npchar.hasEventHandler(SYS_ENTER) then
                 table.insert(xmlStrs, string.format([[
                     <par><event id="%s">%s</event></par>
                 ]], SYS_ENTER, fnGetEntryLabel(_RSVD_NAME_EPDEF_eventHandlers, '随便聊聊')))
@@ -593,7 +593,7 @@ function _RSVD_NAME_npc_main(from, path, event, value)
                 </layout>
             ]], SYS_EXIT))
 
-            uidPostXML(from, table.concat(xmlStrs))
+            npchar.uidPostXML(from, table.concat(xmlStrs))
         end
 
     elseif event ~= SYS_EXIT then
@@ -604,17 +604,17 @@ function _RSVD_NAME_npc_main(from, path, event, value)
         local pathTokens = path and splitString(path, '/') or {SYS_EPDEF}
 
         if pathTokens[1] == SYS_EPDEF then
-            if hasEventHandler(event) then
+            if npchar.hasEventHandler(event) then
                 funcTable = _RSVD_NAME_EPDEF_eventHandlers
             end
 
         elseif pathTokens[1] == SYS_EPQST then
-            if hasQuestHandler(pathTokens[2], event) then
+            if npchar.hasQuestHandler(pathTokens[2], event) then
                 funcTable = _RSVD_NAME_EPQST_eventHandlers[pathTokens[2]]
             end
 
         elseif pathTokens[1] == SYS_EPUID then
-            if hasUIDQuestHandler(from, pathTokens[2], event) then
+            if npchar.hasUIDQuestHandler(from, pathTokens[2], event) then
                 funcTable = _RSVD_NAME_EPUID_eventHandlers[from][pathTokens[2]]
             end
         end
@@ -622,7 +622,7 @@ function _RSVD_NAME_npc_main(from, path, event, value)
         if funcTable == nil then
             fnPostInvalidChat()
 
-        elseif uidQueryRedName(from) and (not fnAllowRedName(funcTable)) then
+        elseif npchar.uidQueryRedName(from) and (not fnAllowRedName(funcTable)) then
             fnPostRedNameChat()
 
         else
@@ -631,7 +631,7 @@ function _RSVD_NAME_npc_main(from, path, event, value)
     end
 end
 
-function runEventHandler(uid, ...)
+function npchar.runEventHandler(uid, ...)
     assertType(uid, 'integer')
     assert(uidf.isPlayer(uid))
 
@@ -684,7 +684,7 @@ function runEventHandler(uid, ...)
     _RSVD_NAME_npc_main(uid, pathStr, event, value)
 end
 
-function getNPCharUID(mapName, npcName)
+function npchar.getNPCharUID(mapName, npcName)
     local mapUID = assertType(npchar.loadBaseMap(mapName), 'integer', 'nil')
     if not mapUID then
         return nil
@@ -700,7 +700,7 @@ function getNPCharUID(mapName, npcName)
     return npcUID
 end
 
-function getNPCMapLocXML(tag, fargs)
+function npchar.getNPCMapLocXML(tag, fargs)
     assertType(tag, 'string')
     assertType(fargs, 'table', 'nil')
 
@@ -709,8 +709,8 @@ function getNPCMapLocXML(tag, fargs)
         fargs = {}
     end
 
-    local     mapName = getNPCMapName(true)
-    local fullMapName = getNPCMapName(false)
+    local     mapName = npchar.getNPCMapName(true)
+    local fullMapName = npchar.getNPCMapName(false)
 
     local x, y = npchar.getMapLoc()
 

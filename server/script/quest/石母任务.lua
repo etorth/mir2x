@@ -231,7 +231,7 @@ setQuestFSMTable(
                 -- @SOKMO_WONSENG_3_4, the payment first, given back if the switch is refused
                 npc_exchange_by_stone = function(uid, args)
                     if not api.player.removeItem(uid, '制魔宝玉', 1) then
-                        runEventHandler(uid, questPath, 'npc_check_exchange')
+                        npchar.runEventHandler(uid, questPath, 'npc_check_exchange')
                         return
                     end
 
@@ -330,7 +330,7 @@ uidRemoteCall(getNPCharUID('比奇县_0_003', '石母_1'), getUID(), getQuestNam
         api.player.spaceMove(uid, '比奇县_0', x + 490, y + 360)
     end
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_ENTER] = function(uid, args)
             if api.player.getLevel(uid) < 7 then
@@ -393,12 +393,12 @@ uidRemoteCall(getNPCharUID('比奇县_0', '母子石像_1'), getUID(), getQuestN
     local questPath = {SYS_EPQST, questName}
     local dialog = require('include.dialog')
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_CHECKACTIVE] = false,
         [SYS_ENTER] = function(uid, args)
             api.player.spaceMove(uid, '比奇县_0_003', 28, 35)
-            api.npchar.runHandler(getNPCharUID('比奇县_0_003', '石母_1'), uid, questPath, 'npc_extra')
+            api.npchar.runHandler(npchar.getNPCharUID('比奇县_0_003', '石母_1'), uid, questPath, 'npc_extra')
         end,
     })
 

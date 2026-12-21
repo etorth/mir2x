@@ -1,5 +1,5 @@
 local dialog = require('include.dialog')
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
         if math.random(0, 1) == 0 then

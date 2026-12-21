@@ -53,12 +53,12 @@ std::string NPChar::AESHelper::decode(const char *s)
 NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
     : CharObject::LuaThreadRunner(npc)
 {
-    createClassTable("npchar", "charobject");
+    auto classTable = createClassTable("npchar", "charobject");
 
     fflassert(dynamic_cast<NPChar *>(getSO()));
     fflassert(dynamic_cast<NPChar *>(getSO()) == npc);
 
-    bindFunction("setNPCSell", [this](sol::as_table_t<std::vector<std::string>> itemNameList)
+    bindFunction(classTable, "setNPCSell", [this](sol::as_table_t<std::vector<std::string>> itemNameList)
     {
         getNPChar()->m_npcSell.clear();
         getNPChar()->m_sellItemList.clear();
@@ -72,19 +72,19 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         getNPChar()->fillSellItemList();
     });
 
-    bindFunction("addNPCSell", [this](std::string itemName)
+    bindFunction(classTable, "addNPCSell", [this](std::string itemName)
     {
         if(const auto itemID = DBCOM_ITEMID(itemName.c_str())){
             getNPChar()->m_npcSell.insert(itemID);
         }
     });
 
-    bindFunction("clearNPCSell", [this]()
+    bindFunction(classTable, "clearNPCSell", [this]()
     {
         getNPChar()->m_npcSell.clear();
     });
 
-    bindFunction("getNPCName", [this](sol::variadic_args args) -> std::string
+    bindFunction(classTable, "getNPCName", [this](sol::variadic_args args) -> std::string
     {
         const auto skip = [&args]() -> bool
         {
@@ -118,12 +118,12 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         }
     });
 
-    bindFunction("getNPCFullName", [this]() -> std::string
+    bindFunction(classTable, "getNPCFullName", [this]() -> std::string
     {
         return std::string(to_cstr(DBCOM_MAPRECORD(getNPChar()->mapID()).name)) + "." + getNPChar()->getNPCName();
     });
 
-    bindFunction("getNPCMapName", [this](sol::variadic_args args) -> std::string
+    bindFunction(classTable, "getNPCMapName", [this](sol::variadic_args args) -> std::string
     {
         const auto skip = [&args]() -> bool
         {
@@ -158,12 +158,12 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         }
     });
 
-    bindFunction("getSubukGuildName", []() -> std::string
+    bindFunction(classTable, "getSubukGuildName", []() -> std::string
     {
         return "占领沙巴克行会的名字";
     });
 
-    bindFunction("addMonster", [this](std::string monsterName)
+    bindFunction(classTable, "addMonster", [this](std::string monsterName)
     {
         const auto monsterID = DBCOM_MONSTERID(monsterName.c_str());
 
@@ -171,7 +171,7 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         getNPChar()->postAddMonster(monsterID).resume();
     });
 
-    bindFunction("dbSetGKey", [this](std::string key, sol::object obj)
+    bindFunction(classTable, "dbSetGKey", [this](std::string key, sol::object obj)
     {
         const auto npcDBName = str_printf("tbl_global_npcdb_%s_%s", to_cstr(DBCOM_MAPRECORD(getNPChar()->mapID()).name), getNPChar()->getNPCName().c_str());
         if(!g_dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", npcDBName.c_str()).executeStep()){
@@ -187,7 +187,7 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         query.exec();
     });
 
-    bindFunction("dbGetGKey", [this](std::string key, sol::this_state s) -> sol::object
+    bindFunction(classTable, "dbGetGKey", [this](std::string key, sol::this_state s) -> sol::object
     {
         fflassert(!key.empty());
         const auto npcDBName = str_printf("tbl_global_npcdb_%s_%s", to_cstr(DBCOM_MAPRECORD(getNPChar()->mapID()).name), getNPChar()->getNPCName().c_str());
@@ -204,7 +204,7 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         return luaf::buildLuaObj(sv, cerealf::deserialize<luaf::luaVar>(queryStatement.getColumn(0).getString()));
     });
 
-    bindFunction("uidDBSetKey", [this](uint64_t uid, std::string key, sol::object obj)
+    bindFunction(classTable, "uidDBSetKey", [this](uint64_t uid, std::string key, sol::object obj)
     {
         const auto dbid = uidf::getPlayerDBID(uid);
         const auto npcDBName = str_printf("tbl_npcdb_%s_%s", to_cstr(DBCOM_MAPRECORD(getNPChar()->mapID()).name), getNPChar()->getNPCName().c_str());
@@ -262,7 +262,7 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         }
     });
 
-    bindFunction("uidDBGetKey", [this](uint64_t uid, std::string key, sol::this_state s) -> sol::object
+    bindFunction(classTable, "uidDBGetKey", [this](uint64_t uid, std::string key, sol::this_state s) -> sol::object
     {
         fflassert(!key.empty());
         const auto dbid = uidf::getPlayerDBID(uid);
@@ -302,17 +302,17 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         }
     });
 
-    bindFunction("uidPostSell", [this](uint64_t uid)
+    bindFunction(classTable, "uidPostSell", [this](uint64_t uid)
     {
         getNPChar()->postSell(uid);
     });
 
-    bindFunction("uidPostAuctionItemList", [this](uint64_t uid, int category)
+    bindFunction(classTable, "uidPostAuctionItemList", [this](uint64_t uid, int category)
     {
         getNPChar()->postAuctionItemList(uid, category);
     });
 
-    bindFunction("uidPostStartInvOp", [this](uint64_t uid, int invOp, std::string queryTag, std::string commitTag, sol::as_table_t<std::vector<std::string>> typeTable)
+    bindFunction(classTable, "uidPostStartInvOp", [this](uint64_t uid, int invOp, std::string queryTag, std::string commitTag, sol::as_table_t<std::vector<std::string>> typeTable)
     {
         fflassert(invOp >= INVOP_BEGIN);
         fflassert(invOp <  INVOP_END);
@@ -324,7 +324,7 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         getNPChar()->postStartInvOp(uid, invOp, queryTag, commitTag, {typeList.begin(), typeList.end()});
     });
 
-    bindFunction("uidPostInvOpCost", [this](uint64_t uid, int invOp, int itemID, int seqID, int cost)
+    bindFunction(classTable, "uidPostInvOpCost", [this](uint64_t uid, int invOp, int itemID, int seqID, int cost)
     {
         fflassert(invOp >= INVOP_BEGIN);
         fflassert(invOp <  INVOP_END);
@@ -332,21 +332,21 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         getNPChar()->postInvOpCost(uid, invOp, itemID, seqID, cost);
     });
 
-    bindFunction("uidPostStartInput", [this](uint64_t uid, std::string title, std::string commitTag, bool security)
+    bindFunction(classTable, "uidPostStartInput", [this](uint64_t uid, std::string title, std::string commitTag, bool security)
     {
         fflassert(!title.empty());
         fflassert(!commitTag.empty());
         getNPChar()->postStartInput(uid, title, commitTag, security);
     });
 
-    bindFunction("uidPostXMLString", [this](uint64_t uid, std::string path, std::string xmlString)
+    bindFunction(classTable, "uidPostXMLString", [this](uint64_t uid, std::string path, std::string xmlString)
     {
         fflassert(uid);
         fflassert(uidf::isPlayer(uid), uid, uidf::getUIDString(uid));
         getNPChar()->postXMLLayout(uid, std::move(path), std::move(xmlString));
     });
 
-    bindFunction("uidGetXMLSeqID", [this](uint64_t uid, sol::this_state s) -> sol::object
+    bindFunction(classTable, "uidGetXMLSeqID", [this](uint64_t uid, sol::this_state s) -> sol::object
     {
         fflassert(uid);
         fflassert(uidf::isPlayer(uid), uid, uidf::getUIDString(uid));
@@ -372,8 +372,8 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         -- sanity check
         -- print warning message for NPCs that have not script installed
 
-        if not hasEventHandler() then
-            addLog(LOGTYPE_WARNING, 'No event handler installed: %s', getNPCFullName())
+        if not npchar.hasEventHandler() then
+            addLog(LOGTYPE_WARNING, 'No event handler installed: %s', npchar.getNPCFullName())
         end
     )###"));
 }

@@ -1067,7 +1067,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '世玉_1'), getUID(), getQuestName(),
         ]=])
     end
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         -- @NPC_Main_1 and @NPC_Main_2
         [SYS_LABEL] = function(uid)
@@ -1197,9 +1197,9 @@ setQuestFSMTable(fsmName_persuade_librarian,
             {
                 [SYS_ENTER] = function(uid, value)
                     if uidRemoteCall(questUID, uid, [=[ return hasQuestFlag(..., 'flag_done_query_guard_2') ]=]) then
-                        runEventHandler(uid, questPath, 'npc_guard_2_deny')
+                        npchar.runEventHandler(uid, questPath, 'npc_guard_2_deny')
                     else
-                        runEventHandler(uid, questPath, 'npc_guard_2_accept')
+                        npchar.runEventHandler(uid, questPath, 'npc_guard_2_accept')
                     end
                 end,
 
@@ -1571,7 +1571,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                 -- @INVITE_GUARD3_20
                 npc_guard_3_give_info = function(uid, value)
                     if not api.player.removeItem(uid, '烧酒', 5) then
-                        runEventHandler(uid, questPath, SYS_ENTER)
+                        npchar.runEventHandler(uid, questPath, SYS_ENTER)
                         return
                     end
 
@@ -1680,7 +1680,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                         },
                         selections)
                     else
-                        runEventHandler(uid, questPath, 'npc_wrong_answer')
+                        npchar.runEventHandler(uid, questPath, 'npc_wrong_answer')
                     end
                 end,
 
@@ -1701,7 +1701,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                         },
                         selections)
                     else
-                        runEventHandler(uid, questPath, 'npc_wrong_answer')
+                        npchar.runEventHandler(uid, questPath, 'npc_wrong_answer')
                     end
                 end,
 
@@ -1715,7 +1715,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                             '真是太谢谢了！',
                         })
 
-                        uidRemoteCall(questUID, uid, getNPCMapName(false), getNPCName(false),
+                        uidRemoteCall(questUID, uid, npchar.getNPCMapName(false), npchar.getNPCName(false),
                         [=[
                             local playerUID, mapName, npcName = ...
                             if setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_answer_librarian_questions', state=SYS_DONE} then
@@ -1728,7 +1728,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                             end
                         ]=])
                     else
-                        runEventHandler(uid, questPath, 'npc_wrong_answer')
+                        npchar.runEventHandler(uid, questPath, 'npc_wrong_answer')
                     end
                 end,
 
@@ -2166,7 +2166,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     dialog.link(SYS_EXIT, '谢谢！'))
 
                     api.player.addItem(uid, warrior and '金创药（特）' or '魔法药（特）', 8)
-                    uidRemoteCall(questUID, uid, getNPCMapName(false), getNPCName(false),
+                    uidRemoteCall(questUID, uid, npchar.getNPCMapName(false), npchar.getNPCName(false),
                     [=[
                         local playerUID, mapName, npcName = ...
                         clearNPCQuestBehavior(mapName, npcName, playerUID)
@@ -2183,7 +2183,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '王大人_1'), getUID(), getQuestName
     local questPath = {SYS_EPQST, questName}
     local dialog = require('include.dialog')
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_CHECKACTIVE] = function(uid)
             return SYS_DEBUG or uidRemoteCall(uid, [=[ return dbHasFlag('done_wang_book') ]=])

@@ -1,9 +1,9 @@
 local dialog = require('include.dialog')
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        dialog.post(uid, string.format('客官%s你好我是%s，我可以给你展示系统所有的账号！<emoji id="0"/>', uidQueryName(uid), getNPCName()),
+        dialog.post(uid, string.format('客官%s你好我是%s，我可以给你展示系统所有的账号！<emoji id="0"/>', npchar.uidQueryName(uid), npchar.getNPCName()),
         {
             dialog.link('npc_goto_1', '展示'),
             dialog.link(SYS_EXIT, '关闭'),
@@ -35,13 +35,13 @@ setEventHandler(
             table.insert(text, string.format('fld_account: %s, fld_dbid: %s', row.fld_account, (row.fld_dbid > 0) and tostring(row.fld_dbid) or '(无角色)'))
         end
 
-        local clickCount = argDefault(dbGetGKey('click_count'), 0)
+        local clickCount = argDefault(npchar.dbGetGKey('click_count'), 0)
 
         table.insert(text, '')
         table.insert(text, '上次查询：')
-        table.insert(text, string.format('fld_float：%f', argDefault(uidDBGetKey(uid, 'fld_float'), 0.0)))
-        table.insert(text, string.format('fld_integer：%d', argDefault(uidDBGetKey(uid, 'fld_integer'), 0)))
-        table.insert(text, string.format('fld_text：%s', argDefault(uidDBGetKey(uid, 'fld_text'), '(nil)')))
+        table.insert(text, string.format('fld_float：%f', argDefault(npchar.uidDBGetKey(uid, 'fld_float'), 0.0)))
+        table.insert(text, string.format('fld_integer：%d', argDefault(npchar.uidDBGetKey(uid, 'fld_integer'), 0)))
+        table.insert(text, string.format('fld_text：%s', argDefault(npchar.uidDBGetKey(uid, 'fld_text'), '(nil)')))
         table.insert(text, '')
         table.insert(text, '查询统计：')
         table.insert(text, string.format('click_count：%d', clickCount))
@@ -52,9 +52,9 @@ setEventHandler(
             dialog.link(SYS_EXIT, '关闭'),
         })
 
-        dbSetGKey('click_count', clickCount + 1)
-        uidDBSetKey(uid, 'fld_float', 23.74589)
-        uidDBSetKey(uid, 'fld_integer', getAbsTime())
-        uidDBSetKey(uid, 'fld_text', randString(20, 'abcdefghijklmn'))
+        npchar.dbSetGKey('click_count', clickCount + 1)
+        npchar.uidDBSetKey(uid, 'fld_float', 23.74589)
+        npchar.uidDBSetKey(uid, 'fld_integer', getAbsTime())
+        npchar.uidDBSetKey(uid, 'fld_text', randString(20, 'abcdefghijklmn'))
     end,
 })

@@ -353,7 +353,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
     local questPath = {SYS_EPQST, questName}
     local dialog = require('include.dialog')
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         -- legacy left @mugong_yedo clickable forever and answered out of the flags, so this
         -- stays up before the quest and after it. while it runs the EPUID behavior installed by

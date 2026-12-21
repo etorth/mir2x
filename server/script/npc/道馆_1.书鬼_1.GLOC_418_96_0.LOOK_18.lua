@@ -1,5 +1,5 @@
 local dialog = require('include.dialog')
-setNPCSell({
+npchar.setNPCSell({
     '治愈术',
 })
 
@@ -8,16 +8,16 @@ local invop = require('npc.include.invop')
 local bookTypeList = {'技能书'}
 local tradeGold = 50
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, '我不愿意和你这样丧尽天良的人进行交易。',
             dialog.link(SYS_EXIT, '关闭'))
         else
             dialog.post(uid,
             {
-                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', getSubukGuildName()),
+                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', npchar.getSubukGuildName()),
                 '欢迎光临，你来买练武功的技能书籍？',
             },
             {
@@ -33,7 +33,7 @@ setEventHandler(
     ["npc_goto_1"] = function(uid, value)
         dialog.post(uid, '请挑选你想要的书。',
         dialog.link(SYS_ENTER, '前一步'))
-        uidPostSell(uid)
+        npchar.uidPostSell(uid)
     end,
 
     ["npc_goto_2"] = function(uid, value)

@@ -389,7 +389,7 @@ local quest_config = {
     },
 }
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, args)
         dialog.post(uid, '江湖上的朋友都叫我万拍子，不是我吹，你不了解的任务我都可以给你解答。你有什么想问的吗？',
@@ -429,7 +429,7 @@ setEventHandler(
     end,
 
     npc_daily_quest = function(uid, args)
-        if uidQueryLevel(uid) < 7 then
+        if npchar.uidQueryLevel(uid) < 7 then
             dialog.post(uid, '你还没有足够能力执行此任务，修炼到7级后，再来找我吧。',
             dialog.link(SYS_EXIT, '结束'))
         else
@@ -487,7 +487,7 @@ setEventHandler(
                 end
 
             else
-                runEventHandler(uid, {SYS_EPUID, questName}, SYS_ENTER)
+                npchar.runEventHandler(uid, {SYS_EPUID, questName}, SYS_ENTER)
             end
         end
     end,

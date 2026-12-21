@@ -1299,7 +1299,7 @@ function _RSVD_NAME_questContext.types.npc.prepareInstall(uid, item, npcUID)
     args[args.n + 1] =
     [[
         local playerUID, questName, code = ...
-        setUIDQuestHandler(playerUID, questName, load(code)(select(4, ...)))
+        npchar.setUIDQuestHandler(playerUID, questName, load(code)(select(4, ...)))
     ]]
 
     return npcUID, function()
@@ -1311,7 +1311,7 @@ function _RSVD_NAME_questContext.types.npc.prepareRemove(uid, item, npcUID)
     npcUID = npcUID or getNPCharUID(item.map, item.npc)
     return npcUID, function()
         if npcUID then
-            uidRemoteCall(npcUID, uid, getQuestName(), [[ deleteUIDQuestHandler(...) ]])
+            uidRemoteCall(npcUID, uid, getQuestName(), [[ npchar.deleteUIDQuestHandler(...) ]])
         end
     end
 end
@@ -1338,7 +1338,7 @@ end
 --         return
 --         {
 --             [SYS_ENTER] = function(uid, value)
---                 uidPostXML(uid, questPath,
+--                 npchar.uidPostXML(uid, questPath,
 --                 [=[
 --                     <layout>
 --                         <par>是士官派你来的？</par>
@@ -1435,7 +1435,7 @@ function setupInstanceNPCBehavior(mapUID, npcName, uid, arg1, arg2)
     args[args.n + 1] =
     [[
         local playerUID, questName, code = ...
-        setUIDQuestHandler(playerUID, questName, load(code)(select(4, ...)))
+        npchar.setUIDQuestHandler(playerUID, questName, load(code)(select(4, ...)))
     ]]
 
     uidRemoteCall(npcUID, uid, getQuestName(), code, table.unpack(args, 1, args.n + 1))
@@ -1710,7 +1710,7 @@ function runNPCEventHandler(npcUID, playerUID, eventPath, event, value)
     uidRemoteCall(npcUID, playerUID, eventPath, event, value,
     [[
         local playerUID, eventPath, event, value = ...
-        runEventHandler(playerUID, eventPath, event, value)
+        npchar.runEventHandler(playerUID, eventPath, event, value)
     ]])
 end
 

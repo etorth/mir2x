@@ -1,5 +1,5 @@
 local dialog = require('include.dialog')
-setNPCSell({
+npchar.setNPCSell({
     '水晶魔戒',
     '珍珠戒指',
     '道士手镯',
@@ -16,16 +16,16 @@ local accessoryTypeList = {'戒指', '手镯', '项链'}
 -- player can buy from her and sell straight back for free gold
 local tradeGold = 50
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, '我不愿意和你这样丧尽天良的人进行交易。',
             dialog.link(SYS_EXIT, '关闭'))
         else
             dialog.post(uid,
             {
-                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', getSubukGuildName()),
+                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', npchar.getSubukGuildName()),
                 '这里是研究和开发饰品的地方。',
             },
             {
@@ -41,7 +41,7 @@ setEventHandler(
     ["npc_goto_purchase"] = function(uid, value)
         dialog.post(uid, '你想要哪种？戒指还是手镯？',
         dialog.link(SYS_ENTER, '前一步'))
-        uidPostSell(uid)
+        npchar.uidPostSell(uid)
     end,
 
     ["npc_goto_trade"] = function(uid, value)

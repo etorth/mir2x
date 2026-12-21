@@ -2,33 +2,33 @@ local dialog = require('include.dialog')
 local invop = {}
 
 function invop.uidStartTrade(uid, queryTag, commitTag, typeList)
-    uidPostStartInvOp(uid, INVOP_TRADE, queryTag, commitTag, typeList)
+    npchar.uidPostStartInvOp(uid, INVOP_TRADE, queryTag, commitTag, typeList)
 end
 
 function invop.uidStartSecure(uid, queryTag, commitTag, typeList)
-    uidPostStartInvOp(uid, INVOP_SECURE, queryTag, commitTag, typeList)
+    npchar.uidPostStartInvOp(uid, INVOP_SECURE, queryTag, commitTag, typeList)
 end
 
 function invop.uidStartRepair(uid, queryTag, commitTag, typeList)
-    uidPostStartInvOp(uid, INVOP_REPAIR, queryTag, commitTag, typeList)
+    npchar.uidPostStartInvOp(uid, INVOP_REPAIR, queryTag, commitTag, typeList)
 end
 
 function invop.postTradePrice(uid, itemID, seqID, price)
-    uidPostInvOpCost(uid, INVOP_TRADE, itemID, seqID, price)
+    npchar.uidPostInvOpCost(uid, INVOP_TRADE, itemID, seqID, price)
 end
 
 function invop.postSecureCost(uid, itemID, seqID, cost)
-    uidPostInvOpCost(uid, INVOP_SECURE, itemID, seqID, cost)
+    npchar.uidPostInvOpCost(uid, INVOP_SECURE, itemID, seqID, cost)
 end
 
 function invop.postRepairCost(uid, itemID, seqID, cost)
-    uidPostInvOpCost(uid, INVOP_REPAIR, itemID, seqID, cost)
+    npchar.uidPostInvOpCost(uid, INVOP_REPAIR, itemID, seqID, cost)
 end
 
 -- security masks what the player types, for passwords
 function invop.postStartInput(uid, title, commitTag, security)
     assertType(security, 'boolean')
-    uidPostStartInput(uid, title, commitTag, security)
+    npchar.uidPostStartInput(uid, title, commitTag, security)
 end
 
 function invop.parseItemString(itemString)
@@ -67,7 +67,7 @@ local repairGoldPerDuration = 30
 -- otherwise returns the price and the current/max durability
 
 local function repairCost(uid, itemID, seqID, special)
-    local duration = uidQueryItemDuration(uid, itemID, seqID)
+    local duration = npchar.uidQueryItemDuration(uid, itemID, seqID)
     if duration == nil then
         return nil
     end
@@ -110,15 +110,15 @@ local function commitRepair(uid, value, queryTag, commitTag, typeList, special, 
         dialog.post(uid, string.format('你的%s不需要修理。', getItemName(itemID)),
         dialog.link(SYS_ENTER, '前一步'))
 
-    elseif uidQueryGold(uid) < cost then
+    elseif npchar.uidQueryGold(uid) < cost then
         dialog.post(uid, string.format('修理%s需要%d金币，你带的钱不够。', getItemName(itemID), cost),
         dialog.link(SYS_ENTER, '前一步'))
 
     elseif not api.player.removeGold(uid, cost) then
         -- can not pay for it, don't repair
 
-    elseif not uidRepairItem(uid, itemID, seqID, special) then
-        uidGrantGold(uid, cost)
+    elseif not npchar.uidRepairItem(uid, itemID, seqID, special) then
+        npchar.uidGrantGold(uid, cost)
 
     else
         -- sayDone is the shopkeeper's own line, legacy @NPC_Repair_Complete. it goes above the
@@ -198,8 +198,8 @@ function invop.postCommitTrade(uid, value, queryTag, commitTag, typeList, price,
         return
     end
 
-    if uidRemove(uid, {itemID = itemID, seqID = seqID}) then
-        uidGrantGold(uid, price)
+    if npchar.uidRemove(uid, {itemID = itemID, seqID = seqID}) then
+        npchar.uidGrantGold(uid, price)
         dialog.post(uid, string.format('成交，这是%d金币，收好了。', price),
         dialog.link(SYS_ENTER, '前一步'))
     else

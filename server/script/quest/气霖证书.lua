@@ -280,7 +280,7 @@ for _, merchant in ipairs(merchantList) do
     uidRemoteCall(getNPCharUID('比奇县_0', merchant), getUID(), getQuestName(),
     [[
         local questUID, questName = ...
-        setQuestHandler(questName,
+        npchar.setQuestHandler(questName,
         {
             [SYS_CHECKACTIVE] = function(uid)
                 if api.player.getLevel(uid) < 5

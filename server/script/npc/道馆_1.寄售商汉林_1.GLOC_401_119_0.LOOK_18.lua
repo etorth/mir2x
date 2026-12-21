@@ -1,10 +1,10 @@
 local dialog = require('include.dialog')
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
         dialog.post(uid,
         {
-            string.format('您好，我是<t color="YELLOW">%s</t>，想看看一般店铺里买不到的物品吗？', getNPCName()),
+            string.format('您好，我是<t color="YELLOW">%s</t>，想看看一般店铺里买不到的物品吗？', npchar.getNPCName()),
             '如果您想寄售物品，我也可以帮忙。' ..
             '您需要先进行寄售登记，手续费为<t color="RED">500金币</t>。' ..
             '物品卖出后，另收<t color="RED">2%</t>的手续费。',
@@ -33,16 +33,16 @@ setEventHandler(
         })
     end,
 
-    ["npc_goto_all"     ] = function(uid, value) uidPostAuctionItemList(uid, AUCTIONCAT_ALL     ) end,
-    ["npc_goto_dress"   ] = function(uid, value) uidPostAuctionItemList(uid, AUCTIONCAT_DRESS   ) end,
-    ["npc_goto_weapon"  ] = function(uid, value) uidPostAuctionItemList(uid, AUCTIONCAT_WEAPON  ) end,
-    ["npc_goto_necklace"] = function(uid, value) uidPostAuctionItemList(uid, AUCTIONCAT_NECKLACE) end,
-    ["npc_goto_helmet"  ] = function(uid, value) uidPostAuctionItemList(uid, AUCTIONCAT_HELMET  ) end,
-    ["npc_goto_ring"    ] = function(uid, value) uidPostAuctionItemList(uid, AUCTIONCAT_RING    ) end,
-    ["npc_goto_armring" ] = function(uid, value) uidPostAuctionItemList(uid, AUCTIONCAT_ARMRING ) end,
-    ["npc_goto_shoes"   ] = function(uid, value) uidPostAuctionItemList(uid, AUCTIONCAT_SHOES   ) end,
-    ["npc_goto_potion"  ] = function(uid, value) uidPostAuctionItemList(uid, AUCTIONCAT_POTION  ) end,
-    ["npc_goto_book"    ] = function(uid, value) uidPostAuctionItemList(uid, AUCTIONCAT_BOOK    ) end,
-    ["npc_goto_other"   ] = function(uid, value) uidPostAuctionItemList(uid, AUCTIONCAT_OTHER   ) end,
+    ["npc_goto_all"     ] = function(uid, value) npchar.uidPostAuctionItemList(uid, AUCTIONCAT_ALL     ) end,
+    ["npc_goto_dress"   ] = function(uid, value) npchar.uidPostAuctionItemList(uid, AUCTIONCAT_DRESS   ) end,
+    ["npc_goto_weapon"  ] = function(uid, value) npchar.uidPostAuctionItemList(uid, AUCTIONCAT_WEAPON  ) end,
+    ["npc_goto_necklace"] = function(uid, value) npchar.uidPostAuctionItemList(uid, AUCTIONCAT_NECKLACE) end,
+    ["npc_goto_helmet"  ] = function(uid, value) npchar.uidPostAuctionItemList(uid, AUCTIONCAT_HELMET  ) end,
+    ["npc_goto_ring"    ] = function(uid, value) npchar.uidPostAuctionItemList(uid, AUCTIONCAT_RING    ) end,
+    ["npc_goto_armring" ] = function(uid, value) npchar.uidPostAuctionItemList(uid, AUCTIONCAT_ARMRING ) end,
+    ["npc_goto_shoes"   ] = function(uid, value) npchar.uidPostAuctionItemList(uid, AUCTIONCAT_SHOES   ) end,
+    ["npc_goto_potion"  ] = function(uid, value) npchar.uidPostAuctionItemList(uid, AUCTIONCAT_POTION  ) end,
+    ["npc_goto_book"    ] = function(uid, value) npchar.uidPostAuctionItemList(uid, AUCTIONCAT_BOOK    ) end,
+    ["npc_goto_other"   ] = function(uid, value) npchar.uidPostAuctionItemList(uid, AUCTIONCAT_OTHER   ) end,
     ["npc_goto_mine"    ] = function(uid, value) end,
 })

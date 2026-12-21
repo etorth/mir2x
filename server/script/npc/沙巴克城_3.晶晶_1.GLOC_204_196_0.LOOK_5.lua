@@ -7,7 +7,7 @@ apothecary.setApothecary
     greet = function(uid)
         return
         {
-            '这里是沙巴克城<t color="red">' .. getSubukGuildName() .. '</t>行会的领地。',
+            '这里是沙巴克城<t color="red">' .. npchar.getSubukGuildName() .. '</t>行会的领地。',
             '什么，这里是卖药的地方？你已经知道了？那你需要什么，快点买走吧。',
         }
     end,

@@ -617,7 +617,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
     [=[由于是召唤回已经死去的人，他们对死亡没有任何的恐惧，只有和敌人战斗的意志，因此可以称为真正的战士。]=] ..
     [=[也就是可以称为非常适合一起战斗的同僚。]=]
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_LABEL] = '修炼召唤骷髅',
 

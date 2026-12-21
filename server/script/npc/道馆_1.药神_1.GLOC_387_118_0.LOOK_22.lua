@@ -1,5 +1,5 @@
 local dialog = require('include.dialog')
-setNPCSell({
+npchar.setNPCSell({
     '黄色药粉（小）',
     '黄色药粉（中）',
     '黄色药粉（大）',
@@ -13,16 +13,16 @@ local invop = require('npc.include.invop')
 local powderTypeList = {'药粉'}
 local tradeGold = 20
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, '我不愿意和你这样丧尽天良的人进行交易。',
             dialog.link(SYS_EXIT, '关闭'))
         else
             dialog.post(uid,
             {
-                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', getSubukGuildName()),
+                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', npchar.getSubukGuildName()),
                 '嗯，我在这里进行试验，制造各类药粉，同时也传授知识。你需要什么？',
             },
             {
@@ -37,7 +37,7 @@ setEventHandler(
     ["npc_goto_1"] = function(uid, value)
         dialog.post(uid, '请选择你想购买的药粉。',
         dialog.link(SYS_ENTER, '前一步'))
-        uidPostSell(uid)
+        npchar.uidPostSell(uid)
     end,
 
     ["npc_goto_trade"] = function(uid, value)

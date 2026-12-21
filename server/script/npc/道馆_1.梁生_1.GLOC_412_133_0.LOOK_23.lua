@@ -1,5 +1,5 @@
 local dialog = require('include.dialog')
-setNPCSell({
+npchar.setNPCSell({
     '青铜头盔',
     '魔法头盔',
     '布衣（男）',
@@ -13,16 +13,16 @@ local invop = require('npc.include.invop')
 local armourTypeList = {'衣服', '头盔'}
 local tradeGold = 50
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
-        if uidQueryRedName(uid) then
+        if npchar.uidQueryRedName(uid) then
             dialog.post(uid, '我不愿意和你这样丧尽天良的人进行交易。',
             dialog.link(SYS_EXIT, '关闭'))
         else
             dialog.post(uid,
             {
-                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', getSubukGuildName()),
+                string.format('这里是沙巴克城<t color="RED">%s</t>行会的领地。', npchar.getSubukGuildName()),
                 '你需要什么？',
             },
             {
@@ -38,7 +38,7 @@ setEventHandler(
     ["npc_goto_1"] = function(uid, value)
         dialog.post(uid, '来，需要吗？挑一下吧。',
         dialog.link(SYS_ENTER, '前一步'))
-        uidPostSell(uid)
+        npchar.uidPostSell(uid)
     end,
 
     ["npc_goto_2"] = function(uid, value)

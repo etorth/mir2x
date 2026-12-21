@@ -1363,10 +1363,10 @@ namespace
                 }
 
                 TEST.spawned = {}
-                function addMonster(name) table.insert(TEST.spawned, name) end
-                function setEventHandler(handlers) TEST.handlers = handlers end
-                function uidQueryName(uid) return 'player' end
-                function getNPCName() return 'npc' end
+                function npchar.addMonster(name) table.insert(TEST.spawned, name) end
+                function npchar.setEventHandler(handlers) TEST.handlers = handlers end
+                function npchar.uidQueryName(uid) return 'player' end
+                function npchar.getNPCName() return 'npc' end
             )###").valid(), "failed to stub the NPC bindings");
 
             require(f.runner.execRawString(script.c_str()).valid(), "failed to load the NPC script");

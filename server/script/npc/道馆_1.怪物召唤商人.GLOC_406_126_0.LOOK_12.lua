@@ -18,7 +18,7 @@ while true do
             monsterNameList[#monsterNameList + 1] = dialog.link(tagName, monsterName .. '，', {wrap = false})
 
             eventHandlerTable[tagName] = function(uid, value)
-                addMonster(monsterName)
+                npchar.addMonster(monsterName)
                 postMonsterDialogFunc(uid, value) -- support repeat-clicks
             end
         end
@@ -29,7 +29,7 @@ end
 postMonsterDialogFunc = function(uid, value)
     dialog.post(uid,
     {
-        string.format('客官%s你好我是%s，我可以召唤所有的怪物哦！<emoji id="0"/>', uidQueryName(uid), getNPCName()),
+        string.format('客官%s你好我是%s，我可以召唤所有的怪物哦！<emoji id="0"/>', npchar.uidQueryName(uid), npchar.getNPCName()),
         {table.concat(monsterNameList), align = 'justify'},
     },
     dialog.link(SYS_EXIT, '关闭'))
@@ -39,4 +39,4 @@ eventHandlerTable[SYS_ENTER] = function(uid, value)
     postMonsterDialogFunc(uid, value)
 end
 
-setEventHandler(eventHandlerTable)
+npchar.setEventHandler(eventHandlerTable)

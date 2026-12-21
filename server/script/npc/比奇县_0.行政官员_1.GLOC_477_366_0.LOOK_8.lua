@@ -26,7 +26,7 @@ local function postNoItem(uid)
     dialog.link(SYS_EXIT, '结束'))
 end
 
-setEventHandler(
+npchar.setEventHandler(
 {
     [SYS_ENTER] = function(uid, value)
         dialog.post(uid, '这里是比奇城城堡，我是行政官员。',
@@ -70,7 +70,7 @@ setEventHandler(
         local result = api.player.createGuild(uid, value, buildGold, buildItem)
 
         if result == GUILDERR_NONE then
-            dialog.post(uid, string.format('%s 您成立了 %s 的行会。', uidQueryName(uid), value),
+            dialog.post(uid, string.format('%s 您成立了 %s 的行会。', npchar.uidQueryName(uid), value),
             dialog.link(SYS_EXIT, '结束'))
 
         elseif result == GUILDERR_INGUILD then

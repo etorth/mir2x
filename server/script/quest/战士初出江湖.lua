@@ -506,7 +506,7 @@ uidRemoteCall(getNPCharUID('边境城市_01', '上官小姐_1'), getUID(), getQu
     local questPath = {SYS_EPQST, questName}
     local dialog = require('include.dialog')
 
-    setQuestHandler(questName,
+    npchar.setQuestHandler(questName,
     {
         [SYS_LABEL] = '初出江湖',
 
