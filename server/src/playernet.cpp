@@ -1555,6 +1555,11 @@ corof::awaitable<> Player::net_CM_MAKEITEM(uint8_t, const uint8_t *buf, size_t, 
         return {};
     }
 
+    if(ir.isGold()){
+        addGold(cmMI.count);
+        return {};
+    }
+
     size_t done = 0;
     while(done < cmMI.count){
         const SDItem item

@@ -64,7 +64,7 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         getNPChar()->m_sellItemList.clear();
 
         for(const auto &itemName: itemNameList.value()){
-            if(const auto itemID = DBCOM_ITEMID(itemName.c_str())){
+            if(const auto itemID = DBCOM_ITEMID(itemName.c_str()); itemID && !DBCOM_ITEMRECORD(itemID).isGold()){
                 getNPChar()->m_npcSell.insert(itemID);
             }
         }
@@ -74,7 +74,7 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
 
     bindFunction(classTable, "addNPCSell", [this](std::string itemName)
     {
-        if(const auto itemID = DBCOM_ITEMID(itemName.c_str())){
+        if(const auto itemID = DBCOM_ITEMID(itemName.c_str()); itemID && !DBCOM_ITEMRECORD(itemID).isGold()){
             getNPChar()->m_npcSell.insert(itemID);
         }
     });
@@ -631,7 +631,7 @@ std::set<uint32_t> NPChar::getDefaultSellItemIDList() const
 {
     std::set<uint32_t> itemIDList;
     for(uint32_t itemID = 1; itemID < 1000; ++itemID){
-        if(const auto &ir = DBCOM_ITEMRECORD(itemID); ir && (std::u8string_view(ir.name) != u8"未知")){
+        if(const auto &ir = DBCOM_ITEMRECORD(itemID); ir && !ir.isGold() && (std::u8string_view(ir.name) != u8"未知")){
             itemIDList.insert(itemID);
         }
     }

@@ -2871,6 +2871,10 @@ bool Player::hasInventoryItem(uint32_t itemID, uint32_t seqID, size_t count) con
 
 const SDItem &Player::addInventoryItem(SDItem item, bool keepSeqID)
 {
+    // gold goes to m_sdItemStorage.gold
+    // never takes an inventory grid
+    fflassert(!item.isGold(), item.itemID);
+
     const auto itemID = item.itemID;
     const auto &addedItem = m_sdItemStorage.inventory.add(std::move(item), keepSeqID);
     dbUpdateInventoryItem(dbid(), addedItem);

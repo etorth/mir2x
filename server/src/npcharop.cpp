@@ -257,6 +257,11 @@ corof::awaitable<> NPChar::on_AM_BUY(const ActorMsgPack &mpk)
         throw fflpanic("invalid itemID = {}", amB.itemID);
     }
 
+    if(ir.isGold()){
+        fnSendBuyError(BUYERR_BADITEM);
+        co_return;
+    }
+
     if(!parserf::valid_itemcount(amB.count) || (!ir.packable() && amB.count > 1)){
         fnSendBuyError(BUYERR_BADCOUNT);
         co_return;
