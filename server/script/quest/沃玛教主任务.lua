@@ -102,7 +102,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '把沃玛金牌卖给王大人',
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '沃玛金牌', 1) then
+                    if not api.player.hasItem(uid, '沃玛金牌', 1) then
                         dialog.post(uid, questPath, '好像没有带着沃玛金牌啊！这是怎么回事儿？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -140,25 +140,25 @@ setQuestFSMTable(
 
                 -- the medal first, the gold only for a medal that was taken, a second click meanwhile gets nothing
                 npc_sell = function(uid, args)
-                    if not server.player.removeItem(uid, '沃玛金牌', 1) then
+                    if not api.player.removeItem(uid, '沃玛金牌', 1) then
                         return
                     end
 
                     -- he pays more to someone who has already worked for 比奇商会
-                    if server.player.dbHasFlag(uid, 'done_wang_coc_expansion') then
+                    if api.player.dbHasFlag(uid, 'done_wang_coc_expansion') then
                         dialog.post(uid, questPath, '您为了我们比奇商会做了很多事情，一定会给你个高价来买的，这样吧！收下这15万钱，不<t wrap="0">···</t>20万钱！',
                         dialog.link('npc_thanks', '谢谢！'))
-                        server.player.addItem(uid, SYS_GOLDNAME, 200000)
+                        api.player.addItem(uid, SYS_GOLDNAME, 200000)
 
-                    elseif server.player.dbHasFlag(uid, 'done_wang_coc') then
+                    elseif api.player.dbHasFlag(uid, 'done_wang_coc') then
                         dialog.post(uid, questPath, '您为了我们比奇商会做了很多事情，一定会给你个高价来买的，这样吧！收下这10万钱！',
                         dialog.link('npc_thanks', '谢谢！'))
-                        server.player.addItem(uid, SYS_GOLDNAME, 100000)
+                        api.player.addItem(uid, SYS_GOLDNAME, 100000)
 
                     else
                         dialog.post(uid, questPath, '那么给你五万钱！',
                         dialog.link('npc_thanks', '谢谢！'))
-                        server.player.addItem(uid, SYS_GOLDNAME, 50000)
+                        api.player.addItem(uid, SYS_GOLDNAME, 50000)
                     end
                 end,
 
@@ -175,7 +175,7 @@ setQuestFSMTable(
                     '那个无名老人隐居在<t color="red">道馆西北部的小山谷里</t>的一个小茅屋中，不过<t color="red">进入他隐居地的入口</t>可不太好找！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_sell_medal', state='quest_find_hermit'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_sell_medal', state='quest_find_hermit'})
                 end,
             }
         ]])
@@ -232,7 +232,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '和无名老人说话',
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '无名日志', 1) then
+                    if not api.player.hasItem(uid, '无名日志', 1) then
                         dialog.post(uid, questPath, '还是别进沃玛神殿啦！为了贪图宝物可是会丢了性命的！我可是警告你了啊！',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -343,7 +343,7 @@ setQuestFSMTable(
 
                 npc_sold_it = function(uid, args)
                     -- the switch first, the rest only for the click that made it
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_find_hermit', state='quest_ask_wang'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_find_hermit', state='quest_ask_wang'}) then
                         return
                     end
 
@@ -356,7 +356,7 @@ setQuestFSMTable(
                     '你只要能把它找来的话就会有除掉沃玛教主的办法了！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeItem(uid, '无名日志', 1)
+                    api.player.removeItem(uid, '无名日志', 1)
                 end,
             }
         ]])
@@ -418,7 +418,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_ask_wang', state='quest_find_trader'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_ask_wang', state='quest_find_trader'})
                 end,
             }
         ]])
@@ -469,7 +469,7 @@ setQuestFSMTable(
                 end,
 
                 npc_want_medal = function(uid, args)
-                    dialog.post(uid, questPath, string.format('沃玛金牌是我从比奇省的王大人那儿购买的古董<t wrap="0">···</t>啊，看来你就是把沃玛金牌卖给王大人的那个叫<t color="red">%s</t>的人吧！可是现在你又为什么需要它呢？', server.player.getName(uid)),
+                    dialog.post(uid, questPath, string.format('沃玛金牌是我从比奇省的王大人那儿购买的古董<t wrap="0">···</t>啊，看来你就是把沃玛金牌卖给王大人的那个叫<t color="red">%s</t>的人吧！可是现在你又为什么需要它呢？', api.player.getName(uid)),
                     dialog.link('npc_explain', '其实是为了把沃玛教主<t wrap="0">···</t>'))
                 end,
 
@@ -486,7 +486,7 @@ setQuestFSMTable(
                     dialog.post(uid, questPath, '如果你一定要这个沃玛金牌的话，可以拿别的东西来和我交换。如果你能给我找来沃玛神殿中比沃玛金牌更有价值的古董的话我就会把这个东西还给你的！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_find_trader', state='quest_find_bell'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_find_trader', state='quest_find_bell'})
                 end,
             }
         ]])
@@ -568,7 +568,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_find_bell', state='quest_open_vault'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_find_bell', state='quest_open_vault'})
                 end,
             }
         ]])
@@ -622,7 +622,7 @@ setQuestFSMTable(
                     dialog.post(uid, questPath, '石堆缓缓移开，露出了通往祭礼间的暗道。',
                     dialog.link(SYS_EXIT, '进去看看'))
 
-                    server.player.spaceMove(uid, '沃玛神殿1层_D022_001', 64, 23)
+                    api.player.spaceMove(uid, '沃玛神殿1层_D022_001', 64, 23)
                 end,
             }
         ]])
@@ -645,7 +645,7 @@ setQuestFSMTable(
                 end,
 
                 npc_take_bell = function(uid, args)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_open_vault', state='quest_trade_bell'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_open_vault', state='quest_trade_bell'}) then
                         return
                     end
 
@@ -656,7 +656,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.addItem(uid, '地狱神钟', 1)
+                    api.player.addItem(uid, '地狱神钟', 1)
                 end,
             }
         ]])
@@ -679,7 +679,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '给无名老人看地狱神钟',
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '地狱神钟', 1) then
+                    if not api.player.hasItem(uid, '地狱神钟', 1) then
                         dialog.post(uid, questPath, '地狱神钟哪儿去了？如果没有那个的话就拿不来沃玛金牌了！',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -727,7 +727,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '用地狱神钟交换',
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '地狱神钟', 1) then
+                    if not api.player.hasItem(uid, '地狱神钟', 1) then
                         dialog.post(uid, questPath, '地狱神钟在哪儿啊？要是打算骗我的话，还是算了吧！',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -738,11 +738,11 @@ setQuestFSMTable(
                 end,
 
                 npc_show_bell = function(uid, args)
-                    if not server.player.hasItem(uid, '地狱神钟', 1) then
+                    if not api.player.hasItem(uid, '地狱神钟', 1) then
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_trade_bell', state='quest_hunt_orb'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_trade_bell', state='quest_hunt_orb'}) then
                         return
                     end
 
@@ -753,8 +753,8 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeItem(uid, '地狱神钟', 1)
-                    server.player.addItem(uid, '沃玛金牌', 1)
+                    api.player.removeItem(uid, '地狱神钟', 1)
+                    api.player.addItem(uid, '沃玛金牌', 1)
                 end,
             }
         ]])
@@ -777,7 +777,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '交出沃玛金牌',
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '沃玛金牌', 1) then
+                    if not api.player.hasItem(uid, '沃玛金牌', 1) then
                         dialog.post(uid, questPath, '沃玛金牌在哪儿呢？你难道忘了那是除掉沃玛教主所必需的东西了吗？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -801,7 +801,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_hunt_orb', state='quest_find_orb'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_hunt_orb', state='quest_find_orb'})
                 end,
             }
         ]])
@@ -858,7 +858,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '交出灵魂明珠',
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '灵魂明珠', 1) then
+                    if not api.player.hasItem(uid, '灵魂明珠', 1) then
                         dialog.post(uid, questPath, '灵魂明珠在哪儿？难道还没能找来吗？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -916,7 +916,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_break_orb', state='quest_meet_priest'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_break_orb', state='quest_meet_priest'})
                 end,
             }
         ]])
@@ -939,7 +939,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '和牛老道说话',
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '灵魂明珠', 1) then
+                    if not api.player.hasItem(uid, '灵魂明珠', 1) then
                         dialog.post(uid, questPath, '难道您不知道灵魂明珠的去向吗？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -960,7 +960,7 @@ setQuestFSMTable(
                 end,
 
                 npc_hand_orb = function(uid, args)
-                    if not server.player.hasItem(uid, '灵魂明珠', 1) then
+                    if not api.player.hasItem(uid, '灵魂明珠', 1) then
                         dialog.post(uid, questPath, '好像您没有带着灵魂明珠啊！',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -971,7 +971,7 @@ setQuestFSMTable(
                 end,
 
                 npc_tricked = function(uid, args)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_meet_priest', state='quest_fight_escort'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_meet_priest', state='quest_fight_escort'}) then
                         return
                     end
 
@@ -982,7 +982,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeItem(uid, '灵魂明珠', 1)
+                    api.player.removeItem(uid, '灵魂明珠', 1)
                 end,
             }
         ]])
@@ -1052,7 +1052,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_fight_priest', state='quest_kill_priest'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_fight_priest', state='quest_kill_priest'})
                 end,
             }
         ]])
@@ -1101,7 +1101,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '交出灵魂明珠和沃玛神铁锤',
                 [SYS_ENTER] = function(uid, args)
-                    if not (server.player.hasItem(uid, '灵魂明珠', 1) and server.player.hasItem(uid, '沃玛神铁锤', 1)) then
+                    if not (api.player.hasItem(uid, '灵魂明珠', 1) and api.player.hasItem(uid, '沃玛神铁锤', 1)) then
                         dialog.post(uid, questPath,
                         {
                             '你说把灵魂明珠给了一个叫做牛老道的家伙？',
@@ -1123,7 +1123,7 @@ setQuestFSMTable(
                 end,
 
                 npc_hand_all = function(uid, args)
-                    if not (server.player.hasItem(uid, '灵魂明珠', 1) and server.player.hasItem(uid, '沃玛神铁锤', 1)) then
+                    if not (api.player.hasItem(uid, '灵魂明珠', 1) and api.player.hasItem(uid, '沃玛神铁锤', 1)) then
                         return
                     end
 
@@ -1134,9 +1134,9 @@ setQuestFSMTable(
                     },
                     dialog.link('npc_wish_done', '终于实现了夙愿啊！'))
 
-                    server.player.removeItem(uid, '沃玛金牌', 1)
-                    server.player.removeItem(uid, '灵魂明珠', 1)
-                    server.player.removeItem(uid, '沃玛神铁锤', 1)
+                    api.player.removeItem(uid, '沃玛金牌', 1)
+                    api.player.removeItem(uid, '灵魂明珠', 1)
+                    api.player.removeItem(uid, '沃玛神铁锤', 1)
                 end,
 
                 npc_wish_done = function(uid, args)
@@ -1162,7 +1162,7 @@ setQuestFSMTable(
                 end,
 
                 npc_decline_job = function(uid, args)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_smash_orb', state=SYS_DONE, args='declined'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_smash_orb', state=SYS_DONE, args='declined'}) then
                         return
                     end
 
@@ -1174,19 +1174,19 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    local weapon = server.player.hasJob(uid, '战士') and '修罗' or (server.player.hasJob(uid, '法师') and '偃月' or '降魔')
-                    server.player.addItem(uid, weapon, 1)
+                    local weapon = api.player.hasJob(uid, '战士') and '修罗' or (api.player.hasJob(uid, '法师') and '偃月' or '降魔')
+                    api.player.addItem(uid, weapon, 1)
                 end,
 
                 npc_take_job = function(uid, args)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_smash_orb', state='quest_kill_king'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_smash_orb', state='quest_kill_king'}) then
                         return
                     end
 
                     dialog.post(uid, questPath,
                     {
                         '您的侠义心肠会救了世上的无数人啊！我这个老家伙也从您那儿得到了希望。希望您一定要除掉沃玛教主消除无数牺牲者的怨恨啊！',
-                        string.format('如果觉得一个人有点儿吃力的话，就和朋友们协力对付吧！一定要让沃玛教主死在<t color="red">%s</t>您和您的朋友手里啊！', server.player.getName(uid)),
+                        string.format('如果觉得一个人有点儿吃力的话，就和朋友们协力对付吧！一定要让沃玛教主死在<t color="red">%s</t>您和您的朋友手里啊！', api.player.getName(uid)),
                     },
                     dialog.link(SYS_EXIT, '结束'))
                 end,
@@ -1223,7 +1223,7 @@ setQuestFSMTable(
                     dialog.post(uid, questPath,
                     {
                         '希望你一定要让那个沃玛教主下地狱啊！',
-                        string.format('如果觉得一个人有点儿吃力的话，就和朋友们协力对付吧！一定要让沃玛教主死在<t color="red">%s</t>您和您的朋友手里啊！', server.player.getName(uid)),
+                        string.format('如果觉得一个人有点儿吃力的话，就和朋友们协力对付吧！一定要让沃玛教主死在<t color="red">%s</t>您和您的朋友手里啊！', api.player.getName(uid)),
                     },
                     dialog.link(SYS_EXIT, '结束'))
                 end,
@@ -1257,15 +1257,15 @@ setQuestFSMTable(
                 end,
 
                 npc_comfort = function(uid, args)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_king_dead', state=SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_king_dead', state=SYS_DONE}) then
                         return
                     end
 
                     dialog.post(uid, questPath, '谢谢了！我死去的弟弟也不会忘记您的恩德的！真的太谢谢您能帮我这个罪孽深重的老家伙完成夙愿了！现在这个对我来说已经用不着了，如果您能够派上用场的话就好了。',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    local weapon = server.player.hasJob(uid, '战士') and '沃玛修罗' or (server.player.hasJob(uid, '法师') and '沃玛偃月' or '沃玛降魔')
-                    server.player.addItem(uid, weapon, 1)
+                    local weapon = api.player.hasJob(uid, '战士') and '沃玛修罗' or (api.player.hasJob(uid, '法师') and '沃玛偃月' or '沃玛降魔')
+                    api.player.addItem(uid, weapon, 1)
                 end,
             }
         ]])
@@ -1281,11 +1281,11 @@ uidRemoteCall(getNPCharUID('道馆_1', '王铁匠_1'), getUID(), getQuestName(),
     setQuestHandler(questName,
     {
         [SYS_CHECKACTIVE] = function(uid)
-            return server.quest.getState(questUID, {uid=uid}) == nil
+            return api.quest.getState(questUID, {uid=uid}) == nil
         end,
 
         [SYS_ENTER] = function(uid, args)
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath, '别来跟我说话<t wrap="0">···</t>',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -1313,7 +1313,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '王铁匠_1'), getUID(), getQuestName(),
             },
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
+            api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
         end,
     })
 ]])

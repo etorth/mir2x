@@ -49,7 +49,7 @@ setQuestFSMTable(
                     dialog.post(uid, questPath, '找到苍蝇拍的材料的话我就会帮你做苍蝇拍！苍蝇拍所需的材料是牛毛和竹棍。牛毛可以从牛身上弄到，竹棍或许能从钉耙猫那儿弄到！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_start_collection'})
+                    api.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_start_collection'})
                 end,
             }
         ]])
@@ -71,13 +71,13 @@ setQuestFSMTable(
     quest_start_collection = function(uid, args)
         setQuestDesp{uid=uid, '杂货商希望你帮他找到制作苍蝇拍的材料竹棍和牛毛，这些东西可以从钉耙猫和牛身上找到。'}
 
-        if server.player.hasItem(uid, '牛毛', 1) and server.player.hasItem(uid, '竹棍', 1) then
+        if api.player.hasItem(uid, '牛毛', 1) and api.player.hasItem(uid, '竹棍', 1) then
             setQuestState{uid=uid, state='quest_complete_collection'}
         end
 
-        if server.player.hasItem(uid, '牛毛', 1) then
+        if api.player.hasItem(uid, '牛毛', 1) then
             setQuestDesp{uid=uid, '获得了牛毛，再去找竹棍，一起送给杂货商。'}
-        elseif server.player.hasItem(uid, '竹棍', 1) then
+        elseif api.player.hasItem(uid, '竹棍', 1) then
             setQuestDesp{uid=uid, '获得了竹棍，再去找牛毛，一起送给杂货商。'}
         end
 
@@ -163,8 +163,8 @@ setQuestFSMTable(
             {
                 -- @PARICHE_JABSANG_3, 牛毛 checked first
                 [SYS_ENTER] = function(uid, args)
-                    local hasHair = server.player.hasItem(uid, '牛毛', 1)
-                    if not (hasHair and server.player.hasItem(uid, '竹棍', 1)) then
+                    local hasHair = api.player.hasItem(uid, '牛毛', 1)
+                    if not (hasHair and api.player.hasItem(uid, '竹棍', 1)) then
                         if not hasHair then
                             dialog.post(uid, questPath, '年轻人真是磨蹭啊！材料是从<t color="red">牛</t>身上弄到的<t color="red">牛毛</t>和从<t color="red">钉耙猫</t>那儿弄到的<t color="red">竹棍</t>。',
                             dialog.link(SYS_EXIT, '结束'))
@@ -172,10 +172,10 @@ setQuestFSMTable(
                             dialog.post(uid, questPath, '好像已经找到了<t color="red">牛毛</t>，那么再去从<t color="red">钉耙猫</t>那儿弄到<t color="red">竹棍</t>再来吧！',
                             dialog.link(SYS_EXIT, '结束'))
                         end
-                        server.quest.setState(questUID, {uid=uid, from='quest_complete_collection', state='quest_start_collection'})
+                        api.quest.setState(questUID, {uid=uid, from='quest_complete_collection', state='quest_start_collection'})
                         return
                     end
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_complete_collection', state='quest_get_fly_swatter'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_complete_collection', state='quest_get_fly_swatter'}) then
                         return
                     end
 
@@ -189,9 +189,9 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeItem(uid, '牛毛', 1)
-                    server.player.removeItem(uid, '竹棍', 1)
-                    server.player.addItem(uid, getItemID('苍蝇拍'), 1)
+                    api.player.removeItem(uid, '牛毛', 1)
+                    api.player.removeItem(uid, '竹棍', 1)
+                    api.player.addItem(uid, getItemID('苍蝇拍'), 1)
                 end,
             }
         ]])
@@ -211,8 +211,8 @@ setQuestFSMTable(
             return
             {
                 [SYS_ENTER] = function(uid, args)
-                    if server.player.hasItem(uid, getItemID('苍蝇拍'), 0, 1) then
-                        if not server.quest.setState(questUID, {uid=uid, from='quest_get_fly_swatter', state=SYS_DONE}) then
+                    if api.player.hasItem(uid, getItemID('苍蝇拍'), 0, 1) then
+                        if not api.quest.setState(questUID, {uid=uid, from='quest_get_fly_swatter', state=SYS_DONE}) then
                             return
                         end
 
@@ -223,8 +223,8 @@ setQuestFSMTable(
                         },
                         dialog.link(SYS_EXIT, '结束'))
 
-                        server.player.removeItem(uid, getItemID('苍蝇拍'), 0, 1)
-                        server.player.   addItem(uid, getItemID('蝉翼刀'), 1)
+                        api.player.removeItem(uid, getItemID('苍蝇拍'), 0, 1)
+                        api.player.   addItem(uid, getItemID('蝉翼刀'), 1)
                     else
                         dialog.post(uid, questPath, '你给我带的苍蝇拍呢？',
                         dialog.link(SYS_EXIT, '结束'))
@@ -244,11 +244,11 @@ uidRemoteCall(getNPCharUID('比奇县_0', '金氏_1'), getUID(), getQuestName(),
     setQuestHandler(questName,
     {
         [SYS_CHECKACTIVE] = function(uid)
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 return false
             end
 
-            return server.quest.getState(questUID, {uid=uid, fsm=SYS_QSTFSM}) == nil
+            return api.quest.getState(questUID, {uid=uid, fsm=SYS_QSTFSM}) == nil
         end,
 
         [SYS_ENTER] = function(uid, args)
@@ -267,7 +267,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '金氏_1'), getUID(), getQuestName(),
             dialog.post(uid, questPath, '那就拜托你了！杂货店就是在右边能看到的那个地方。准确位置是<t color="red">450，413</t>。',
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
+            api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
         end,
 
         npc_refuse = function(uid, args)

@@ -74,7 +74,7 @@ local function fixture(file)
         return player.hasItemQuality(uid, name, quality, count) and player.removeItem(uid, name, count)
     end
     player.getWLItem = function() return f.dress and {itemID = f.dress} end
-    env.server = {player = player, quest = {
+    env.api = {player = player, quest = {
         setState = function(uid, args) return env.setQuestState(args) end,
         getState = function() return f.state end,
         setDesp = function(uid, args) env.setQuestDesp(args) end,
@@ -258,7 +258,7 @@ for _, t in ipairs(intros) do
     f.guide.npc_job(11)
     assert(posted(f, t.jobText))
     if t.jobFemale then
-        f.env.server.player.getGender = function() return false end
+        f.env.api.player.getGender = function() return false end
         f.guide.npc_job(11)
         assert(posted(f, t.jobFemale))
     end
@@ -463,12 +463,12 @@ do
 end
 
 do
-    -- the ore trigger runs in the player actor: a server.player call there is a remote call to itself, which raises
+    -- the ore trigger runs in the player actor: a api.player call there is a remote call to itself, which raises
     local f = fixture('轻型盔甲任务')
     f:enter('SYS_ENTER')
     assert(f.state == 'SYS_ENTER' and #f.triggers == 1)
 
-    local player = f.env.server.player
+    local player = f.env.api.player
     local hasItemQuality = player.hasItemQuality
     f.env.hasItemQuality = function(item, quality, count) return hasItemQuality(11, item, quality, count) end
     player.hasItemQuality = function() error('Sending remote call to self is not allowed') end

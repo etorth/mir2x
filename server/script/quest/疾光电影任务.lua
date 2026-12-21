@@ -48,11 +48,11 @@ _G.stoneMaps =
 
 -- she only works on a 魔法长袍, and only the one you are wearing
 local function robeName(uid)
-    return server.player.getGender(uid) and '魔法长袍（男）' or '魔法长袍（女）'
+    return api.player.getGender(uid) and '魔法长袍（男）' or '魔法长袍（女）'
 end
 
 local function coatedRobeName(uid)
-    return server.player.getGender(uid) and '树脂魔法长袍（男）' or '树脂魔法长袍（女）'
+    return api.player.getGender(uid) and '树脂魔法长袍（男）' or '树脂魔法长袍（女）'
 end
 
 -- the [522] branch of @mugong_lightline, all he says until the stone turns up
@@ -115,14 +115,14 @@ local function setupTailor(uid)
             -- @mugong_lightline_suzi_man1 / _wman1: the 树脂 in your pack and the robe on your
             -- back, both, and the man branch calls you by name where the woman branch does not
             npc_coat = function(uid, value)
-                local worn = server.player.getWLItem(uid, WLG_DRESS)
+                local worn = api.player.getWLItem(uid, WLG_DRESS)
                 local wearingRobe = worn ~= nil and worn.itemID == getItemID(robeName)
 
-                if not (server.player.hasItem(uid, '树脂', 1) and wearingRobe) then
-                    if server.player.getGender(uid) then
+                if not (api.player.hasItem(uid, '树脂', 1) and wearingRobe) then
+                    if api.player.getGender(uid) then
                         dialog.post(uid, questPath,
                         {
-                            string.format('现在穿的衣服，只有<t color="red">魔法长袍</t>才可以涂上树脂<t wrap="0">···</t>我看 %s 先生没有穿魔法长袍或者没有树脂了<t wrap="0">···</t>', server.player.getName(uid)),
+                            string.format('现在穿的衣服，只有<t color="red">魔法长袍</t>才可以涂上树脂<t wrap="0">···</t>我看 %s 先生没有穿魔法长袍或者没有树脂了<t wrap="0">···</t>', api.player.getName(uid)),
                             '树脂可以在<t color="red">天然洞穴1层洞蛆</t>找到。',
                         },
                         dialog.link(SYS_EXIT, '结束'))
@@ -140,13 +140,13 @@ local function setupTailor(uid)
                 -- random 2, the switch first, a second click meanwhile coats nothing
                 -- SET [523] 0 sends you back to the caves for another 树脂, SET [524] goes on
                 local coated = (math.random(2) == 1)
-                if not server.quest.setState(questUID, {uid = uid, from = 'quest_got_resin', state = coated and 'quest_find_stone' or SYS_ENTER}) then
+                if not api.quest.setState(questUID, {uid = uid, from = 'quest_got_resin', state = coated and 'quest_find_stone' or SYS_ENTER}) then
                     return
                 end
 
                 -- both go in whether or not it works
-                server.player.removeItem(uid, '树脂', 1)
-                server.player.removeWearItem(uid, WLG_DRESS)
+                api.player.removeItem(uid, '树脂', 1)
+                api.player.removeWearItem(uid, WLG_DRESS)
 
                 if not coated then
                     dialog.post(uid, questPath, '这个怎么办<t wrap="0">···</t>涂树脂的过程中<t color="red">将衣服破坏了<t wrap="0">···</t></t>这如何是好<t wrap="0">···</t>对不起<t wrap="0">···</t>如果重新再找到的话，我再给你做。',
@@ -158,7 +158,7 @@ local function setupTailor(uid)
                 dialog.post(uid, questPath, '恭喜你<t color="red">成功了<t wrap="0">···</t></t>虽然不知道这是用在那里的东西<t wrap="0">···</t>请好好使用<t wrap="0">···</t>',
                 dialog.link(SYS_EXIT, '结束'))
 
-                server.player.addItem(uid, coatedRobeName, 1)
+                api.player.addItem(uid, coatedRobeName, 1)
             end,
         }
     ]])
@@ -258,7 +258,7 @@ setQuestFSMTable(
 
                 -- @mugong_lightline_test
                 [SYS_ENTER] = function(uid, value)
-                    if not server.player.hasItem(uid, '闪电石', 1) then
+                    if not api.player.hasItem(uid, '闪电石', 1) then
                         postLostStone(uid)
                         return
                     end
@@ -269,22 +269,22 @@ setQuestFSMTable(
 
                 -- @mugong_lightline_test_next1 and next2
                 npc_take_book = function(uid, value)
-                    if not server.player.hasItem(uid, '闪电石', 1) then
+                    if not api.player.hasItem(uid, '闪电石', 1) then
                         postLostStone(uid)
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_got_stone', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_got_stone', state = SYS_DONE}) then
                         return
                     end
 
                     dialog.post(uid, questPath, '辛苦了！这里有疾光电影秘籍，请看着练习就可以了。以后要修炼的武功还很多，别骄傲，请继续练习！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeItem(uid, '闪电石', 1)
-                    server.player.addItem(uid, '疾光电影（秘籍）', 1)
-                    server.player.deliverGold(uid, 26000)
-                    server.player.addItem(uid, '月光石手镯', 1)
+                    api.player.removeItem(uid, '闪电石', 1)
+                    api.player.addItem(uid, '疾光电影（秘籍）', 1)
+                    api.player.deliverGold(uid, 26000)
+                    api.player.addItem(uid, '月光石手镯', 1)
                 end,
             }
         ]])
@@ -303,23 +303,23 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼疾光电影',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '法师') then
+            if not api.player.hasJob(uid, '法师') then
                 return false
             end
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [757] 1. the legacy line asks the question inverted, kept as written
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你还没有收到疾光电影秘籍吗？那么你为什么还要索要？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkmagic 疾光电影
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '魔法师在修炼新武功的时候是不可以偷懒的。如果偷懒，瞬间之内将受到不可治愈的伤害。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -327,7 +327,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
             -- @mugong_lightline_next, checklevel 21. below it he still describes the magic,
             -- which is the one place that description appears
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath, '使用闪电石力量的武功除了你已经掌握的雷电术之外，还有<t color="red">疾光电影</t>。是一种<t color="red">以进攻者为准，闪电石之力以一条直线的形式发射出去的武功</t>。尤其是对<t color="red">狮子类</t>很有效果，好好掌握和利用。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -373,7 +373,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             dialog.post(uid, questPath, '想得不错，获得闪电石虽然辛苦，完成了此事成就感也就比较大。那么就快去快回吧！',
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
     })
 ]])

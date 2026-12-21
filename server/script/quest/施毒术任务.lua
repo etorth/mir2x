@@ -44,7 +44,7 @@ _G.exitY   = 11
 
 local function clearMaterials(uid)
     for _, name in ipairs(materials) do
-        server.player.removeUpToItem(uid, name, clearCount)
+        api.player.removeUpToItem(uid, name, clearCount)
     end
 end
 
@@ -66,7 +66,7 @@ end
 local function enterTrial(uid)
     local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
-        server.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
+        api.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
@@ -99,7 +99,7 @@ local function enterTrial(uid)
             [SYS_LABEL] = '交毒粉材料',
             [SYS_ENTER] = function(uid, value)
                 for _, name in ipairs(materials) do
-                    if not server.player.hasItem(uid, name, 1) then
+                    if not api.player.hasItem(uid, name, 1) then
                         dialog.post(uid, questPath,
                         {
                             '现在材料还没有找齐嘛。我需要的材料是<t color="red">蛆卵1，蝎子的尾巴1，食人树叶1，食人树的果实1，毒蜘蛛牙齿 1个</t>。请听好，找到再来。',
@@ -112,11 +112,11 @@ local function enterTrial(uid)
 
                 -- @mugong_poison_test_chk_1, one of each goes to him and the rest gets binned
                 for _, name in ipairs(materials) do
-                    server.player.removeItem(uid, name, 1)
+                    api.player.removeItem(uid, name, 1)
                 end
 
                 for _, name in ipairs(materials) do
-                    server.player.removeUpToItem(uid, name, clearCount)
+                    api.player.removeUpToItem(uid, name, clearCount)
                 end
 
                 dialog.post(uid, questPath, '材料都收集好了哟<t wrap="0">···</t>那么出去看吧<t wrap="0">···</t>',
@@ -125,7 +125,7 @@ local function enterTrial(uid)
 
             -- @mugong_poison_test_next, set [503]
             npc_leave_trial = function(uid, value)
-                server.quest.setState(questUID, {uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'})
+                api.quest.setState(questUID, {uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'})
             end,
         }
     ]])
@@ -134,11 +134,11 @@ local function enterTrial(uid)
     setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
-            server.player.postString(uid, '时间到了，你被送出了考场。')
+            api.player.postString(uid, '时间到了，你被送出了考场。')
         end
     end))
 
-    server.player.spaceMove(uid, mapUID, trialX, trialY)
+    api.player.spaceMove(uid, mapUID, trialX, trialY)
     setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
@@ -213,7 +213,7 @@ setQuestFSMTable(
                 end,
 
                 npc_enter_trial = function(uid, value)
-                    server.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
+                    api.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
                 end,
             }
         ]])
@@ -256,13 +256,13 @@ setQuestFSMTable(
                 end,
 
                 npc_take_book = function(uid, value)
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
                         return
                     end
 
-                    server.player.addItem(uid, '施毒术（秘籍）', 1)
-                    server.player.deliverGold(uid, 14000)
-                    server.player.addItem(uid, '天仙之珠', 1)
+                    api.player.addItem(uid, '施毒术（秘籍）', 1)
+                    api.player.deliverGold(uid, 14000)
+                    api.player.addItem(uid, '天仙之珠', 1)
                 end,
             }
         ]])
@@ -285,17 +285,17 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼施毒术',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '道士') then
+            if not api.player.hasJob(uid, '道士') then
                 return false
             end
 
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [717] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你不是已经收到施毒术秘籍吗？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -303,7 +303,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
             -- checklevel 12. the legacy line reads 成为施毒术12级之前，不能学习。, which is
             -- about your own level rather than the magic's, kept as written
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath, string.format('成为施毒术<t color="red">%d</t>级之前，不能学习。', minQuestLevel),
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -325,7 +325,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
         -- @mugong_poison_next2_1, checkmagic 施毒术 then the briefing
         npc_ask_teach = function(uid, value)
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '你已经掌握了施毒术，也没有再学习的必要了<t wrap="0">···</t>',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -342,7 +342,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
         -- @mugong_poison_next3, SET [502] and set [503] 0, the quest starts right in the trial
         npc_enter_trial = function(uid, value)
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = 'quest_enter_trial'})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = 'quest_enter_trial'})
         end,
     })
 ]])

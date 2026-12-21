@@ -65,8 +65,8 @@ local function harness(name)
         table.insert(h.drops, {uid = uid, items = items, opts = opts})
         return true
     end
-    env.server = {player = {}, quest = {}}
-    local p = env.server.player
+    env.api = {player = {}, quest = {}}
+    local p = env.api.player
     p.hasItem = function(_, n, count) return (h.items[n] or 0) >= count end
     p.addItem = function(_, n, count) h.items[n] = (h.items[n] or 0) + count end
     p.removeItem = function(_, n, count) h.items[n] = (h.items[n] or 0) - count end
@@ -78,14 +78,14 @@ local function harness(name)
     p.postString = function() end
     p.deliverGold = function() end
     p.spaceMove = function(_, map) h.playerMap = map; table.insert(h.moves, map) end
-    env.server.quest.getState = function() return h.state end
+    env.api.quest.getState = function() return h.state end
     env.setQuestState = function(t)
         if t.from and t.from ~= h.state then return false end
         h.state = t.state
         if h.fsm and h.fsm[h.state] then h.fsm[h.state](1, {}) end
         return true
     end
-    env.server.quest.setState = function(_, t) return env.setQuestState(t) end
+    env.api.quest.setState = function(_, t) return env.setQuestState(t) end
     env.uidRemoteCall = function(uid, ...)
         local a = table.pack(...)
         local code = a[a.n]
@@ -197,8 +197,8 @@ do
         h.items['诺玛石'] = count
         local eligible = 0
         for _, d in ipairs(captured) do
-            local need = not d.need or h.env.server.player.hasItem(1, d.need[1], d.need[2])
-            local excluded = h.env.server.player.hasItem(1, d.exclude[1], d.exclude[2])
+            local need = not d.need or h.env.api.player.hasItem(1, d.need[1], d.need[2])
+            local excluded = h.env.api.player.hasItem(1, d.exclude[1], d.exclude[2])
             if need and not excluded then eligible = eligible + 1; assert(d.chance == 2) end
             assert(#d.map == 6)
         end

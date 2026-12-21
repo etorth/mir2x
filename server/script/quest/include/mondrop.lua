@@ -68,7 +68,7 @@ local function onMap(playerUID, mapList)
         return true
     end
 
-    local mapName = server.player.getMapName(playerUID)
+    local mapName = api.player.getMapName(playerUID)
     for _, v in ipairs(mapList) do
         if v == mapName then
             return true
@@ -85,13 +85,13 @@ local function runDrop(playerUID, drop, fromState)
     end
 
     for _, item in ipairs(drop.need) do
-        if not server.player.hasItem(playerUID, item[1], item[2]) then
+        if not api.player.hasItem(playerUID, item[1], item[2]) then
             return false
         end
     end
 
     for _, item in ipairs(drop.exclude) do
-        if server.player.hasItem(playerUID, item[1], item[2]) then
+        if api.player.hasItem(playerUID, item[1], item[2]) then
             return false
         end
     end
@@ -99,7 +99,7 @@ local function runDrop(playerUID, drop, fromState)
     -- can't hand out a second copy of something the player is still carrying
     if drop.once then
         for _, item in ipairs(drop.give) do
-            if server.player.hasItem(playerUID, item[1], item[2]) then
+            if api.player.hasItem(playerUID, item[1], item[2]) then
                 return false
             end
         end
@@ -144,15 +144,15 @@ local function runDrop(playerUID, drop, fromState)
     end
 
     for _, item in ipairs(drop.take) do
-        server.player.removeItem(playerUID, item[1], item[2])
+        api.player.removeItem(playerUID, item[1], item[2])
     end
 
     for _, item in ipairs(drop.give) do
-        server.player.addItem(playerUID, item[1], item[2])
+        api.player.addItem(playerUID, item[1], item[2])
     end
 
     if drop.say then
-        server.player.postString(playerUID, drop.say)
+        api.player.postString(playerUID, drop.say)
     end
 
     if drop.moveTo then
@@ -161,10 +161,10 @@ local function runDrop(playerUID, drop, fromState)
             local mapUID = quest.loadBaseMap(drop.moveTo[1])
             if mapUID then
                 local x, y = uidRemoteCall(mapUID, [[ return servermap.getRandLoc() ]])
-                server.player.spaceMove(playerUID, drop.moveTo[1], x, y)
+                api.player.spaceMove(playerUID, drop.moveTo[1], x, y)
             end
         else
-            server.player.spaceMove(playerUID, table.unpack(drop.moveTo))
+            api.player.spaceMove(playerUID, table.unpack(drop.moveTo))
         end
     end
     return true

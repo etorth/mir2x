@@ -109,7 +109,7 @@ local function enterTrial(uid)
         if firstUID then
             quest.closeInstanceMap(firstUID, exitMap, exitX, exitY)
         end
-        server.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
+        api.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
@@ -125,7 +125,7 @@ local function enterTrial(uid)
     code = [[
         local secondUID, x, y = ...
         return function(uid, gridX, gridY)
-            server.player.spaceMove(uid, secondUID, x, y)
+            api.player.spaceMove(uid, secondUID, x, y)
             return false
         end
     ]]}
@@ -154,7 +154,7 @@ local function enterTrial(uid)
 
             -- SET [508]
             npc_leave_trial = function(uid, value)
-                server.quest.setState(questUID, {uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'})
+                api.quest.setState(questUID, {uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'})
             end,
         }
     ]])
@@ -163,11 +163,11 @@ local function enterTrial(uid)
     setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
-            server.player.postString(uid, '时间到了，你被送出了训练场。')
+            api.player.postString(uid, '时间到了，你被送出了训练场。')
         end
     end))
 
-    server.player.spaceMove(uid, firstUID, firstX, firstY)
+    api.player.spaceMove(uid, firstUID, firstX, firstY)
     setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
@@ -203,21 +203,21 @@ local function setupTeacher(uid, retry)
         -- returns false when he found something, having said so
         local function checkNoLight(uid)
             for _, name in ipairs(candles) do
-                if server.player.hasItem(uid, name, 1) then
+                if api.player.hasItem(uid, name, 1) then
                     postLightFound(uid, '洋蜡', '书包中')
                     return false
                 end
             end
 
             for _, name in ipairs(torches) do
-                if server.player.hasItem(uid, name, 1) then
+                if api.player.hasItem(uid, name, 1) then
                     postLightFound(uid, '火把', '书包中')
                     return false
                 end
             end
 
             -- checkitemw, the torch slot. mir2x wears both candles and torches there
-            local worn = server.player.getWLItem(uid, WLG_TORCH)
+            local worn = api.player.getWLItem(uid, WLG_TORCH)
             if worn then
                 for _, name in ipairs(candles) do
                     if worn.itemID == getItemID(name) then
@@ -312,7 +312,7 @@ local function setupTeacher(uid, retry)
 
             -- installed by SYS_ENTER and by quest_ready
             npc_enter_trial = function(uid, value)
-                server.quest.setState(questUID, {uid = uid, from = {SYS_ENTER, 'quest_ready'}, state = 'quest_enter_trial'})
+                api.quest.setState(questUID, {uid = uid, from = {SYS_ENTER, 'quest_ready'}, state = 'quest_enter_trial'})
             end,
         }
     ]])
@@ -371,13 +371,13 @@ setQuestFSMTable(
                 end,
 
                 npc_take_book = function(uid, value)
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
                         return
                     end
 
-                    server.player.addItem(uid, '隐身术（秘籍）', 1)
-                    server.player.deliverGold(uid, 20000)
-                    server.player.addItem(uid, '暗黑凤凰明珠', 1)
+                    api.player.addItem(uid, '隐身术（秘籍）', 1)
+                    api.player.deliverGold(uid, 20000)
+                    api.player.addItem(uid, '暗黑凤凰明珠', 1)
                 end,
             }
         ]])
@@ -396,17 +396,17 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼隐身术',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '道士') then
+            if not api.player.hasJob(uid, '道士') then
                 return false
             end
 
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [721] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你不是已经收到书吗？那么你为什么还要索要？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -428,13 +428,13 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
         -- @mugong_hiding_next1_1, checklevel 20, then next2's checkmagic
         npc_ask_teach = function(uid, value)
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath, '嗯<t wrap="0">···</t>想学习的想法值得表扬，但修炼的程度好像还不够。修炼一下再来吧！',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '你不是已经掌握隐身术，请到此为止回去吧！我很忙。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -449,7 +449,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             },
             dialog.link(SYS_EXIT, '知道了'))
 
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
     })
 ]])

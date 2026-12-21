@@ -53,7 +53,7 @@ setQuestFSMTable(
                         dialog.post(uid, questPath, '嗯<t wrap="0">···</t>首饰店所蒙受的损失少一点，说不定他们会接受。',
                         dialog.link(SYS_EXIT, '结束'))
 
-                        server.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_ask_jewelry'})
+                        api.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_ask_jewelry'})
                     end,
                 }
             ]])
@@ -74,7 +74,7 @@ setQuestFSMTable(
             return
             {
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '气霖证书', 1) then
+                    if not api.player.hasItem(uid, '气霖证书', 1) then
                         dialog.post(uid, questPath, '没有带着气霖证书来啊！我也是很忙的人，请不要和我开玩笑。',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -101,7 +101,7 @@ setQuestFSMTable(
                     '不过依我看那个女子好像和洪气霖是从一个地方来的！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_ask_jewelry', state='quest_ask_wife'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_ask_jewelry', state='quest_ask_wife'})
                 end,
             }
         ]])
@@ -137,16 +137,16 @@ setQuestFSMTable(
             local dialog = require('include.dialog')
 
             local function exchangeCertificate(uid, message)
-                if not server.player.removeItem(uid, '气霖证书', 1) then
+                if not api.player.removeItem(uid, '气霖证书', 1) then
                     dialog.post(uid, questPath, '来找我有什么事儿吗？',
                     dialog.link(SYS_EXIT, '结束'))
                     return
                 end
-                if not server.quest.setState(questUID, {uid=uid, from='quest_ask_wife', state='quest_ask_husband'}) then
-                    server.player.addItem(uid, '气霖证书', 1)
+                if not api.quest.setState(questUID, {uid=uid, from='quest_ask_wife', state='quest_ask_husband'}) then
+                    api.player.addItem(uid, '气霖证书', 1)
                     return
                 end
-                server.player.addItem(uid, '玉指环', 1)
+                api.player.addItem(uid, '玉指环', 1)
                 dialog.post(uid, questPath, message,
                 dialog.link(SYS_EXIT, '结束'))
             end
@@ -154,7 +154,7 @@ setQuestFSMTable(
             return
             {
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '气霖证书', 1) then
+                    if not api.player.hasItem(uid, '气霖证书', 1) then
                         dialog.post(uid, questPath, '来找我有什么事儿吗？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -205,7 +205,7 @@ setQuestFSMTable(
             return
             {
                 [SYS_ENTER] = function(uid, args)
-                    if server.player.hasItem(uid, getItemID('玉指环'), 0, 1) then
+                    if api.player.hasItem(uid, getItemID('玉指环'), 0, 1) then
                         dialog.post(uid, questPath, '天啊！这个玉指环不是我作为定情信物送给妻子的吗？请快快告诉我，你是从哪儿得到这个指环的？',
                         dialog.link('npc_where_it_is_from', '是从棉布店的苏白花夫人那得到的！'))
                     else
@@ -229,18 +229,18 @@ setQuestFSMTable(
                 end,
 
                 npc_give_ring = function(uid, args)
-                    if server.quest.getState(questUID, {uid=uid}) ~= 'quest_ask_husband' then
+                    if api.quest.getState(questUID, {uid=uid}) ~= 'quest_ask_husband' then
                         return
                     end
 
-                    if not server.player.removeItem(uid, '玉指环', 1) then
+                    if not api.player.removeItem(uid, '玉指环', 1) then
                         dialog.post(uid, questPath, '没有带着玉指环吗？请把指环带来还给我吧。',
                         dialog.link(SYS_EXIT, '结束'))
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_ask_husband', state=SYS_DONE}) then
-                        server.player.addItem(uid, '玉指环', 1)
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_ask_husband', state=SYS_DONE}) then
+                        api.player.addItem(uid, '玉指环', 1)
                         return
                     end
 
@@ -251,7 +251,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.addItem(uid, getItemID('制魔宝玉'), 1)
+                    api.player.addItem(uid, getItemID('制魔宝玉'), 1)
                 end,
             }
         ]])
@@ -283,18 +283,18 @@ for _, merchant in ipairs(merchantList) do
         setQuestHandler(questName,
         {
             [SYS_CHECKACTIVE] = function(uid)
-                if server.player.getLevel(uid) < 5
-                    or server.player.getQuestState(uid, '乞丐任务') ~= SYS_DONE
-                    or not server.player.dbHasFlag(uid, 'done_quest_乞丐任务_pay_on_behalf')
-                    or not server.player.hasItem(uid, '气霖证书', 1) then
+                if api.player.getLevel(uid) < 5
+                    or api.player.getQuestState(uid, '乞丐任务') ~= SYS_DONE
+                    or not api.player.dbHasFlag(uid, 'done_quest_乞丐任务_pay_on_behalf')
+                    or not api.player.hasItem(uid, '气霖证书', 1) then
                     return false
                 end
 
-                return server.quest.getState(questUID, {uid=uid, fsm=SYS_QSTFSM}) == nil
+                return api.quest.getState(questUID, {uid=uid, fsm=SYS_QSTFSM}) == nil
             end,
 
             [SYS_ENTER] = function(uid, args)
-                server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER, exitargs=table.pack(getUID(), uid, questName), exitfunc=
+                api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER, exitargs=table.pack(getUID(), uid, questName), exitfunc=
                 [=[
                     local npcUID, playerUID, questName = ...
                     runNPCEventHandler(npcUID, playerUID, {SYS_EPUID, questName}, SYS_ENTER)

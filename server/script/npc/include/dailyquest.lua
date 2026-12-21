@@ -274,11 +274,11 @@ local function registerTargetResponse(playerUID, targetIndex)
                 local reward = rewardList[rewardIndex]
 
                 if reward.kind == 'exp' then
-                    server.player.addExp(uid, reward.count)
+                    api.player.addExp(uid, reward.count)
                 elseif reward.kind == 'gold' then
-                    server.player.addItem(uid, SYS_GOLDNAME, reward.count)
+                    api.player.addItem(uid, SYS_GOLDNAME, reward.count)
                 elseif reward.kind == 'item' then
-                    server.player.addItem(uid, reward.item, reward.count)
+                    api.player.addItem(uid, reward.item, reward.count)
                 else
                     fatalPrintf('Invalid daily quest reward type: %s', tostring(reward.kind))
                 end

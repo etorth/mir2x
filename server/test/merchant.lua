@@ -118,7 +118,7 @@ function uidPostStartInvOp(uid, operation, query, commit, types)
     state.operation = operation
     state.types = types
 end
-server = {player = {
+api = {player = {
     hasItem = function(uid, name, count)
         return (state.inventory[name] or 0) >= (count or 1)
     end,
@@ -148,11 +148,11 @@ server = {player = {
 }}
 
 local playerAPI = require('api.player')
-server.player.getLevel = playerAPI.getLevel
-server.player.getJobList = playerAPI.getJobList
-server.player.hasJob = playerAPI.hasJob
-server.player.hasMagic = playerAPI.hasMagic
-server.quest = require('api.quest')
+api.player.getLevel = playerAPI.getLevel
+api.player.getJobList = playerAPI.getJobList
+api.player.hasJob = playerAPI.hasJob
+api.player.hasMagic = playerAPI.hasMagic
+api.quest = require('api.quest')
 
 -- Native runners can supply the actual Sol binding instead of the Lua fixture.
 local nativeJobList = rawget(_G, 'MERCHANT_TEST_NATIVE_JOB_LIST')
@@ -177,10 +177,10 @@ function uidRemoteCall(uid, ...)
         end,
         hasMagic = function(name) return state.magic == name end,
         dbGetQuestState = function(uid, fsm) return state.questState end,
-        removeGold = function(gold) return server.player.removeGold(uid, gold) end,
-        hasItem = function(id, seq, count) return server.player.hasItem(uid, getItemName(id), count) end,
-        removeItem = function(id, seq, count) return server.player.removeItem(uid, getItemName(id), count) end,
-        addItem = function(id, count) return server.player.addItem(uid, getItemName(id), count) end,
+        removeGold = function(gold) return api.player.removeGold(uid, gold) end,
+        hasItem = function(id, seq, count) return api.player.hasItem(uid, getItemName(id), count) end,
+        removeItem = function(id, seq, count) return api.player.removeItem(uid, getItemName(id), count) end,
+        addItem = function(id, count) return api.player.addItem(uid, getItemName(id), count) end,
     }, {__index = _G})
     for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do env[c] = setmetatable({}, {__index = env}) end
     local results = table.pack(assert(load(code, 'player remote call', 't', env))(table.unpack(args, 1, args.n - 1)))
@@ -713,7 +713,7 @@ for _, path in ipairs(arg) do
                 call(SYS_ENTER)
                 local questPath = 'path="' .. SYS_EPQST .. '/' .. questName .. '"'
                 assert((state.xml:find(questPath, 1, true) ~= nil) == case.visible, path)
-                local jobs = server.player.getJobList(1)
+                local jobs = api.player.getJobList(1)
                 assert(type(jobs) == 'table' and getmetatable(jobs) == nil and #jobs == #case.jobs)
                 for i, job in ipairs(case.jobs) do assert(jobs[i] == job) end
                 if case.visible then call(SYS_ENTER, nil, SYS_EPDEF) end

@@ -39,14 +39,14 @@ setEventHandler(
     end,
 
     ['npc_goto_make_guild'] = function(uid, value)
-        if server.player.getGuildName(uid) ~= nil then
+        if api.player.getGuildName(uid) ~= nil then
             postInGuild(uid)
 
-        elseif server.player.getGold(uid) < buildGold then
+        elseif api.player.getGold(uid) < buildGold then
             dialog.post(uid, '你的钱不够成立行会。',
             dialog.link(SYS_ENTER, '前一步'))
 
-        elseif server.player.hasItem(uid, buildItem, 1) then
+        elseif api.player.hasItem(uid, buildItem, 1) then
             dialog.post(uid, string.format('你确定要成立行会吗？点击确定后你将会失去<t color="red">%d万金币</t>和<t color="red">沃玛号角</t>。', buildGold // 10000),
             {
                 dialog.link('npc_goto_build_guild', '确定'),
@@ -67,7 +67,7 @@ setEventHandler(
     -- legacy refunds the cost when BuildGuild fails (@MakeGuildOK~), createGuild never takes it in that case
     -- legacy says 没有沃玛号角 when either the horn or the gold is gone by now
     ['npc_goto_build_guild_commit'] = function(uid, value)
-        local result = server.player.createGuild(uid, value, buildGold, buildItem)
+        local result = api.player.createGuild(uid, value, buildGold, buildItem)
 
         if result == GUILDERR_NONE then
             dialog.post(uid, string.format('%s 您成立了 %s 的行会。', uidQueryName(uid), value),
@@ -108,11 +108,11 @@ setEventHandler(
 
     -- legacy checks the leader only when the war gets declared, checked first here
     ['npc_goto_confirm_guild_war'] = function(uid, value)
-        if not server.player.isGuildLeader(uid) then
+        if not api.player.isGuildLeader(uid) then
             dialog.post(uid, '只有行会的创建者才能申请行会战争。',
             dialog.link(SYS_ENTER, '前一步'))
 
-        elseif server.player.getGold(uid) < warGold then
+        elseif api.player.getGold(uid) < warGold then
             dialog.post(uid, '请确认一下自己所带的金币。',
             dialog.link(SYS_EXIT, '结束'))
 
@@ -126,10 +126,10 @@ setEventHandler(
     -- legacy takes the gold before the name is typed and refunds it on failure (@GuildMakeWarOK~)
     -- declareGuildWar never takes it in that case
     ['npc_goto_guild_war_commit'] = function(uid, value)
-        local result = server.player.declareGuildWar(uid, value, warGold)
+        local result = api.player.declareGuildWar(uid, value, warGold)
 
         if result == GUILDERR_NONE then
-            dialog.post(uid, string.format('你的 %s 行会和 敌对 %s 行会申请了行会大战。', server.player.getGuildName(uid), value),
+            dialog.post(uid, string.format('你的 %s 行会和 敌对 %s 行会申请了行会大战。', api.player.getGuildName(uid), value),
             dialog.link(SYS_EXIT, '结束'))
 
         elseif result == GUILDERR_NOGUILD or result == GUILDERR_NOTLEADER then

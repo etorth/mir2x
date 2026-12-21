@@ -83,7 +83,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
                 spaceMove(load('return' .. dstStr)())
             ]=])
 
-            server.player.addItem(uid, '制魔宝玉')
+            api.player.addItem(uid, '制魔宝玉')
         end,
 
         npc_test_random_move = function(uid, value)
@@ -104,12 +104,12 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
 
         npc_test_add_view_range = function(uid, value)
             local viewRange = uidRemoteCall(uid, [=[ return addViewRange(1) ]=])
-            server.player.postString(uid, '当前视野：%d', viewRange)
+            api.player.postString(uid, '当前视野：%d', viewRange)
         end,
 
         npc_test_sub_view_range = function(uid, value)
             local viewRange = uidRemoteCall(uid, [=[ return addViewRange(-1) ]=])
-            server.player.postString(uid, '当前视野：%d', viewRange)
+            api.player.postString(uid, '当前视野：%d', viewRange)
         end,
 
         npc_test_horse = function(uid, value)
@@ -120,7 +120,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
                 setHorse(horse)
                 return horse
             ]=])
-            server.player.postString(uid, '你获得了坐骑：%s，按ALT+M上马或下马', ({'褐色马', '白马', '黑马'})[horse])
+            api.player.postString(uid, '你获得了坐骑：%s，按ALT+M上马或下马', ({'褐色马', '白马', '黑马'})[horse])
         end,
 
         npc_test_deliver_iterms = function(uid, value)
@@ -149,7 +149,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
                 code = [==[
                     local questName = ...
                     return function(uid, x, y)
-                        server.player.postString(uid, '任务【%s】：我来到了%d:%d！', questName, x, y)
+                        api.player.postString(uid, '任务【%s】：我来到了%d:%d！', questName, x, y)
                         return false
                     end
                 ]==]}

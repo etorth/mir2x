@@ -76,8 +76,8 @@ local function harness(name)
         if module=='quest.include.npcbattle' then return {} end
         error(module)
     end
-    env.server = {player={}, quest={}}
-    local p = env.server.player
+    env.api = {player={}, quest={}}
+    local p = env.api.player
     p.getGold=function() return h.gold end
     p.getLevel=function() return h.level end
     p.getName=function() return '测试侠客' end
@@ -95,8 +95,8 @@ local function harness(name)
     end
     p.removeUpToItem=function(_,item,n) local taken=math.min(h.inventory[item] or 0,n); h.inventory[item]=(h.inventory[item] or 0)-taken; return taken end
     p.spaceMove=function(_,...) h.move=table.pack(...) end
-    env.server.quest.setState=function(_,a) return env.setQuestState(a) end
-    env.server.quest.getState=function(_,a) return h.state[a.fsm or 'main'] end
+    env.api.quest.setState=function(_,a) return env.setQuestState(a) end
+    env.api.quest.getState=function(_,a) return h.state[a.fsm or 'main'] end
     assert(loadfile(root..name..'.lua', 't', env))()
     h.enter=function(state, fsm)
         h.state[fsm or 'main']=state

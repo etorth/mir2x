@@ -1,10 +1,10 @@
-local npc = {}
-function npc.getUID(mapName, npcName)
+local npchar = {}
+function npchar.getUID(mapName, npcName)
     assertType(mapName, 'string')
     assertType(npcName, 'string')
 end
 
-function npc.runHandler(npcUID, playerUID, eventPath, event, value)
+function npchar.runHandler(npcUID, playerUID, eventPath, event, value)
     assertType(npcUID, 'integer')
     assert(uidf.isNPChar(npcUID))
 
@@ -23,4 +23,4 @@ function npc.runHandler(npcUID, playerUID, eventPath, event, value)
         runEventHandler(playerUID, eventPath, event, value)
     ]])
 end
-return npc
+return npchar

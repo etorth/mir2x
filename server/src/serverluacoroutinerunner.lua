@@ -472,9 +472,92 @@ if SYS_DEBUG then
     v = nil
 end
 
-server = {}
+-- api.<cls>.F(uid, ...) runs <cls>.F(...) in object uid, which must be of class <cls>
+-- inside an object call its own class table directly instead, e.g. servermap.F(...) in a map
+--
+-- hand-written wrappers in api/<cls>.lua take priority
+-- other names forward to the class table of the object, so inherited functions work as well:
+--
+--     api.servermap.getMapName(mapUID)
+--     api.player.getMapUID(playerUID) -- from charobject
+--
+-- arguments and results go by value, as uidRemoteCall() does
 
-server.utils  = require 'api.utils'
-server.player = require 'api.player'
-server.quest  = require 'api.quest'
-server.npc    = require 'api.npc'
+api = {}
+api.utils = require 'api.utils'
+
+do
+    local function isUIDTypeOf(...)
+        local typeList = table.pack(...)
+        for i = 1, typeList.n do
+            assertType(typeList[i], 'integer')
+        end
+
+        return function(uid)
+            local uidType = uidf.getUIDType(uid)
+            for i = 1, typeList.n do
+                if uidType == typeList[i] then
+                    return true
+                end
+            end
+            return false
+        end
+    end
+
+    -- only objects listed here take AM_REMOTECALL, monsters don't
+    local remoteClassList =
+    {
+        serverobject    = isUIDTypeOf(UID_MAP, UID_NPC, UID_PLY, UID_QST, UID_SLO),
+        charobject      = isUIDTypeOf(UID_NPC, UID_PLY),
+        battleobject    = isUIDTypeOf(UID_PLY),
+        player          = isUIDTypeOf(UID_PLY),
+        npchar          = isUIDTypeOf(UID_NPC),
+        quest           = isUIDTypeOf(UID_QST),
+        servermap       = isUIDTypeOf(UID_MAP),
+        serverluaobject = isUIDTypeOf(UID_SLO),
+    }
+
+    local handWrittenList =
+    {
+        player = require 'api.player',
+        quest  = require 'api.quest',
+        npchar = require 'api.npchar',
+    }
+
+    for cls, isClassUID in pairs(remoteClassList) do
+        api[cls] = setmetatable(handWrittenList[cls] or {}, {__index = function(t, fn)
+            if type(fn) ~= 'string' then
+                return nil
+            end
+
+            if string.find(fn, '^_RSVD_NAME_') then
+                fatalPrintf('Remote call to reserved function: %s.%s', cls, fn)
+            end
+
+            local func = function(uid, ...)
+                assertType(uid, 'integer')
+                if not isClassUID(uid) then
+                    fatalPrintf('Remote call %s.%s to object of other class: %s', cls, fn, uidf.getUIDString(uid))
+                end
+
+                if uid == getUID() then
+                    return _G[cls][fn](...)
+                end
+
+                return uidRemoteCall(uid, cls, fn, table.pack(...),
+                [[
+                    local cls, fn, args = ...
+                    local func = _ENV[cls][fn]
+
+                    if type(func) ~= 'function' then
+                        fatalPrintf('%s.%s is not a function', cls, fn)
+                    end
+                    return func(table.unpack(args, 1, args.n))
+                ]])
+            end
+
+            rawset(t, fn, func)
+            return func
+        end})
+    end
+end

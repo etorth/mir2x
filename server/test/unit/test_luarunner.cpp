@@ -1437,6 +1437,77 @@ namespace
         require(refused, "a class table is created twice");
     }
 
+    void testApiForwarder()
+    {
+        RunnerFixture f;
+        f.runner.createClassTable("serverobject", nullptr);
+        f.runner.createClassTable("servermap", "serverobject");
+        f.runner.createClassTable("quest", "serverobject");
+
+        PendingCoop pending;
+        int callCount = 0;
+        uint64_t calledUID = 0;
+        std::string calledCode;
+        luaf::luaVar calledArgs;
+
+        // stands for _RSVD_NAME_remoteCall, the code it gets is run below in this lua state as the map would run it
+        f.runner.bindCoop("_RSVD_NAME_remoteCall", [&](this auto, LuaCoopResumer onDone, uint64_t uid, std::string code, sol::object args) -> corof::awaitable<>
+        {
+            callCount++;
+            calledUID = uid;
+            calledCode = code;
+            calledArgs = luaf::buildLuaVar(args);
+
+            bool closed = false;
+            onDone.pushOnClose([&closed](){ closed = true; });
+
+            co_await pending;
+            if(closed){
+                co_return;
+            }
+
+            onDone.popOnClose();
+            onDone(SYS_EXECDONE, std::string("remote result"));
+        });
+
+        const auto mapUID = uidf::getBaseMapUID(1, 0);
+        f.runner.spawn(1700, std::string(R"###(
+            TEST.result = api.servermap.echo()###") + std::to_string(mapUID) + R"###(, 1, nil, 'three', nil)
+        )###");
+
+        require(callCount == 1 && calledUID == mapUID, "api.servermap.F() doesn't send a remote call to the map");
+        pending.reply();
+        require(!f.runner.hasKey(1700) && f.isString("result", "remote result"), "api.servermap.F() doesn't return the result of the remote call");
+
+        sol::state_view sv(f.runner.getState());
+        sv["TEST"]["code"] = calledCode;
+        sv["TEST"]["args"] = luaf::buildLuaObj(sv, calledArgs);
+
+        require(f.runner.execRawString(R"###(
+            function serverobject.echo(...) return table.pack(...) end
+            local echo = load(TEST.code)(table.unpack(TEST.args, 1, TEST.args.n))
+            TEST.echoN, TEST.echo1, TEST.echo2, TEST.echo3, TEST.echo4 = echo.n, echo[1], echo[2], echo[3], echo[4]
+
+            TEST.missingOK, TEST.missingErr = pcall(load(TEST.code), 'servermap', 'missing', table.pack())
+        )###").valid(), "failed to run the code of the remote call");
+
+        require(f.isInteger("echoN", 4) && f.isInteger("echo1", 1) && f.isNil("echo2") && f.isString("echo3", "three") && f.isNil("echo4"), "remote side doesn't call the inherited function of its class table with all arguments");
+        require(!f.isTrue("missingOK") && f.get("missingErr").as<std::string>().find("servermap.missing is not a function") != std::string::npos, "remote side doesn't refuse a name that is not a function");
+
+        require(f.runner.execRawString((std::string(R"###(
+            TEST.otherOK = pcall(api.servermap.echo, )###") + std::to_string(uidf::getPlayerUID(1)) + R"###()
+            TEST.reservedOK = pcall(function() return api.servermap._RSVD_NAME_remoteCall end)
+
+            function quest.double(x) return x * 2 end
+            TEST.self = api.quest.double(getUID(), 21)
+        )###").c_str()).valid(), "failed to call api forwarders");
+
+        require(!f.isTrue("otherOK"), "api.servermap.F() takes an object of other class");
+        require(!f.isTrue("reservedOK"), "api.<cls> gives a reserved function");
+        require(f.isInteger("self", 42), "api.<cls>.F() to the calling object itself doesn't call its class table");
+        require(callCount == 1, "a refused or local api call is sent as a remote call");
+    }
+
 
     class CoutBufferRestore
     {
@@ -1613,4 +1684,9 @@ TEST_CASE_METHOD(ServerTestEnvironment, "Monster Summon NPC", "[unit][luarunner]
 TEST_CASE_METHOD(ServerTestEnvironment, "Class Table", "[unit][luarunner]")
 {
     testClassTable();
+}
+
+TEST_CASE_METHOD(ServerTestEnvironment, "Api Forwarder", "[unit][luarunner]")
+{
+    testApiForwarder();
 }

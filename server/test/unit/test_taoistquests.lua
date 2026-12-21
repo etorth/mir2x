@@ -66,7 +66,7 @@ local function fixture(name)
     player.deliverGold = function(uid, amount) f.gold = f.gold + amount end
     player.postString = function() end
     player.spaceMove = function() end
-    env.server = {player = player, quest = {
+    env.api = {player = player, quest = {
         getState = function() return f.state end,
         setState = function(uid, opts) return env.setQuestState(opts) end,
     }}

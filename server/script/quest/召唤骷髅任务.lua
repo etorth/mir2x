@@ -312,7 +312,7 @@ local function setupMainSkel(uid, yardUID, retry)
             end,
 
             npc_walk_away = function(uid, value)
-                server.quest.setState(questUID, {uid = uid, from = 'quest_in_yard', state = 'quest_walked_away'})
+                api.quest.setState(questUID, {uid = uid, from = 'quest_in_yard', state = 'quest_walked_away'})
             end,
 
             -- mainskel6_1, set [505]
@@ -326,7 +326,7 @@ local function setupMainSkel(uid, yardUID, retry)
             end,
 
             npc_go_duel = function(uid, value)
-                server.quest.setState(questUID, {uid = uid, from = 'quest_in_yard', state = 'quest_enter_duel'})
+                api.quest.setState(questUID, {uid = uid, from = 'quest_in_yard', state = 'quest_enter_duel'})
             end,
 
         }
@@ -337,7 +337,7 @@ end
 local function enterYard(uid)
     local yardUID = quest.loadInstanceMap(yardMap)
     if not yardUID then
-        server.player.postString(uid, '地牢空间现在进不去，过一会儿再来吧。')
+        api.player.postString(uid, '地牢空间现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
@@ -351,13 +351,13 @@ local function enterYard(uid)
     setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
         if setQuestState{uid = uid, from = {'quest_in_yard', 'quest_in_duel', 'quest_duel_beaten'}, state = 'quest_ready'} then
-            server.player.postString(uid, '时间到了，你被送出了地牢空间。')
+            api.player.postString(uid, '时间到了，你被送出了地牢空间。')
         end
     end))
 
     -- map 1_013, anywhere on it
     local x, y = uidRemoteCall(yardUID, [[ return servermap.getRandLoc() ]])
-    server.player.spaceMove(uid, yardUID, x, y)
+    api.player.spaceMove(uid, yardUID, x, y)
     setQuestState{uid = uid, state = 'quest_in_yard'}
 end
 
@@ -445,7 +445,7 @@ local function setupTeacher(uid)
             end,
 
             npc_enter_yard = function(uid, value)
-                server.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_yard'})
+                api.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_yard'})
             end,
         }
     ]])
@@ -475,7 +475,7 @@ setQuestFSMTable(
     -- mainskel7_2, out of the graveyard and back to the 道馆
     quest_walked_away = function(uid, args)
         closeTrial(uid)
-        server.player.spaceMove(uid, walkAwayMap, walkAwayX, walkAwayY)
+        api.player.spaceMove(uid, walkAwayMap, walkAwayX, walkAwayY)
         setQuestState{uid = uid, state = 'quest_ready'}
     end,
 
@@ -486,7 +486,7 @@ setQuestFSMTable(
 
         local duelUID = quest.loadInstanceMap(duelMap)
         if not duelUID then
-            server.player.postString(uid, '对决场现在进不去，过一会儿再来吧。')
+            api.player.postString(uid, '对决场现在进不去，过一会儿再来吧。')
             setQuestState{uid = uid, state = 'quest_in_yard'}
             return
         end
@@ -499,7 +499,7 @@ setQuestFSMTable(
             servermap.addMonster('变异骷髅', x, y, false)
         ]])
 
-        server.player.spaceMove(uid, duelUID, startX, startY)
+        api.player.spaceMove(uid, duelUID, startX, startY)
         setQuestState{uid = uid, state = 'quest_in_duel'}
     end,
 
@@ -520,7 +520,7 @@ setQuestFSMTable(
         local yardUID = getQuestRuntimeVar(uid, 'yardMapUID')
         if yardUID then
             local x, y = uidRemoteCall(yardUID, [[ return servermap.getRandLoc() ]])
-            server.player.spaceMove(uid, yardUID, x, y)
+            api.player.spaceMove(uid, yardUID, x, y)
 
             -- it has one thing left to say, and only that
             setupInstanceNPCBehavior(yardUID, mainSkel, uid,
@@ -552,8 +552,8 @@ setQuestFSMTable(
 
                     -- the gift goes with the switch, opening the dialog again gives nothing
                     npc_done = function(uid, value)
-                        if server.quest.setState(questUID, {uid = uid, from = 'quest_duel_beaten', state = 'quest_duel_won'}) then
-                            server.player.addItem(uid, '幻影玉珠', 1)
+                        if api.quest.setState(questUID, {uid = uid, from = 'quest_duel_beaten', state = 'quest_duel_won'}) then
+                            api.player.addItem(uid, '幻影玉珠', 1)
                         end
                     end,
                 }
@@ -593,12 +593,12 @@ setQuestFSMTable(
                 end,
 
                 npc_take_book = function(uid, value)
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_duel_won', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_duel_won', state = SYS_DONE}) then
                         return
                     end
 
-                    server.player.addItem(uid, '召唤骷髅（秘籍）', 1)
-                    server.player.deliverGold(uid, 19000)
+                    api.player.addItem(uid, '召唤骷髅（秘籍）', 1)
+                    api.player.deliverGold(uid, 19000)
                 end,
             }
         ]])
@@ -622,17 +622,17 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼召唤骷髅',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '道士') then
+            if not api.player.hasJob(uid, '道士') then
                 return false
             end
 
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [720] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath,
                 {
                     '你不是已经收到召唤骷髅秘籍吗？',
@@ -643,7 +643,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             end
 
             -- @mugong_recallskel_next1, checkmagic 召唤骷髅
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath,
                 {
                     '感受到保护你的正气了吧!',
@@ -654,7 +654,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             end
 
             -- @mugong_recallskel_next2, checklevel 17
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath, string.format('%s你现在修炼的程度还不够，在修炼一下再来！', blurb),
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -677,7 +677,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
                 dialog.link('npc_not_yet', '准备好了，再来！'),
             })
 
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
 
         -- @mugong_recallskel_next5
@@ -698,7 +698,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         end,
 
         npc_enter_yard = function(uid, value)
-            server.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_yard'})
+            api.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_yard'})
         end,
     })
 ]])

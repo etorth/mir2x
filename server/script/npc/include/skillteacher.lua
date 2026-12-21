@@ -80,7 +80,7 @@ function skillteacher.setTeacher(args)
     -- which school's list to show this player, nil when the teacher can not help
     local function servedJob(uid)
         for job, _ in pairs(args.books) do
-            if server.player.hasJob(uid, job) then
+            if api.player.hasJob(uid, job) then
                 return job
             end
         end
@@ -100,7 +100,7 @@ function skillteacher.setTeacher(args)
         if not servedJob(uid) then
             local hint
             for job, text in pairs(args.wrongJob or {}) do
-                if server.player.hasJob(uid, job) then
+                if api.player.hasJob(uid, job) then
                     hint = text
                 end
             end
@@ -160,19 +160,19 @@ function skillteacher.setTeacher(args)
         end
 
         handler[skillTag(book) .. '_commit'] = function(uid, value)
-            if not server.player.hasItem(uid, book, 1) then
+            if not api.player.hasItem(uid, book, 1) then
                 dialog.post(uid, string.format('请先把%s秘籍拿来。', book),
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
-            if not server.player.removeGold(uid, price) then
+            if not api.player.removeGold(uid, price) then
                 dialog.post(uid, '世上没有免费的事情。修炼武功也是一样。下次不要忘了带修炼费来。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
-            server.player.removeItem(uid, book, 1)
+            api.player.removeItem(uid, book, 1)
 
             -- the fee is already gone, legacy kept it on a botched copy too
             if math.random(FAIL_ODDS) == 1 then
@@ -189,7 +189,7 @@ function skillteacher.setTeacher(args)
             '江湖呀<t wrap="0">···</t>',
             dialog.link(SYS_EXIT, '结束'))
 
-            server.player.addItem(uid, manualName(book), 1)
+            api.player.addItem(uid, manualName(book), 1)
         end
     end
 

@@ -177,7 +177,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '交起爆石',
                 [SYS_ENTER] = function(uid, value)
-                    if not server.player.hasItem(uid, '起爆石', 1) then
+                    if not api.player.hasItem(uid, '起爆石', 1) then
                         postLostStone(uid, '你把起爆石给弄丢了？没有起爆石我可无法让你修炼神圣战甲术<t wrap="0">···</t>')
                         return
                     end
@@ -192,18 +192,18 @@ setQuestFSMTable(
 
                 -- @mugong_Upac_test_next, take 起爆石, then next3 or next4 on gender
                 npc_take_book = function(uid, value)
-                    if not server.player.hasItem(uid, '起爆石', 1) then
+                    if not api.player.hasItem(uid, '起爆石', 1) then
                         postLostStone(uid, '你丢了<t color="red">起爆石</t>？那我可没办法让你修炼神圣战甲术<t wrap="0">···</t>')
                         return
                     end
 
                     -- the switch first, the reward only for the click that made it
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_got_stone', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_got_stone', state = SYS_DONE}) then
                         return
                     end
 
                     -- gender man. the closing line differs by a red mark on 大自然真气
-                    if server.player.getGender(uid) then
+                    if api.player.getGender(uid) then
                         dialog.post(uid, questPath, '想想你已经修炼成功的魔法，你就会知道该怎么使用神圣战技术了，持续使用神圣战甲术，你就自然而然学会利用大自然真气的。',
                         dialog.link(SYS_EXIT, '结束'))
                     else
@@ -211,11 +211,11 @@ setQuestFSMTable(
                         dialog.link(SYS_EXIT, '结束'))
                     end
 
-                    server.player.removeItem(uid, '起爆石', 1)
-                    server.player.addItem(uid, '神圣战甲术（秘籍）', 1)
-                    server.player.addItem(uid, server.player.getGender(uid) and '神奇灵魂战衣（男）' or '神奇灵魂战衣（女）', 1)
-                    server.player.addItem(uid, '八面太极戒指', 1)
-                    server.player.deliverGold(uid, 25000)
+                    api.player.removeItem(uid, '起爆石', 1)
+                    api.player.addItem(uid, '神圣战甲术（秘籍）', 1)
+                    api.player.addItem(uid, api.player.getGender(uid) and '神奇灵魂战衣（男）' or '神奇灵魂战衣（女）', 1)
+                    api.player.addItem(uid, '八面太极戒指', 1)
+                    api.player.deliverGold(uid, 25000)
                 end,
             }
         ]])
@@ -234,31 +234,31 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼神圣战甲术',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '道士') then
+            if not api.player.hasJob(uid, '道士') then
                 return false
             end
 
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [725] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你不是已经有了神圣战甲术(秘籍)吗？为什么还跟我要呢？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkmagic 神圣战甲术
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '你不是已经修炼了神圣战甲术吗？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- @mugong_Upac_next1, checklevel 25
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath, string.format('你还没有能力修炼神圣战甲术<t wrap="0">···</t>到了<t color="red">等级 %d</t>再来找我吧。', minQuestLevel),
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -303,7 +303,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             dialog.post(uid, questPath, '请在<t color="red">比奇废矿</t>仔细找一下吧。那你就可以在秘密地点找到<t color="red">起爆石</t>。',
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
     })
 ]])

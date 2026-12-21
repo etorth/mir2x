@@ -59,11 +59,11 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     if uidf.isMonster(monsterUID, '半兽战士') then
         -- switch first, the line only goes with a pass that happened, not with one the clock beat
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'} then
-            server.player.postString(uid, '（噢，终于通过了学习精神力战法的测试<t wrap="0">···</t>）')
+            api.player.postString(uid, '（噢，终于通过了学习精神力战法的测试<t wrap="0">···</t>）')
         end
 
     elseif uidf.isMonster(monsterUID, '半兽人') then
-        server.player.postString(uid, '（这么大的事情。半兽人没有了，还要再出现的<t wrap="0">···</t>）')
+        api.player.postString(uid, '（这么大的事情。半兽人没有了，还要再出现的<t wrap="0">···</t>）')
         uidRemoteCall(mapUID, trialX, trialY,
         [[
             local x, y = ...
@@ -137,7 +137,7 @@ local function setupTeacher(uid, retry)
 
             -- installed by SYS_ENTER and by quest_ready
             npc_enter_trial = function(uid, value)
-                server.quest.setState(questUID, {uid = uid, from = {SYS_ENTER, 'quest_ready'}, state = 'quest_enter_trial'})
+                api.quest.setState(questUID, {uid = uid, from = {SYS_ENTER, 'quest_ready'}, state = 'quest_enter_trial'})
             end,
         }
     ]])
@@ -162,7 +162,7 @@ setQuestFSMTable(
     quest_enter_trial = function(uid, args)
         local mapUID = quest.loadInstanceMap(trialMap)
         if not mapUID then
-            server.player.postString(uid, '修炼场现在进不去，过一会儿再来吧。')
+            api.player.postString(uid, '修炼场现在进不去，过一会儿再来吧。')
             setQuestState{uid = uid, state = 'quest_ready'}
             return
         end
@@ -182,11 +182,11 @@ setQuestFSMTable(
         setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
             pause(trialMinutes * 60 * 1000)
             if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
-                server.player.postString(uid, '时间到了，你被送出了修炼场。')
+                api.player.postString(uid, '时间到了，你被送出了修炼场。')
             end
         end))
 
-        server.player.spaceMove(uid, mapUID, trialX, trialY)
+        api.player.spaceMove(uid, mapUID, trialX, trialY)
         setQuestState{uid = uid, state = 'quest_in_trial'}
     end,
 
@@ -224,13 +224,13 @@ setQuestFSMTable(
                 end,
 
                 npc_take_book = function(uid, value)
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
                         return
                     end
 
-                    server.player.addItem(uid, '精神力战法（秘籍）', 1)
-                    server.player.addItem(uid, '灵魂铁手镯', 1)
-                    server.player.deliverGold(uid, 9000)
+                    api.player.addItem(uid, '精神力战法（秘籍）', 1)
+                    api.player.addItem(uid, '灵魂铁手镯', 1)
+                    api.player.deliverGold(uid, 9000)
                 end,
             }
         ]])
@@ -255,37 +255,37 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         -- stays up before the quest and after it. while it runs the EPUID behavior installed by
         -- the FSM hides this entry, npchar drops an EPQST entry whose quest has one
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '道士') then
+            if not api.player.hasJob(uid, '道士') then
                 return false
             end
 
-            local state = server.quest.getState(questUID, {uid = uid})
+            local state = api.quest.getState(questUID, {uid = uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- [716], he remembers handing the book over
-            if server.quest.getState(questUID, {uid = uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid = uid}) == SYS_DONE then
                 dialog.post(uid, questPath, string.format('你不是已经收到<t color="red">%s秘籍</t>吗？', magicName),
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- 该武功不是其它职业的人们可以掌握的简单武功呀
-            if not server.player.hasJob(uid, '道士') then
+            if not api.player.hasJob(uid, '道士') then
                 dialog.post(uid, questPath, '该武功不是其它职业的人们可以掌握的简单武功呀。只有<t color="red">道士</t>才可以掌握。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkmagic 精神力战法, he can see it in your eyes
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, string.format('看你的眼光很锐利，好象正在修炼<t color="red">%s</t>。', magicName),
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath,
                 {
                     pitch,
@@ -330,7 +330,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             dialog.post(uid, questPath, '那么将我移动到<t color="red">修炼场</t>。有可能要辛苦些，请做好准备！',
             dialog.link(SYS_EXIT, '知道了'))
 
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
     })
 ]])

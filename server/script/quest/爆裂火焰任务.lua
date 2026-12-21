@@ -119,7 +119,7 @@ setQuestFSMTable(
                 [SYS_LABEL] = '交七点白蛇胆',
                 [SYS_ENTER] = function(uid, value)
                     -- the ELSESAY of @mugong_fireware_complete
-                    if not server.player.hasItem(uid, '七点白蛇胆', 1) then
+                    if not api.player.hasItem(uid, '七点白蛇胆', 1) then
                         dialog.post(uid, questPath, '时间很重要。不好慢腾腾的，快点找来<t color="red">七点白蛇的胆汁</t>吧<t wrap="0">···</t>',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -131,20 +131,20 @@ setQuestFSMTable(
 
                 -- @mugong_fireware_complete_next, SET [528]
                 npc_brew = function(uid, value)
-                    if not server.player.hasItem(uid, '七点白蛇胆', 1) then
+                    if not api.player.hasItem(uid, '七点白蛇胆', 1) then
                         return
                     end
 
                     -- the switch first, the potion only for the click that made it
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_got_gall', state = 'quest_got_potion'}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_got_gall', state = 'quest_got_potion'}) then
                         return
                     end
 
                     dialog.post(uid, questPath, '喂，这里有药水。这个药水是用你拿来的<t color="red">胆汁制成的</t>。你吃药的过程中，我将准备武功秘籍。',
                     dialog.link(SYS_EXIT, '下一步'))
 
-                    server.player.removeItem(uid, '七点白蛇胆', 1)
-                    server.player.addItem(uid, '胆汁', 1)
+                    api.player.removeItem(uid, '七点白蛇胆', 1)
+                    api.player.addItem(uid, '胆汁', 1)
                 end,
             }
         ]])
@@ -169,7 +169,7 @@ setQuestFSMTable(
                 [SYS_LABEL] = '领爆裂火焰秘籍',
                 [SYS_ENTER] = function(uid, value)
                     -- checkitem 胆汁 1
-                    if server.player.hasItem(uid, '胆汁', 1) then
+                    if api.player.hasItem(uid, '胆汁', 1) then
                         dialog.post(uid, questPath, '你现在还没有吃<t color="red">药</t>，如果这样我也不能把书给你。',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -185,13 +185,13 @@ setQuestFSMTable(
                 end,
 
                 npc_take_book = function(uid, value)
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_got_potion', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_got_potion', state = SYS_DONE}) then
                         return
                     end
 
-                    server.player.addItem(uid, '爆裂火焰（秘籍）', 1)
-                    server.player.deliverGold(uid, 99000)
-                    server.player.addItem(uid, '流星天玉', 1)
+                    api.player.addItem(uid, '爆裂火焰（秘籍）', 1)
+                    api.player.deliverGold(uid, 99000)
+                    api.player.addItem(uid, '流星天玉', 1)
                 end,
             }
         ]])
@@ -216,13 +216,13 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼爆裂火焰',
 
         [SYS_CHECKACTIVE] = function(uid)
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [764] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你不是已经收到书了吗？那么你为什么还要索要？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -248,20 +248,20 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         -- @mugong_fireware_next, level first and then job, and the low-level branch checks the
         -- job too so a non-wizard hears about the job rather than the level
         npc_ask_teach = function(uid, value)
-            if not server.player.hasJob(uid, '法师') then
+            if not api.player.hasJob(uid, '法师') then
                 postWrongJob(uid)
                 return
             end
 
             -- @mugong_fireware_next_lowlevel
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath, '嗯<t wrap="0">···</t>你现在学习该武功还是有些早。提高武功等级后再来吧！',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- @mugong_fireware_next1, checkmagic 爆裂火焰
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '你不是已经修炼了该武功吗<t wrap="0">···</t>请找寻其它的武功吧！',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -359,7 +359,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             dialog.post(uid, questPath, '那么，快点去找到<t color="red">蛇胆汁</t>吧。这期间我准备其他的药材。',
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
     })
 ]])

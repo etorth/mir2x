@@ -5,6 +5,12 @@ source's flow, branches and texts in the script; do not fold quests into a
 shared template. The framework lives in `server/src/quest.lua`, the remote API
 in `server/script/api/quest.lua`, monster drops in `include/mondrop.lua`.
 
+A quest calls its own functions through the `quest` table, `quest.F(...)`.
+Functions of another object go through `api.<class>.F(uid, ...)`, e.g.
+`api.player.addItem(uid, ...)` or `api.servermap.getMapName(mapUID)`: names
+without a hand-written wrapper in `server/script/api/` forward to the class
+table of that object by `uidRemoteCall()`.
+
 ## States and state runners
 
 `setQuestFSMTable{...}` declares the main fsm, `setQuestFSMTable(name, {...})`
@@ -64,7 +70,7 @@ stay until they fire. Every switch made outside the state runner of its fsm
 names the state that installed it, or the states it is meant to stay in:
 
 ```lua
-server.quest.setState(questUID, {uid=uid, from='quest_find_scholar', state='quest_find_guard'})
+api.quest.setState(questUID, {uid=uid, from='quest_find_scholar', state='quest_find_guard'})
 setQuestState{uid=playerUID, from={'quest_give_soju', 'quest_wait_guards'}, state='quest_wait_guards'}
 ```
 
@@ -82,11 +88,11 @@ their way, or a dialog left from an earlier state, gets nothing.
 
 ```lua
 npc_take_book = function(uid, value)
-    if not server.quest.setState(questUID, {uid=uid, from='quest_trial_passed', state=SYS_DONE}) then
+    if not api.quest.setState(questUID, {uid=uid, from='quest_trial_passed', state=SYS_DONE}) then
         return
     end
 
-    server.player.addItem(uid, '...', 1)
+    api.player.addItem(uid, '...', 1)
 end,
 ```
 
@@ -96,16 +102,16 @@ switch made for nothing.
 
 ```lua
 npc_buy = function(uid, value)
-    if not server.player.removeGold(uid, 3000) then
+    if not api.player.removeGold(uid, 3000) then
         return
     end
 
-    if not server.quest.setState(questUID, {uid=uid, from='quest_buy', state='quest_bought'}) then
-        server.player.addItem(uid, SYS_GOLDNAME, 3000)
+    if not api.quest.setState(questUID, {uid=uid, from='quest_buy', state='quest_bought'}) then
+        api.player.addItem(uid, SYS_GOLDNAME, 3000)
         return
     end
 
-    server.player.addItem(uid, '童子像', 1)
+    api.player.addItem(uid, '童子像', 1)
 end,
 ```
 
@@ -125,7 +131,7 @@ if uidRemoteCall(questUID, uid,
     addQuestFlag(playerUID, 'gift')
     return true
 ]=]) then
-    server.player.addItem(uid, '...', 1)
+    api.player.addItem(uid, '...', 1)
 end
 ```
 
@@ -164,7 +170,7 @@ it. To recover earlier:
 - `setQuestState{..., fallback=function(uid, args, err) ... end}`, for the run
   this switch starts only
 - `setQuestState{..., fallback=[[ local uid, args, err = ... ]]}`, saved with
-  the state, run by the replay too, and `server.quest.setState()` can send it
+  the state, run by the replay too, and `api.quest.setState()` can send it
 
 A fallback entering the same state again calls `pause()` first.
 

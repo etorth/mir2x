@@ -57,7 +57,7 @@ end
 local function enterTrial(uid)
     local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
-        server.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
+        api.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
@@ -78,11 +78,11 @@ local function enterTrial(uid)
     setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
-            server.player.postString(uid, '时间到了，你被送出了训练场。')
+            api.player.postString(uid, '时间到了，你被送出了训练场。')
         end
     end))
 
-    server.player.spaceMove(uid, mapUID, startX, startY)
+    api.player.spaceMove(uid, mapUID, startX, startY)
     setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
@@ -103,7 +103,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     if uidf.isMonster(monsterUID, bossName) then
         -- switch first, the line only goes with a pass that happened, not with one the clock beat
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'} then
-            server.player.postString(uid, '（嘿，终于通过了学习雷电术的测试<t wrap="0">···</t>）')
+            api.player.postString(uid, '（嘿，终于通过了学习雷电术的测试<t wrap="0">···</t>）')
         end
         return
     end
@@ -113,7 +113,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
         return
     end
 
-    server.player.postString(uid, '哦<t wrap="0">···</t>（这家伙，在瞎说。好像出现了什么失误<t wrap="0">···</t>）')
+    api.player.postString(uid, '哦<t wrap="0">···</t>（这家伙，在瞎说。好像出现了什么失误<t wrap="0">···</t>）')
 
     -- random 2, either three more zombies and one thrower or just two throwers
     local refill = (math.random(2) == 1) and {{'僵尸4', 3}, {'掷斧骷髅', 1}} or {{'掷斧骷髅', 2}}
@@ -204,7 +204,7 @@ setQuestFSMTable(
                 end,
 
                 npc_enter_trial = function(uid, value)
-                    server.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
+                    api.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
                 end,
             }
         ]])
@@ -247,13 +247,13 @@ setQuestFSMTable(
                 end,
 
                 npc_take_book = function(uid, value)
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
                         return
                     end
 
-                    server.player.addItem(uid, '雷电术（秘籍）', 1)
-                    server.player.addItem(uid, '闪电眼', 1)
-                    server.player.deliverGold(uid, 17000)
+                    api.player.addItem(uid, '雷电术（秘籍）', 1)
+                    api.player.addItem(uid, '闪电眼', 1)
+                    api.player.deliverGold(uid, 17000)
                 end,
             }
         ]])
@@ -276,34 +276,34 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼雷电术',
 
         [SYS_CHECKACTIVE] = function(uid)
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [753] 1. the legacy line asks the question inverted, kept as written
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你还没有收到雷电术秘籍吗？哦，年轻人<t color="red">健忘症</t>也太严重了嘛。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkjob wizard
-            if not server.player.hasJob(uid, '法师') then
+            if not api.player.hasJob(uid, '法师') then
                 dialog.post(uid, questPath, '该武功不是其它职业的人很容易就熟练的武功，只有<t color="red">魔法师</t>可以掌握。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkmagic 雷电术
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '你好像已经修炼了<t color="red">雷电术</t><t wrap="0">···</t>如果这样就没有向我接受训练的必要了。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- @mugong_lightstick_next2, checklevel 16
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath,
                 {
                     blurb,
@@ -335,7 +335,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
             -- SET [518] lands here, before you have answered, so backing out now still leaves
             -- you on the quest and he greets you with the retry line next time
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
 
         -- @mugong_lightstick_next5
@@ -359,7 +359,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
         -- @mugong_lightstick_next4_2
         npc_enter_trial = function(uid, value)
-            server.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
+            api.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
         end,
     })
 ]])

@@ -110,7 +110,7 @@ setQuestFSMTable(
                 [SYS_LABEL] = '交沃玛角',
                 [SYS_ENTER] = function(uid, value)
                     -- he checks again, the horn could be gone
-                    if not server.player.hasItem(uid, '沃玛角', 1) then
+                    if not api.player.hasItem(uid, '沃玛角', 1) then
                         dialog.post(uid, questPath, '做什么呢？不快点找<t color="red">沃玛角</t>。',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -122,12 +122,12 @@ setQuestFSMTable(
 
                 -- @mugong_asword_complete_next1, set [505]
                 npc_pour_wine = function(uid, value)
-                    if not server.player.hasItem(uid, '沃玛角', 1) then
+                    if not api.player.hasItem(uid, '沃玛角', 1) then
                         return
                     end
 
                     -- the switch first, the 战酒 only for the click that made it
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_got_horn', state = 'quest_got_wine'}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_got_horn', state = 'quest_got_wine'}) then
                         return
                     end
 
@@ -140,8 +140,8 @@ setQuestFSMTable(
                     '没有什么特殊的理由。',
                     dialog.link(SYS_EXIT, '喝了战酒。'))
 
-                    server.player.removeItem(uid, '沃玛角', 1)
-                    server.player.addItem(uid, '战酒', 1)
+                    api.player.removeItem(uid, '沃玛角', 1)
+                    api.player.addItem(uid, '战酒', 1)
                 end,
             }
         ]])
@@ -166,13 +166,13 @@ setQuestFSMTable(
                 [SYS_LABEL] = '领刺杀剑术秘籍',
                 [SYS_ENTER] = function(uid, value)
                     -- checkitem 战酒 1, still carrying it means you have not drunk it
-                    if server.player.hasItem(uid, '战酒', 1) then
+                    if api.player.hasItem(uid, '战酒', 1) then
                         dialog.post(uid, questPath, '喝了战酒才可以学习武功哟。',
                         dialog.link(SYS_EXIT, '结束'))
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_got_wine', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_got_wine', state = SYS_DONE}) then
                         return
                     end
 
@@ -184,9 +184,9 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.addItem(uid, '刺杀剑术（秘籍）', 1)
-                    server.player.deliverGold(uid, 25000)
-                    server.player.addItem(uid, '龙骨戒指', 1)
+                    api.player.addItem(uid, '刺杀剑术（秘籍）', 1)
+                    api.player.deliverGold(uid, 25000)
+                    api.player.addItem(uid, '龙骨戒指', 1)
                 end,
             }
         ]])
@@ -208,27 +208,27 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         -- stays up before the quest and after it. while it runs the EPUID behavior installed by
         -- the FSM hides this entry, npchar drops an EPQST entry whose quest has one
         [SYS_CHECKACTIVE] = function(uid)
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [702] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你不是已经收到书吗？那么你为什么还要索要？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkjob warrior
-            if not server.player.hasJob(uid, '战士') then
+            if not api.player.hasJob(uid, '战士') then
                 dialog.post(uid, questPath, '该武功不是其它职业的人很容易就熟练的武功，只有<t color="red">战士</t>才可以掌握。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkmagic 刺杀剑术
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '你不是已经掌握该武功吗？请到其它的地方搞恶作剧。我可没有那么好的性格。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -240,7 +240,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
         -- @mugong_asword_next3, checklevel 19
         npc_level_check = function(uid, value)
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath, string.format('如果想学刺杀剑术，请将武功级别提高到<t color="red">%d</t>。', minQuestLevel),
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -306,7 +306,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             dialog.post(uid, questPath, '但是在学习刺杀剑术之前，你要做一件事情。不是很困难的事情。进入沃玛神殿取得<t color="red">沃玛角</t>即可。不要问理由，快去快回！我将等你回来。',
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
     })
 ]])

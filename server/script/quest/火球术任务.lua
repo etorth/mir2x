@@ -43,37 +43,37 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
         -- @mugong_fireball answered out of flag [745] and stayed clickable either way
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '法师') then
+            if not api.player.hasJob(uid, '法师') then
                 return false
             end
 
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [745] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你还没有收到火球术秘籍吗？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkmagic 火球术
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '我看你已经掌握了<t color="red">火球术</t>魔法。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checklevel 7
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath, string.format('如果想学习火球术魔法，武功等级最低要达到<t color="red">%d</t>级。', minQuestLevel),
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
-            if not server.player.hasItem(uid, bookName, 1) then
+            if not api.player.hasItem(uid, bookName, 1) then
                 postNeedBook(uid)
                 return
             end
@@ -97,21 +97,21 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
         -- @mugong_fireball_next4, take the plain book and hand back the 秘籍
         npc_take_book = function(uid, value)
-            if not server.player.hasItem(uid, bookName, 1) then
+            if not api.player.hasItem(uid, bookName, 1) then
                 postNeedBook(uid)
                 return
             end
 
             -- the switch first, a second click while this one runs gets nothing
-            if not server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_DONE}) then
+            if not api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_DONE}) then
                 return
             end
 
             dialog.post(uid, questPath, '现在你已经有了火球术秘籍，以前不理解的地方现在都可以理解了。',
             dialog.link(SYS_EXIT, '结束'))
 
-            server.player.removeItem(uid, bookName, 1)
-            server.player.addItem(uid, mijiName, 1)
+            api.player.removeItem(uid, bookName, 1)
+            api.player.addItem(uid, mijiName, 1)
         end,
     })
 ]])

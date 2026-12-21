@@ -94,7 +94,7 @@ setQuestFSMTable(
                 if deadPlayerUID == getUID() then
                     postString([=[你死了，任务『%s』终止。]=], questName)
                 else
-                    postString([=[你的队友『%s』死了，任务『%s』终止。]=], server.player.getName(deadPlayerUID), questName)
+                    postString([=[你的队友『%s』死了，任务『%s』终止。]=], api.player.getName(deadPlayerUID), questName)
                 end
             ]])
 

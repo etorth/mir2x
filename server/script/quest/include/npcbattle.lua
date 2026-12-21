@@ -49,7 +49,7 @@ function npcbattle.turnHostile(args)
     end
 
     if args.say then
-        server.player.postString(args.uid, args.say)
+        api.player.postString(args.uid, args.say)
     end
 
     -- loose placement, so a pack does not pile onto one grid

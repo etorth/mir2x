@@ -155,7 +155,7 @@ local function linkCaves(uid, name, fromUID, toUID, gridList, at)
     code = [[
         local toUID, x, y = ...
         return function(uid, gridX, gridY)
-            server.player.spaceMove(uid, toUID, x, y)
+            api.player.spaceMove(uid, toUID, x, y)
             return false
         end
     ]]}
@@ -171,7 +171,7 @@ local function enterCaves(uid)
             for _, openUID in ipairs(uidList) do
                 quest.closeInstanceMap(openUID, exitMap, exitX, exitY)
             end
-            server.player.postString(uid, '洞窟现在进不去，过一会儿再来吧。')
+            api.player.postString(uid, '洞窟现在进不去，过一会儿再来吧。')
             return false
         end
 
@@ -198,12 +198,12 @@ local function enterCaves(uid)
     code = [[
         local questUID = ...
         return function(uid, gridX, gridY)
-            server.quest.setState(questUID, {uid = uid, from = 'quest_in_cave', state = 'quest_left_cave'})
+            api.quest.setState(questUID, {uid = uid, from = 'quest_in_cave', state = 'quest_left_cave'})
             return false
         end
     ]]}
 
-    server.player.spaceMove(uid, uidList[1], caveEntry[1], caveEntry[2])
+    api.player.spaceMove(uid, uidList[1], caveEntry[1], caveEntry[2])
     return true
 end
 
@@ -219,7 +219,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     end
 
     -- only the water source counts, which is what keeps the mid-cave 蜈蚣0 out of it
-    if server.player.getMapName(uid) ~= caves[#caves].map then
+    if api.player.getMapName(uid) ~= caves[#caves].map then
         return
     end
 
@@ -231,8 +231,8 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     -- the book before the line, with no yield since the switch: a player going offline stays till this quest answers its SYS_ON_OFFLINE, which is after the book
     if monsterName == bossCentipede then
         if setQuestState{uid = uid, from = 'quest_in_cave', state = 'quest_cave_done'} then
-            server.player.addItem(uid, mijiName, 1)
-            server.player.postString(uid, '(几乎都处理哟<t wrap="0">···</t>)')
+            api.player.addItem(uid, mijiName, 1)
+            api.player.postString(uid, '(几乎都处理哟<t wrap="0">···</t>)')
         end
         return
     end
@@ -283,7 +283,7 @@ local function teacherLostCharmHandlers()
 
         -- @mugong_massheal_lostCharm2, checkgold 5000
         npc_buy_charm = function(uid, value)
-            if not server.player.removeGold(uid, charmPrice) then
+            if not api.player.removeGold(uid, charmPrice) then
                 dialog.post(uid, questPath, '你钱都没有，还要威魂深怨护身符？准备好做护身符的材料费，再来！',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -296,7 +296,7 @@ local function teacherLostCharmHandlers()
             },
             dialog.link(SYS_EXIT, '结束'))
 
-            server.player.addItem(uid, '威魂深怨护身符', 1)
+            api.player.addItem(uid, '威魂深怨护身符', 1)
         end,
     ]]
 end
@@ -390,7 +390,7 @@ setQuestFSMTable(
 
                     -- @mugong_massheal_illtown2, checkitem 威魂深怨护身符. without it he has
                     -- nothing to say to you
-                    if not server.player.hasItem(uid, '威魂深怨护身符', 1) then
+                    if not api.player.hasItem(uid, '威魂深怨护身符', 1) then
                         dialog.post(uid, questPath,
                         {
                             '陌生的年青人，什么事情？',
@@ -480,7 +480,7 @@ setQuestFSMTable(
                     },
                     dialog.link('npc_what_to_do', '在蜈蚣洞窟中要做什么呢？'))
 
-                    server.quest.setState(questUID, {uid = uid, from = SYS_ENTER, state = 'quest_kill_boss'})
+                    api.quest.setState(questUID, {uid = uid, from = SYS_ENTER, state = 'quest_kill_boss'})
                 end,
 
                 -- @mugong_massheal_illtown7_2
@@ -535,7 +535,7 @@ setQuestFSMTable(
         code = [[
             local questUID = ...
             return function(uid, gridX, gridY)
-                server.quest.setState(questUID, {uid = uid, from = 'quest_kill_boss', state = 'quest_enter_cave'})
+                api.quest.setState(questUID, {uid = uid, from = 'quest_kill_boss', state = 'quest_enter_cave'})
                 return false
             end
         ]]}
@@ -671,7 +671,7 @@ setQuestFSMTable(
 
                 -- @mugong_massheal_complete7_1, the source action consumes the charm and grants the ring and gold
                 npc_return_charm = function(uid, value)
-                    if not server.player.hasItem(uid, '威魂深怨护身符', 1) then
+                    if not api.player.hasItem(uid, '威魂深怨护身符', 1) then
                         dialog.post(uid, questPath, '噢，听说年轻朋友想笼络老人<t wrap="0">···</t>你没有威魂深怨护身符吗？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -687,10 +687,10 @@ setQuestFSMTable(
 
                     -- the second line says the charm comes back, the action takes it for the ring and the gold, both kept as legacy has them
                     if settleCharm(uid) then
-                        server.player.removeItem(uid, '威魂深怨护身符', 1)
-                        server.player.addItem(uid, '神圣铂金戒指', 1)
-                        server.player.deliverGold(uid, 10000)
-                        server.player.deliverGold(uid, 33000)
+                        api.player.removeItem(uid, '威魂深怨护身符', 1)
+                        api.player.addItem(uid, '神圣铂金戒指', 1)
+                        api.player.deliverGold(uid, 10000)
+                        api.player.deliverGold(uid, 33000)
                     end
                 end,
 
@@ -705,8 +705,8 @@ setQuestFSMTable(
                     dialog.link('npc_the_book', '不对，这是群体治愈术的秘诀？这个东西怎么在这儿<t wrap="0">···</t>'))
 
                     if settleCharm(uid) then
-                        server.player.addItem(uid, '神圣铂金戒指', 1)
-                        server.player.deliverGold(uid, 33000)
+                        api.player.addItem(uid, '神圣铂金戒指', 1)
+                        api.player.deliverGold(uid, 33000)
                     end
                 end,
 
@@ -719,7 +719,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid = uid, from = 'quest_cave_done', state = SYS_DONE})
+                    api.quest.setState(questUID, {uid = uid, from = 'quest_cave_done', state = SYS_DONE})
                 end,
             }
         ]])
@@ -736,11 +736,11 @@ setupMapGridTrigger(doorMap, doorGrids,
 [[
     local questUID = ...
     return function(uid, x, y)
-        local state = server.quest.getState(questUID, {uid = uid})
+        local state = api.quest.getState(questUID, {uid = uid})
         if (state == SYS_DONE) or (state == 'quest_cave_done') then
-            server.player.postString(uid, '(这里是以前击退蜈蚣的洞窟哦<t wrap="0">···</t>现在洞口被堵上了。)')
+            api.player.postString(uid, '(这里是以前击退蜈蚣的洞窟哦<t wrap="0">···</t>现在洞口被堵上了。)')
         else
-            server.player.postString(uid, '(好像是什么洞窟入口？现在洞口被堵上了。)')
+            api.player.postString(uid, '(好像是什么洞窟入口？现在洞口被堵上了。)')
         end
         return false
     end
@@ -759,13 +759,13 @@ uidRemoteCall(getNPCharUID(villagerMap, villagerNPC), getUID(), getQuestName(),
         [SYS_LABEL] = '搭话',
 
         [SYS_CHECKACTIVE] = function(uid)
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [730] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath,
                 {
                     '轻轻吹拂的微风中有道人们的<t color="red">正义之心</t>。',
@@ -800,18 +800,18 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼群体治愈术',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '道士') then
+            if not api.player.hasJob(uid, '道士') then
                 return false
             end
 
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [730] 1. @mugong_massheal_complete has its own line for afterwards,
             -- 现在那个地方的魂魄都可以安静地睡觉了, and this is @mugong_massheal's
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath,
                 {
                     '你不是已经收到书吗？那么你为什么还索要？',
@@ -822,7 +822,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             end
 
             -- @mugong_massheal_next1, checkmagic 群体治愈术
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '你已经练成了群体治愈术，我再没有什么魔法可以教你了，以后再来找我吧。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -830,7 +830,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
             -- @mugong_massheal_next2, checklevel 31. the two branches describe the magic
             -- differently, one by what it takes and one by the nine people it reaches
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath,
                 {
                     '群体治愈术是最多可以同时治疗9人的<t color="red">高级恢复术</t>。同时治疗几个人气的消耗非常大，因此没有经过相当水平的训练，修炼该武功是非常困难的。',
@@ -900,7 +900,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         -- in mir2x, addInventoryItem takes whatever it is handed, so 背囊里没有位置了 has no
         -- trigger here
         npc_accept = function(uid, value)
-            if not server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER}) then
+            if not api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER}) then
                 return
             end
 
@@ -914,7 +914,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             },
             dialog.link(SYS_EXIT, '结束'))
 
-            server.player.addItem(uid, '威魂深怨护身符', 1)
+            api.player.addItem(uid, '威魂深怨护身符', 1)
         end,
     })
 ]])

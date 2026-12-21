@@ -55,15 +55,15 @@ setQuestFSMTable(
                 end,
 
                 npc_criticize_only = function(uid, args)
-                    server.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_criticize_only', exitfunc=string.format([=[ runNPCEventHandler(%d, %d, {SYS_EPUID, %s}, SYS_ENTER) ]=], getUID(), uid, asInitString(questName))})
+                    api.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_criticize_only', exitfunc=string.format([=[ runNPCEventHandler(%d, %d, {SYS_EPUID, %s}, SYS_ENTER) ]=], getUID(), uid, asInitString(questName))})
                 end,
 
                 npc_pay_on_behalf = function(uid, args)
-                    if not server.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_pay_on_behalf'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_pay_on_behalf'}) then
                         return
                     end
 
-                    server.player.addItem(uid, '气霖证书', 1)
+                    api.player.addItem(uid, '气霖证书', 1)
 
                     dialog.post(uid, questPath, '呃<t wrap="0">···</t>真是太感谢了！我落得如此惨状，过去我也曾是堂堂的商坛主人呢！我不能如此厚颜地接受别人的帮助<t wrap="0">···</t>请收下这个吧！只要看到这个，几个还记得我的比奇省商人们会照应你的！',
                     dialog.link(SYS_EXIT, '结束'))
@@ -111,7 +111,7 @@ setQuestFSMTable(
 
                 npc_pay_on_behalf = function(uid, args)
                     dialog.post(uid, questPath, '嗯<t wrap="0">···</t>真是近来少见的善心人啊！住宿费一共是1000钱。',
-                    server.player.getGold(uid) >= 1000
+                    api.player.getGold(uid) >= 1000
                         and dialog.link('npc_give_gift', '给您！')
                         or  dialog.link('npc_pay_later', '身上钱不够，下次我来的时候再付给您吧！'))
                 end,
@@ -122,24 +122,24 @@ setQuestFSMTable(
                 end,
 
                 npc_give_gift = function(uid, args)
-                    if server.quest.getState(questUID, {uid=uid}) ~= 'quest_pay_on_behalf' then
+                    if api.quest.getState(questUID, {uid=uid}) ~= 'quest_pay_on_behalf' then
                         return
                     end
 
-                    if not server.player.removeGold(uid, 1000) then
+                    if not api.player.removeGold(uid, 1000) then
                         dialog.post(uid, questPath, '住宿费一共是1000钱，你带的钱不够。',
                         dialog.link('npc_pay_later', '下次我来的时候再付给您吧！'))
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_pay_on_behalf', state=SYS_DONE}) then
-                        server.player.addItem(uid, SYS_GOLDNAME, 1000)
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_pay_on_behalf', state=SYS_DONE}) then
+                        api.player.addItem(uid, SYS_GOLDNAME, 1000)
                         return
                     end
 
-                    server.quest.setDesp(questUID, {uid=uid, '告诉客栈店员已完成任务，替洪气霖支付了赊账的住宿费。'})
-                    server.player.dbAddFlag(uid, 'done_quest_乞丐任务_pay_on_behalf')
-                    server.player.addItem(uid, '银手镯', 1)
+                    api.quest.setDesp(questUID, {uid=uid, '告诉客栈店员已完成任务，替洪气霖支付了赊账的住宿费。'})
+                    api.player.dbAddFlag(uid, 'done_quest_乞丐任务_pay_on_behalf')
+                    api.player.addItem(uid, '银手镯', 1)
 
                     dialog.post(uid, questPath, '谢谢啦！还有这个略表一下我的谢意吧！',
                     dialog.link(SYS_EXIT, '结束'))
@@ -186,12 +186,12 @@ setQuestFSMTable(
                 end,
 
                 npc_criticize_only = function(uid, args)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_criticize_only', state=SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_criticize_only', state=SYS_DONE}) then
                         return
                     end
 
-                    server.quest.setDesp(questUID, {uid=uid, '告诉客栈店员已经完成任务。'})
-                    server.player.addItem(uid, '耐久铁手镯', 1)
+                    api.quest.setDesp(questUID, {uid=uid, '告诉客栈店员已经完成任务。'})
+                    api.player.addItem(uid, '耐久铁手镯', 1)
 
                     dialog.post(uid, questPath, '是吗<t wrap="0">···</t>那个人要是自觉的话现在应该已经离开旅馆了。那些欠下的住宿费就算了吧！',
                     dialog.link(SYS_EXIT, '结束'))
@@ -210,11 +210,11 @@ uidRemoteCall(getNPCharUID('比奇县_0', '客栈店员_1'), getUID(), getQuestN
     setQuestHandler(questName,
     {
         [SYS_CHECKACTIVE] = function(uid)
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 return false
             end
 
-            return server.quest.getState(questUID, {uid=uid, fsm=SYS_QSTFSM}) == nil
+            return api.quest.getState(questUID, {uid=uid, fsm=SYS_QSTFSM}) == nil
         end,
 
         [SYS_ENTER] = function(uid, args)
@@ -223,7 +223,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '客栈店员_1'), getUID(), getQuestN
         end,
 
         npc_ask = function(uid, args)
-            dialog.post(uid, questPath, server.player.getGender(uid)
+            dialog.post(uid, questPath, api.player.getGender(uid)
                 and '啊！这位侠客，拜托您一件事。有个客人在我们旅馆白吃白住了一个多月，您能不能先替他垫上这笔钱或者干脆帮我把他赶出去呢？'
                 or  '啊！这位女侠，有件事情想拜托您。您能不能先替他垫上这笔钱或者干脆帮我把他赶出去呢？',
             {
@@ -233,7 +233,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '客栈店员_1'), getUID(), getQuestN
         end,
 
         npc_accept = function(uid, args)
-            if not server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER}) then
+            if not api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER}) then
                 return
             end
 

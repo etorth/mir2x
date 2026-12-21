@@ -106,6 +106,6 @@ game world. It exercises type-specific services, navigation, stock/type names,
 repair callbacks, red-name policy and converted NPC handlers. Scripted exchange
 coverage includes stale requests, profession priority and cancellation before
 the player-side reply arrives. It also loads the Wild Rush quest's real merchant
-registrations and checks NPC entry through `server.player.hasJob()`, including
+registrations and checks NPC entry through `api.player.hasJob()`, including
 multiple professions, level requirements and completed quests. NPC clicks run
 quest eligibility checks before entering the merchant's own dialog.

@@ -67,7 +67,7 @@ end
 local function enterTrial(uid)
     local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
-        server.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
+        api.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
@@ -118,7 +118,7 @@ local function enterTrial(uid)
 
             -- @upfireball_test_next1, SET [517]
             npc_leave_trial = function(uid, value)
-                server.quest.setState(questUID, {uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'})
+                api.quest.setState(questUID, {uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'})
             end,
         }
     ]])
@@ -127,11 +127,11 @@ local function enterTrial(uid)
     setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
-            server.player.postString(uid, '时间到了，你被送出了训练场。')
+            api.player.postString(uid, '时间到了，你被送出了训练场。')
         end
     end))
 
-    server.player.spaceMove(uid, mapUID, startX, startY)
+    api.player.spaceMove(uid, mapUID, startX, startY)
     setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
@@ -154,7 +154,7 @@ local function setupTeacher(uid, retry)
         local dialog = require('include.dialog')
 
         local function wearingSword(uid)
-            local item = server.player.getWLItem(uid, WLG_WEAPON)
+            local item = api.player.getWLItem(uid, WLG_WEAPON)
             return item ~= nil and item.itemID == getItemID('焱火剑')
         end
 
@@ -255,7 +255,7 @@ local function setupTeacher(uid, retry)
 
             -- @upfireball_next6_2 and @upfireball_retry3_2, checkgold 5000
             npc_buy_sword = function(uid, value)
-                if not server.player.removeGold(uid, swordPrice) then
+                if not api.player.removeGold(uid, swordPrice) then
                     dialog.post(uid, questPath, '你没钱，还要焱火剑？如果你再讲一次，我就不再卖焱火剑了。',
                     dialog.link(SYS_EXIT, '结束'))
                     return
@@ -264,12 +264,12 @@ local function setupTeacher(uid, retry)
                 dialog.post(uid, questPath, string.format('在这里，焱火剑<t wrap="0">···</t>注意不要丢失了%s<t wrap="0">···</t>', retry and '' or '哦'),
                 dialog.link(SYS_EXIT, '结束'))
 
-                server.player.addBoundItem(uid, '焱火剑')
+                api.player.addBoundItem(uid, '焱火剑')
             end,
 
             -- installed by SYS_ENTER and by quest_ready, it stays during the trial and is refused there
             npc_enter_trial = function(uid, value)
-                server.quest.setState(questUID, {uid = uid, from = {SYS_ENTER, 'quest_ready'}, state = 'quest_enter_trial'})
+                api.quest.setState(questUID, {uid = uid, from = {SYS_ENTER, 'quest_ready'}, state = 'quest_enter_trial'})
             end,
         }
     ]])
@@ -326,17 +326,17 @@ setQuestFSMTable(
                 -- means this is the one thing that can take it off
                 npc_take_book = function(uid, value)
                     -- the switch first, the reward only for the click that made it
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
                         return
                     end
 
                     dialog.post(uid, questPath, '现在按照约定将剩余的部分传授给你。你修炼的过程中，我将在你<t color="red">大火球秘籍</t>内贴上详细的说明，请拿走该书用心地练习吧！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeWearItem(uid, WLG_WEAPON)
-                    server.player.addItem(uid, '大火球（秘籍）', 1)
-                    server.player.deliverGold(uid, 13000)
-                    server.player.addItem(uid, '焰火项链', 1)
+                    api.player.removeWearItem(uid, WLG_WEAPON)
+                    api.player.addItem(uid, '大火球（秘籍）', 1)
+                    api.player.deliverGold(uid, 13000)
+                    api.player.addItem(uid, '焰火项链', 1)
                 end,
             }
         ]])
@@ -355,23 +355,23 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼大火球',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '法师') then
+            if not api.player.hasJob(uid, '法师') then
                 return false
             end
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [752] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你不是已经收到大火球秘籍了吗？那么你为什么还要索要？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checklevel 15
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath,
                 {
                     '大火球是<t color="red">强化了的火球术</t>。正如它的名字一样是可以放出将金刚石熔化<t color="red">强大火团的技法</t>。如果掌握了第2阶段的火球，进一步修炼大火球还是比较好。',
@@ -382,7 +382,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             end
 
             -- @mugong_upfireball_next1, checkmagic 大火球
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath,
                 {
                     '想修炼大火球魔法吗？',
@@ -429,7 +429,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         -- @mugong_upfireball_next4_1, give 焱火剑 1 and SET [516]. the first one is free, only
         -- a replacement costs anything
         npc_accept = function(uid, value)
-            if not server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER}) then
+            if not api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER}) then
                 return
             end
 
@@ -440,7 +440,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             },
             dialog.link(SYS_EXIT, '结束'))
 
-            server.player.addBoundItem(uid, '焱火剑')
+            api.player.addBoundItem(uid, '焱火剑')
         end,
     })
 ]])

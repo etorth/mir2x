@@ -442,8 +442,8 @@ setEventHandler(
             dialog.post(uid, string.format('我对<t color="red">%s</t>一无所知。', args),
             dialog.link('npc_show_quest_list', '前一步'))
 
-        elseif (quest_config[args].prequest and server.player.getQuestState(uid, quest_config[args].prequest) ~= SYS_DONE)
-            or (quest_config[args].preFlag and not server.player.dbHasFlag(uid, quest_config[args].preFlag)) then
+        elseif (quest_config[args].prequest and api.player.getQuestState(uid, quest_config[args].prequest) ~= SYS_DONE)
+            or (quest_config[args].preFlag and not api.player.dbHasFlag(uid, quest_config[args].preFlag)) then
             if quest_config[args].prequest_failure then
                 quest_config[args].prequest_failure(uid)
 
@@ -452,7 +452,7 @@ setEventHandler(
                 dialog.link('npc_show_quest_list', '前一步'))
             end
 
-        elseif quest_config[args].level and server.player.getLevel(uid) < quest_config[args].level then
+        elseif quest_config[args].level and api.player.getLevel(uid) < quest_config[args].level then
             if quest_config[args].level_failure then
                 quest_config[args].level_failure(uid)
 
@@ -463,8 +463,8 @@ setEventHandler(
 
         else
             local questName = quest_config[args].quest or args
-            local questState = server.player.getQuestState(uid, questName)
-            if quest_config[args].doneFlag and server.player.dbHasFlag(uid, quest_config[args].doneFlag) then
+            local questState = api.player.getQuestState(uid, questName)
+            if quest_config[args].doneFlag and api.player.dbHasFlag(uid, quest_config[args].doneFlag) then
                 questState = SYS_DONE
             end
 

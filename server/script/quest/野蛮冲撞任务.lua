@@ -101,7 +101,7 @@ local function letterRetryHandlers(npcName)
         {
             [SYS_LABEL] = '书信的事',
             [SYS_ENTER] = function(uid, value)
-                if server.player.hasItem(uid, '书信', 1) then
+                if api.player.hasItem(uid, '书信', 1) then
                     dialog.post(uid, questPath, '沙漠是很远的路。快点！',
                     dialog.link(SYS_EXIT, '结束'))
                     return
@@ -109,7 +109,7 @@ local function letterRetryHandlers(npcName)
 
                 dialog.post(uid, questPath, '你把要给%s的书信弄丢了？让人寒心！重新再给你一本，这次注意拿好。',
                 dialog.link(SYS_EXIT, '结束'))
-                server.player.addItem(uid, '书信', 1)
+                api.player.addItem(uid, '书信', 1)
             end,
         }
     ]], assertType(npcName, 'string'))
@@ -190,14 +190,14 @@ local questFSM =
                 -- check to hang that on
                 npc_take_letter = function(uid, value)
                     -- the switch first, the 书信 only for the click that made it
-                    if not server.quest.setState(questUID, {uid = uid, from = SYS_ENTER, state = 'quest_carry_letter'}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = SYS_ENTER, state = 'quest_carry_letter'}) then
                         return
                     end
 
                     dialog.post(uid, questPath, '带着这个<t color="red">书信</t>，穿越沙漠。找到隐居在<t color="red">绿洲村</t>叫<t color="red">‘王铁匠’</t>的武士，并将书信交给他，他就会告诉你某种秘诀。接受他的指教后再来！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.addItem(uid, '书信', 1)
+                    api.player.addItem(uid, '书信', 1)
                 end,
             }
         ]])
@@ -234,7 +234,7 @@ local questFSM =
 
                 -- @mugong_mutebo_test_next, take 书信 and SET [510]
                 npc_give_letter = function(uid, value)
-                    if not server.player.hasItem(uid, '书信', 1) then
+                    if not api.player.hasItem(uid, '书信', 1) then
                         dialog.post(uid, questPath, '没有书信？嗯，那就有些困难。虽然辛苦，请重新拿书信来！',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -242,7 +242,7 @@ local questFSM =
 
                     dialog.post(uid, questPath, '嗯，是黄河大侠派来的。让你来辛苦了。那么快点回去吧！',
                     dialog.link('npc_what', '这是什么话？'))
-                    server.player.removeItem(uid, '书信', 1)
+                    api.player.removeItem(uid, '书信', 1)
                 end,
 
                 -- @mugong_mutebo_test_next1
@@ -289,7 +289,7 @@ local questFSM =
                     dialog.post(uid, questPath, '真的吗？哦，绝对不是故意如此的。<t color="red">诺玛石</t>被装饰于诺玛法老的手杖上，而且请找到该<t color="red">诺玛石5个</t>。',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid = uid, from = 'quest_carry_letter', state = 'quest_find_stones'})
+                    api.quest.setState(questUID, {uid = uid, from = 'quest_carry_letter', state = 'quest_find_stones'})
                 end,
             }
         ]])
@@ -389,7 +389,7 @@ local questFSM =
 
                 -- @mugong_mutebo_test_complete
                 [SYS_ENTER] = function(uid, value)
-                    if not server.player.hasItem(uid, '诺玛石', 5) then
+                    if not api.player.hasItem(uid, '诺玛石', 5) then
                         postWaiting(uid, true)
                         return
                     end
@@ -412,7 +412,7 @@ local questFSM =
                 -- @mugong_mutebo_test_complete_next, SET [512], then next2_1 or next2_2 on
                 -- gender for the armour and next3 to close
                 npc_hand_over = function(uid, value)
-                    if not server.player.hasItem(uid, '诺玛石', 5) then
+                    if not api.player.hasItem(uid, '诺玛石', 5) then
                         postWaiting(uid, false)
                         return
                     end
@@ -427,20 +427,20 @@ local questFSM =
 
                 -- the 书信 to 皇甫 goes with the armour and the switch, a click on npc_hand_over again gives none
                 npc_take_armor = function(uid, value)
-                    if not server.player.hasItem(uid, '诺玛石', 5) then
+                    if not api.player.hasItem(uid, '诺玛石', 5) then
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid = uid, from = {'quest_find_stones', 'quest_found_stones'}, state = 'quest_carry_reply'}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = {'quest_find_stones', 'quest_found_stones'}, state = 'quest_carry_reply'}) then
                         return
                     end
 
                     dialog.post(uid, questPath, '就到这里，请上路吧！要走的路还很远哟。',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeItem(uid, '诺玛石', 5)
-                    server.player.addItem(uid, server.player.getGender(uid) and '诺玛重盔甲（男）' or '诺玛重盔甲（女）', 1)
-                    server.player.addItem(uid, '书信', 1)
+                    api.player.removeItem(uid, '诺玛石', 5)
+                    api.player.addItem(uid, api.player.getGender(uid) and '诺玛重盔甲（男）' or '诺玛重盔甲（女）', 1)
+                    api.player.addItem(uid, '书信', 1)
                 end,
             }
         ]])
@@ -472,7 +472,7 @@ local questFSM =
                 [SYS_LABEL] = '交书信',
                 [SYS_ENTER] = function(uid, value)
                     -- the ELSESAY here is the same 沙漠是很远的路 he uses on the way out
-                    if not server.player.hasItem(uid, '书信', 1) then
+                    if not api.player.hasItem(uid, '书信', 1) then
                         dialog.post(uid, questPath, '沙漠是很远的路。快点！',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -481,7 +481,7 @@ local questFSM =
                     dialog.post(uid, questPath, '已经转交了书信？辛苦了。',
                     dialog.link('npc_ask_why', '下一步'))
 
-                    server.player.removeItem(uid, '书信', 1)
+                    api.player.removeItem(uid, '书信', 1)
                 end,
 
                 -- @mugong_mutebo_test_complete_receive_next
@@ -516,7 +516,7 @@ local questFSM =
 
                 -- @mugong_mutebo_test_complete_receive_next3, SET [704]
                 npc_take_book = function(uid, value)
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_carry_reply', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_carry_reply', state = SYS_DONE}) then
                         return
                     end
 
@@ -529,8 +529,8 @@ local questFSM =
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.addItem(uid, '野蛮冲撞（秘籍）', 1)
-                    server.player.deliverGold(uid, 30000)
+                    api.player.addItem(uid, '野蛮冲撞（秘籍）', 1)
+                    api.player.deliverGold(uid, 30000)
                 end,
             }
         ]])
@@ -553,13 +553,13 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(),
         [SYS_LABEL] = '修炼野蛮冲撞',
 
         [SYS_CHECKACTIVE] = function(uid)
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [704] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你不是已经收到书吗？那么你为什么还要索要？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -591,19 +591,19 @@ local weaponShopCode =
         [SYS_LABEL] = '聊聊装备',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '战士') then
+            if not api.player.hasJob(uid, '战士') then
                 return false
             end
 
-            if server.player.hasMagic(uid, '野蛮冲撞') then
+            if api.player.hasMagic(uid, '野蛮冲撞') then
                 return false
             end
 
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 return false
             end
 
-            return server.quest.getState(questUID, {uid=uid}) == nil
+            return api.quest.getState(questUID, {uid=uid}) == nil
         end,
 
         [SYS_ENTER] = function(uid, value)
@@ -628,7 +628,7 @@ local weaponShopCode =
             dialog.post(uid, questPath, '坚持活下去是非常重要的。如果活着，总会实现自己的理想。',
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
     })
 ]]
@@ -644,19 +644,19 @@ local armorShopCode =
         [SYS_LABEL] = '聊聊装备',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '战士') then
+            if not api.player.hasJob(uid, '战士') then
                 return false
             end
 
-            if server.player.hasMagic(uid, '野蛮冲撞') then
+            if api.player.hasMagic(uid, '野蛮冲撞') then
                 return false
             end
 
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 return false
             end
 
-            return server.quest.getState(questUID, {uid=uid}) == nil
+            return api.quest.getState(questUID, {uid=uid}) == nil
         end,
 
         -- the opening is shared with @mugong_mute_explan_armor_m, which nothing calls.
@@ -702,14 +702,14 @@ local armorShopCode =
                 '真是非常困难的时期啊。由于怪兽，我们都不能在野外约会<t wrap="0">···</t>',
             },
             dialog.link(SYS_EXIT, '结束'))
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
 
         -- @mugong_mute_explan_armor_m_next2, set [508]
         npc_accept = function(uid, value)
             dialog.post(uid, questPath, '坚持活下去是非常重要的。如果活着，总会实现自己的理想。',
             dialog.link(SYS_EXIT, '结束'))
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
     })
 ]]

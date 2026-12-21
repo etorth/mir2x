@@ -66,14 +66,14 @@ local function setupExpansionGrocer(uid)
 
         -- checkgold, take, set [155], or set [154] short of the gold
         local function pay(uid, checkGold, takeGold, joinTexts, failTexts)
-            if server.player.getGold(uid) < checkGold then
+            if api.player.getGold(uid) < checkGold then
                 addFlag(uid, 'grocery_refused')
                 dialog.post(uid, questPath, failTexts,
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
-            server.player.removeGold(uid, takeGold)
+            api.player.removeGold(uid, takeGold)
             join(uid, joinTexts)
         end
 
@@ -98,8 +98,8 @@ local function setupExpansionGrocer(uid)
 
                 -- @INVITE_JABSANG_14
                 elseif progress.friend then
-                    if server.player.hasItem(uid, '烧酒', 1) then
-                        server.player.removeItem(uid, '烧酒', 1)
+                    if api.player.hasItem(uid, '烧酒', 1) then
+                        api.player.removeItem(uid, '烧酒', 1)
                         dialog.post(uid, questPath, '嗯？这是什么？',
                         dialog.link('npc_drink', '先喝一杯，边喝边说。'))
                     else
@@ -428,7 +428,7 @@ local function setupExpansionJeweler(uid)
                 -- @SHOW_BULSA
                 elseif progress.requested then
                     for _, curiosity in ipairs(curiosities) do
-                        if server.player.hasItem(uid, curiosity[1], 1) then
+                        if api.player.hasItem(uid, curiosity[1], 1) then
                             dialog.post(uid, questPath, curiosity[2],
                             dialog.link('npc_join', '那么加入比奇商会的事儿<t wrap="0">···</t>'))
                             return
@@ -449,7 +449,7 @@ local function setupExpansionJeweler(uid)
 
                 -- @INVITE_EUNSIL1
                 elseif progress.firstReward then
-                    dialog.post(uid, questPath, string.format('尽管比奇商会的势力大大增加，但仍不能信任还没能收买<t color="red">杂货商</t>的 <t color="red">%s</t> 啊！', server.player.getName(uid)),
+                    dialog.post(uid, questPath, string.format('尽管比奇商会的势力大大增加，但仍不能信任还没能收买<t color="red">杂货商</t>的 <t color="red">%s</t> 啊！', api.player.getName(uid)),
                     dialog.link(SYS_EXIT, '结束'))
 
                 -- @GO_WANG_EUNSIL
@@ -549,8 +549,8 @@ local function setupExpansionOutfitter(uid)
 
                 -- @GIVE_CHOGONG
                 elseif progress.requested then
-                    if server.player.hasItem(uid, '回城卷', 6) then
-                        server.player.removeItem(uid, '回城卷', 6)
+                    if api.player.hasItem(uid, '回城卷', 6) then
+                        api.player.removeItem(uid, '回城卷', 6)
                         addFlag(uid, 'merchant_outfitter', '把回城卷带给怡美，成功加入比奇商会。')
                         dialog.post(uid, questPath,
                         {
@@ -566,8 +566,8 @@ local function setupExpansionOutfitter(uid)
 
                 -- @GO_WANG_IBBUN
                 elseif not progress.firstReward then
-                    local name = server.player.getName(uid)
-                    if server.player.getLevel(uid) >= 11 then
+                    local name = api.player.getName(uid)
+                    if api.player.getLevel(uid) >= 11 then
                         dialog.post(uid, questPath,
                         {
                             string.format('您就是最近一直为比奇商会四处游说的<t color="red">%s</t> 吧！ ！久仰久仰！', name),
@@ -587,7 +587,7 @@ local function setupExpansionOutfitter(uid)
                     end
 
                 -- kyunggap_5 of @Guyonggap_start, see the header
-                elseif server.player.getQuestState(uid, '轻型盔甲任务') ~= SYS_DONE then
+                elseif api.player.getQuestState(uid, '轻型盔甲任务') ~= SYS_DONE then
                     dialog.post(uid, questPath,
                     {
                         '让我加入比奇商会？',
@@ -601,7 +601,7 @@ local function setupExpansionOutfitter(uid)
                     dialog.post(uid, questPath,
                     {
                         '又是来劝我加入比奇商会的吧！',
-                        string.format('虽说我可以为了 <t color="red">%s</t> 您可以这么做，但是我也是有面子的人啊，连 <t color="red">杂货商</t>都还没有加入比奇商会，我就先加入，这样可不太好吧！', server.player.getName(uid)),
+                        string.format('虽说我可以为了 <t color="red">%s</t> 您可以这么做，但是我也是有面子的人啊，连 <t color="red">杂货商</t>都还没有加入比奇商会，我就先加入，这样可不太好吧！', api.player.getName(uid)),
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
@@ -610,7 +610,7 @@ local function setupExpansionOutfitter(uid)
                     dialog.post(uid, questPath,
                     {
                         '又是来劝我加入比奇商会的吧<t wrap="0">···</t>',
-                        string.format('看来由于 <t color="red">%s</t> 的活动，比奇省的商权现在确实将要全部揽到王大人的手中啊！', server.player.getName(uid)),
+                        string.format('看来由于 <t color="red">%s</t> 的活动，比奇省的商权现在确实将要全部揽到王大人的手中啊！', api.player.getName(uid)),
                         '如果连我都加入比奇商会的话，崔大夫的传奇商会将彻底瓦解了！',
                     },
                     dialog.link('npc_discuss', '这是大势所趋，你还是作出明智的选择吧！'))
@@ -654,7 +654,7 @@ end
 setQuestFSMTable(
 {
     [SYS_DONE] = function(uid, args)
-        local expanded = args == 'expanded' or server.player.dbHasFlag(uid, 'done_wang_coc_expansion')
+        local expanded = args == 'expanded' or api.player.dbHasFlag(uid, 'done_wang_coc_expansion')
         setQuestDesp{uid=uid}
         setQuestDesp{uid=uid, expanded and '王大人召集了所有比奇商人，掌握了比奇商界。' or
             '王大人召集有势力的商人加入比奇商会，比奇商业结构会有所改变，由于王大人为你说话，图书管理员很信任你。'}
@@ -808,7 +808,7 @@ setQuestFSMTable(
 
                     -- a flag of the player, dbAddFlag() is in player.lua, the quest actor has none
                     uidRemoteCall(uid, [=[ dbAddFlag('done_wang_coc') ]=])
-                    server.player.addItem(uid, SYS_GOLDNAME, 5000)
+                    api.player.addItem(uid, SYS_GOLDNAME, 5000)
                 end,
             }
         ]])
@@ -1006,7 +1006,7 @@ setQuestFSMTable(
                         dialog.link(SYS_EXIT, '结束'))
 
                     -- @WANG_H_COMPLETE_3
-                    elseif server.quest.setState(questUID, {uid=uid, from='quest_first_stage_done', state=SYS_DONE, args='expanded'}) then
+                    elseif api.quest.setState(questUID, {uid=uid, from='quest_first_stage_done', state=SYS_DONE, args='expanded'}) then
                         dialog.post(uid, questPath,
                         {
                             '噢！你来啦！',
@@ -1016,8 +1016,8 @@ setQuestFSMTable(
                         },
                         dialog.link(SYS_EXIT, '结束'))
 
-                        server.player.dbAddFlag(uid, 'done_wang_coc_expansion')
-                        server.player.addItem(uid, SYS_GOLDNAME, 25000)
+                        api.player.dbAddFlag(uid, 'done_wang_coc_expansion')
+                        api.player.addItem(uid, SYS_GOLDNAME, 25000)
                     end
                 end,
             }
@@ -1082,7 +1082,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '世玉_1'), getUID(), getQuestName(),
             local news, librarian, pharmacist = getNews(uid)
             if news == 'news' and librarian and pharmacist then
                 -- @BICHUN_SANGGE1_3, set [152]
-                if server.quest.setState(questUID, {uid=uid, fsm=expansionFSM, from=SYS_LUANIL, state=SYS_ENTER}) then
+                if api.quest.setState(questUID, {uid=uid, fsm=expansionFSM, from=SYS_LUANIL, state=SYS_ENTER}) then
                     dialog.post(uid, questPath,
                     {
                         '好像是个从乡下来的人帮助了王大人扩大了比奇商会的势力。',
@@ -1312,7 +1312,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
 
                 -- @INVITE_GUARD1_3, the soju first, given back if the switch is refused
                 npc_give_soju = function(uid, value)
-                    if not server.player.removeItem(uid, '烧酒', 1) then
+                    if not api.player.removeItem(uid, '烧酒', 1) then
                         dialog.post(uid, questPath,
                         {
                             '难道已经喝光了吗？',
@@ -1333,7 +1333,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                         addQuestFlag(playerUID, 'flag_done_query_guard_1')
                         return setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from={'quest_give_guard_1_soju', 'quest_wait_guard_1_and_guard_2_done'}, state='quest_wait_guard_1_and_guard_2_done'}
                     ]=]) then
-                        server.player.addItem(uid, '烧酒', 1)
+                        api.player.addItem(uid, '烧酒', 1)
                         return
                     end
 
@@ -1450,7 +1450,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
 
                 -- @INVITE_GUARD3_4_1, short of the gold he takes offence, as at 1000
                 npc_guard_3_give_info = function(uid, value)
-                    if not server.player.removeGold(uid, 100) then
+                    if not api.player.removeGold(uid, 100) then
                         uidRemoteCall(questUID, uid, questName,
                         [=[
                             local playerUID, questName = ...
@@ -1470,7 +1470,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                         local playerUID, texts = ...
                         return setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_100_gold', state='quest_guard_3_give_info', args=texts}
                     ]=]) then
-                        server.player.addItem(uid, SYS_GOLDNAME, 100)
+                        api.player.addItem(uid, SYS_GOLDNAME, 100)
                     end
                 end,
             }
@@ -1523,7 +1523,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                         local playerUID = ...
                         return setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_1000_gold', state='quest_give_guard_3_soju'}
                     ]=]) then
-                        server.player.addItem(uid, SYS_GOLDNAME, 1)
+                        api.player.addItem(uid, SYS_GOLDNAME, 1)
                     end
                 end,
             }
@@ -1570,7 +1570,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
 
                 -- @INVITE_GUARD3_20
                 npc_guard_3_give_info = function(uid, value)
-                    if not server.player.removeItem(uid, '烧酒', 5) then
+                    if not api.player.removeItem(uid, '烧酒', 5) then
                         runEventHandler(uid, questPath, SYS_ENTER)
                         return
                     end
@@ -1584,7 +1584,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                         local playerUID, texts = ...
                         return setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_soju', state='quest_guard_3_give_info', args=texts}
                     ]=]) then
-                        server.player.addItem(uid, '烧酒', 5)
+                        api.player.addItem(uid, '烧酒', 5)
                     end
                 end,
             }
@@ -1913,7 +1913,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
 
                 -- @BUY_TOOTH_3, short of the gold legacy gives the teeth for free, here it goes as a short agreed price does
                 npc_pay_full_price = function(uid, value)
-                    if not server.player.removeGold(uid, 1000) then
+                    if not api.player.removeGold(uid, 1000) then
                         uidRemoteCall(questUID, uid,
                         [=[
                             local playerUID = ...
@@ -1927,7 +1927,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                         local playerUID = ...
                         return setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from=SYS_ENTER, state='quest_purchased_tooth'}
                     ]=]) then
-                        server.player.addItem(uid, SYS_GOLDNAME, 1000)
+                        api.player.addItem(uid, SYS_GOLDNAME, 1000)
                         return
                     end
 
@@ -1938,7 +1938,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     },
                     dialog.link(SYS_EXIT, '好的'))
 
-                    server.player.addItem(uid, '毒蛇牙齿', 10)
+                    api.player.addItem(uid, '毒蛇牙齿', 10)
                 end,
 
                 npc_ask_for_discount = function(uid, value)
@@ -2136,7 +2136,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
             {
                 -- @GIVE_TOOTH
                 [SYS_ENTER] = function(uid, value)
-                    if not server.player.removeItem(uid, '毒蛇牙齿', 10) then
+                    if not api.player.removeItem(uid, '毒蛇牙齿', 10) then
                         dialog.post(uid, questPath,
                         {
                             '啊？怎么回事？',
@@ -2152,12 +2152,12 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                         local playerUID = ...
                         return setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchased_tooth', state=SYS_DONE}
                     ]=]) then
-                        server.player.addItem(uid, '毒蛇牙齿', 10)
+                        api.player.addItem(uid, '毒蛇牙齿', 10)
                         return
                     end
 
                     -- @GIVE_TOOTH_3, checkjob warrior; legacy's text says 金创药 to everyone
-                    local warrior = server.player.hasJob(uid, '战士')
+                    local warrior = api.player.hasJob(uid, '战士')
                     dialog.post(uid, questPath,
                     {
                         '您为病人们做了一件大好事！所以我会听从你的劝说加入王大人的比奇商会的，只好对不起崔大夫了！',
@@ -2165,7 +2165,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     },
                     dialog.link(SYS_EXIT, '谢谢！'))
 
-                    server.player.addItem(uid, warrior and '金创药（特）' or '魔法药（特）', 8)
+                    api.player.addItem(uid, warrior and '金创药（特）' or '魔法药（特）', 8)
                     uidRemoteCall(questUID, uid, getNPCMapName(false), getNPCName(false),
                     [=[
                         local playerUID, mapName, npcName = ...

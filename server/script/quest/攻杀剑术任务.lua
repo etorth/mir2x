@@ -59,7 +59,7 @@ end
 local function enterTrial(uid)
     local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
-        server.player.postString(uid, '训练场现在进不去，稍后再来吧。')
+        api.player.postString(uid, '训练场现在进不去，稍后再来吧。')
         setQuestState{uid = uid, state = 'quest_trial_failed'}
         return
     end
@@ -101,19 +101,19 @@ local function enterTrial(uid)
             end,
 
             npc_leave_trial = function(uid, args)
-                server.quest.setState(questUID, {uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'})
+                api.quest.setState(questUID, {uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'})
             end,
         }
     ]])
 
-    server.player.spaceMove(uid, mapUID, trialX, trialY)
-    server.player.postString(uid, '规定时间是3分钟，抓紧！')
+    api.player.spaceMove(uid, mapUID, trialX, trialY)
+    api.player.postString(uid, '规定时间是3分钟，抓紧！')
 
     -- the clock. pause is cancellable, so clearing the timer on the way out stops it
     setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
         pause(trialSeconds * 1000)
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_failed'} then
-            server.player.postString(uid, '时间到了，你被送出了训练场。')
+            api.player.postString(uid, '时间到了，你被送出了训练场。')
         end
     end))
 
@@ -140,7 +140,7 @@ local function teacherBehavior(uid, retry)
         local dialog = require('include.dialog')
 
         local function wearingSword(uid)
-            local item = server.player.getWLItem(uid, WLG_WEAPON)
+            local item = api.player.getWLItem(uid, WLG_WEAPON)
             return item ~= nil and item.itemID == getItemID('攻杀铁剑')
         end
 
@@ -200,7 +200,7 @@ local function teacherBehavior(uid, retry)
             end,
 
             npc_buy_sword = function(uid, args)
-                if not server.player.removeGold(uid, swordPrice) then
+                if not api.player.removeGold(uid, swordPrice) then
                     dialog.post(uid, questPath, '你没有钱还说要买攻杀铁剑？如果在说一遍，我就不卖攻杀铁剑了。',
                     dialog.link(SYS_EXIT, '结束'))
                     return
@@ -227,7 +227,7 @@ local function teacherBehavior(uid, retry)
 
             -- installed by SYS_ENTER and by quest_trial_failed
             npc_go_trial = function(uid, args)
-                server.quest.setState(questUID, {uid = uid, from = {SYS_ENTER, 'quest_trial_failed'}, state = 'quest_enter_trial'})
+                api.quest.setState(questUID, {uid = uid, from = {SYS_ENTER, 'quest_trial_failed'}, state = 'quest_enter_trial'})
             end,
         }
     ]])
@@ -297,7 +297,7 @@ setQuestFSMTable(
 
                 npc_take_reward = function(uid, args)
                     -- the switch first, the reward only for the click that made it
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_trial_passed', state=SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_trial_passed', state=SYS_DONE}) then
                         return
                     end
 
@@ -310,9 +310,9 @@ setQuestFSMTable(
                         removeWearItem(WLG_WEAPON)
                     ]=])
 
-                    server.player.addItem(uid, '攻杀剑术（秘籍）', 1)
-                    server.player.addItem(uid, SYS_GOLDNAME, 19000)
-                    server.player.addItem(uid, '黑珍珠戒指', 1)
+                    api.player.addItem(uid, '攻杀剑术（秘籍）', 1)
+                    api.player.addItem(uid, SYS_GOLDNAME, 19000)
+                    api.player.addItem(uid, '黑珍珠戒指', 1)
                 end,
             }
         ]])
@@ -359,30 +359,30 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         -- stays up before the quest and after it. while it runs the EPUID behavior installed by
         -- the FSM hides this entry, npchar drops an EPQST entry whose quest has one
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '战士') then
+            if not api.player.hasJob(uid, '战士') then
                 return false
             end
 
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, args)
             -- [701], he remembers handing the book over
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你不是已经收到<t color="red">攻杀剑术秘籍</t>吗？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkmagic 攻杀剑术, no point teaching what you already know
-            if server.player.hasMagic(uid, '攻杀剑术') then
+            if api.player.hasMagic(uid, '攻杀剑术') then
                 dialog.post(uid, questPath, '你不是已经掌握<t color="red">攻杀剑术</t>吗？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath, swordLore,
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -418,13 +418,13 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
         npc_accept = function(uid, args)
             -- legacy checkmagic, nothing to teach someone who already has it
-            if server.player.hasMagic(uid, '攻杀剑术') then
+            if api.player.hasMagic(uid, '攻杀剑术') then
                 dialog.post(uid, questPath, '你不是已经掌握攻杀剑术吗？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
-            if not server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER}) then
+            if not api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER}) then
                 return
             end
 

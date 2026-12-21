@@ -81,7 +81,7 @@ end
 local function enterTrial(uid)
     local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
-        server.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
+        api.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
@@ -95,11 +95,11 @@ local function enterTrial(uid)
     setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
-            server.player.postString(uid, '时间到了，你被送出了考场。')
+            api.player.postString(uid, '时间到了，你被送出了考场。')
         end
     end))
 
-    server.player.spaceMove(uid, mapUID, startX, startY)
+    api.player.spaceMove(uid, mapUID, startX, startY)
     setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
@@ -128,10 +128,10 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
 
     -- random 5
     if math.random(5) == 1 then
-        server.player.postString(uid, '哦<t wrap="0">···</t>（这家伙，在瞎说。好像出现了什么失误<t wrap="0">···</t>）')
+        api.player.postString(uid, '哦<t wrap="0">···</t>（这家伙，在瞎说。好像出现了什么失误<t wrap="0">···</t>）')
         spawnOn(mapUID, plainMonster, 3)
     else
-        server.player.postString(uid, '哦<t wrap="0">···</t>（这家伙，在瞎说。根本没有什么嘛）')
+        api.player.postString(uid, '哦<t wrap="0">···</t>（这家伙，在瞎说。根本没有什么嘛）')
         spawnOn(mapUID, plainMonster, 1)
     end
 end)
@@ -147,7 +147,7 @@ addQuestTrigger(SYS_ON_GAINITEM, function(uid, itemID)
     end
 
     if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'} then
-        server.player.postString(uid, '（嘿，终于通过了学习地狱火的测试。）')
+        api.player.postString(uid, '（嘿，终于通过了学习地狱火的测试。）')
     end
 end)
 
@@ -214,7 +214,7 @@ setQuestFSMTable(
                 end,
 
                 npc_enter_trial = function(uid, value)
-                    server.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
+                    api.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
                 end,
             }
         ]])
@@ -248,7 +248,7 @@ setQuestFSMTable(
 
                 -- @mugong_fireline_complete
                 [SYS_ENTER] = function(uid, value)
-                    if not server.player.hasItem(uid, '新火镜', 1) then
+                    if not api.player.hasItem(uid, '新火镜', 1) then
                         dialog.post(uid, questPath, '我把非常辛苦找到的新火镜放在哪儿了？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -264,14 +264,14 @@ setQuestFSMTable(
 
                 -- @mugong_fireline_complete_next, and the checkbaggage of next1
                 npc_take_book = function(uid, value)
-                    if not server.player.hasItem(uid, '新火镜', 1) then
+                    if not api.player.hasItem(uid, '新火镜', 1) then
                         dialog.post(uid, questPath, '我把非常辛苦找到的新火镜放在哪儿了？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
                     end
 
                     -- the switch first, the reward only for the click that made it
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
                         return
                     end
 
@@ -282,10 +282,10 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeItem(uid, '新火镜', 1)
-                    server.player.addItem(uid, '地狱火（秘籍）', 1)
-                    server.player.addItem(uid, '焰火手镯', 1)
-                    server.player.deliverGold(uid, 16000)
+                    api.player.removeItem(uid, '新火镜', 1)
+                    api.player.addItem(uid, '地狱火（秘籍）', 1)
+                    api.player.addItem(uid, '焰火手镯', 1)
+                    api.player.deliverGold(uid, 16000)
                 end,
             }
         ]])
@@ -304,34 +304,34 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼地狱火',
 
         [SYS_CHECKACTIVE] = function(uid)
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [756] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '以前你分明收到了地狱火秘籍吗？你好像记错了。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkjob wizard
-            if not server.player.hasJob(uid, '法师') then
+            if not api.player.hasJob(uid, '法师') then
                 dialog.post(uid, questPath, '该武功不是其它职业的人很容易就可以熟练的武功，只有魔法师可以掌握。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkmagic 地狱火
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '我看你好像已经掌握了地狱火。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- @mugong_fireline_next2, checklevel 20
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath,
                 {
                     '地狱火是一种将像波涛一样的熊熊烈火向敌人喷射的魔法。但是你好像还不够学习地狱火的等级。',
@@ -364,7 +364,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
             -- SET [520] lands here, before you have answered, so backing out now still leaves
             -- you on the quest and he goes straight to the move offer next time
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
 
         -- @mugong_fireline_next5. its <关闭> points at @mugong_fireline_next14_1, a label that
@@ -386,7 +386,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         end,
 
         npc_enter_trial = function(uid, value)
-            server.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
+            api.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
         end,
     })
 ]])

@@ -67,11 +67,11 @@ setQuestFSMTable(
 
                 -- @Dosa_DQ_START_2
                 npc_accept = function(uid, value)
-                    if not server.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_deliver_parcel'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_deliver_parcel'}) then
                         return
                     end
 
-                    server.player.addItem(uid, '道力护身符', 1)
+                    api.player.addItem(uid, '道力护身符', 1)
                     dialog.post(uid, questPath,
                     {
                         '阿潘道友还在等着呢！尽快把这个护身符给他带过去吧！',
@@ -135,7 +135,7 @@ setQuestFSMTable(
             return
             {
                 [SYS_ENTER] = function(uid, value)
-                    if not server.player.hasItem(uid, '道力护身符', 1) then
+                    if not api.player.hasItem(uid, '道力护身符', 1) then
                         dialog.post(uid, questPath,
                         {
                             '道力护身符在哪啊？',
@@ -145,12 +145,12 @@ setQuestFSMTable(
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_deliver_parcel', state='quest_request_material'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_deliver_parcel', state='quest_request_material'}) then
                         return
                     end
 
-                    server.player.removeItem(uid, '道力护身符', 1)
-                    server.player.addItem(uid, '匕首', 1)
+                    api.player.removeItem(uid, '道力护身符', 1)
+                    api.player.addItem(uid, '匕首', 1)
                     dialog.post(uid, questPath,
                     {
                         '嗯，这就是以前我要的护身符啊！要是你不送来的话我就要去催大老板道友了，做得不错啊！',
@@ -207,7 +207,7 @@ setQuestFSMTable(
             return
             {
                 [SYS_ENTER] = function(uid, value)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_request_material', state='quest_collect_material'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_request_material', state='quest_collect_material'}) then
                         return
                     end
 
@@ -251,7 +251,7 @@ setQuestFSMTable(
 
                 -- @Dosa_MQ_COMPLETE_4
                 npc_hand_in = function(uid, value)
-                    if not server.player.hasItem(uid, '鸡血', 2) then
+                    if not api.player.hasItem(uid, '鸡血', 2) then
                         dialog.post(uid, questPath,
                         {
                             '去猎几只鸡，鸡血自然就会有了！',
@@ -261,12 +261,12 @@ setQuestFSMTable(
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_collect_material', state='quest_prepare_to_wang'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_collect_material', state='quest_prepare_to_wang'}) then
                         return
                     end
 
-                    server.player.removeItem(uid, '鸡血', 2)
-                    server.player.addItem(uid, SYS_GOLDNAME, 1000)
+                    api.player.removeItem(uid, '鸡血', 2)
+                    api.player.addItem(uid, SYS_GOLDNAME, 1000)
                     dialog.post(uid, questPath,
                     {
                         '辛苦了！',
@@ -316,13 +316,13 @@ setQuestFSMTable(
             return
             {
                 [SYS_ENTER] = function(uid, value)
-                    dialog.post(uid, questPath, string.format('<t color="red">%s</t>施主的实力真是大有所增啊！', server.player.getName(uid)),
+                    dialog.post(uid, questPath, string.format('<t color="red">%s</t>施主的实力真是大有所增啊！', api.player.getName(uid)),
                     dialog.link('npc_ask_more', '没有什么别的我能做的事儿了吧！'))
                 end,
 
                 -- @Dosa_CQ_START1_3
                 npc_ask_more = function(uid, value)
-                    if server.player.getLevel(uid) < 6 then
+                    if api.player.getLevel(uid) < 6 then
                         dialog.post(uid, questPath,
                         {
                             '下次交给你做的事可能有点难，等你修炼一段时间后再来吧！',
@@ -335,7 +335,7 @@ setQuestFSMTable(
                     -- @Dosa_CQ_START1_4
                     dialog.post(uid, questPath,
                     {
-                        string.format('<t color="red">%s</t>施主的实力真是大有所增啊！', server.player.getName(uid)),
+                        string.format('<t color="red">%s</t>施主的实力真是大有所增啊！', api.player.getName(uid)),
                         '现在你需要摆脱道馆的周围，将视野放到更宽广的地方去才行。',
                         '从这里通过东南方的通路<t color="red">(516，580)</t>到达比奇县后就可以到达首都比奇省。那个地方是政治、经济、文化的中心地。想修炼成为道士，一定要了解人间苦暖才行，所以这是个必须去的地方！',
                         '正好贫道有一样东西要送到比奇省，这件事情就拜托给你吧！',
@@ -345,19 +345,19 @@ setQuestFSMTable(
 
                 -- @Dosa_CQ_START1_5
                 npc_accept_book = function(uid, value)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_prepare_to_wang', state='quest_deliver_book'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_prepare_to_wang', state='quest_deliver_book'}) then
                         return
                     end
 
-                    server.player.addItem(uid, '古籍', 1)
-                    server.player.addItem(uid, '治愈术', 1)
+                    api.player.addItem(uid, '古籍', 1)
+                    api.player.addItem(uid, '治愈术', 1)
                     dialog.post(uid, questPath,
                     {
                         '往比奇省西南方走，<t color="red">就能找到王大人</t>了。详细的位置在比奇县<t color="red">(389，396)</t>。',
                         '找到他，然后把这本书转交给他，他自然会支付给你报酬。',
                         '通过比奇省的东南部通路<t color="red">(516，580)</t>到达比奇县后，就可以找到比奇省了。',
                         '对了，别忘了把这本武功秘笈给道士高手<t color="red">清明子</t>。',
-                        string.format('这位高手能给像<t color="red">%s</t>施主这样的道士入门者传授一些基本的魔法，施主一定会有所收获的。', server.player.getName(uid)),
+                        string.format('这位高手能给像<t color="red">%s</t>施主这样的道士入门者传授一些基本的魔法，施主一定会有所收获的。', api.player.getName(uid)),
                         '清明子就在本馆内。从本馆左边往上走就可以找到了。准确位置在<t color="red">(429，96)</t>。',
                     },
                     dialog.link(SYS_EXIT, '结束'))
@@ -417,7 +417,7 @@ setQuestFSMTable(
 
                 -- @Dosa_CQ_COMPLETE_0
                 npc_hand_in = function(uid, value)
-                    if not server.player.hasItem(uid, '古籍', 1) then
+                    if not api.player.hasItem(uid, '古籍', 1) then
                         dialog.post(uid, questPath, '难道你是受道馆的士官之托而来的人？',
                         {
                             dialog.link('npc_no_book', '嗯，正是在下'),
@@ -426,14 +426,14 @@ setQuestFSMTable(
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_deliver_book', state=SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_deliver_book', state=SYS_DONE}) then
                         return
                     end
 
-                    server.player.removeItem(uid, '古籍', 1)
-                    server.player.addItem(uid, SYS_GOLDNAME, 1000)
-                    server.player.addItem(uid, '青铜头盔', 1)
-                    server.player.dbAddFlag(uid, 'done_wang_book')
+                    api.player.removeItem(uid, '古籍', 1)
+                    api.player.addItem(uid, SYS_GOLDNAME, 1000)
+                    api.player.addItem(uid, '青铜头盔', 1)
+                    api.player.dbAddFlag(uid, 'done_wang_book')
                     dialog.post(uid, questPath,
                     {
                         '我就是你要找的王某人<t wrap="0">···</t>咳嗯<t wrap="0">···</t>',
@@ -481,18 +481,18 @@ uidRemoteCall(getNPCharUID('道馆_1', '士官_1'), getUID(), getQuestName(),
         [SYS_LABEL] = '初出江湖',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '道士') then
+            if not api.player.hasJob(uid, '道士') then
                 return false
             end
-            return server.quest.getState(questUID, {uid=uid}) == nil
+            return api.quest.getState(questUID, {uid=uid}) == nil
         end,
 
         -- @Dosa_MQ_START_0: the book at once from level 6, a wait from level 4, the errands below it
         [SYS_ENTER] = function(uid, value)
-            local level = server.player.getLevel(uid)
+            local level = api.player.getLevel(uid)
             if level >= 4 and level < 6 then
                 -- @Dosa_MQ_START_1
-                local name = server.player.getName(uid)
+                local name = api.player.getName(uid)
                 dialog.post(uid, questPath,
                 {
                     string.format('现在没有什么合适的任务交给<t color="red">%s</t>施主做呀！', name),
@@ -551,11 +551,11 @@ uidRemoteCall(getNPCharUID('道馆_1', '士官_1'), getUID(), getQuestName(),
         end,
 
         npc_quest = function(uid, value)
-            if server.player.getLevel(uid) >= 6 then
+            if api.player.getLevel(uid) >= 6 then
                 -- @Dosa_MQ_START_8
                 dialog.post(uid, questPath,
                 {
-                    string.format('<t color="red">%s</t>施主已经帮助了大老板道友，不需要积累经验武功就很高了<t wrap="0">···</t>', server.player.getName(uid)),
+                    string.format('<t color="red">%s</t>施主已经帮助了大老板道友，不需要积累经验武功就很高了<t wrap="0">···</t>', api.player.getName(uid)),
                     '啊，这样啊！',
                     '贫道正好要拜托你一件事，要去试试吗？',
                 },
@@ -581,7 +581,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '士官_1'), getUID(), getQuestName(),
         npc_explain = function(uid, value)
             dialog.post(uid, questPath,
             {
-                string.format('<t color="red">%s</t>施主现在要把视野放到更宽广的地方去。', server.player.getName(uid)),
+                string.format('<t color="red">%s</t>施主现在要把视野放到更宽广的地方去。', api.player.getName(uid)),
                 '首先从这里通过东南方的通路<t color="red">(516，580)</t>到达比奇县后就可以找到首都比奇省。那个地方是政治、经济、文化的中心地。想修炼成为道士，一定要了解人间苦暖才行，所以这是个必须去的地方！',
                 '正好贫道有一样东西要送到比奇省，这件事情就拜托给你吧！',
             },
@@ -597,24 +597,24 @@ uidRemoteCall(getNPCharUID('道馆_1', '士官_1'), getUID(), getQuestName(),
         end,
 
         npc_accept_errand = function(uid, value)
-            server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
+            api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
         end,
 
         -- @Dosa_MQ_START_10
         npc_accept_book = function(uid, value)
-            if not server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state='quest_deliver_book'}) then
+            if not api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state='quest_deliver_book'}) then
                 return
             end
 
-            server.player.addItem(uid, '古籍', 1)
-            server.player.addItem(uid, '治愈术', 1)
+            api.player.addItem(uid, '古籍', 1)
+            api.player.addItem(uid, '治愈术', 1)
             dialog.post(uid, questPath,
             {
                 '往比奇省西南方向走，就能找到叫做<t color="red">王大人</t>的人。准确位置在比奇县<t color="red">(389，396)</t>。',
                 '找到他后把这本书交给他，报酬他自会支付给你的。',
                 '通过比奇省的东南部通路<t color="red">(516，580)</t>到达比奇县后，就可以找到比奇省了。',
                 '对了，千万别忘了带上贫道的武功秘笈给道士高手<t color="red">清明子</t>看啊！',
-                string.format('这位高手能给像<t color="red">%s</t>施主这样的道士入门者传授一些基本的魔法，要是去的话一定能有所收获。', server.player.getName(uid)),
+                string.format('这位高手能给像<t color="red">%s</t>施主这样的道士入门者传授一些基本的魔法，要是去的话一定能有所收获。', api.player.getName(uid)),
                 '清明子就在本馆内。从本馆左边往上走就可以找到他了。准确位置在<t color="red">(429，96)</t>。',
             },
             dialog.link(SYS_EXIT, '结束'))

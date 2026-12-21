@@ -69,11 +69,11 @@ setQuestFSMTable(
 
                 -- @Junsa_DQ_START_2
                 npc_accept = function(uid, value)
-                    if not server.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_deliver_parcel'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_deliver_parcel'}) then
                         return
                     end
 
-                    server.player.addItem(uid, '肉汤', 1)
+                    api.player.addItem(uid, '肉汤', 1)
                     dialog.post(uid, questPath,
                     {
                         '那么，趁着没凉之前赶快送过去吧！',
@@ -137,7 +137,7 @@ setQuestFSMTable(
             return
             {
                 [SYS_ENTER] = function(uid, value)
-                    if not server.player.hasItem(uid, '肉汤', 1) then
+                    if not api.player.hasItem(uid, '肉汤', 1) then
                         dialog.post(uid, questPath,
                         {
                             '肉汤在哪？',
@@ -147,12 +147,12 @@ setQuestFSMTable(
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_deliver_parcel', state='quest_request_material'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_deliver_parcel', state='quest_request_material'}) then
                         return
                     end
 
-                    server.player.removeItem(uid, '肉汤', 1)
-                    server.player.addItem(uid, '匕首', 1)
+                    api.player.removeItem(uid, '肉汤', 1)
+                    api.player.addItem(uid, '匕首', 1)
                     dialog.post(uid, questPath,
                     {
                         '呵呵~饿了半天了！多谢你给我带吃的过来啊！',
@@ -224,7 +224,7 @@ setQuestFSMTable(
 
                 -- @Junsa_SEARCH_GOGI_2_1
                 npc_tell_how = function(uid, value)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_request_material', state='quest_collect_material'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_request_material', state='quest_collect_material'}) then
                         return
                     end
 
@@ -238,7 +238,7 @@ setQuestFSMTable(
 
                 -- @Junsa_SEARCH_GOGI_2_2
                 npc_known = function(uid, value)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_request_material', state='quest_collect_material'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_request_material', state='quest_collect_material'}) then
                         return
                     end
 
@@ -279,7 +279,7 @@ setQuestFSMTable(
 
                 -- @Junsa_MQ_COMPLETE_4
                 npc_hand_in = function(uid, value)
-                    if not server.player.hasItemQuality(uid, '牛肉', 10, 1) then
+                    if not api.player.hasItemQuality(uid, '牛肉', 10, 1) then
                         dialog.post(uid, questPath,
                         {
                             '嗯？看来这不是<t color="red">质量在10以上的牛肉</t>啊？',
@@ -289,13 +289,13 @@ setQuestFSMTable(
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_collect_material', state='quest_prepare_to_wang'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_collect_material', state='quest_prepare_to_wang'}) then
                         return
                     end
 
                     -- legacy take 牛肉 1 takes any copy, not the one checkdura looked at
-                    server.player.removeItemQuality(uid, '牛肉', 10, 1)
-                    server.player.addItem(uid, SYS_GOLDNAME, 1000)
+                    api.player.removeItemQuality(uid, '牛肉', 10, 1)
+                    api.player.addItem(uid, SYS_GOLDNAME, 1000)
                     dialog.post(uid, questPath,
                     {
                         '辛苦了！',
@@ -352,7 +352,7 @@ setQuestFSMTable(
 
                 -- @Junsa_CQ_START1_3
                 npc_ask_more = function(uid, value)
-                    if server.player.getLevel(uid) < 6 then
+                    if api.player.getLevel(uid) < 6 then
                         dialog.post(uid, questPath,
                         {
                             '下次交给你做的事可能有点难，等你修炼一段时间后再来吧！',
@@ -365,7 +365,7 @@ setQuestFSMTable(
                     -- @Junsa_CQ_START1_4
                     dialog.post(uid, questPath,
                     {
-                        string.format('现在<t color="red">%s</t>实力也有大有所增了啊！', server.player.getName(uid)),
+                        string.format('现在<t color="red">%s</t>实力也有大有所增了啊！', api.player.getName(uid)),
                         '所以现在要慢慢脱离边境城市，把视野放到更加宽广的地方去才行！',
                         '从这儿通过村子东北部的通路<t color="red">(563，68)</t>到达比奇县后，就可以找到首都比奇省。那里是政治、经济、文化的中心地。也是想要成为战士一定要去的地方。',
                         '正好我有样东西要送到比奇省去，这件事就拜托给你去办吧！',
@@ -375,19 +375,19 @@ setQuestFSMTable(
 
                 -- @Junsa_CQ_START1_5
                 npc_accept_book = function(uid, value)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_prepare_to_wang', state='quest_deliver_book'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_prepare_to_wang', state='quest_deliver_book'}) then
                         return
                     end
 
-                    server.player.addItem(uid, '古籍', 1)
-                    server.player.addItem(uid, '基本剑术', 1)
+                    api.player.addItem(uid, '古籍', 1)
+                    api.player.addItem(uid, '基本剑术', 1)
                     dialog.post(uid, questPath,
                     {
                         '往比奇省西南方向走就能找到一个叫做<t color="red">王大人</t>的人了。准确位置在比奇县<t color="red">(389，396)</t>。',
                         '到他那儿以后把这本书转交给他，他会给你报酬的。',
                         '从这儿通过村子东北部的通路<t color="red">(563，68)</t>到达比奇县后，就可以找到首都比奇省。',
                         '对了，我还有一本武功密笈要转交给战士高手<t color="red">龙血先生</t>，千万别忘了。',
-                        string.format('那位先生会喜欢传授给像<t color="red">%s</t>您这样的战士入门者一些基本武功，只要去了就一定能学到不少东西的！', server.player.getName(uid)),
+                        string.format('那位先生会喜欢传授给像<t color="red">%s</t>您这样的战士入门者一些基本武功，只要去了就一定能学到不少东西的！', api.player.getName(uid)),
                         '龙血先生常常会来欣赏我们村庄右边樱花和瀑布交相映衬的景致，准确位置在<t color="red">(456，302)</t>附近。',
                     },
                     dialog.link(SYS_EXIT, '结束'))
@@ -447,7 +447,7 @@ setQuestFSMTable(
 
                 -- @Junsa_CQ_COMPLETE_0
                 npc_hand_in = function(uid, value)
-                    if not server.player.hasItem(uid, '古籍', 1) then
+                    if not api.player.hasItem(uid, '古籍', 1) then
                         dialog.post(uid, questPath, '难道你是受边境城市上官小姐之托而来的人？',
                         {
                             dialog.link('npc_no_book', '嗯，正是在下'),
@@ -456,14 +456,14 @@ setQuestFSMTable(
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_deliver_book', state=SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_deliver_book', state=SYS_DONE}) then
                         return
                     end
 
-                    server.player.removeItem(uid, '古籍', 1)
-                    server.player.addItem(uid, SYS_GOLDNAME, 1000)
-                    server.player.addItem(uid, '青铜头盔', 1)
-                    server.player.dbAddFlag(uid, 'done_wang_book')
+                    api.player.removeItem(uid, '古籍', 1)
+                    api.player.addItem(uid, SYS_GOLDNAME, 1000)
+                    api.player.addItem(uid, '青铜头盔', 1)
+                    api.player.dbAddFlag(uid, 'done_wang_book')
                     dialog.post(uid, questPath,
                     {
                         '我就是王某人<t wrap="0">···</t>咳嗯<t wrap="0">···</t>',
@@ -511,15 +511,15 @@ uidRemoteCall(getNPCharUID('边境城市_01', '上官小姐_1'), getUID(), getQu
         [SYS_LABEL] = '初出江湖',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '战士') then
+            if not api.player.hasJob(uid, '战士') then
                 return false
             end
-            return server.quest.getState(questUID, {uid=uid}) == nil
+            return api.quest.getState(questUID, {uid=uid}) == nil
         end,
 
         -- @Junsa_MQ_START_0: the book at once from level 6, a wait from level 4, the errands below it
         [SYS_ENTER] = function(uid, value)
-            local level = server.player.getLevel(uid)
+            local level = api.player.getLevel(uid)
             if level >= 6 then
                 -- @Junsa_MQ_START_6
                 dialog.post(uid, questPath,
@@ -537,7 +537,7 @@ uidRemoteCall(getNPCharUID('边境城市_01', '上官小姐_1'), getUID(), getQu
 
             elseif level >= 4 then
                 -- @Junsa_MQ_START_1
-                local name = server.player.getName(uid)
+                local name = api.player.getName(uid)
                 dialog.post(uid, questPath,
                 {
                     string.format('现在没有什么合适的任务交给<t color="red">%s</t>您去做！', name),
@@ -565,7 +565,7 @@ uidRemoteCall(getNPCharUID('边境城市_01', '上官小姐_1'), getUID(), getQu
 
         -- @Junsa_MQ_START_3_1 and @Junsa_MQ_START_7_1, gender man
         npc_job = function(uid, value)
-            if server.player.getGender(uid) then
+            if api.player.getGender(uid) then
                 dialog.post(uid, questPath,
                 {
                     '所谓战士就是依靠体力打仗的人。',
@@ -606,11 +606,11 @@ uidRemoteCall(getNPCharUID('边境城市_01', '上官小姐_1'), getUID(), getQu
         end,
 
         npc_quest = function(uid, value)
-            if server.player.getLevel(uid) >= 6 then
+            if api.player.getLevel(uid) >= 6 then
                 -- @Junsa_MQ_START_8
                 dialog.post(uid, questPath,
                 {
-                    string.format('<t color="red">%s</t>已经帮助了肉店金老板，不需要积累经验，武功就很高啦<t wrap="0">···</t>', server.player.getName(uid)),
+                    string.format('<t color="red">%s</t>已经帮助了肉店金老板，不需要积累经验，武功就很高啦<t wrap="0">···</t>', api.player.getName(uid)),
                     '嗯<t wrap="0">···</t>有什么适合你的任务呢？',
                     '啊，对了！',
                     '我正好有一事相求，想要试试吗？',
@@ -637,7 +637,7 @@ uidRemoteCall(getNPCharUID('边境城市_01', '上官小姐_1'), getUID(), getQu
         npc_explain = function(uid, value)
             dialog.post(uid, questPath,
             {
-                string.format('现在对于<t color="red">%s</t>来说，有必要把视野放到加更宽广的地方去才行。', server.player.getName(uid)),
+                string.format('现在对于<t color="red">%s</t>来说，有必要把视野放到加更宽广的地方去才行。', api.player.getName(uid)),
                 '从这儿通过村子东北部的通路<t color="red">(563，68)</t>到达比奇县后，就可以找到首都比奇省。那里是政治、经济、文化的中心地。也是想要成为战士一定要去的地方。',
                 '正好我有样东西要送到比奇省去，这件事就拜托给你去办吧！',
             },
@@ -653,24 +653,24 @@ uidRemoteCall(getNPCharUID('边境城市_01', '上官小姐_1'), getUID(), getQu
         end,
 
         npc_accept_errand = function(uid, value)
-            server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
+            api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
         end,
 
         -- @Junsa_MQ_START_10
         npc_accept_book = function(uid, value)
-            if not server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state='quest_deliver_book'}) then
+            if not api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state='quest_deliver_book'}) then
                 return
             end
 
-            server.player.addItem(uid, '古籍', 1)
-            server.player.addItem(uid, '基本剑术', 1)
+            api.player.addItem(uid, '古籍', 1)
+            api.player.addItem(uid, '基本剑术', 1)
             dialog.post(uid, questPath,
             {
                 '往比奇省西南方向走就能找到一个叫做<t color="red">王大人</t>的人了。准确位置在比奇县<t color="red">(389，396)</t>。',
                 '到他那儿以后把这本书转交给他，他会给你报酬的。',
                 '通过村子东北部的通路<t color="red">(563，68)</t>到达比奇县后，就可以找到首都比奇省了。',
                 '对了，我还有一本武功密笈要转交给战士高手<t color="red">龙血先生</t>，千万别忘了。',
-                string.format('那位先生会喜欢传授给像<t color="red">%s</t>您这样的战士入门者一些基本武功，只要去了就一定能学到不少东西的！', server.player.getName(uid)),
+                string.format('那位先生会喜欢传授给像<t color="red">%s</t>您这样的战士入门者一些基本武功，只要去了就一定能学到不少东西的！', api.player.getName(uid)),
                 '龙血先生常常会来欣赏我们村庄右边樱花和瀑布交相映衬的景致，准确位置在<t color="red">(456，302)</t>附近。',
             },
             dialog.link(SYS_EXIT, '结束'))

@@ -53,7 +53,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '关于丽灵的怪病',
                 [SYS_ENTER] = function(uid, args)
-                    dialog.post(uid, questPath, string.format('哦哦！<t color="red">%s</t>您来了啊！久仰久仰啊！大概您也是已经听说了这件事儿才来的吧？', server.player.getName(uid)),
+                    dialog.post(uid, questPath, string.format('哦哦！<t color="red">%s</t>您来了啊！久仰久仰啊！大概您也是已经听说了这件事儿才来的吧？', api.player.getName(uid)),
                     dialog.link('npc_ask_lady', '就是旁边的这位小姐吧？'))
                 end,
 
@@ -74,7 +74,7 @@ setQuestFSMTable(
                 end,
 
                 npc_ask_doctor = function(uid, args)
-                    dialog.post(uid, questPath, string.format('四处寻医求治，无论是什么医生大夫还是巫师、巫婆全都找过了，可还是一点儿用都没有。结果就只好根据剩下的一种传闻作为线索来请<t color="red">%s</t>您来帮忙了。', server.player.getName(uid)),
+                    dialog.post(uid, questPath, string.format('四处寻医求治，无论是什么医生大夫还是巫师、巫婆全都找过了，可还是一点儿用都没有。结果就只好根据剩下的一种传闻作为线索来请<t color="red">%s</t>您来帮忙了。', api.player.getName(uid)),
                     dialog.link('npc_ask_rumour', '能告诉我传闻的内容是什么吗？'))
                 end,
 
@@ -86,7 +86,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_heard_story'})
+                    api.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_heard_story'})
                 end,
             }
         ]])
@@ -184,7 +184,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_heard_story', state='quest_help_scholar'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_heard_story', state='quest_help_scholar'})
                 end,
             }
         ]])
@@ -328,7 +328,7 @@ setQuestFSMTable(
 
         setupNPCQuestBehavior('王陵_DM002', '无理的道士_1', uid,
         [[
-            return getUID(), getQuestName(), server.player.getName
+            return getUID(), getQuestName(), api.player.getName
         ]],
         [[
             local questUID, questName = ...
@@ -382,7 +382,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_help_scholar', state='quest_taoist_left'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_help_scholar', state='quest_taoist_left'})
                 end,
             }
         ]])
@@ -434,7 +434,7 @@ setQuestFSMTable(
                     dialog.post(uid, questPath, '幸亏了你啊！竟然有他那种道士<t wrap="0">···</t>真是<t wrap="0">···</t>，不管怎么样我会跟比奇省联系一下，<t color="red">比奇城城主</t>大人会给你辛苦费的！谢谢你帮助我的工作啊！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_taoist_left', state='quest_scholar_thanks'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_taoist_left', state='quest_scholar_thanks'})
                 end,
             }
         ]])
@@ -482,15 +482,15 @@ setQuestFSMTable(
 
                 npc_ask_bottle = function(uid, args)
                     -- the switch first, the reward only for the click that made it
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_scholar_thanks', state='quest_got_bottle'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_scholar_thanks', state='quest_got_bottle'}) then
                         return
                     end
 
                     dialog.post(uid, questPath, '唔？这个是黄晶先生调查王陵的途中发现的，以为是你落下的东西所以送了过来。嗯，既然不是那怎么办呢<t wrap="0">···</t>算了，你就拿走吧！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.addItem(uid, '灵魂护卫', 1)
-                    server.player.addItem(uid, SYS_GOLDNAME, 5000)
+                    api.player.addItem(uid, '灵魂护卫', 1)
+                    api.player.addItem(uid, SYS_GOLDNAME, 5000)
                 end,
             }
         ]])
@@ -534,7 +534,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '给阿旭看葫芦瓶',
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '灵魂护卫', 1) then
+                    if not api.player.hasItem(uid, '灵魂护卫', 1) then
                         dialog.post(uid, questPath, '现在想来还挺想知道那个妖怪带着的葫芦瓶到底是用来做什么的东西<t wrap="0">···</t>不过可不再想和那个妖怪碰面了。好奇心可是要用性命换的啊！',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -568,7 +568,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '给王小二看葫芦瓶',
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '灵魂护卫', 1) then
+                    if not api.player.hasItem(uid, '灵魂护卫', 1) then
                         dialog.post(uid, questPath, '丽灵现在还没能恢复意识呢！您还没能找到让这孩子清醒的办法吗？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -584,13 +584,13 @@ setQuestFSMTable(
                 end,
 
                 npc_open_bottle = function(uid, args)
-                    if not server.player.hasItem(uid, '灵魂护卫', 1) then
+                    if not api.player.hasItem(uid, '灵魂护卫', 1) then
                         dialog.post(uid, questPath, '咦？那个葫芦瓶呢？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_got_bottle', state='quest_liling_awake'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_got_bottle', state='quest_liling_awake'}) then
                         return
                     end
 
@@ -598,14 +598,14 @@ setQuestFSMTable(
                     {
                         '哦，好的<t wrap="0">···</t>可是打开瓶塞干嘛<t wrap="0">···</t>啊，这<t wrap="0">···</t>',
                         '丽灵啊！你醒过来了吗？哈哈哈<t wrap="0">···</t>丽灵啊！',
-                        string.format('<t color="red">%s</t>，真是太感谢您了！丽灵已经醒过来了！我的丽灵儿啊！这是我表示我谢意的一点东西，虽然不够丰厚，但希望你不要嫌弃，把这收下吧！', server.player.getName(uid)),
+                        string.format('<t color="red">%s</t>，真是太感谢您了！丽灵已经醒过来了！我的丽灵儿啊！这是我表示我谢意的一点东西，虽然不够丰厚，但希望你不要嫌弃，把这收下吧！', api.player.getName(uid)),
                         '啊，要是你的包里没有空余的地方，快点腾出了地儿再来！哦呵呵呵！真是太感谢啦！',
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeItem(uid, '灵魂护卫', 1)
-                    server.player.addItem(uid, '牛肉', 5)
-                    server.player.addItem(uid, SYS_GOLDNAME, 10000)
+                    api.player.removeItem(uid, '灵魂护卫', 1)
+                    api.player.addItem(uid, '牛肉', 5)
+                    api.player.addItem(uid, SYS_GOLDNAME, 10000)
                 end,
             }
         ]])
@@ -688,7 +688,7 @@ setQuestFSMTable(
                     dialog.post(uid, questPath, '<t color="red">不死牌</t>！那个混蛋道士所觊觎的东西就是不死牌。通过和您的对话得知了不死牌下落得那个道士，现在正要潜入衙门去盗取不死牌呢！如果让他得逞的话又不知会发生什么样的灾难呢，所以赶快去衙门看看吧！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_liling_awake', state=SYS_DONE})
+                    api.quest.setState(questUID, {uid=uid, from='quest_liling_awake', state=SYS_DONE})
                 end,
             }
         ]])
@@ -704,11 +704,11 @@ uidRemoteCall(getNPCharUID('比奇县_0', '王大人_1'), getUID(), getQuestName
     setQuestHandler(questName,
     {
         [SYS_CHECKACTIVE] = function(uid)
-            return server.quest.getState(questUID, {uid=uid}) == nil
+            return api.quest.getState(questUID, {uid=uid}) == nil
         end,
 
         [SYS_ENTER] = function(uid, args)
-            if server.player.getQuestState(uid, prequestName) ~= SYS_DONE then
+            if api.player.getQuestState(uid, prequestName) ~= SYS_DONE then
                 dialog.post(uid, questPath,
                 {
                     '唉呀！就像我的亲生孩子一样的啊！怎么会偏偏遇上这种事儿呢<t wrap="0">···</t>',
@@ -718,7 +718,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '王大人_1'), getUID(), getQuestName
                 return
             end
 
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath,
                 {
                     '唉呀！就像我的亲生孩子一样的啊！怎么会偏偏遇上这种事儿呢<t wrap="0">···</t>',
@@ -752,7 +752,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '王大人_1'), getUID(), getQuestName
             dialog.post(uid, questPath, '你去比奇省西北城门之外<t color="red">357:273</t>就能找到他们家了。王小二这个名字很好记吧<t wrap="0">···</t>',
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
+            api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
         end,
     })
 ]])

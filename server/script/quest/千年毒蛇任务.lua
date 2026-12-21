@@ -91,7 +91,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_find_gall'})
+                    api.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_find_gall'})
                 end,
             }
         ]])
@@ -216,14 +216,14 @@ setQuestFSMTable(
                 end,
 
                 npc_hand_gall = function(uid, args)
-                    if not server.player.hasItem(uid, '千年毒蛇胆汁', 1) then
+                    if not api.player.hasItem(uid, '千年毒蛇胆汁', 1) then
                         dialog.post(uid, questPath, '咦？你说的药呢？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
                     end
 
                     -- the switch first, the 镯子 only for the click that made it
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_got_gall', state=SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_got_gall', state=SYS_DONE}) then
                         return
                     end
 
@@ -234,8 +234,8 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeItem(uid, '千年毒蛇胆汁', 1)
-                    server.player.addItem(uid, '波纹手镯', 1)
+                    api.player.removeItem(uid, '千年毒蛇胆汁', 1)
+                    api.player.addItem(uid, '波纹手镯', 1)
                 end,
             }
         ]])
@@ -287,11 +287,11 @@ uidRemoteCall(getNPCharUID('毒蛇山谷_2', '蛇谷老太_1'), getUID(), getQue
     setQuestHandler(questName,
     {
         [SYS_CHECKACTIVE] = function(uid)
-            return server.quest.getState(questUID, {uid=uid}) == nil
+            return api.quest.getState(questUID, {uid=uid}) == nil
         end,
 
         [SYS_ENTER] = function(uid, args)
-            if server.player.getLevel(uid) < minQuestLevel or server.player.getQuestState(uid, prequestName) ~= SYS_DONE then
+            if api.player.getLevel(uid) < minQuestLevel or api.player.getQuestState(uid, prequestName) ~= SYS_DONE then
                 dialog.post(uid, questPath, '没有看到我的珍珍吗？这孩子到底跑哪儿去了？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -326,7 +326,7 @@ uidRemoteCall(getNPCharUID('毒蛇山谷_2', '蛇谷老太_1'), getUID(), getQue
             },
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
+            api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
         end,
 
         npc_refuse_quest = function(uid, args)

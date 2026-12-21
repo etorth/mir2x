@@ -142,10 +142,10 @@ function smith.setSmith(spec)
     if spec.removeSword then
         table.insert(menu, dialog.link('npc_remove_sword', '请求把剑从手分离开'))
         handler.npc_remove_sword = function(uid, value)
-            local held = server.player.getWLItem(uid, WLG_WEAPON)
+            local held = api.player.getWLItem(uid, WLG_WEAPON)
             if held then
                 for _, name in ipairs(smith.BOUND_SWORD) do
-                    if held.itemID == getItemID(name) and server.player.removeWearItem(uid, WLG_WEAPON) then
+                    if held.itemID == getItemID(name) and api.player.removeWearItem(uid, WLG_WEAPON) then
                         dialog.post(uid, spec.removeSwordText or smith.REMOVE_SWORD, back)
                         return
                     end

@@ -198,7 +198,7 @@ local function renewTrialTimer(uid)
     setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
-            server.player.postString(uid, '时间到了，你被送出了训练场。')
+            api.player.postString(uid, '时间到了，你被送出了训练场。')
         end
     end))
 end
@@ -226,7 +226,7 @@ local function enterTrial(uid)
             for _, openUID in ipairs(uidList) do
                 quest.closeInstanceMap(openUID, exitMap, exitX, exitY)
             end
-            server.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
+            api.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
             setQuestState{uid = uid, state = 'quest_ready'}
             return
         end
@@ -241,7 +241,7 @@ local function enterTrial(uid)
     -- TimeRecall 10
     renewTrialTimer(uid)
 
-    server.player.spaceMove(uid, uidList[1], forkX, forkY)
+    api.player.spaceMove(uid, uidList[1], forkX, forkY)
     setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
@@ -288,7 +288,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     if #path < #forks then
         path[index] = side
         dbSetQuestVar(uid, 'forkPath', path)
-        server.player.postString(uid, pickLines[index][(side == 'L') and 1 or 2])
+        api.player.postString(uid, pickLines[index][(side == 'L') and 1 or 2])
     end
 
     if index == #forks and not finalChosen then
@@ -299,7 +299,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     if index < #forks then
         local nextUID = forkUID(uid, index + 1)
         if nextUID then
-            server.player.spaceMove(uid, nextUID, forkX, forkY)
+            api.player.spaceMove(uid, nextUID, forkX, forkY)
         end
         return
     end
@@ -308,19 +308,19 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     -- the remote call above yields, the run can have ended meanwhile, i.e. by the clock
     if pathMatches(path) then
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'} then
-            server.player.postString(uid, '（不知道为什么好像可以成功<t wrap="0">···</t>嘿嘿）')
+            api.player.postString(uid, '（不知道为什么好像可以成功<t wrap="0">···</t>嘿嘿）')
         end
         return
     end
 
     -- @mugong_fly_failure, reset [505] 9 and put every fork back
-    server.player.postString(uid, '（嗯<t wrap="0">···</t>有些混淆，无论如何好像需要重新开始）。')
+    api.player.postString(uid, '（嗯<t wrap="0">···</t>有些混淆，无论如何好像需要重新开始）。')
     restockForks(uid)
     renewTrialTimer(uid)
 
     local firstUID = forkUID(uid, 1)
     if firstUID then
-        server.player.spaceMove(uid, firstUID, forkX, forkY)
+        api.player.spaceMove(uid, firstUID, forkX, forkY)
     end
 end)
 
@@ -430,7 +430,7 @@ local function setupTeacher(uid)
             end,
 
             npc_enter_trial = function(uid, value)
-                server.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
+                api.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
             end,
         }
     ]])
@@ -482,13 +482,13 @@ setQuestFSMTable(
                 end,
 
                 npc_take_book = function(uid, value)
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
                         return
                     end
 
-                    server.player.addItem(uid, '瞬息移动（秘籍）', 1)
-                    server.player.deliverGold(uid, 19000)
-                    server.player.addItem(uid, '变形银蛇戒指', 1)
+                    api.player.addItem(uid, '瞬息移动（秘籍）', 1)
+                    api.player.deliverGold(uid, 19000)
+                    api.player.addItem(uid, '变形银蛇戒指', 1)
                 end,
             }
         ]])
@@ -507,23 +507,23 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼瞬息移动',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '法师') then
+            if not api.player.hasJob(uid, '法师') then
                 return false
             end
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [751] 1. the legacy line asks the question inverted, kept as written
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你还没有收到瞬息移动秘籍吗？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checklevel 14, and below it he explains what the magic is for instead
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath,
                 {
                     '瞬息移动是一种<t color="red">即使没有地牢逃脱卷也可以回到村子附近的魔法</t>。事实上地牢逃脱卷是一种本身带有瞬息移动法力的卷纸。如果连续不断地使用瞬息移动魔法，慢慢地就熟练掌握了该魔法，一次回到村子的概率也将提高。',
@@ -552,7 +552,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
         -- @mugong_fly_next1_1, checkmagic 瞬息移动. the legacy line is inverted, kept as written
         npc_ask_teach = function(uid, value)
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '你虽然还没有掌握瞬息移动，我很忙请回吧！',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -567,7 +567,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             },
             dialog.link(SYS_EXIT, '知道了'))
 
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
     })
 ]])

@@ -29,15 +29,15 @@ local function setupSealedRoom(uid, discoverState)
     code = [[
         local discoverState, questUID = ...
         return function(uid, x, y)
-            if server.player.hasItem(uid, '角笛', 1) then
-                server.player.postString(uid, '你举起角笛，封住洞口的魔法应声散开了！')
+            if api.player.hasItem(uid, '角笛', 1) then
+                api.player.postString(uid, '你举起角笛，封住洞口的魔法应声散开了！')
                 servermap.uidGridMapSwitch(uid, x, y)
                 return false
             end
 
-            server.player.postString(uid, '这间屋子被一道古怪的魔法锁住了，怎么也进不去<t wrap="0">···</t>')
+            api.player.postString(uid, '这间屋子被一道古怪的魔法锁住了，怎么也进不去<t wrap="0">···</t>')
             if discoverState then
-                server.quest.setState(questUID, {uid=uid, from=discoverState, state='quest_locked_room'})
+                api.quest.setState(questUID, {uid=uid, from=discoverState, state='quest_locked_room'})
             end
             return false
         end
@@ -146,7 +146,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_locked_room', state='quest_find_scholar'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_locked_room', state='quest_find_scholar'})
                 end,
             }
         ]])
@@ -173,7 +173,7 @@ setQuestFSMTable(
                     dialog.post(uid, questPath,
                     {
                         '啊！老天爷啊<t wrap="0">···</t>到底把我的丈夫<t wrap="0">···</t>',
-                        string.format('啊<t wrap="0">···</t> 只能拜托<t color="red">%s</t>您了<t wrap="0">···</t>', server.player.getName(uid)),
+                        string.format('啊<t wrap="0">···</t> 只能拜托<t color="red">%s</t>您了<t wrap="0">···</t>', api.player.getName(uid)),
                         '如果您能把他平安的带回来我一定会好好报答您的！',
                     },
                     dialog.link(SYS_EXIT, '结束'))
@@ -220,7 +220,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_find_scholar', state='quest_find_guard'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_find_scholar', state='quest_find_guard'})
                 end,
             }
         ]])
@@ -315,7 +315,7 @@ setQuestFSMTable(
                     dialog.post(uid, questPath, '云发先生平安无事，这真是万幸啊！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_find_guard', state='quest_scholar_safe'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_find_guard', state='quest_scholar_safe'})
                 end,
             }
         ]])
@@ -400,7 +400,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_scholar_safe', state='quest_ask_key'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_scholar_safe', state='quest_ask_key'})
                 end,
             }
         ]])
@@ -464,7 +464,7 @@ setQuestFSMTable(
                     dialog.post(uid, questPath, '听说最近<t color="red">华玉</t>很不安的样子。去帮帮她没准能得到有关特别的钥匙的情报呢！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_ask_key', state='quest_meet_smith'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_ask_key', state='quest_meet_smith'})
                 end,
             }
         ]])
@@ -506,7 +506,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_meet_smith', state='quest_find_hammer'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_meet_smith', state='quest_find_hammer'})
                 end,
             }
         ]])
@@ -620,14 +620,14 @@ setQuestFSMTable(
                 end,
 
                 npc_hand_hammer = function(uid, args)
-                    if not server.player.hasItem(uid, '王铁匠的铁锤', 1) then
+                    if not api.player.hasItem(uid, '王铁匠的铁锤', 1) then
                         dialog.post(uid, questPath, '我的铁锤可能被这附近的其中一个半兽人拿着呢<t wrap="0">···</t>',
                         dialog.link(SYS_EXIT, '结束'))
                         return
                     end
 
                     -- the switch first, the reward only for the click that made it
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_got_hammer', state='quest_find_horn'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_got_hammer', state='quest_find_horn'}) then
                         return
                     end
 
@@ -638,8 +638,8 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeItem(uid, '王铁匠的铁锤', 1)
-                    server.player.addItem(uid, '青铜斧', 1)
+                    api.player.removeItem(uid, '王铁匠的铁锤', 1)
+                    api.player.addItem(uid, '青铜斧', 1)
                 end,
             }
         ]])
@@ -680,7 +680,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_find_horn', state='quest_hunt_horn'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_find_horn', state='quest_hunt_horn'})
                 end,
             }
         ]])
@@ -886,7 +886,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '呈上半块不死牌',
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '半块不死牌', 1) then
+                    if not api.player.hasItem(uid, '半块不死牌', 1) then
                         dialog.post(uid, questPath, '还没有关于半兽洞穴的调查结果吗？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
@@ -903,18 +903,18 @@ setQuestFSMTable(
                 end,
 
                 npc_hand_half = function(uid, args)
-                    if not server.player.hasItem(uid, '半块不死牌', 1) then
+                    if not api.player.hasItem(uid, '半块不死牌', 1) then
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_return_token', state='quest_fetch_scholar'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_return_token', state='quest_fetch_scholar'}) then
                         return
                     end
 
                     dialog.post(uid, questPath, '快去把云发先生带来！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeItem(uid, '半块不死牌', 1)
+                    api.player.removeItem(uid, '半块不死牌', 1)
                 end,
             }
         ]])
@@ -973,7 +973,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_fetch_scholar', state='quest_scholar_home'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_fetch_scholar', state='quest_scholar_home'})
                 end,
             }
         ]])
@@ -1049,7 +1049,7 @@ setQuestFSMTable(
                 end,
 
                 npc_take_reward = function(uid, args)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_scholar_home', state='quest_ask_analysis'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_scholar_home', state='quest_ask_analysis'}) then
                         return
                     end
 
@@ -1060,7 +1060,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.addItem(uid, '回城卷', 6)
+                    api.player.addItem(uid, '回城卷', 6)
                 end,
             }
         ]])
@@ -1123,7 +1123,7 @@ setQuestFSMTable(
                 end,
 
                 npc_take_half = function(uid, args)
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_ask_analysis', state='quest_tell_lord'}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_ask_analysis', state='quest_tell_lord'}) then
                         return
                     end
 
@@ -1134,7 +1134,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.addItem(uid, '半块不死牌', 1)
+                    api.player.addItem(uid, '半块不死牌', 1)
                 end,
             }
         ]])
@@ -1162,12 +1162,12 @@ setQuestFSMTable(
                     {
                         '果然！这一系列的事件都和幕后的骷髅精灵有关！那么去除掉骷髅精灵，再找到剩下的半块不死牌毁掉它的话，所有的事情就可以结束了！',
                         '好吧！那么再拜托您去办点儿事！不管怎么样还是让你这样手腕高明智勇双全的人把这件事儿全部办妥了我才能安心啊～！',
-                        string.format('如果你能除掉骷髅精灵的话我会额外重赏你的！，一定要让骷髅精灵最后死在不是您的部下，而是<t color="red">%s</t>您的手中才行啊！', server.player.getName(uid)),
+                        string.format('如果你能除掉骷髅精灵的话我会额外重赏你的！，一定要让骷髅精灵最后死在不是您的部下，而是<t color="red">%s</t>您的手中才行啊！', api.player.getName(uid)),
                         '如果这阵子的情报准确的话，那么骷髅精灵的藏身之所必然是在<t color="red">半兽洞穴2层(255 : 281)</t>的某个地方。',
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_tell_lord', state='quest_hunt_spirit'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_tell_lord', state='quest_hunt_spirit'})
                 end,
             }
         ]])
@@ -1206,7 +1206,7 @@ setQuestFSMTable(
                     dialog.post(uid, questPath,
                     {
                         '骷髅精灵显然在<t color="red">半兽洞穴2层(255 : 281)</t>的什么地方<t wrap="0">···</t>',
-                        string.format('一定要让骷髅精灵最后死在不是您的部下，而是<t color="red">%s</t>您的手中才行啊！', server.player.getName(uid)),
+                        string.format('一定要让骷髅精灵最后死在不是您的部下，而是<t color="red">%s</t>您的手中才行啊！', api.player.getName(uid)),
                     },
                     dialog.link(SYS_EXIT, '结束'))
                 end,
@@ -1282,8 +1282,8 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.addItem(uid, '浪雨刀', 1)
-                    server.player.addItem(uid, '强效太阳水', 5)
+                    api.player.addItem(uid, '浪雨刀', 1)
+                    api.player.addItem(uid, '强效太阳水', 5)
                 end,
             }
         ]])
@@ -1301,7 +1301,7 @@ setQuestFSMTable(
             {
                 [SYS_LABEL] = '呈交不死牌',
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.hasItem(uid, '不死牌', 1) then
+                    if not api.player.hasItem(uid, '不死牌', 1) then
                         dialog.post(uid, questPath,
                         {
                             '你说处死了骷髅精灵，可是却没有找到不死牌？',
@@ -1311,7 +1311,7 @@ setQuestFSMTable(
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_final', state=SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_final', state=SYS_DONE}) then
                         return
                     end
 
@@ -1324,8 +1324,8 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.removeItem(uid, '不死牌', 1)
-                    server.player.addItem(uid, SYS_GOLDNAME, 30000)
+                    api.player.removeItem(uid, '不死牌', 1)
+                    api.player.addItem(uid, SYS_GOLDNAME, 30000)
                 end,
             }
         ]])
@@ -1341,11 +1341,11 @@ uidRemoteCall(getNPCharUID('比奇县_0', '比奇城城主_1'), getUID(), getQue
     setQuestHandler(questName,
     {
         [SYS_CHECKACTIVE] = function(uid)
-            return server.quest.getState(questUID, {uid=uid}) == nil
+            return api.quest.getState(questUID, {uid=uid}) == nil
         end,
 
         [SYS_ENTER] = function(uid, args)
-            if not server.player.dbHasFlag(uid, 'done_wang_coc') then
+            if not api.player.dbHasFlag(uid, 'done_wang_coc') then
                 dialog.post(uid, questPath,
                 {
                     '本官的事儿，可不是随便什么人都能插手的。',
@@ -1355,7 +1355,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '比奇城城主_1'), getUID(), getQue
                 return
             end
 
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath,
                 {
                     '好像你就是帮助王大人解决了他的事情的那个人吧！',
@@ -1437,7 +1437,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '比奇城城主_1'), getUID(), getQue
             },
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
+            api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
         end,
 
         npc_accept_quest = function(uid, args)
@@ -1450,7 +1450,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '比奇城城主_1'), getUID(), getQue
             },
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
+            api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
         end,
     })
 ]])

@@ -48,7 +48,7 @@ setQuestFSMTable(
                     dialog.post(uid, questPath, '嘿，什么话？！我虽然是个做生意的，但我可不是诱拐别人家的孩子那种没头没脑的人。你如果是为这件事来找我，还是赶快走吧！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_ask_book_store'})
+                    api.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_ask_book_store'})
                 end,
             }
         ]])
@@ -95,7 +95,7 @@ setQuestFSMTable(
                 end,
 
                 npc_tell_mom = function(uid, args)
-                    server.quest.setState(questUID, {uid=uid, from='quest_ask_book_store', state='quest_tell_mom'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_ask_book_store', state='quest_tell_mom'})
                 end,
             }
         ]])
@@ -137,7 +137,7 @@ setQuestFSMTable(
                     dialog.post(uid, questPath, '现在还不能为你解释！不管怎么样，那个寿石就是我的孩子！帮我找回那个寿石我一定不忘您的大恩大德。请帮我把它找回来吧！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.quest.setState(questUID, {uid=uid, from='quest_tell_mom', state='quest_buy_kid_stone'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_tell_mom', state='quest_buy_kid_stone'})
                 end,
             }
         ]])
@@ -207,7 +207,7 @@ setQuestFSMTable(
                 end,
 
                 npc_check_exchange = function(uid, args)
-                    if server.player.hasItem(uid, '制魔宝玉') then
+                    if api.player.hasItem(uid, '制魔宝玉') then
                         dialog.post(uid, questPath,
                         {
                             '噢噢！这不是制魔宝玉嘛。这稀罕玩意儿你从哪儿弄来的？',
@@ -230,36 +230,36 @@ setQuestFSMTable(
 
                 -- @SOKMO_WONSENG_3_4, the payment first, given back if the switch is refused
                 npc_exchange_by_stone = function(uid, args)
-                    if not server.player.removeItem(uid, '制魔宝玉', 1) then
+                    if not api.player.removeItem(uid, '制魔宝玉', 1) then
                         runEventHandler(uid, questPath, 'npc_check_exchange')
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_buy_kid_stone', state='quest_got_kid_statue'}) then
-                        server.player.addItem(uid, '制魔宝玉', 1)
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_buy_kid_stone', state='quest_got_kid_statue'}) then
+                        api.player.addItem(uid, '制魔宝玉', 1)
                         return
                     end
 
-                    server.player.addItem(uid, '童子像', 1)
+                    api.player.addItem(uid, '童子像', 1)
                 end,
 
                 -- @SOKMO_WONSENG_3_4_1
                 npc_exchange_by_money = function(uid, args)
-                    if not server.player.removeGold(uid, 3000) then
+                    if not api.player.removeGold(uid, 3000) then
                         dialog.post(uid, questPath, '我倒是真有心想便宜卖给你，可你连钱都没有。你要真想要那个寿石，要么拿个稀罕玩意儿来，要么就拿<t color="red">3000金币</t>来。',
                         dialog.link(SYS_EXIT, '结束'))
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_buy_kid_stone', state='quest_got_kid_statue'}) then
-                        server.player.addItem(uid, SYS_GOLDNAME, 3000)
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_buy_kid_stone', state='quest_got_kid_statue'}) then
+                        api.player.addItem(uid, SYS_GOLDNAME, 3000)
                         return
                     end
 
                     dialog.post(uid, questPath, '真是大甩卖了。你到底知不知道那东西的价值啊？那玩意儿不是普通的东西，是蕴含着灵气的。你小心点弄它吧。',
                     dialog.link(SYS_EXIT, '知道了'))
 
-                    server.player.addItem(uid, '童子像', 1)
+                    api.player.addItem(uid, '童子像', 1)
                 end,
             }
         ]])
@@ -298,21 +298,21 @@ setQuestFSMTable(
             {
                 -- @SOKMO_COMPLETE
                 [SYS_ENTER] = function(uid, args)
-                    if not server.player.removeItem(uid, '童子像', 1) then
+                    if not api.player.removeItem(uid, '童子像', 1) then
                         dialog.post(uid, questPath, '还没有找到我的孩子吗？',
                         dialog.link(SYS_EXIT, '结束'))
                         return
                     end
 
-                    if not server.quest.setState(questUID, {uid=uid, from='quest_got_kid_statue', state=SYS_DONE}) then
-                        server.player.addItem(uid, '童子像', 1)
+                    if not api.quest.setState(questUID, {uid=uid, from='quest_got_kid_statue', state=SYS_DONE}) then
+                        api.player.addItem(uid, '童子像', 1)
                         return
                     end
 
                     dialog.post(uid, questPath, '啊啊，终于找回我的孩子了，真是太感谢了！这个虽然微薄，但也是我的一片心意！',
                     dialog.link(SYS_EXIT, '结束'))
 
-                    server.player.addItem(uid, SYS_GOLDNAME, 3000)
+                    api.player.addItem(uid, SYS_GOLDNAME, 3000)
                 end,
             }
         ]])
@@ -327,13 +327,13 @@ uidRemoteCall(getNPCharUID('比奇县_0_003', '石母_1'), getUID(), getQuestNam
 
     local fnLeaveMap = function(uid)
         local x, y = uidRemoteCall(uid, [=[ return player.getMapLoc() ]=])
-        server.player.spaceMove(uid, '比奇县_0', x + 490, y + 360)
+        api.player.spaceMove(uid, '比奇县_0', x + 490, y + 360)
     end
 
     setQuestHandler(questName,
     {
         [SYS_ENTER] = function(uid, args)
-            if server.player.getLevel(uid) < 7 then
+            if api.player.getLevel(uid) < 7 then
                 return
             end
             dialog.post(uid, questPath, '这位侠客，请一定要帮帮我啊！',
@@ -367,7 +367,7 @@ uidRemoteCall(getNPCharUID('比奇县_0_003', '石母_1'), getUID(), getQuestNam
             dialog.link(SYS_EXIT, '结束'))
 
             fnLeaveMap(uid)
-            server.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
+            api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER})
         end,
 
         npc_refuse = function(uid, args)
@@ -397,8 +397,8 @@ uidRemoteCall(getNPCharUID('比奇县_0', '母子石像_1'), getUID(), getQuestN
     {
         [SYS_CHECKACTIVE] = false,
         [SYS_ENTER] = function(uid, args)
-            server.player.spaceMove(uid, '比奇县_0_003', 28, 35)
-            server.npc.runHandler(getNPCharUID('比奇县_0_003', '石母_1'), uid, questPath, 'npc_extra')
+            api.player.spaceMove(uid, '比奇县_0_003', 28, 35)
+            api.npchar.runHandler(getNPCharUID('比奇县_0_003', '石母_1'), uid, questPath, 'npc_extra')
         end,
     })
 

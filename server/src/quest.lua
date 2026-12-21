@@ -873,7 +873,7 @@ end
 --         setQuestState{uid=uid, state='fail'}
 --     end),
 --
--- unlike a fallback function given to setQuestState(), it also works for a state entered by server.quest.setState() or restored at login
+-- unlike a fallback function given to setQuestState(), it also works for a state entered by api.quest.setState() or restored at login
 --
 -- a fallback entering the same state again should pause() first
 -- otherwise each try runs on top of the C stack of the last one, and the tries end with an error after about 64 of them
@@ -964,7 +964,7 @@ end
 --         setQuestState{uid=uid, state='failed'}
 --     ]]
 --
--- code is saved with the state, a replay at login runs it too, and server.quest.setState() can send it
+-- code is saved with the state, a replay at login runs it too, and api.quest.setState() can send it
 -- a function is for this run of the state only, see stateWithFallback()
 --
 -- raises before it changes anything while another switch of uid runs, i.e. in a <close> handler of its old state runner, see _RSVD_NAME_switchMarks
@@ -1573,11 +1573,11 @@ end
 --     code = [[
 --         local questName = ...
 --         return function(uid, x, y)
---             if server.player.hasItem(uid, '不死牌', 1) then
+--             if api.player.hasItem(uid, '不死牌', 1) then
 --                 servermap.uidGridMapSwitch(uid, x, y)
 --                 return false
 --             end
---             server.player.postString(uid, '不知道为什么，门被反锁了，无法进入……')
+--             api.player.postString(uid, '不知道为什么，门被反锁了，无法进入……')
 --             return false
 --         end
 --     ]]}
@@ -1668,7 +1668,7 @@ end
 --     [[
 --         local questUID = ...
 --         return function(uid, x, y)
---             server.player.postString(uid, '(现在好像进不去了...)')
+--             api.player.postString(uid, '(现在好像进不去了...)')
 --             return false
 --         end
 --     ]])

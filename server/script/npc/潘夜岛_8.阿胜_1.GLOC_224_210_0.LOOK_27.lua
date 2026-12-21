@@ -54,7 +54,7 @@ smith.setSmith
 
     -- @main_0_A takes precedence over the ordinary shop while the player has the spirit.
     onEnter = function(uid, value)
-        if not spiritItemID or not server.player.hasItem(uid, '潘夜天灵', 1) then
+        if not spiritItemID or not api.player.hasItem(uid, '潘夜天灵', 1) then
             return false
         end
         dialog.post(uid,

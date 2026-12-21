@@ -165,18 +165,18 @@ local function linkRooms(uid, fromUID, toUID, x, y, stone, needLine, clearLine)
             -- checkmonmap on the room behind you, the ward is not repaired until it is
             -- empty and the next gate will not open on a half-finished one
             if servermap.getMonsterCount() > 0 then
-                server.player.postString(uid, clearLine)
+                api.player.postString(uid, clearLine)
                 return false
             end
 
             -- checkitem then take, the gate eats the stone that belongs to it
-            if not server.player.hasItem(uid, stone, 1) then
-                server.player.postString(uid, needLine)
+            if not api.player.hasItem(uid, stone, 1) then
+                api.player.postString(uid, needLine)
                 return false
             end
 
-            server.player.removeItem(uid, stone, 1)
-            server.player.spaceMove(uid, toUID, x, y)
+            api.player.removeItem(uid, stone, 1)
+            api.player.spaceMove(uid, toUID, x, y)
             return false
         end
     ]]}
@@ -189,7 +189,7 @@ local function linkBack(uid, fromUID, toUID, gridList)
     code = [[
         local toUID, x, y = ...
         return function(uid, gridX, gridY)
-            server.player.spaceMove(uid, toUID, x, y)
+            api.player.spaceMove(uid, toUID, x, y)
             return false
         end
     ]]}
@@ -205,7 +205,7 @@ local function enterRooms(uid)
             for _, openUID in ipairs(uidList) do
                 quest.closeInstanceMap(openUID, exitMap, exitX, exitY)
             end
-            server.player.postString(uid, '困魔咒空间现在进不去，过一会儿再来吧。')
+            api.player.postString(uid, '困魔咒空间现在进不去，过一会儿再来吧。')
             return false
         end
 
@@ -230,12 +230,12 @@ local function enterRooms(uid)
     code = [[
         local questUID = ...
         return function(uid, gridX, gridY)
-            server.quest.setState(questUID, {uid = uid, from = 'quest_in_rooms', state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = 'quest_in_rooms', state = SYS_ENTER})
             return false
         end
     ]]}
 
-    server.player.spaceMove(uid, uidList[1], rooms[1].entry[1], rooms[1].entry[2])
+    api.player.spaceMove(uid, uidList[1], rooms[1].entry[1], rooms[1].entry[2])
     return true
 end
 
@@ -257,7 +257,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
 
     -- checkmonmap 1_019 1
     if uidRemoteCall(lastUID, [[ return servermap.getMonsterCount() ]]) > 0 then
-        server.player.postString(uid, '(这里还没有彻底净化<t wrap="0">···</t>)')
+        api.player.postString(uid, '(这里还没有彻底净化<t wrap="0">···</t>)')
         return
     end
 
@@ -276,10 +276,10 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
             end
         end
 
-        server.player.addItem(uid, '困魔咒（秘籍）', 1)
-        server.player.addItem(uid, '黑除魔戒指', 1)
-        server.player.deliverGold(uid, 28000)
-        server.player.postString(uid, '(终于找到了困魔咒秘籍<t wrap="0">···</t>)')
+        api.player.addItem(uid, '困魔咒（秘籍）', 1)
+        api.player.addItem(uid, '黑除魔戒指', 1)
+        api.player.deliverGold(uid, 28000)
+        api.player.postString(uid, '(终于找到了困魔咒秘籍<t wrap="0">···</t>)')
     end
 end)
 
@@ -369,7 +369,7 @@ setQuestFSMTable(
         code = [[
             local questUID = ...
             return function(uid, gridX, gridY)
-                server.quest.setState(questUID, {uid = uid, from = SYS_ENTER, state = 'quest_open_rooms'})
+                api.quest.setState(questUID, {uid = uid, from = SYS_ENTER, state = 'quest_open_rooms'})
                 return false
             end
         ]]}
@@ -377,13 +377,13 @@ setQuestFSMTable(
 
     -- standing on the door with the first stone in hand
     quest_open_rooms = function(uid, args)
-        if not server.player.hasItem(uid, rooms[1].stone, 1) then
-            server.player.postString(uid, rooms[1].need)
+        if not api.player.hasItem(uid, rooms[1].stone, 1) then
+            api.player.postString(uid, rooms[1].need)
             setQuestState{uid = uid, state = SYS_ENTER}
             return
         end
 
-        server.player.removeItem(uid, rooms[1].stone, 1)
+        api.player.removeItem(uid, rooms[1].stone, 1)
 
         if not enterRooms(uid) then
             setQuestState{uid = uid, state = SYS_ENTER}
@@ -407,10 +407,10 @@ string.format([[ return getUID(), %s ]], asInitString(magicName)),
 [[
     local questUID, magicName = ...
     return function(uid, x, y)
-        if (server.quest.getState(questUID, {uid = uid}) == SYS_DONE) or server.player.hasMagic(uid, magicName) then
-            server.player.postString(uid, '(现在也没有进去的必要了<t wrap="0">···</t>)')
+        if (api.quest.getState(questUID, {uid = uid}) == SYS_DONE) or api.player.hasMagic(uid, magicName) then
+            api.player.postString(uid, '(现在也没有进去的必要了<t wrap="0">···</t>)')
         else
-            server.player.postString(uid, '(现在好像进不去了<t wrap="0">···</t>)')
+            api.player.postString(uid, '(现在好像进不去了<t wrap="0">···</t>)')
         end
         return false
     end
@@ -428,17 +428,17 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼困魔咒',
 
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '道士') then
+            if not api.player.hasJob(uid, '道士') then
                 return false
             end
 
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [726] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath,
                 {
                     '托你的福，那个地方的<t color="red">困魔咒被完好地修复了</t>。你去过后加强了那个地方的警卫，以使困魔咒不再受到损伤。',
@@ -449,14 +449,14 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             end
 
             -- checkjob taoist
-            if not server.player.hasJob(uid, '道士') then
+            if not api.player.hasJob(uid, '道士') then
                 dialog.post(uid, questPath, '该武功不是其它职业的人们可以掌握的简单武功呀，只有<t color="red">道士</t>才可以掌握。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- @mugong_holycircle_next1, checkmagic 困魔咒
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '你不是已经掌握困魔咒嘛？如果到了可以修炼更高水平武功的时候，请重新再来。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -464,7 +464,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
 
             -- @mugong_holycircle_next2, checklevel 27. below it he explains the magic in almost
             -- the same words and then refuses to go into where it came from
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath,
                 {
                     '困魔咒是<t color="red">在一定的空间实施魔法，使带有邪气的生物被隔离的技术</t>。带有邪气的生物如果进入困魔咒之内，由于自己体内气体流通不顺而陷入迷惑之中。',
@@ -528,7 +528,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
             },
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
     })
 ]])

@@ -114,7 +114,7 @@ local function commitRepair(uid, value, queryTag, commitTag, typeList, special, 
         dialog.post(uid, string.format('修理%s需要%d金币，你带的钱不够。', getItemName(itemID), cost),
         dialog.link(SYS_ENTER, '前一步'))
 
-    elseif not server.player.removeGold(uid, cost) then
+    elseif not api.player.removeGold(uid, cost) then
         -- can not pay for it, don't repair
 
     elseif not uidRepairItem(uid, itemID, seqID, special) then

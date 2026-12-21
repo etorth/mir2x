@@ -48,7 +48,7 @@ end
 local function enterTrial(uid)
     local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
-        server.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
+        api.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
         setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
@@ -90,7 +90,7 @@ local function enterTrial(uid)
 
             -- @mugong_lightwave_test_next, SET [503]
             npc_leave_trial = function(uid, value)
-                server.quest.setState(questUID, {uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'})
+                api.quest.setState(questUID, {uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'})
             end,
         }
     ]])
@@ -99,11 +99,11 @@ local function enterTrial(uid)
     setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
-            server.player.postString(uid, '时间到了，你被送出了考场。')
+            api.player.postString(uid, '时间到了，你被送出了考场。')
         end
     end))
 
-    server.player.spaceMove(uid, mapUID, trialX, trialY)
+    api.player.spaceMove(uid, mapUID, trialX, trialY)
     setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
@@ -150,7 +150,7 @@ setQuestFSMTable(
                 end,
 
                 npc_enter_trial = function(uid, value)
-                    server.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
+                    api.quest.setState(questUID, {uid = uid, from = 'quest_ready', state = 'quest_enter_trial'})
                 end,
             }
         ]])
@@ -193,13 +193,13 @@ setQuestFSMTable(
                 end,
 
                 npc_take_book = function(uid, value)
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_trial_passed', state = SYS_DONE}) then
                         return
                     end
 
-                    server.player.addItem(uid, '诱惑之光（秘籍）', 1)
-                    server.player.deliverGold(uid, 13000)
-                    server.player.addItem(uid, '魔家项链', 1)
+                    api.player.addItem(uid, '诱惑之光（秘籍）', 1)
+                    api.player.deliverGold(uid, 13000)
+                    api.player.addItem(uid, '魔家项链', 1)
                 end,
             }
         ]])
@@ -218,34 +218,34 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '修炼诱惑之光',
 
         [SYS_CHECKACTIVE] = function(uid)
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [750] 1. the legacy line asks the question inverted, kept as written
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '还没有给你诱惑之光的解析吗？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkmagic 诱惑之光, also inverted in the legacy text
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '你还没有掌握称为诱惑之光的魔法吗？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checklevel 13
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath, string.format('你还没有达到修炼诱惑之光的等级<t wrap="0">···</t>请继续修炼，达到<t color="red">%d</t>级为止。', minQuestLevel),
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkjob wizard
-            if not server.player.hasJob(uid, '法师') then
+            if not api.player.hasJob(uid, '法师') then
                 dialog.post(uid, questPath, '你还不是魔法师吗？如果不是魔法师，还无法修炼该武功。',
                 dialog.link(SYS_EXIT, '结束'))
                 return
@@ -310,7 +310,7 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         end,
 
         npc_enter_trial = function(uid, value)
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
     })
 ]])

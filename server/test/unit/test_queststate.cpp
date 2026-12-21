@@ -1024,15 +1024,15 @@ namespace
         require(f.isTrue("notSaved_36"), "fallback function is saved with its state");
         require(f.isTrue("badCode_36") && f.alive("key_36_b") && f.isNil("key_36_c") && f.inState(36, "SYS_QSTFSM", "'b'"), "fallback code that doesn't load is accepted, or changes something");
 
-        // server.quest.setState() sends code, a remote call can't carry a function
+        // api.quest.setState() sends code, a remote call can't carry a function
         require(f.runner.execRawString("_G['_RSVD_NAME_remoteCall' .. SYS_COOP] = function(uid, code, args, onDone) TEST.sentFallback = args[1].fallback onDone(SYS_EXECDONE, true) end").valid(), "failed to stub remote call");
         f.drive(std::string(R"###(
             local questUID = )###") + std::to_string(uidf::getQuestUID(2)) + R"###(
-            local ok, err = pcall(server.quest.setState, questUID, {uid=37, state='b', fallback=function() end})
+            local ok, err = pcall(api.quest.setState, questUID, {uid=37, state='b', fallback=function() end})
             TEST.apiFunc_37 = (not ok) and (string.find(err, 'Can not give a function as fallback by remote call', 1, true) ~= nil)
-            TEST.apiCode_37 = pcall(server.quest.setState, questUID, {uid=37, state='b', fallback='return'}) and (TEST.sentFallback == 'return')
+            TEST.apiCode_37 = pcall(api.quest.setState, questUID, {uid=37, state='b', fallback='return'}) and (TEST.sentFallback == 'return')
         )###");
-        require(f.isTrue("apiFunc_37") && f.isTrue("apiCode_37"), "server.quest.setState() doesn't send fallback code, or sends a function");
+        require(f.isTrue("apiFunc_37") && f.isTrue("apiCode_37"), "api.quest.setState() doesn't send fallback code, or sends a function");
     }
 
     void testQuestRuntimeVar()
@@ -1826,7 +1826,7 @@ namespace
 
             -- TEST.holdKill holds a kill in the check of its need, as a reply of the player would
             TEST.given = {}
-            server.player =
+            api.player =
             {
                 hasItem    = function(uid, item, count) while TEST.holdKill do coroutine.yield() end return true end,
                 addItem    = function(uid, item, count) table.insert(TEST.given, uid .. '/' .. item) return true end,

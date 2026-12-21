@@ -115,6 +115,8 @@ LuaModule::LuaModule()
     execString("UID_MON   = %d", UID_MON  );
     execString("UID_PLY   = %d", UID_PLY  );
     execString("UID_RCV   = %d", UID_RCV  );
+    execString("UID_QST   = %d", UID_QST  );
+    execString("UID_SLO   = %d", UID_SLO  );
     execString("UID_END   = %d", UID_END  );
 
     execString("INVOP_TRADE  = %d", INVOP_TRADE );

@@ -171,7 +171,7 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '好的，知道了。'))
 
-                    server.quest.setState(questUID, {uid = uid, from = SYS_ENTER, state = 'quest_investigate'})
+                    api.quest.setState(questUID, {uid = uid, from = SYS_ENTER, state = 'quest_investigate'})
                 end,
             }
         ]])
@@ -253,7 +253,7 @@ setQuestFSMTable(
                 [SYS_LABEL] = '交成致日志',
                 [SYS_ENTER] = function(uid, value)
                     -- the ELSESAY of @mugong_masshiding_complete
-                    if not server.player.hasItem(uid, '成致日志', 1) then
+                    if not api.player.hasItem(uid, '成致日志', 1) then
                         dialog.post(uid, questPath,
                         {
                             '这个人很辛苦找到的东西丢失在哪儿了？',
@@ -273,7 +273,7 @@ setQuestFSMTable(
                     },
                     dialog.link('npc_read_log', '是集体隐身术的要诀？'))
 
-                    server.player.removeItem(uid, '成致日志', 1)
+                    api.player.removeItem(uid, '成致日志', 1)
                 end,
 
                 -- @mugong_masshiding_complete2
@@ -292,7 +292,7 @@ setQuestFSMTable(
                 -- @mugong_masshiding_complete3
                 npc_take_book = function(uid, value)
                     -- the switch first, the reward only for the click that made it
-                    if not server.quest.setState(questUID, {uid = uid, from = 'quest_got_log', state = SYS_DONE}) then
+                    if not api.quest.setState(questUID, {uid = uid, from = 'quest_got_log', state = SYS_DONE}) then
                         return
                     end
 
@@ -304,9 +304,9 @@ setQuestFSMTable(
                     },
                     dialog.link(SYS_EXIT, '谢谢！'))
 
-                    server.player.addItem(uid, '集体隐身术（秘籍）', 1)
-                    server.player.addItem(uid, '暗黑竹笛', 1)
-                    server.player.deliverGold(uid, 21000)
+                    api.player.addItem(uid, '集体隐身术（秘籍）', 1)
+                    api.player.addItem(uid, '暗黑竹笛', 1)
+                    api.player.deliverGold(uid, 21000)
                 end,
             }
         ]])
@@ -327,19 +327,19 @@ uidRemoteCall(getNPCharUID(grocerMap, grocerNPC), getUID(), getQuestName(), minQ
         -- he only brings 成致 up with a taoist who could actually learn the magic, which is
         -- what @mugong_masshiding_pre1 and pre2 check before pre3 says anything
         [SYS_CHECKACTIVE] = function(uid)
-            if not server.player.hasJob(uid, '道士') then
+            if not api.player.hasJob(uid, '道士') then
                 return false
             end
 
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 return false
             end
 
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 return false
             end
 
-            return server.quest.getState(questUID, {uid=uid}) == nil
+            return api.quest.getState(questUID, {uid=uid}) == nil
         end,
 
         -- @mugong_masshiding_pre3
@@ -397,7 +397,7 @@ uidRemoteCall(getNPCharUID(grocerMap, grocerNPC), getUID(), getQuestName(), minQ
             },
             dialog.link(SYS_EXIT, '结束'))
 
-            server.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
+            api.quest.setState(questUID, {uid = uid, from = SYS_LUANIL, state = SYS_ENTER})
         end,
     })
 ]])
@@ -415,27 +415,27 @@ uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), mi
         [SYS_LABEL] = '问集体隐身术',
 
         [SYS_CHECKACTIVE] = function(uid)
-            local state = server.quest.getState(questUID, {uid=uid})
+            local state = api.quest.getState(questUID, {uid=uid})
             return (state == nil) or (state == SYS_DONE)
         end,
 
         [SYS_ENTER] = function(uid, value)
             -- check [723] 1
-            if server.quest.getState(questUID, {uid=uid}) == SYS_DONE then
+            if api.quest.getState(questUID, {uid=uid}) == SYS_DONE then
                 dialog.post(uid, questPath, '你不是已经收到书吗？那为什么还想索要？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checkmagic 集体隐身术
-            if server.player.hasMagic(uid, magicName) then
+            if api.player.hasMagic(uid, magicName) then
                 dialog.post(uid, questPath, '那么困难学到的集体隐身术正在灵活地使用吧？',
                 dialog.link(SYS_EXIT, '结束'))
                 return
             end
 
             -- checklevel 23
-            if server.player.getLevel(uid) < minQuestLevel then
+            if api.player.getLevel(uid) < minQuestLevel then
                 dialog.post(uid, questPath, '集体隐身术<t wrap="0">···</t>如果对这样的武功感兴趣，好像需要再修炼些。',
                 dialog.link(SYS_EXIT, '结束'))
                 return

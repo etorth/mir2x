@@ -26,12 +26,12 @@ end
 -- the id back, deleteGridTrigger() removes it again:
 --
 --     local gridTriggerId = addGridTrigger(226, 177, function(uid, x, y)
---         if server.player.hasItem(uid, '牢房钥匙', 1) then
---             server.player.postString(uid, '门被打开了！进去看看……')
+--         if api.player.hasItem(uid, '牢房钥匙', 1) then
+--             api.player.postString(uid, '门被打开了！进去看看……')
 --             uidGridMapSwitch(uid, x, y)
 --             return
 --         end
---         server.player.postString(uid, '我没有钥匙，无法进入……')
+--         api.player.postString(uid, '我没有钥匙，无法进入……')
 --     end)
 --
 --     deleteGridTrigger(gridTriggerId)
