@@ -1032,7 +1032,12 @@ corof::awaitable<> Player::net_CM_REQUESTEQUIPWEAR(uint8_t, const uint8_t *buf, 
     }
 
     if(!canWear(cmREW.itemID, wltype)){
-        fnPostEquipError(EQWERR_INSUFF);
+        fnPostEquipError(EQWERR_BADWLTYPE);
+        return {};
+    }
+
+    if(const auto equipError = getCombatNode(m_sdItemStorage.wear, {}, job(), level()).checkEquip(*itemPtr, job(), to_d(level())); equipError != EQWERR_NONE){
+        fnPostEquipError(equipError);
         return {};
     }
 

@@ -623,7 +623,7 @@ class ProcessRun: public Process
         void requestBuy(uint64_t, uint32_t, uint32_t, size_t);
         void requestMakeItem(uint32_t, size_t);
         void requestConsumeItem(uint32_t, uint32_t, size_t);
-        void requestEquipWear(uint32_t, uint32_t, int);
+        void requestEquipWear(const SDItem &, int);
         void requestGrabWear(int);
         void requestEquipBelt(uint32_t, uint32_t, int);
         void requestGrabBelt(int, bool); // slot, true: the item goes to bag, false: to hand

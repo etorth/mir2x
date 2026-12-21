@@ -903,6 +903,31 @@ void ProcessRun::on_SM_EQUIPWEARERROR(const uint8_t *buf, size_t)
                 addCBLog(CBLOG_ERR, u8"无法放置：%s", to_cstr(DBCOM_ITEMRECORD(smEWE.itemID).name));
                 return;
             }
+        case EQWERR_JOB:
+            {
+                addCBLog(CBLOG_ERR, u8"职业不符");
+                return;
+            }
+        case EQWERR_LEVEL:
+            {
+                addCBLog(CBLOG_ERR, u8"等级不足");
+                return;
+            }
+        case EQWERR_DC:
+            {
+                addCBLog(CBLOG_ERR, u8"攻击力不足");
+                return;
+            }
+        case EQWERR_MC:
+            {
+                addCBLog(CBLOG_ERR, u8"魔法力不足");
+                return;
+            }
+        case EQWERR_SC:
+            {
+                addCBLog(CBLOG_ERR, u8"精神力不足");
+                return;
+            }
         case EQWERR_STALLSELLING:
             {
                 addCBLog(CBLOG_ERR, u8"无法在摆摊时更换装备");

@@ -63,6 +63,8 @@ struct CombatNode
     int maxMC() const { return std::ranges::max(mc); }
     int minSC() const { return std::ranges::min(sc); }
     int maxSC() const { return std::ranges::max(sc); }
+
+    int checkEquip(const SDItem &, int, int) const;
 };
 
 // server/client uses same CombatNode calculation

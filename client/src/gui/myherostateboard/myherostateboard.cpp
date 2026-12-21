@@ -391,7 +391,7 @@ bool MyHeroStateBoard::processEventDefault(const SDL_Event &event, bool valid, W
                                     pressedItem = myHeroPtr->getWLItem(i);
                                     if(const auto grabbedItem = invPackRef.getGrabbedItem()){
                                         if(myHeroPtr->canWear(grabbedItem.itemID, i)){
-                                            m_processRun->requestEquipWear(grabbedItem.itemID, grabbedItem.seqID, i);
+                                            m_processRun->requestEquipWear(grabbedItem, i);
                                         }
                                         else{
                                             invPackRef.add(grabbedItem);

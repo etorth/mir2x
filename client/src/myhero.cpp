@@ -1106,9 +1106,6 @@ bool MyHero::canWear(uint32_t itemID, int wltype) const
         return false;
     }
 
-    // TODO
-    // check item requirement
-
     return true;
 }
 

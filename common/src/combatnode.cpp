@@ -1,8 +1,10 @@
 #include <ranges>
+#include <algorithm>
 #include "strf.hpp"
 #include "jobf.hpp"
 #include "uidf.hpp"
 #include "mathf.hpp"
+#include "dbcomid.hpp"
 #include "fflerror.hpp"
 #include "combatnode.hpp"
 
@@ -109,4 +111,32 @@ CombatNode getCombatNode(const SDWear & wear, const SDLearnedMagicList &magicLis
         node.dcHit += 2;
     }
     return node;
+}
+
+int CombatNode::checkEquip(const SDItem &item, int job, int level) const
+{
+    const auto &ir = DBCOM_ITEMRECORD(item.itemID);
+    fflassert(ir, item.itemID);
+
+    const auto &req = ir.equip.req;
+    if(str_haschar(req.job) && std::ranges::none_of(jobf::jobName(job), [&req](const char8_t *jobName){ return std::u8string_view(jobName) == req.job; })){
+        return EQWERR_JOB;
+    }
+
+    if(level < req.level){
+        return EQWERR_LEVEL;
+    }
+
+    if(maxDC() < req.dc){
+        return EQWERR_DC;
+    }
+
+    if(maxMC() < req.mc){
+        return EQWERR_MC;
+    }
+
+    if(maxSC() < req.sc){
+        return EQWERR_SC;
+    }
+    return EQWERR_NONE;
 }

@@ -9814,10 +9814,6 @@
         .duration = 5,
         .ac = {2, 2},
         .mac = {0, 1},
-        .req
-        {
-            .level = 1,
-        },
     },
 },
 
@@ -9880,10 +9876,6 @@
         .duration = 5,
         .ac = {2, 2},
         .mac = {0, 1},
-        .req
-        {
-            .level = 1,
-        },
     },
 },
 
@@ -10833,10 +10825,6 @@
     {
         .duration = 4,
         .dc = {2, 5},
-        .req
-        {
-            .level = 1,
-        },
         .weapon
         {
             .category = u8"木剑",

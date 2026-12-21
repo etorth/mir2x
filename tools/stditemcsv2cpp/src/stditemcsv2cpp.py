@@ -207,6 +207,10 @@ def parse_dope(item_dict):
 
 
 def parse_equip_require(item_dict):
+    # new character starts at level 0 with these items, see Server::createAccountCharacter()
+    if item_dict['need'] == 0 and item_dict['rename'] in ['木剑', '布衣（男）', '布衣（女）']:
+        return
+
     if item_dict['needlevel'] > 0:
         print('        .req')
         print('        {')
