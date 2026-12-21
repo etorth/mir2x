@@ -42,6 +42,30 @@ namespace stdf
             ValueKeeper            (const ValueKeeper &) = delete;
             ValueKeeper & operator=(const ValueKeeper &) = delete;
     };
+
+    // unlike ValueKeeper, it doesn't restore a snapshot
+    // so it stays correct when overlapping keepers exit in any order
+    template<typename T> class CountKeeper final
+    {
+        private:
+            T & m_ref;
+
+        public:
+            explicit CountKeeper(T &ref)
+                : m_ref(ref)
+            {
+                ++m_ref;
+            }
+
+            ~CountKeeper()
+            {
+                --m_ref;
+            }
+
+        public:
+            CountKeeper            (const CountKeeper &) = delete;
+            CountKeeper & operator=(const CountKeeper &) = delete;
+    };
 }
 
 namespace stdf

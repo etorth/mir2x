@@ -82,7 +82,7 @@ class ServerArgParser
             // ** forward to slave side, slave needs
 
             int logicalFPS;                             // "--logical-fps"
-            int summonCount;                            // "--summon-count"
+            int summonCount;                            // "--summon-count", max live pets per player, 0 means no limit
             int maxActionQueueSize;                     // "--max-action-queue-size"
 
             bool lightMasterServer;                     // "--light-master-server"
@@ -192,7 +192,7 @@ class ServerArgParser
                   std::unique_ptr<const MasterSharedConfig> configPtr(new MasterSharedConfig
                   {
                       .logicalFPS                  = (argf::parseInteger<int> (parseString(parser, "--logical-fps",                     this->slave, argf::OPT, argf::BAN            ), "logical-fps",                     argf::checkPositive,             1).first),
-                      .summonCount                 = (argf::parseInteger<int> (parseString(parser, "--summon-count",                    this->slave, argf::OPT, argf::BAN            ), "summon-count",                    argf::checkPositive,             1).first),
+                      .summonCount                 = (argf::parseInteger<int> (parseString(parser, "--summon-count",                    this->slave, argf::OPT, argf::BAN            ), "summon-count",                    argf::checkNonNegative,          1).first),
                       .maxActionQueueSize          = (argf::parseInteger<int> (parseString(parser, "--max-action-queue-size",           this->slave, argf::OPT, argf::BAN            ), "max-action-queue-size",           argf::checkNonNegative,          5).first),
                       .lightMasterServer           = (argf::parseInteger<bool>(parseString(parser, "--light-master-server",             this->slave, argf::OPT, argf::BAN, true, true), "light-master-server",             argf::checkPass<bool>, false, true).first),
                       .disableLearnMagicCheckJob   = (argf::parseInteger<bool>(parseString(parser, "--disable-learn-magic-check-job",   this->slave, argf::OPT, argf::BAN, true, true), "disable-learn-magic-check-job",   argf::checkPass<bool>, false, true).first),

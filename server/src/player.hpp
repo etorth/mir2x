@@ -99,6 +99,7 @@ class Player final: public BattleObject
         bool m_onHorse = false;      // riding m_horse, not saved, player logs in dismounted
 
     protected:
+        size_t m_summonPending = 0; // summons spawning, not in m_slaveList yet
         std::set<uint64_t> m_slaveList;
 
     protected:
@@ -479,6 +480,9 @@ class Player final: public BattleObject
     protected:
         void requestDie();
         void requestKillPets();
+
+    protected:
+        corof::awaitable<> summonSlave(uint32_t, int, int);
 
     protected:
         DamageNode getAttackDamage(int, int) const override;

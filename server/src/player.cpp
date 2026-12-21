@@ -7,6 +7,7 @@
 #include "uidf.hpp"
 #include "uidsf.hpp"
 #include "jobf.hpp"
+#include "stdf.hpp"
 #include "pathf.hpp"
 #include "mathf.hpp"
 #include "totype.hpp"
@@ -2444,13 +2445,11 @@ corof::awaitable<> Player::onCMActionSpell(CMAction cmA)
 
                 addDelay(600, [magicID, smFM, thisptr = this](this auto, bool) -> corof::awaitable<>
                 {
-                    for(int i = 0; i < g_serverArgParser->sharedConfig().summonCount; ++i){
-                        if(to_u32(magicID) == DBCOM_MAGICID(u8"召唤骷髅")){
-                            co_await thisptr->addMonster(DBCOM_MONSTERID(u8"变异骷髅"), smFM.AimX, smFM.AimY, false);
-                        }
-                        else{
-                            co_await thisptr->addMonster(DBCOM_MONSTERID(u8"超强骷髅"), smFM.AimX, smFM.AimY, false);
-                        }
+                    if(to_u32(magicID) == DBCOM_MAGICID(u8"召唤骷髅")){
+                        co_await thisptr->summonSlave(DBCOM_MONSTERID(u8"变异骷髅"), smFM.AimX, smFM.AimY);
+                    }
+                    else{
+                        co_await thisptr->summonSlave(DBCOM_MONSTERID(u8"超强骷髅"), smFM.AimX, smFM.AimY);
                     }
 
                     // addMonster will send ACTION_SPAWN to client
@@ -2474,9 +2473,7 @@ corof::awaitable<> Player::onCMActionSpell(CMAction cmA)
 
                 addDelay(1000, [smFM, thisptr = this](this auto, bool) -> corof::awaitable<>
                 {
-                    for(int i = 0; i < g_serverArgParser->sharedConfig().summonCount; ++i){
-                        co_await thisptr->addMonster(DBCOM_MONSTERID(u8"神兽"), smFM.AimX, smFM.AimY, false);
-                    }
+                    co_await thisptr->summonSlave(DBCOM_MONSTERID(u8"神兽"), smFM.AimX, smFM.AimY);
                 });
                 break;
             }
@@ -2745,6 +2742,36 @@ void Player::requestKillPets()
         m_actorPod->post(uid, {AM_MASTERKILL});
     }
     m_slaveList.clear();
+}
+
+corof::awaitable<> Player::summonSlave(uint32_t monsterID, int x, int y)
+{
+    // a pet doesn't tell its master when it dies
+    // check before counting
+
+    for(const auto uid: std::vector<uint64_t>(m_slaveList.begin(), m_slaveList.end())){
+        if(co_await queryDead(uid)){
+            m_slaveList.erase(uid);
+        }
+    }
+
+    // no co_await between the check and m_summonPending++
+    // other casts see the pending ones
+
+    if((g_serverArgParser->sharedConfig().summonCount > 0) && (m_slaveList.size() + m_summonPending >= to_uz(g_serverArgParser->sharedConfig().summonCount))){
+        postNetMessage(SM_TEXT, u8"召唤数量已达上限");
+        co_return;
+    }
+
+    uint64_t slaveUID = 0;
+    {
+        const stdf::CountKeeper keep(m_summonPending);
+        slaveUID = co_await addMonster(monsterID, x, y, false);
+    }
+
+    if(slaveUID){
+        m_slaveList.insert(slaveUID);
+    }
 }
 
 void Player::postOnlineOK()
