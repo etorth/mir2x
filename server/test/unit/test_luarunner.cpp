@@ -1,6 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <memory>
 #include <coroutine>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <map>
@@ -1329,6 +1331,71 @@ namespace
         require(closeCount == 1, "runner teardown doesn't call onClose once");
     }
 
+    // runs the real 怪物召唤商人 scripts against the real monster table
+    // a guard-mode monster spawned by addMonster() crashes every client in view, these NPCs must not offer any
+    void testMonsterSummonNPC()
+    {
+        std::vector<std::filesystem::path> scriptList;
+        for(const auto &entry: std::filesystem::directory_iterator(u8"script/npc")){
+            if(entry.path().filename().u8string().find(u8".怪物召唤商人.") != std::u8string::npos){
+                scriptList.push_back(entry.path());
+            }
+        }
+        require(scriptList.size() == 4, "doesn't find the 4 monster summon NPC scripts in script/npc");
+
+        for(const auto &path: scriptList){
+            INFO(reinterpret_cast<const char *>(path.u8string().c_str()));
+
+            std::ifstream file(path, std::ios::binary);
+            const std::string script{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+            require(!script.empty(), "failed to read the NPC script");
+
+            RunnerFixture f;
+            require(f.runner.execRawString(R"###(
+                package.loaded['include.dialog'] =
+                {
+                    link = function(tag, text) return text end,
+                    post = function() end,
+                }
+
+                TEST.spawned = {}
+                function addMonster(name) table.insert(TEST.spawned, name) end
+                function setEventHandler(handlers) TEST.handlers = handlers end
+                function uidQueryName(uid) return 'player' end
+                function getNPCName() return 'npc' end
+            )###").valid(), "failed to stub the NPC bindings");
+
+            require(f.runner.execRawString(script.c_str()).valid(), "failed to load the NPC script");
+            require(f.runner.execRawString(R"###(
+                TEST.offered, TEST.guardSpawned = 0, 0
+                for tag, handler in pairs(TEST.handlers) do
+                    if string.match(tag, '^goto_tag_%d+$') then
+                        TEST.offered = TEST.offered + 1
+                        handler(1, nil)
+                    end
+                end
+
+                for _, name in ipairs(TEST.spawned) do
+                    if getMonster(name):isGuardMode() then
+                        TEST.guardSpawned = TEST.guardSpawned + 1
+                    end
+                end
+
+                TEST.archerOffered = false
+                for _, name in ipairs(TEST.spawned) do
+                    TEST.archerOffered = TEST.archerOffered or (name == '弓箭卫士')
+                end
+                TEST.daggerIsGuard = getMonster('大刀卫士'):isGuardMode()
+            )###").valid(), "failed to click the NPC links");
+
+            require(f.isTrue("daggerIsGuard"), "大刀卫士 is no longer guard-mode, the test checks nothing");
+            require(f.get("offered").as<lua_Integer>() > 100, "the NPC offers too few monsters");
+            require(f.get("spawned").as<sol::table>().size() == f.get("offered").as<size_t>(), "a link doesn't spawn its monster");
+            require(f.isInteger("guardSpawned", 0), "the NPC spawns a guard-mode monster");
+            require(f.isTrue("archerOffered"), "the NPC skips 弓箭卫士, which is not guard-mode");
+        }
+    }
+
 
     class CoutBufferRestore
     {
@@ -1495,4 +1562,9 @@ TEST_CASE_METHOD(ServerTestEnvironment, "Resume After Close", "[unit][luarunner]
 TEST_CASE_METHOD(ServerTestEnvironment, "Teardown", "[unit][luarunner]")
 {
     testTeardown();
+}
+
+TEST_CASE_METHOD(ServerTestEnvironment, "Monster Summon NPC", "[unit][luarunner][npc]")
+{
+    testMonsterSummonNPC();
 }

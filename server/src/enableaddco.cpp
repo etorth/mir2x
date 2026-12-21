@@ -263,6 +263,13 @@ NPChar *EnableAddCO::addNPChar(SDInitNPChar sdINPC)
 
 Monster *EnableAddCO::addMonster(SDInitMonster sdIM)
 {
+    // guard-mode monsters only come from addGuard()
+    // the client renders them by ClientGuard which takes few actions
+
+    if(DBCOM_MONSTERRECORD(sdIM.monsterID).behaveMode == BM_GUARD){
+        return nullptr;
+    }
+
     if(uidf::getUIDType(sdIM.masterUID) == UID_PLY){
         if(g_serverArgParser->sharedConfig().disablePetSpawn){
             return nullptr;
