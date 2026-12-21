@@ -328,7 +328,7 @@ quest.setQuestFSMTable(
 
         quest.setupNPCQuestBehavior('王陵_DM002', '无理的道士_1', uid,
         [[
-            return getUID(), quest.getQuestName(), api.player.getName
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
