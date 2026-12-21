@@ -253,7 +253,7 @@ local function buildDropListByMonster(dropList)
         }
 
         for _, mapName in ipairs(parsed.map) do
-            if getMapID(mapName) <= 0 then
+            if not getMapID(mapName) then
                 fatalPrintf('Monster drop refers to unknown map %s', mapName)
             end
         end
@@ -264,7 +264,7 @@ local function buildDropListByMonster(dropList)
 
         for _, list in ipairs({parsed.need, parsed.exclude, parsed.give, parsed.take}) do
             for _, item in ipairs(list) do
-                if getItemID(item[1]) <= 0 then
+                if not getItemID(item[1]) then
                     fatalPrintf('Monster drop refers to unknown item %s', item[1])
                 end
             end
@@ -272,7 +272,7 @@ local function buildDropListByMonster(dropList)
 
         for _, monsterName in ipairs(monsterNameList) do
             local monsterID = getMonsterID(monsterName)
-            if monsterID <= 0 then
+            if not monsterID then
                 fatalPrintf('Monster drop refers to unknown monster %s', monsterName)
             end
 
@@ -405,7 +405,7 @@ function mondrop.addDropTrigger(uid, dropList, opts)
         end
 
         return addTrigger(SYS_ON_KILL, function(monsterUID)
-            local monsterID = getMonsterID(monsterUID)
+            local monsterID = uidf.getMonsterID(monsterUID)
             if monsterIDSet[monsterID] then
                 uidRemoteCall(questUID, getUID(), callID, monsterID,
                 [=[
@@ -463,7 +463,7 @@ end
 
 function mondrop.setDieDrop(monsterUID, itemCfgList, opts)
     assertType(monsterUID, 'integer')
-    assert(isMonster(monsterUID))
+    assert(uidf.isMonster(monsterUID))
 
     assertType(itemCfgList, 'array', 'nil')
     assertType(opts, 'table', 'nil')

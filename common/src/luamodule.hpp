@@ -45,6 +45,13 @@ class LuaModule
             m_luaState.set_function(func, std::forward<Callable>(callable));
         }
 
+        template<typename Callable> void bindFunction(sol::table &table, const std::string &func, Callable && callable)
+        {
+            fflassert(table.valid());
+            fflassert(str_haschar(func), func);
+            table.set_function(func, std::forward<Callable>(callable));
+        }
+
         template<typename Callable> void bindYielding(const std::string &func, Callable && callable)
         {
             fflassert(str_haschar(func), func);

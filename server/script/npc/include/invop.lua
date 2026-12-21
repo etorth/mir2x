@@ -40,7 +40,7 @@ end
 function invop.itemNameFilter(names)
     local accepted = {}
     for _, name in ipairs(names) do
-        if getItemID(name) == 0 then
+        if not getItemID(name) then
             fatalPrintf('Unknown trade item: %s', name)
         end
         accepted[name] = true

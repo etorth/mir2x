@@ -98,7 +98,7 @@ function jeweler.setJeweler(spec)
         local oldItemIDs = {}
         for _, base in ipairs(jeweler.RUST_ACCESSORIES) do
             local itemID = getItemID('生锈' .. base)
-            assert(itemID > 0, 'unknown rusty accessory: ' .. base)
+            assert(itemID, 'unknown rusty accessory: ' .. base)
             table.insert(oldItemIDs, itemID)
         end
 
@@ -112,7 +112,7 @@ function jeweler.setJeweler(spec)
             local rewardIDs = {}
             for _, base in ipairs(jeweler.RUST_ACCESSORIES) do
                 local itemID = getItemID(base .. '（' .. element.name .. '）')
-                assert(itemID > 0, 'unknown elemental accessory: ' .. base .. element.name)
+                assert(itemID, 'unknown elemental accessory: ' .. base .. element.name)
                 table.insert(rewardIDs, itemID)
             end
             table.insert(elements, dialog.link(element.tag, element.name .. '元素。'))

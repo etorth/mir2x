@@ -56,13 +56,13 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
         return
     end
 
-    if isMonster(monsterUID, '半兽战士') then
+    if uidf.isMonster(monsterUID, '半兽战士') then
         -- switch first, the line only goes with a pass that happened, not with one the clock beat
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'} then
             server.player.postString(uid, '（噢，终于通过了学习精神力战法的测试<t wrap="0">···</t>）')
         end
 
-    elseif isMonster(monsterUID, '半兽人') then
+    elseif uidf.isMonster(monsterUID, '半兽人') then
         server.player.postString(uid, '（这么大的事情。半兽人没有了，还要再出现的<t wrap="0">···</t>）')
         uidRemoteCall(mapUID, trialX, trialY,
         [[

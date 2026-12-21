@@ -2,7 +2,7 @@ local quest = {}
 
 function quest.getName(questUID)
     assertType(questUID, "integer")
-    assert(isQuest(questUID))
+    assert(uidf.isQuest(questUID))
     return uidRemoteCall(questUID, [[ return getQuestName() ]])
 end
 
@@ -14,12 +14,12 @@ end
 
 function quest.getState(questUID, fargs)
     assertType(questUID, "integer")
-    assert(isQuest(questUID))
+    assert(uidf.isQuest(questUID))
 
     assertType(fargs, "table")
 
     assertType(fargs.uid, 'integer')
-    assert(isPlayer(fargs.uid))
+    assert(uidf.isPlayer(fargs.uid))
 
     assertType(fargs.fsm, 'string', 'nil')
 
@@ -32,7 +32,7 @@ end
 
 function quest.setState(questUID, fargs)
     assertType(questUID, "integer")
-    assert(isQuest(questUID))
+    assert(uidf.isQuest(questUID))
 
     assertType(fargs, 'table')
 
@@ -50,7 +50,7 @@ end
 
 function quest.setDesp(questUID, fargs)
     assertType(questUID, "integer")
-    assert(isQuest(questUID))
+    assert(uidf.isQuest(questUID))
 
     assertType(fargs, 'table')
     return uidRemoteCall(questUID, fargs,

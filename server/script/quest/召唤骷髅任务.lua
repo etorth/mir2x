@@ -367,7 +367,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
         return
     end
 
-    if not isMonster(monsterUID, '变异骷髅') then
+    if not uidf.isMonster(monsterUID, '变异骷髅') then
         return
     end
 

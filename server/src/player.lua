@@ -139,6 +139,9 @@ function spaceMove(arg1, arg2, arg3)
 
         if type(arg1[1]) == 'string' then
             mapID = getMapID(arg1[1])
+            if not mapID then
+                fatalPrintf("Invalid map: %s", arg1[1])
+            end
 
         elseif math.type(arg1[1]) == 'integer' and arg1[1] >= 0 then
             mapID = arg1[1]
@@ -160,6 +163,9 @@ function spaceMove(arg1, arg2, arg3)
 
         if type(arg1) == 'string' then
             mapID = getMapID(arg1)
+            if not mapID then
+                fatalPrintf("Invalid map: %s", arg1)
+            end
 
         elseif arg1 >= 0 then
             mapID = arg1
@@ -205,7 +211,7 @@ function getQuestState(questName, fsmName)
 
     assertType(questUID, 'integer', 'nil')
     if questUID then
-        assert(isQuest(questUID))
+        assert(uidf.isQuest(questUID))
         return uidRemoteCall(questUID, getUID(), fsmName or SYS_QSTFSM,
         [[
             local playerUID, fsmName = ...
@@ -259,7 +265,7 @@ function _RSVD_NAME_setupQuests()
         ]])
 
         if not restored then
-            logQuestError(string.format('Quest %s failed to restore player %s', getUIDString(questUID), getUIDString(getUID())), restoreErr)
+            logQuestError(string.format('Quest %s failed to restore player %s', uidf.getUIDString(questUID), uidf.getUIDString(getUID())), restoreErr)
         end
     end
 
@@ -289,7 +295,7 @@ do
             ]])
 
             if not ok then
-                logQuestError(string.format('Quest %s failed to run trigger %d for player %s', getUIDString(questUID), triggerType, getUIDString(getUID())), err)
+                logQuestError(string.format('Quest %s failed to run trigger %d for player %s', uidf.getUIDString(questUID), triggerType, uidf.getUIDString(getUID())), err)
             end
         end
     end)

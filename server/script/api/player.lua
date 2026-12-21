@@ -38,16 +38,16 @@ function player.getGuildName(uid) return uidRemoteCall(uid, [[ return getGuildNa
 -- gold and one item are taken only when the guild gets created, returns GUILDERR_NONE or why it failed
 function player.createGuild(uid, guildName, gold, item)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
 
     assertType(guildName, 'string')
     assertType(gold, 'integer')
     assert(gold >= 0)
 
-    -- an unknown name gives itemID 0, which would quietly drop the item from the cost
+    -- an unknown name gives nil itemID, which would quietly drop the item from the cost
     assertType(item, 'string')
     local itemID = getItemID(item)
-    assert(itemID > 0, item)
+    assert(itemID, item)
 
     return uidRemoteCall(uid, guildName, gold, itemID, [[ return createGuild(...) ]])
 end
@@ -57,7 +57,7 @@ function player.isGuildLeader(uid) return uidRemoteCall(uid, [[ return isGuildLe
 -- gold is taken only when the war gets declared, returns GUILDERR_NONE or why it failed
 function player.declareGuildWar(uid, enemyGuildName, gold)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
 
     assertType(enemyGuildName, 'string')
     assertType(gold, 'integer')
@@ -86,13 +86,13 @@ end
 
 function player.addItem(uid, item, count)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
 
     assertType(item, 'string', 'integer')
     if type(item) == 'string' then
         item = getItemID(item)
     end
-    assert(item > 0)
+    assert(item and item > 0)
 
     assertType(count, 'integer', 'nil')
     if count == nil then
@@ -111,7 +111,7 @@ function player.addExp(uid, exp)
     assertType(uid, 'integer')
     assertType(exp, 'integer')
 
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
     assert(exp > 0)
 
     return uidRemoteCall(uid, exp,
@@ -123,13 +123,13 @@ end
 
 function player.deliverItem(uid, item, count)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
 
     assertType(item, 'string', 'integer')
     if type(item) == 'string' then
         item = getItemID(item)
     end
-    assert(item > 0)
+    assert(item and item > 0)
 
     assertType(count, 'integer', 'nil')
     if count == nil then
@@ -150,7 +150,7 @@ end
 
 function player.removeItem(uid, item, arg1, arg2)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
 
     assertType(item, 'string', 'integer')
 
@@ -158,7 +158,7 @@ function player.removeItem(uid, item, arg1, arg2)
         item = getItemID(item)
     end
 
-    assert(item > 0)
+    assert(item and item > 0)
 
     local seq
     local count
@@ -186,13 +186,13 @@ end
 -- removeItem refuses unless the player has the full count, this one takes what is there
 function player.removeUpToItem(uid, item, count)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
 
     assertType(item, 'string', 'integer')
     if type(item) == 'string' then
         item = getItemID(item)
     end
-    assert(item > 0)
+    assert(item and item > 0)
 
     assertType(count, 'integer')
     assert(count > 0)
@@ -203,12 +203,12 @@ end
 -- Ore purity / meat quality, inclusive threshold; missing quality never qualifies.
 function player.hasItemQuality(uid, item, minQuality, count)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
     assertType(item, 'string', 'integer')
     if type(item) == 'string' then
         item = getItemID(item)
     end
-    assert(item > 0)
+    assert(item and item > 0)
     assertType(minQuality, 'integer')
     assert(minQuality >= 0)
     assertType(count, 'integer')
@@ -219,12 +219,12 @@ end
 -- All-or-nothing; only the qualifying copies identified by their seqIDs are removed.
 function player.removeItemQuality(uid, item, minQuality, count)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
     assertType(item, 'string', 'integer')
     if type(item) == 'string' then
         item = getItemID(item)
     end
-    assert(item > 0)
+    assert(item and item > 0)
     assertType(minQuality, 'integer')
     assert(minQuality >= 0)
     assertType(count, 'integer')
@@ -234,7 +234,7 @@ end
 
 function player.hasItem(uid, item, arg1, arg2)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
 
     assertType(item, 'string', 'integer')
 
@@ -242,7 +242,7 @@ function player.hasItem(uid, item, arg1, arg2)
         item = getItemID(item)
     end
 
-    assert(item > 0)
+    assert(item and item > 0)
 
     local seq
     local count
@@ -275,13 +275,13 @@ end
 -- pair it with removeWearItem when the quest wants it back, see SDItem::EA_BIND
 function player.addBoundItem(uid, item)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
 
     assertType(item, 'string', 'integer')
     if type(item) == 'string' then
         item = getItemID(item)
     end
-    assert(item > 0)
+    assert(item and item > 0)
 
     return uidRemoteCall(uid, item, [[ return addBoundItem(...) ]])
 end
@@ -295,7 +295,7 @@ end
 
 -- takes a map name, a map id, or the map uid loadInstanceMap handed back
 function player.spaceMove(playerUID, ...)
-    assert(isPlayer(playerUID))
+    assert(uidf.isPlayer(playerUID))
     local args = table.pack(...)
 
     uidRemoteCall(playerUID, args,
@@ -315,7 +315,7 @@ end
 
 function player.addTrigger(playerUID, triggerType, funcStr)
     assertType(playerUID, 'integer')
-    assert(isPlayer(playerUID))
+    assert(uidf.isPlayer(playerUID))
 
     assertType(triggerType, 'integer')
     assertType(funcStr, 'string')

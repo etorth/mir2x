@@ -46,14 +46,16 @@ function assertType(value, ...)
     error('unexpected type: ' .. type(value))
 end
 function fatalPrintf(fmt, ...) error(string.format(fmt, ...)) end
-function getItemID(name) return itemIDs[name] or 0 end
+function getItemID(name) return itemIDs[name] end
 function getItemName(id) return assert(items[id]).name end
 function getNPCName() return 'test NPC' end
 function getSubukGuildName() return 'test guild' end
 function getTLSTable() return {} end
 function getNanoTstamp() return 0 end
-function isPlayer(uid) return uid == 1 end
-function isQuest(uid) return uid == 2 end
+uidf = {
+    isPlayer = function(uid) return uid == 1 end,
+    isQuest  = function(uid) return uid == 2 end,
+}
 function hasChar(text) return text:find('%S') ~= nil end
 function tableEmpty(value) return value == nil or next(value) == nil end
 function tableSize(value)
@@ -81,7 +83,7 @@ function setEventHandler(value)
     handler = value
 end
 function setNPCSell(goods)
-    for _, name in ipairs(goods) do assert(getItemID(name) > 0, 'unknown stock: ' .. name) end
+    for _, name in ipairs(goods) do assert(getItemID(name), 'unknown stock: ' .. name) end
     state.goods = goods
 end
 function uidPostXML(uid, arg2, arg3, ...)
@@ -119,13 +121,13 @@ server = {player = {
         return (state.inventory[name] or 0) >= (count or 1)
     end,
     removeItem = function(uid, name, count)
-        assert(getItemID(name) > 0)
+        assert(getItemID(name))
         if (state.inventory[name] or 0) < count then return false end
         state.inventory[name] = state.inventory[name] - count
         return true
     end,
     addItem = function(uid, name, count)
-        assert(getItemID(name) > 0)
+        assert(getItemID(name))
         state.inventory[name] = (state.inventory[name] or 0) + count
     end,
     removeGold = function(uid, gold)
@@ -404,7 +406,7 @@ for name, modes in pairs({apothecary = {[0] = true, [3] = true}, buyer = {[52] =
     local expected, actual = {}, {}
     for line in read('readme/sql2csv/King_StdItems.csv'):gmatch('[^\r\n]+') do
         local item, mode = line:match('^"%d+","(.-)","(%d+)"')
-        if item and modes[tonumber(mode)] and getItemID(item) > 0 then expected[item] = true end
+        if item and modes[tonumber(mode)] and getItemID(item) then expected[item] = true end
     end
     for _, item in ipairs(modules[name].module.TRADE_ITEMS) do actual[item] = true end
     for item in pairs(expected) do assert(actual[item], 'missing legacy trade item: ' .. item) end
@@ -628,7 +630,7 @@ for _, path in ipairs(arg) do
         if handler.npc_hntl_receive then
             -- Pan Ye spirit exchange: professions, replay and cancellation at an RPC boundary.
             local spirit = '\u{6f58}\u{591c}\u{5929}\u{7075}'
-            local missingSpiritRecord = getItemID(spirit) == 0
+            local missingSpiritRecord = not getItemID(spirit)
             if missingSpiritRecord then
                 assert(#state.warnings > 0)
                 call('npc_hntl_receive')

@@ -403,7 +403,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '母子石像_1'), getUID(), getQuestN
     })
 
     addTrigger(SYS_ON_APPEAR, function(uid)
-        if not isPlayer(uid) then
+        if not uidf.isPlayer(uid) then
             return
         end
 

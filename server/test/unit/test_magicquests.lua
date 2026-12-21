@@ -46,7 +46,8 @@ local function harness(name)
     env.clearMonster = function() end
     env.addTrigger = function() h.nextID = h.nextID + 1; return h.nextID end
     env.deleteTrigger = function() end
-    env.isMonster = function() return true end
+    -- a monster uid is its monster id here, see h.spawn()
+    env.uidf = {isMonster = function() return true end, getMonsterID = function(uid) return uid end}
     -- a monster uid whose getMonsterName() is its name, as a real uid carries its monster id
     h.spawn = function(n)
         h.nextID = h.nextID + 1

@@ -4,7 +4,7 @@ local smith = require('npc.include.merchant.smith')
 local dialog = require('include.dialog')
 local spiritItemID = getItemID('潘夜天灵')
 
-if spiritItemID == 0 then
+if not spiritItemID then
     addLog(LOGTYPE_WARNING, 'Pan Ye spirit exchange unavailable: missing item record for 潘夜天灵')
 end
 
@@ -54,7 +54,7 @@ smith.setSmith
 
     -- @main_0_A takes precedence over the ordinary shop while the player has the spirit.
     onEnter = function(uid, value)
-        if spiritItemID == 0 or not server.player.hasItem(uid, '潘夜天灵', 1) then
+        if not spiritItemID or not server.player.hasItem(uid, '潘夜天灵', 1) then
             return false
         end
         dialog.post(uid,
@@ -90,7 +90,7 @@ smith.setSmith
         end,
 
         npc_hntl_receive = function(uid, value)
-            if spiritItemID == 0 then
+            if not spiritItemID then
                 dialog.post(uid, {'目前无法兑换潘夜天灵，请稍后再来。'}, {dialog.link(SYS_EXIT, '离开')})
                 return
             end

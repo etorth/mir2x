@@ -100,7 +100,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
         return
     end
 
-    if isMonster(monsterUID, bossName) then
+    if uidf.isMonster(monsterUID, bossName) then
         -- switch first, the line only goes with a pass that happened, not with one the clock beat
         if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'} then
             server.player.postString(uid, '（嘿，终于通过了学习雷电术的测试<t wrap="0">···</t>）')

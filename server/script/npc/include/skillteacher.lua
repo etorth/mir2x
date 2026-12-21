@@ -65,11 +65,11 @@ function skillteacher.setTeacher(args)
                 assertType(book, 'string')
                 assertType(price, 'integer')
 
-                if getItemID(book) <= 0 then
+                if not getItemID(book) then
                     fatalPrintf('Teacher offers unknown book %s', book)
                 end
 
-                if getItemID(manualName(book)) <= 0 then
+                if not getItemID(manualName(book)) then
                     fatalPrintf('No 秘籍 exists for %s', book)
                 end
                 priceList[book] = price

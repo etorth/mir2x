@@ -116,7 +116,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
         return
     end
 
-    local monsterName = getMonsterName(getMonsterID(monsterUID))
+    local monsterName = getMonsterName(uidf.getMonsterID(monsterUID))
 
     if monsterName == markedMonster then
         return

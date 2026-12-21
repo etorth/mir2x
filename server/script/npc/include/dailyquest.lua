@@ -296,7 +296,7 @@ end
 
 function dq.setQuest(uid, args)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
 
     local targetIndex, completedCount = getQuestProgress(uid)
     if completedCount >= MAX_DAILY_ROUNDS then

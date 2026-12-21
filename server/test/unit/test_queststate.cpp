@@ -1812,7 +1812,7 @@ namespace
         QuestFixture f;
         f.stubActors();
         require(f.runner.execRawString(R"###(
-            function getMonsterID(name) return ({m1 = 11})[name] or 0 end
+            function getMonsterID(name) return ({m1 = 11})[name] end
             function getItemID(name) return 1 end
             function getMapID(name) return 1 end
 

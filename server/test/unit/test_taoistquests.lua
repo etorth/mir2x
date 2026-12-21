@@ -30,7 +30,7 @@ local function fixture(name)
         return true
     end
     env.closeInstanceMap = function(uid) f.closed[#f.closed + 1] = uid end
-    env.isMonster = function(uid, monster) return f.monsterName == monster end
+    env.uidf = {isMonster = function(uid, monster) return f.monsterName == monster end}
     env.addQuestTrigger = function(event, callback)
         f.triggers[event] = f.triggers[event] or {}
         table.insert(f.triggers[event], callback)

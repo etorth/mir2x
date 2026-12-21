@@ -285,47 +285,52 @@ LuaModule::LuaModule()
         return to_d(std::time(nullptr));
     });
 
-    bindFunction("getUIDType", [](uint64_t uid)
+    // mirrors of uidf.hpp, all take an UID
+    // put them in table uidf to avoid confusion with functions taking monster ID/name, like getMonsterID()
+
+    sol::table uidfTable = m_luaState.create_named_table("uidf");
+
+    bindFunction(uidfTable, "getUIDType", [](uint64_t uid)
     {
         return uidf::getUIDType(uid);
     });
 
-    bindFunction("getUIDString", [](uint64_t uid) -> std::string
+    bindFunction(uidfTable, "getUIDString", [](uint64_t uid) -> std::string
     {
         return uidf::getUIDString(uid);
     });
 
-    bindFunction("isGM", [](uint64_t uid)
+    bindFunction(uidfTable, "isGM", [](uint64_t uid)
     {
         return uidf::isGM(uid);
     });
 
-    bindFunction("isPlayer", [](uint64_t uid)
+    bindFunction(uidfTable, "isPlayer", [](uint64_t uid)
     {
         return uidf::isPlayer(uid);
     });
 
-    bindFunction("isQuest", [](uint64_t uid)
+    bindFunction(uidfTable, "isQuest", [](uint64_t uid)
     {
         return uidf::isQuest(uid);
     });
 
-    bindFunction("isNPChar", [](uint64_t uid)
+    bindFunction(uidfTable, "isNPChar", [](uint64_t uid)
     {
         return uidf::isNPChar(uid);
     });
 
-    bindFunction("isReceiver", [](uint64_t uid)
+    bindFunction(uidfTable, "isReceiver", [](uint64_t uid)
     {
         return uidf::isReceiver(uid);
     });
 
-    bindFunction("isServiceCore", [](uint64_t uid)
+    bindFunction(uidfTable, "isServiceCore", [](uint64_t uid)
     {
         return uidf::isServiceCore(uid);
     });
 
-    bindFunction("isPeerCore", [](uint64_t uid, sol::object index)
+    bindFunction(uidfTable, "isPeerCore", [](uint64_t uid, sol::object index)
     {
         if(index == sol::lua_nil){
             return uidf::isPeerCore(uid);
@@ -335,7 +340,7 @@ LuaModule::LuaModule()
         }
     });
 
-    bindFunction("isMonster", [](uint64_t uid, sol::object mon)
+    bindFunction(uidfTable, "isMonster", [](uint64_t uid, sol::object mon)
     {
         if(mon == sol::lua_nil){
             return uidf::isMonster(uid);
@@ -348,27 +353,32 @@ LuaModule::LuaModule()
         }
     });
 
-    bindFunction("isMap", [](uint64_t uid)
+    bindFunction(uidfTable, "isMap", [](uint64_t uid)
     {
         return uidf::isMap(uid);
     });
 
-    bindFunction("isBaseMap", [](uint64_t uid)
+    bindFunction(uidfTable, "isBaseMap", [](uint64_t uid)
     {
         return uidf::isBaseMap(uid);
     });
 
-    bindFunction("isInstanceMap", [](uint64_t uid)
+    bindFunction(uidfTable, "isInstanceMap", [](uint64_t uid)
     {
         return uidf::isInstanceMap(uid);
     });
 
-    bindFunction("isGuardMode", [](uint64_t uid)
+    bindFunction(uidfTable, "isGuardMode", [](uint64_t uid)
     {
         return uidf::isGuardMode(uid);
     });
 
-    bindFunction("isNeutralMode", [](uint64_t uid)
+    bindFunction(uidfTable, "getMonsterID", [](uint64_t uid) -> int
+    {
+        return to_d(uidf::getMonsterID(uid));
+    });
+
+    bindFunction(uidfTable, "isNeutralMode", [](uint64_t uid)
     {
         return uidf::isNeutralMode(uid);
     });
@@ -391,41 +401,82 @@ LuaModule::LuaModule()
             if(const auto name = DBCOM_ITEMRECORD(arg.as<lua_Integer>()).name; str_haschar(name)){
                 return sol::object(sol::state_view(s), sol::in_place_type<std::string>, std::string(to_cstr(name)));
             }
-            return sol::make_object(sol::state_view(s), sol::lua_nil);
+            return sol::lua_nil;
         }
         else if(arg == sol::lua_nil){
-            return sol::make_object(sol::state_view(s), sol::lua_nil);
+            return sol::lua_nil;
         }
         else{
             throw fflpanic("invalid argument type: {}", luaf::luaObjTypeString(arg));
         }
     });
 
-    bindFunction("getItemID", [](std::string itemName) -> int
+    bindFunction("getItemID", [](std::string itemName, sol::this_state s) -> sol::object
     {
-        return DBCOM_ITEMID(itemName.c_str());
+        if(const auto id = DBCOM_ITEMID(to_u8rawstr(itemName).c_str()); id > 0){
+            return sol::object(sol::state_view(s), sol::in_place_type<lua_Integer>, to_luaInt(id));
+        }
+        return sol::lua_nil;
     });
 
     bindFunction("getMonsterName", [](int monsterID, sol::this_state s) -> sol::object
     {
         sol::state_view sv(s);
         if(const auto name = DBCOM_MONSTERRECORD(monsterID).name; str_haschar(name)){
-            return sol::object(sv, sol::in_place_type<std::string>, std::string(to_cstr(name)));
+            return sol::object(sol::state_view(s), sol::in_place_type<std::string>, std::string(to_cstr(name)));
         }
-        return sol::make_object(sv, sol::lua_nil);
+        return sol::lua_nil;
     });
 
-    bindFunction("getMonsterID", [](sol::object arg) -> int
+    bindFunction("getMonsterID", [](std::string monsterName, sol::this_state s) -> sol::object
     {
-        if(arg.is<std::string>()){
-            return DBCOM_MONSTERID(arg.as<std::string>().c_str());
+        // takes monster name only
+        // use uidf.getMonsterID(uid) to get monster ID from an UID
+        if(const auto id = DBCOM_MONSTERID(to_u8rawstr(monsterName).c_str()); id > 0){
+            return sol::object(sol::state_view(s), sol::in_place_type<lua_Integer>, to_luaInt(id));
         }
-        else if(arg.is<lua_Integer>()){
-            return to_d(uidf::getMonsterID(arg.as<lua_Integer>()));
+        return sol::lua_nil;
+    });
+
+    struct _RSVD_NAME_luaMonsterRecord
+    {
+        const uint32_t id = 0;
+
+        bool isGuardMode  () const { return DBCOM_MONSTERRECORD(id).behaveMode == BM_GUARD  ; }
+        bool isNeutralMode() const { return DBCOM_MONSTERRECORD(id).behaveMode == BM_NEUTRAL; }
+    };
+
+    m_luaState.new_usertype<_RSVD_NAME_luaMonsterRecord>(
+        "_RSVD_NAME_luaMonsterRecord",
+        sol::no_constructor,
+
+        "id"           , sol::readonly(&_RSVD_NAME_luaMonsterRecord::id),
+        "isGuardMode"  , &_RSVD_NAME_luaMonsterRecord::isGuardMode,
+        "isNeutralMode", &_RSVD_NAME_luaMonsterRecord::isNeutralMode);
+
+    m_luaState["_RSVD_NAME_luaMonsterRecord"] = sol::lua_nil;
+
+    bindFunction("getMonster", [](sol::object arg, sol::this_state s) -> sol::object
+    {
+        sol::state_view sv(s);
+        uint32_t monsterID = 0;
+
+        if(arg.is<lua_Integer>()){
+            if(const auto id = arg.as<lua_Integer>(); id > 0){
+                monsterID = check_cast<uint32_t>(id);
+            }
+        }
+        else if(arg.is<std::string>()){
+            monsterID = DBCOM_MONSTERID(arg.as<std::string>().c_str());
         }
         else{
             throw fflpanic("invalid argument type: {}", luaf::luaObjTypeString(arg));
         }
+
+        if(!DBCOM_MONSTERRECORD(monsterID)){
+            return sol::lua_nil;
+        }
+        return sol::make_object(sv, _RSVD_NAME_luaMonsterRecord{monsterID});
     });
 
     bindFunction("getMapName", [](int mapID) -> std::string
@@ -433,9 +484,12 @@ LuaModule::LuaModule()
         return to_cstr(DBCOM_MAPRECORD(mapID).name);
     });
 
-    bindFunction("getMapID", [](std::string mapName) -> int
+    bindFunction("getMapID", [](std::string mapName, sol::this_state s) -> sol::object
     {
-        return DBCOM_MAPID(mapName.c_str());
+        if(const auto id = DBCOM_MAPID(to_u8rawstr(mapName).c_str()); id > 0){
+            return sol::object(sol::state_view(s), sol::in_place_type<lua_Integer>, to_luaInt(id));
+        }
+        return sol::lua_nil;
     });
 
     bindFunction("hexString", [](std::string s)

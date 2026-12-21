@@ -6,10 +6,10 @@ end
 
 function npc.runHandler(npcUID, playerUID, eventPath, event, value)
     assertType(npcUID, 'integer')
-    assert(isNPChar(npcUID))
+    assert(uidf.isNPChar(npcUID))
 
     assertType(playerUID, 'integer')
-    assert(isPlayer(playerUID))
+    assert(uidf.isPlayer(playerUID))
 
     assertType(eventPath, 'array')
     assertType(eventPath[1], 'string')

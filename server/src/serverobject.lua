@@ -25,7 +25,7 @@ function closeInstanceMap(mapUID, exitMapVar, exitX, exitY)
     assertType(exitX, 'integer')
     assertType(exitY, 'integer')
 
-    assert(isInstanceMap(mapUID))
+    assert(uidf.isInstanceMap(mapUID))
     assert(validMapGLoc(exitMapVar, exitX, exitY))
     return assertType(_RSVD_NAME_callFuncCoop('closeInstanceMap', mapUID, exitMapVar, exitX, exitY), 'boolean')
 end

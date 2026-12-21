@@ -306,7 +306,7 @@ function uidRemoteCall(uid, ...)
     elseif resType == SYS_EXECBADUID then
         fatalPrintf('Invalid uid: %d', uid)
     elseif resType == SYS_EXECERROR then
-        fatalPrintf('Remote call to %s failed: %s', getUIDString(uid), resList[2])
+        fatalPrintf('Remote call to %s failed: %s', uidf.getUIDString(uid), resList[2])
     else
         fatalPrintf('Unknown error')
     end
@@ -333,7 +333,7 @@ end
 -- }
 function setMonsterDropOnDie(monsterUID, itemCfgList, opts)
     assertType(monsterUID, 'integer')
-    assert(isMonster(monsterUID))
+    assert(uidf.isMonster(monsterUID))
 
     assertType(itemCfgList, 'array', 'nil')
     assertType(opts, 'table', 'nil')
@@ -350,7 +350,7 @@ function setMonsterDropOnDie(monsterUID, itemCfgList, opts)
             assertType(playerUID, 'integer')
 
             if playerUID ~= 0 then
-                assert(isPlayer(playerUID))
+                assert(uidf.isPlayer(playerUID))
             end
         end
 

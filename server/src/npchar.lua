@@ -122,6 +122,9 @@ function uidSpaceMove(uid, map, x, y)
     local mapID = nil
     if type(map) == 'string' then
         mapID = getMapID(map)
+        if not mapID then
+            fatalPrintf("Invalid map: %s", map)
+        end
     elseif math.type(map) == 'integer' and map >= 0 then
         mapID = map
     else
@@ -156,7 +159,7 @@ end
 
 function uidRemove(uid, item, count)
     local itemID, seqID = convItemSeqID(item)
-    if itemID == 0 then
+    if not itemID or itemID == 0 then
         fatalPrintf('invalid item: %s', tostring(item))
     end
 
@@ -202,7 +205,7 @@ end
 
 function uidGrant(uid, item, count)
     local itemID = convItemSeqID(item)
-    if itemID == 0 then
+    if not itemID or itemID == 0 then
         fatalPrintf('invalid item: %s', tostring(item))
     end
 
@@ -378,7 +381,7 @@ end
 
 local function spaceMoveCallback(uid, args)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
 
     local function runSpaceMove()
         assertType(args, 'string')
@@ -630,7 +633,7 @@ end
 
 function runEventHandler(uid, ...)
     assertType(uid, 'integer')
-    assert(isPlayer(uid))
+    assert(uidf.isPlayer(uid))
 
     local args  = table.pack(...)
     local path  = nil
