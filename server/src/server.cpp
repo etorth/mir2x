@@ -355,11 +355,11 @@ void Server::createDBConnection()
                     switch(itemCategory){
                         case AUCTIONCAT_DRESS   : return ir.isDress();
                         case AUCTIONCAT_WEAPON  : return ir.isWeapon();
-                        case AUCTIONCAT_NECKLACE: return ir.wearable(WLG_NECKLACE);
+                        case AUCTIONCAT_NECKLACE: return ir.canWear(WLG_NECKLACE);
                         case AUCTIONCAT_HELMET  : return ir.isHelmet();
                         case AUCTIONCAT_RING    : return ir.isRing();
-                        case AUCTIONCAT_ARMRING : return ir.wearable(WLG_ARMRING0);
-                        case AUCTIONCAT_SHOES   : return ir.wearable(WLG_SHOES);
+                        case AUCTIONCAT_ARMRING : return ir.canWear(WLG_ARMRING0);
+                        case AUCTIONCAT_SHOES   : return ir.canWear(WLG_SHOES);
                         case AUCTIONCAT_POTION  : return ir.isPotion() || ir.isDope() || ir.isPowder();
                         case AUCTIONCAT_BOOK    : return ir.isBook();
                         default                 : return false;

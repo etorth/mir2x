@@ -205,7 +205,7 @@ corof::awaitable<> NPChar::on_AM_QUERYSELLITEMLIST(const ActorMsgPack &mpk)
     const auto amQSIL = mpk.conv<AMQuerySellItemList>();
     SDSellItemList sdSIL;
     sdSIL.npcUID = UID();
-    if(DBCOM_ITEMRECORD(amQSIL.itemID).packable()){
+    if(DBCOM_ITEMRECORD(amQSIL.itemID).canStack()){
         sdSIL.list.push_back(SDSellItem
         {
             .item     = m_sellItemList.at(amQSIL.itemID).at(0).item,
@@ -262,7 +262,7 @@ corof::awaitable<> NPChar::on_AM_BUY(const ActorMsgPack &mpk)
         co_return;
     }
 
-    if(!parserf::valid_itemcount(amB.count) || (!ir.packable() && amB.count > 1)){
+    if(!parserf::valid_itemcount(amB.count) || (!ir.canStack() && amB.count > 1)){
         fnSendBuyError(BUYERR_BADCOUNT);
         co_return;
     }
@@ -273,7 +273,7 @@ corof::awaitable<> NPChar::on_AM_BUY(const ActorMsgPack &mpk)
         co_return;
     }
 
-    auto q = p->second.find(ir.packable() ? 0 : amB.seqID);
+    auto q = p->second.find(ir.canStack() ? 0 : amB.seqID);
     if(q == p->second.end()){
         fnSendBuyError(BUYERR_SOLDOUT);
         co_return;
@@ -301,7 +301,7 @@ corof::awaitable<> NPChar::on_AM_BUY(const ActorMsgPack &mpk)
         }
     }
 
-    if(!ir.packable()){
+    if(!ir.canStack()){
         q->second.locked = true;
     }
 
@@ -317,12 +317,12 @@ corof::awaitable<> NPChar::on_AM_BUY(const ActorMsgPack &mpk)
             throw fflpanic("no item selling: itemID = {}", amB.itemID);
         }
 
-        auto q = p->second.find(ir.packable() ? 0 : amB.seqID);
+        auto q = p->second.find(ir.canStack() ? 0 : amB.seqID);
         if(q == p->second.end()){
             throw fflpanic("no item selling: itemID = {}, seqID = {}", amB.itemID, amB.seqID);
         }
 
-        if(!ir.packable()){
+        if(!ir.canStack()){
             if(!q->second.locked){
                 throw fflpanic("item lock released before get response");
             }
@@ -332,7 +332,7 @@ corof::awaitable<> NPChar::on_AM_BUY(const ActorMsgPack &mpk)
         switch(rmpk.type()){
             case AM_OK:
                 {
-                    if(!ir.packable()){
+                    if(!ir.canStack()){
                         p->second.erase(q);
                     }
                     co_return;

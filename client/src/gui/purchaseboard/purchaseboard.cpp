@@ -456,7 +456,7 @@ void PurchaseBoard::setSellItemList(SDSellItemList sdSIL)
 int PurchaseBoard::extendedBoardGfxID() const
 {
     if(m_sdSellItemList.npcUID && !m_sdSellItemList.list.empty()){
-        return DBCOM_ITEMRECORD(m_sdSellItemList.list.front().item.itemID).packable() ? 2 : 1;
+        return DBCOM_ITEMRECORD(m_sdSellItemList.list.front().item.itemID).canStack() ? 2 : 1;
     }
     return 0;
 }
@@ -710,7 +710,7 @@ void PurchaseBoard::onBuySucceed(uint64_t npcUID, uint32_t itemID, uint32_t seqI
         return;
     }
 
-    if(DBCOM_ITEMRECORD(itemID).packable()){
+    if(DBCOM_ITEMRECORD(itemID).canStack()){
         return;
     }
 

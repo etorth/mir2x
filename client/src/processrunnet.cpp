@@ -821,7 +821,7 @@ void ProcessRun::on_SM_UPDATEITEM(const uint8_t *buf, size_t bufSize)
     dynamic_cast<InventoryBoard *>(getWidget("InventoryBoard"))->reloadItemText(sdUI.item.itemID, sdUI.item.seqID);
 
     if(changed != 0){
-        if(ir.packable()){
+        if(ir.canStack()){
             addCBLog(CBLOG_SYS, u8"你%s了%d个%s", to_cstr((changed > 0) ? u8"获得" : u8"失去"), std::abs(changed), to_cstr(ir.name));
         }
         else{
@@ -964,7 +964,7 @@ void ProcessRun::on_SM_EQUIPBELT(const uint8_t *buf, size_t bufSize)
 {
     auto sdEB = cerealf::deserialize<SDEquipBelt>(buf, bufSize);
     const auto &ir = DBCOM_ITEMRECORD(sdEB.item.itemID);
-    if(!ir.beltable()){
+    if(!ir.canBelt()){
         throw fflpanic("invalid item to equip belt: {}", to_cstr(sdEB.item.str()));
     }
     getMyHero()->setBelt(sdEB.slot, std::move(sdEB.item));

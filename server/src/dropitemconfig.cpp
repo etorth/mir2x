@@ -23,7 +23,7 @@ struct InnDropItemConfig final
     const int probRecip;    // zero means disabled, 1 / p
 
     const int repeat;       // zero means disabled, how many times to try to drop this item
-    const int count;        // zero means disabled, how many items to drop if tried succeefully, need to decompose if itemID is not packable
+    const int count;        // zero means disabled, how many items to drop if tried succeefully, need to decompose if itemID is not stackable
 
     operator bool() const
     {
@@ -138,7 +138,7 @@ std::vector<SDItem> getMonsterDropItemList(uint32_t monsterID)
                 else if(to_u8sv(ir.type) == u8"矿石" || to_u8sv(ir.type) == u8"肉"){
                     itemList.append_range(SDItem::buildItemList(dropItem.itemID, to_uz(dropItem.count)));
                 }
-                else if(ir.packable()){
+                else if(ir.canStack()){
                     itemList.push_back(SDItem
                     {
                         .itemID = dropItem.itemID,

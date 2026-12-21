@@ -36,7 +36,7 @@ std::u8string SecuredItemListBoard::getGridHeader(size_t index) const
         const auto &ir = DBCOM_ITEMRECORD(item.itemID);
         fflassert(ir);
 
-        if(ir.packable() && (item.count > 0)){
+        if(ir.canStack() && (item.count > 0)){
             return to_u8rawstr(str_ksep(item.count));
         }
     }

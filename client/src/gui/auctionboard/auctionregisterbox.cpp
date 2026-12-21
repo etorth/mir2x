@@ -97,14 +97,14 @@ SDL_Texture *AuctionRegisterBox::itemTexture() const
     }
 
     if(false
-            || ir.wearable(WLG_DRESS)
-            || ir.wearable(WLG_HELMET)
-            || ir.wearable(WLG_WEAPON)
-            || ir.wearable(WLG_SHOES)
-            || ir.wearable(WLG_NECKLACE)
-            || ir.wearable(WLG_ARMRING0)
-            || ir.wearable(WLG_RING0)
-            || ir.wearable(WLG_TORCH)){
+            || ir.canWear(WLG_DRESS)
+            || ir.canWear(WLG_HELMET)
+            || ir.canWear(WLG_WEAPON)
+            || ir.canWear(WLG_SHOES)
+            || ir.canWear(WLG_NECKLACE)
+            || ir.canWear(WLG_ARMRING0)
+            || ir.canWear(WLG_RING0)
+            || ir.canWear(WLG_TORCH)){
         return g_itemDB->retrieve(ir.pkgGfxID | 0X01000000);
     }
     return nullptr;

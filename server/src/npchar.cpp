@@ -647,9 +647,9 @@ void NPChar::fillSellItemList()
         }
 
         auto &itemListRef = m_sellItemList[itemID];
-        if(ir.packable()){
-            // refresh the price for packable item
-            // always use seqID = 0 for packable item in the list
+        if(ir.canStack()){
+            // refresh the price for stackable item
+            // always use seqID = 0 for stackable item in the list
 
             const auto item = createSellItem(itemID, 0);
             const auto cost = getCostItemList(item);
@@ -662,7 +662,7 @@ void NPChar::fillSellItemList()
             };
 
             if(itemListRef.size() != 1){
-                throw fflpanic("failed to reset packable item");
+                throw fflpanic("failed to reset stackable item");
             }
         }
         else{

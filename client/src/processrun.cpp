@@ -3425,7 +3425,7 @@ void ProcessRun::requestEquipWear(uint32_t itemID, uint32_t seqID, int wltype)
         throw fflpanic("invalid seqID: {}", seqID);
     }
 
-    if(!ir.wearable(wltype)){
+    if(!ir.canWear(wltype)){
         throw fflpanic("can't equip {} to wltype {}", to_cstr(ir.name), wltype);
     }
 
@@ -3473,7 +3473,7 @@ void ProcessRun::requestEquipBelt(uint32_t itemID, uint32_t seqID, int slot)
         throw fflpanic("invalid seqID: {}", seqID);
     }
 
-    if(!ir.beltable()){
+    if(!ir.canBelt()){
         throw fflpanic("can't equip {} to slot {}", to_cstr(ir.name), slot);
     }
 

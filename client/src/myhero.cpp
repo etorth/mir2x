@@ -1098,7 +1098,7 @@ bool MyHero::canWear(uint32_t itemID, int wltype) const
         return false;
     }
 
-    if(!ir.wearable(wltype)){
+    if(!ir.canWear(wltype)){
         return false;
     }
 

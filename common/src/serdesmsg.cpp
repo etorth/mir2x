@@ -140,7 +140,7 @@ const SDItem &SDInventory::add(SDItem newItem, bool keepSeqID)
         return m_list.back();
     }
 
-    if(DBCOM_ITEMRECORD(newItem.itemID).packable()){
+    if(DBCOM_ITEMRECORD(newItem.itemID).canStack()){
         for(auto &item: m_list){
             if(item.itemID != newItem.itemID){
                 continue;
@@ -210,8 +210,8 @@ void SDInventory::merge(uint32_t itemID, uint32_t fromSeqID, uint32_t toSeqID)
         throw fflpanic("invalid itemID = {}", itemID);
     }
 
-    if(!ir.packable()){
-        throw fflpanic("item is not packable: itemID = {}", itemID);
+    if(!ir.canStack()){
+        throw fflpanic("item is not stackable: itemID = {}", itemID);
     }
 
     int fromIndex = -1;

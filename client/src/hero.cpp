@@ -1660,7 +1660,7 @@ bool Hero::setWLItem(int wltype, SDItem item, bool playSound)
             }
         default:
             {
-                if(!ir.wearable(wltype)){
+                if(!ir.canWear(wltype)){
                     return false;
                 }
                 break;

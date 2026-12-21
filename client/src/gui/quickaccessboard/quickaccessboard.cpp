@@ -203,7 +203,7 @@ bool QuickAccessBoard::processEventDefault(const SDL_Event &event, bool valid, W
                             if(slot >= 0){
                                 if(grabbedItem){
                                     const auto &ir = DBCOM_ITEMRECORD(grabbedItem.itemID);
-                                    if(ir.beltable()){
+                                    if(ir.canBelt()){
                                         m_processRun->requestEquipBelt(grabbedItem.itemID, grabbedItem.seqID, slot);
                                     }
                                     else{

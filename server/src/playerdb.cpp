@@ -314,7 +314,7 @@ void Player::dbLoadWear()
         const auto wltype = check_cast<int, unsigned>(query.getColumn("fld_wear"));
         auto item = SDItem::fromQuery(query);
 
-        if(!DBCOM_ITEMRECORD(item.itemID).wearable(wltype)){
+        if(!DBCOM_ITEMRECORD(item.itemID).canWear(wltype)){
             throw fflpanic("invalid item type to wear grid");
         }
 
@@ -329,7 +329,7 @@ void Player::dbUpdateWearItem(int wltype, const SDItem &item)
     }
 
     fflassert(item);
-    if(!DBCOM_ITEMRECORD(item.itemID).wearable(wltype)){
+    if(!DBCOM_ITEMRECORD(item.itemID).canWear(wltype)){
         throw fflpanic("invalid item type to wear grid");
     }
 

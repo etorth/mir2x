@@ -144,7 +144,7 @@ class PurchaseBoard: public Widget
         void setSellItemList(SDSellItemList);
 
     private:
-        int extendedBoardGfxID() const; // Ext1: unpackable, Ext2: packable
+        int extendedBoardGfxID() const; // Ext1: unstackable, Ext2: stackable
 
     private:
         int extendedPageCount() const;

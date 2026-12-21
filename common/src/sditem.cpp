@@ -205,7 +205,7 @@ std::vector<SDItem> SDItem::buildItemList(uint32_t itemID, size_t count)
 
     std::vector<SDItem> itemList;
     while(count > 0){
-        const auto itemCount = ir.isGold() ? count : std::min<size_t>(ir.packable() ? SYS_INVGRIDMAXHOLD : 1, count);
+        const auto itemCount = ir.isGold() ? count : std::min<size_t>(ir.canStack() ? SYS_INVGRIDMAXHOLD : 1, count);
         itemList.push_back(SDItem
         {
             .itemID = itemID,
@@ -299,7 +299,7 @@ SDItem::operator bool () const
             return SIZE_MAX;
         }
 
-        if(ir.packable()){
+        if(ir.canStack()){
             return SYS_INVGRIDMAXHOLD;
         }
         return 1;

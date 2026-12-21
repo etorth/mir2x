@@ -949,7 +949,7 @@ corof::awaitable<> Player::net_CM_BUY(uint8_t, const uint8_t *buf, size_t, uint6
                         throw fflpanic("bad item: itemID = {}", sdBC.item.itemID);
                     }
 
-                    if(ir.packable()){
+                    if(ir.canStack()){
                         size_t doneCount = 0;
                         while(doneCount < sdBC.item.count){
                             const auto currCount = std::min<size_t>(SYS_INVGRIDMAXHOLD, sdBC.item.count - doneCount);
@@ -965,7 +965,7 @@ corof::awaitable<> Player::net_CM_BUY(uint8_t, const uint8_t *buf, size_t, uint6
                     }
                     m_actorPod->post(mpk.fromAddr(), AM_OK);
 
-                    if(!ir.packable()){
+                    if(!ir.canStack()){
                         SMBuySucceed smBS;
                         std::memset(&smBS, 0, sizeof(smBS));
 
@@ -1020,7 +1020,7 @@ corof::awaitable<> Player::net_CM_REQUESTEQUIPWEAR(uint8_t, const uint8_t *buf, 
         return {};
     }
 
-    if(!ir.wearable(wltype)){
+    if(!ir.canWear(wltype)){
         fnPostEquipError(EQWERR_BADWLTYPE);
         return {};
     }
@@ -1096,7 +1096,7 @@ corof::awaitable<> Player::net_CM_REQUESTEQUIPBELT(uint8_t, const uint8_t *buf, 
         return {};
     }
 
-    if(!ir.beltable()){
+    if(!ir.canBelt()){
         fnPostEquipError(EQBERR_BADITEMTYPE);
         return {};
     }
@@ -1244,9 +1244,9 @@ corof::awaitable<> Player::net_CM_REQUESTCONSUMEBELT(uint8_t, const uint8_t *buf
     }
 
     const auto &ir = DBCOM_ITEMRECORD(item.itemID);
-    fflassert(ir.beltable(), item.itemID);
+    fflassert(ir.canBelt(), item.itemID);
 
-    // TODO: 传送卷轴 is beltable but not consumable yet
+    // TODO: 传送卷轴 can be put on belt but not consumable yet
     if(!(ir.isPotion() && consumePotion(item.itemID))){
         return {};
     }
@@ -1565,7 +1565,7 @@ corof::awaitable<> Player::net_CM_MAKEITEM(uint8_t, const uint8_t *buf, size_t, 
         const SDItem item
         {
             .itemID = cmMI.itemID,
-            .count = ir.packable() ? std::min<size_t>(SYS_INVGRIDMAXHOLD, cmMI.count - done) : to_uz(1),
+            .count = ir.canStack() ? std::min<size_t>(SYS_INVGRIDMAXHOLD, cmMI.count - done) : to_uz(1),
         };
 
         fflassert(item, item.itemID, item.count);

@@ -126,7 +126,7 @@ namespace
             }
             throw std::runtime_error("missing item fixture");
         };
-        const auto stackID = findItemID([](const auto &ir){ return ir.packable() && !ir.isGold(); });
+        const auto stackID = findItemID([](const auto &ir){ return ir.canStack() && !ir.isGold(); });
         const auto weaponID = findItemID([](const auto &ir){ return ir.isWeapon(); });
         const auto goldID = findItemID([](const auto &ir){ return ir.isGold(); });
         const auto ironID = DBCOM_ITEMID(u8"铁矿");
