@@ -875,7 +875,10 @@ corof::awaitable<> ServerMap::on_AM_DROPITEMLIST(const ActorMsgPack &mpk)
     for(auto &item: sdDIL.itemList){
         fflassert(item);
         if(item.isGold()){
-            // gold on ground always uses 金币（小/中/大/特/超）, client tells the amount by itemID
+
+            // gold on ground always uses 金币（小/中/大/特/超）
+            // client tells the amount by itemID
+
             for(auto &goldItem: SDItem::buildGoldItem(item.count)){
                 goldItem.seqID = 1;
                 dropItemList.push_back(std::move(goldItem));

@@ -276,7 +276,16 @@ std::expected<DBStallBuyResult, int> dbBuyStallItem(uint32_t buyerDBID, SDInvent
     const auto &ir = DBCOM_ITEMRECORD(itemID);
     fflassert(ir);
 
-    result.sellerMessage = dbCreateDeliveryInTransaction(sellerDBID, {SDItem{.itemID = DBCOM_ITEMID(u8"金币"), .count = totalPrice}}, to_cstr(str_printf(u8"你摆摊出售的%s（%zu个）已售出，获得：", to_cstr(ir.name), count))).message;
+    result.sellerMessage = dbCreateDeliveryInTransaction(sellerDBID,
+    {
+        SDItem
+        {
+            .itemID = DBCOM_ITEMID(u8"金币"),
+            .count = totalPrice,
+        },
+    },
+
+    to_cstr(str_printf(u8"你摆摊出售的%s（%zu个）已售出，获得：", to_cstr(ir.name), count))).message;
 
     const auto leftCount = [sellerDBID]
     {

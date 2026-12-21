@@ -128,10 +128,9 @@ std::vector<SDItem> getMonsterDropItemList(uint32_t monsterID)
                 fflassert(ir);
 
                 if(ir.isGold()){
-                    // map splits it into 金币（小/中/大/特/超）when putting on ground
                     itemList.push_back(SDItem
                     {
-                        .itemID = dropItem.itemID,
+                        .itemID = dropItem.itemID, // map splits it into 金币（小/中/大/特/超）when putting on ground
                         .seqID  = 1,
                         .count  = std::max<size_t>(1, std::lround(dropItem.count * goldRate * mathf::rand<float>(0.9, 1.1))),
                     });

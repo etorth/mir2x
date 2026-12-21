@@ -166,7 +166,16 @@ std::expected<DBAuctionBuyResult, int> dbBuyAuctionItem(uint32_t buyerDBID, uint
         const auto &ir = DBCOM_ITEMRECORD(item.itemID);
         fflassert(ir);
 
-        auto sellerDelivery = dbCreateDeliveryInTransaction(sellerDBID, {SDItem{.itemID = DBCOM_ITEMID(u8"金币"), .count = check_cast<size_t, uint64_t>(sellerGold)}}, to_cstr(str_printf(u8"你寄售的%s已售出，扣除%zu%%交易税后获得：", to_cstr(ir.name), SYS_AUCTIONTAXRATE)));
+        auto sellerDelivery = dbCreateDeliveryInTransaction(sellerDBID,
+        {
+            SDItem
+            {
+                .itemID = DBCOM_ITEMID(u8"金币"),
+                .count = check_cast<size_t, uint64_t>(sellerGold),
+            },
+        },
+
+        to_cstr(str_printf(u8"你寄售的%s已售出，扣除%zu%%交易税后获得：", to_cstr(ir.name), SYS_AUCTIONTAXRATE)));
         transaction.commit();
 
         return DBAuctionBuyResult
