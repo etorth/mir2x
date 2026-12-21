@@ -37,11 +37,11 @@ _G.teacherNPC = '化天先生_1'
 _G.gallKills = 4
 _G.gallMap   = '毒蛇山谷_2'
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- set [526], off to 毒蛇山谷
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '化天先生要一颗七点白蛇胆，去毒蛇山谷打七点白蛇弄一颗回来。'}
+        quest.setQuestDesp{uid=uid, '化天先生要一颗七点白蛇胆，去毒蛇山谷打七点白蛇弄一颗回来。'}
 
         -- MonQuest/pokyel.txt, 七点白蛇 in 毒蛇山谷 while [526] is set
         mondrop.addDropTrigger(uid,
@@ -57,9 +57,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -103,11 +103,11 @@ setQuestFSMTable(
 
     -- [527], the gall is in your pack
     quest_got_gall = function(uid, args)
-        setQuestDesp{uid=uid, '拿到七点白蛇胆了，回银杏山谷交给化天先生。'}
+        quest.setQuestDesp{uid=uid, '拿到七点白蛇胆了，回银杏山谷交给化天先生。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -153,11 +153,11 @@ setQuestFSMTable(
     -- [528] and [529]. @mugong_fireware_complete_next2 turns you away while the 胆汁 is still
     -- in your pack, so the last step is to go and drink it
     quest_got_potion = function(uid, args)
-        setQuestDesp{uid=uid, '喝掉化天先生给的胆汁，然后回去找他。'}
+        quest.setQuestDesp{uid=uid, '喝掉化天先生给的胆汁，然后回去找他。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -199,7 +199,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_fireware, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

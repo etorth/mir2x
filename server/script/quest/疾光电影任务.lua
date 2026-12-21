@@ -57,9 +57,9 @@ end
 
 -- the [522] branch of @mugong_lightline, all he says until the stone turns up
 local function setupTeacherNag(uid)
-    setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+    quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
     [[
-        return getQuestName()
+        return quest.getQuestName()
     ]],
     [[
         local questName = ...
@@ -92,8 +92,8 @@ end
 
 -- @mugong_lightline_suzi, 布店晓芙's coin flip
 local function setupTailor(uid)
-    setupNPCQuestBehavior(tailorMap, tailorNPC, uid,
-    string.format([[ return getUID(), getQuestName(), %s, %s ]], asInitString(robeName(uid)), asInitString(coatedRobeName(uid))),
+    quest.setupNPCQuestBehavior(tailorMap, tailorNPC, uid,
+    string.format([[ return getUID(), quest.getQuestName(), %s, %s ]], asInitString(robeName(uid)), asInitString(coatedRobeName(uid))),
     [[
         local questUID, questName, robeName, coatedRobeName = ...
         local questPath = {SYS_EPUID, questName}
@@ -164,11 +164,11 @@ local function setupTailor(uid)
     ]])
 end
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- SET [522], and where the failed coating drops you back to
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '去天然洞穴1层打洞蛆找树脂。'}
+        quest.setQuestDesp{uid=uid, '去天然洞穴1层打洞蛆找树脂。'}
         setupTeacherNag(uid)
 
         -- lightLine1, 洞蛆 in 天然洞穴1层 while [522] is set and [523] is not
@@ -188,7 +188,7 @@ setQuestFSMTable(
 
     -- [523], the resin is in your pack
     quest_got_resin = function(uid, args)
-        setQuestDesp{uid=uid, '拿到树脂了，穿好魔法长袍去找银杏山谷的布店晓芙涂树脂。'}
+        quest.setQuestDesp{uid=uid, '拿到树脂了，穿好魔法长袍去找银杏山谷的布店晓芙涂树脂。'}
         setupTeacherNag(uid)
         setupTailor(uid)
 
@@ -205,7 +205,7 @@ setQuestFSMTable(
 
     -- [524], the robe is coated and the stone will not burn you
     quest_find_stone = function(uid, args)
-        setQuestDesp{uid=uid, '树脂魔法长袍做好了，去沃玛神殿入口打山洞蝙蝠找闪电石。'}
+        quest.setQuestDesp{uid=uid, '树脂魔法长袍做好了，去沃玛神殿入口打山洞蝙蝠找闪电石。'}
         setupTeacherNag(uid)
 
         -- lightLine2, 山洞蝙蝠 at the 沃玛神殿 entrances once the robe is coated
@@ -225,7 +225,7 @@ setQuestFSMTable(
 
     -- [525], the stone is in your pack
     quest_got_stone = function(uid, args)
-        setQuestDesp{uid=uid, '拿到闪电石了，回去交给霹雳尊者。'}
+        quest.setQuestDesp{uid=uid, '拿到闪电石了，回去交给霹雳尊者。'}
 
         -- and the [525] branch
         mondrop.addDropTrigger(uid,
@@ -237,9 +237,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -292,7 +292,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_lightline, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

@@ -16,18 +16,18 @@ local merchantList =
     '太俊_1',
 }
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- [258]
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, '将苏百花所在的地方告诉洪气霖，他送你制魔宝玉以表谢意。'}
+        quest.setQuestDesp{uid=uid, '将苏百花所在的地方告诉洪气霖，他送你制魔宝玉以表谢意。'}
     end,
 
     [SYS_ENTER] = function(uid, args)
         for _, merchant in ipairs(merchantList) do
-            setupNPCQuestBehavior('比奇县_0', merchant, uid,
+            quest.setupNPCQuestBehavior('比奇县_0', merchant, uid,
             [[
-                return getUID(), getQuestName()
+                return getUID(), quest.getQuestName()
             ]],
             [[
                 local questUID, questName = ...
@@ -61,10 +61,10 @@ setQuestFSMTable(
     end,
 
     quest_ask_jewelry = function(uid, args)
-        setQuestDesp{uid=uid, '听比奇商人的话，去找首饰店恩实。'}
-        setupNPCQuestBehavior('比奇县_0', '恩实_1', uid,
+        quest.setQuestDesp{uid=uid, '听比奇商人的话，去找首饰店恩实。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '恩实_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -108,10 +108,10 @@ setQuestFSMTable(
     end,
 
     quest_ask_wife = function(uid, args)
-        setQuestDesp{uid=uid, '从恩实那里听到了苏百花的故事，去找服饰店苏百花。'}
-        setupNPCQuestBehavior('比奇县_0', '洪气霖_1', uid,
+        quest.setQuestDesp{uid=uid, '从恩实那里听到了苏百花的故事，去找服饰店苏百花。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '洪气霖_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -127,9 +127,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '苏百花_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '苏百花_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -192,10 +192,10 @@ setQuestFSMTable(
     end,
 
     quest_ask_husband = function(uid, args)
-        setQuestDesp{uid=uid, '与苏百花进行谈话，看来洪气霖找的人就是她了，快去告诉洪气霖。'}
-        setupNPCQuestBehavior('比奇县_0', '洪气霖_1', uid,
+        quest.setQuestDesp{uid=uid, '与苏百花进行谈话，看来洪气霖找的人就是她了，快去告诉洪气霖。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '洪气霖_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -256,9 +256,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '苏百花_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '苏百花_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -277,7 +277,7 @@ setQuestFSMTable(
 })
 
 for _, merchant in ipairs(merchantList) do
-    uidRemoteCall(getNPCharUID('比奇县_0', merchant), getUID(), getQuestName(),
+    uidRemoteCall(quest.getNPCharUID('比奇县_0', merchant), getUID(), quest.getQuestName(),
     [[
         local questUID, questName = ...
         npchar.setQuestHandler(questName,
@@ -297,7 +297,7 @@ for _, merchant in ipairs(merchantList) do
                 api.quest.setState(questUID, {uid=uid, from=SYS_LUANIL, state=SYS_ENTER, exitargs=table.pack(getUID(), uid, questName), exitfunc=
                 [=[
                     local npcUID, playerUID, questName = ...
-                    runNPCEventHandler(npcUID, playerUID, {SYS_EPUID, questName}, SYS_ENTER)
+                    quest.runNPCEventHandler(npcUID, playerUID, {SYS_EPUID, questName}, SYS_ENTER)
                 ]=]})
             end,
         })

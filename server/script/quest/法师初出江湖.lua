@@ -10,20 +10,20 @@
 --     wizardbase_11 thanks the player for helping 许氏 on the level 6 route, which skips the errands
 --     001.txt has no entry for flags 102-105, 131, 163 and 164, the journal texts here are new
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, '把古籍交给了王大人，得到了辛苦费和青铜头盔。'}
+        quest.setQuestDesp{uid=uid, '把古籍交给了王大人，得到了辛苦费和青铜头盔。'}
     end,
 
     -- [102]
     [SYS_ENTER] = function(uid, value)
-        setQuestDesp{uid=uid, '按照南宫小姐的嘱托，去找许氏（228，194）。'}
+        quest.setQuestDesp{uid=uid, '按照南宫小姐的嘱托，去找许氏（228，194）。'}
 
         -- @Sulsa_GO_BUCHER, while the errands run
-        setupNPCQuestBehavior('银杏山谷_02', '南宫小姐_1', uid,
+        quest.setupNPCQuestBehavior('银杏山谷_02', '南宫小姐_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -48,9 +48,9 @@ setQuestFSMTable(
         ]])
 
         -- @Sulsa_DQ_START
-        setupNPCQuestBehavior('银杏山谷_02', '许氏_1', uid,
+        quest.setupNPCQuestBehavior('银杏山谷_02', '许氏_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -96,12 +96,12 @@ setQuestFSMTable(
 
     -- [103]
     quest_deliver_parcel = function(uid, value)
-        setQuestDesp{uid=uid, '把肉汤交给铁匠师傅（284，197）。'}
+        quest.setQuestDesp{uid=uid, '把肉汤交给铁匠师傅（284，197）。'}
 
         -- @Sulsa_GO_KIM
-        setupNPCQuestBehavior('银杏山谷_02', '许氏_1', uid,
+        quest.setupNPCQuestBehavior('银杏山谷_02', '许氏_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -126,9 +126,9 @@ setQuestFSMTable(
         ]])
 
         -- @Sulsa_TAKE_GOGIGUK
-        setupNPCQuestBehavior('银杏山谷_02', '铁匠师傅_1', uid,
+        quest.setupNPCQuestBehavior('银杏山谷_02', '铁匠师傅_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -168,12 +168,12 @@ setQuestFSMTable(
 
     -- [163]
     quest_request_material = function(uid, value)
-        setQuestDesp{uid=uid, '送完东西了，回去找许氏（228，194）。'}
+        quest.setQuestDesp{uid=uid, '送完东西了，回去找许氏（228，194）。'}
 
         -- @Sulsa_RETURN_HO
-        setupNPCQuestBehavior('银杏山谷_02', '铁匠师傅_1', uid,
+        quest.setupNPCQuestBehavior('银杏山谷_02', '铁匠师傅_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -198,9 +198,9 @@ setQuestFSMTable(
         ]])
 
         -- @Sulsa_SEARCH_GOGI
-        setupNPCQuestBehavior('银杏山谷_02', '许氏_1', uid,
+        quest.setupNPCQuestBehavior('银杏山谷_02', '许氏_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -256,15 +256,15 @@ setQuestFSMTable(
 
     -- [104]
     quest_collect_material = function(uid, value)
-        setQuestDesp{uid=uid, '给许氏带去质量4以上的鸡肉。'}
+        quest.setQuestDesp{uid=uid, '给许氏带去质量4以上的鸡肉。'}
 
         -- legacy 铁匠师傅 talks about the shop at [163] only
-        clearNPCQuestBehavior('银杏山谷_02', '铁匠师傅_1', uid)
+        quest.clearNPCQuestBehavior('银杏山谷_02', '铁匠师傅_1', uid)
 
         -- @Sulsa_MQ_COMPLETE
-        setupNPCQuestBehavior('银杏山谷_02', '许氏_1', uid,
+        quest.setupNPCQuestBehavior('银杏山谷_02', '许氏_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -312,12 +312,12 @@ setQuestFSMTable(
 
     -- [105]
     quest_prepare_to_wang = function(uid, value)
-        setQuestDesp{uid=uid, '完成了许氏的委托，修炼到6级后找南宫小姐领取新的任务。'}
+        quest.setQuestDesp{uid=uid, '完成了许氏的委托，修炼到6级后找南宫小姐领取新的任务。'}
 
         -- 01Meet_Eunhang-02 NPC_Main_0_5
-        setupNPCQuestBehavior('银杏山谷_02', '许氏_1', uid,
+        quest.setupNPCQuestBehavior('银杏山谷_02', '许氏_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -334,9 +334,9 @@ setQuestFSMTable(
         ]])
 
         -- @Sulsa_CQ_START1
-        setupNPCQuestBehavior('银杏山谷_02', '南宫小姐_1', uid,
+        quest.setupNPCQuestBehavior('银杏山谷_02', '南宫小姐_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -398,15 +398,15 @@ setQuestFSMTable(
 
     -- [131]
     quest_deliver_book = function(uid, value)
-        setQuestDesp{uid=uid, '把古籍交给比奇县王大人（389，396），并去拜访霹雳尊者（265，145）。'}
+        quest.setQuestDesp{uid=uid, '把古籍交给比奇县王大人（389，396），并去拜访霹雳尊者（265，145）。'}
 
         -- reset [102] 28 takes 许氏 back to plain trade
-        clearNPCQuestBehavior('银杏山谷_02', '许氏_1', uid)
+        quest.clearNPCQuestBehavior('银杏山谷_02', '许氏_1', uid)
 
         -- @Sulsa_GO_WANG
-        setupNPCQuestBehavior('银杏山谷_02', '南宫小姐_1', uid,
+        quest.setupNPCQuestBehavior('银杏山谷_02', '南宫小姐_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -429,9 +429,9 @@ setQuestFSMTable(
         ]])
 
         -- @Sulsa_CQ_COMPLETE
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -500,7 +500,7 @@ setQuestFSMTable(
 })
 
 -- @Sulsa_MQ_START
-uidRemoteCall(getNPCharUID('银杏山谷_02', '南宫小姐_1'), getUID(), getQuestName(),
+uidRemoteCall(quest.getNPCharUID('银杏山谷_02', '南宫小姐_1'), getUID(), quest.getQuestName(),
 [[
     local questUID, questName = ...
     local questPath = {SYS_EPQST, questName}

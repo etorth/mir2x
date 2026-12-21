@@ -46,11 +46,11 @@ _G.pearlMaps =
     '南部矿山2层_D452',
 }
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- set [509], off to the 飞天废矿
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '清明子要一颗灵珠，去飞天废矿打魔法僵尸弄一颗回来。'}
+        quest.setQuestDesp{uid=uid, '清明子要一颗灵珠，去飞天废矿打魔法僵尸弄一颗回来。'}
 
         -- MonQuest/hangma.txt, one kill in ten while [509] is set
         mondrop.addDropTrigger(uid,
@@ -66,9 +66,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -97,11 +97,11 @@ setQuestFSMTable(
 
     -- [510], the pearl is in your pack
     quest_got_pearl = function(uid, args)
-        setQuestDesp{uid=uid, '拿到灵珠了，回本馆交给清明子。'}
+        quest.setQuestDesp{uid=uid, '拿到灵珠了，回本馆交给清明子。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -146,11 +146,11 @@ setQuestFSMTable(
 
     -- [511]. @mugong_hangma_getring_next1 turns you away while the potion is still in your pack
     quest_got_potion = function(uid, args)
-        setQuestDesp{uid=uid, '喝掉清明子给的无名药，然后回去找他。'}
+        quest.setQuestDesp{uid=uid, '喝掉清明子给的无名药，然后回去找他。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -195,7 +195,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_hangma, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

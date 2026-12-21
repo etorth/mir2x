@@ -15,14 +15,14 @@ _G.mijiName  = '治愈术（秘籍）'
 _G.teacherMap = '本馆_1_002'
 _G.teacherNPC = '清明子_1'
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, ''}
+        quest.setQuestDesp{uid=uid, ''}
     end,
 })
 
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName, bookName, mijiName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName, bookName, mijiName,
 [[
     local questUID, questName, minQuestLevel, magicName, bookName, mijiName = ...
     local questPath = {SYS_EPQST, questName}

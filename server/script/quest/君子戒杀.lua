@@ -1,4 +1,4 @@
-addQuestTrigger(SYS_ON_KILL, function(playerUID, monsterUID)
+quest.addQuestTrigger(SYS_ON_KILL, function(playerUID, monsterUID)
     uidRemoteCall(playerUID, monsterUID,
     [[
         local monsterUID = ...

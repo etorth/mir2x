@@ -168,36 +168,36 @@ local function stockFork(mapUID, fork, filler)
 end
 
 local function forkUID(uid, index)
-    return getQuestRuntimeVar(uid, 'forkMapUID' .. index)
+    return quest.getQuestRuntimeVar(uid, 'forkMapUID' .. index)
 end
 
 local function closeTrial(uid)
-    local timer = getQuestRuntimeVar(uid, 'trialTimer')
+    local timer = quest.getQuestRuntimeVar(uid, 'trialTimer')
     if timer then
-        setQuestRuntimeVar(uid, 'trialTimer', nil)
+        quest.setQuestRuntimeVar(uid, 'trialTimer', nil)
         closeThread(timer)
     end
 
     for index = #forks, 1, -1 do
-        setQuestRuntimeVar(uid, 'forkBlockers' .. index, nil)
+        quest.setQuestRuntimeVar(uid, 'forkBlockers' .. index, nil)
         local mapUID = forkUID(uid, index)
         if mapUID then
-            setQuestRuntimeVar(uid, 'forkMapUID' .. index, nil)
+            quest.setQuestRuntimeVar(uid, 'forkMapUID' .. index, nil)
             quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
         end
     end
 
-    dbSetQuestVar(uid, 'forkPath', nil)
+    quest.dbSetQuestVar(uid, 'forkPath', nil)
 end
 
 local function renewTrialTimer(uid)
-    local timer = getQuestRuntimeVar(uid, 'trialTimer')
+    local timer = quest.getQuestRuntimeVar(uid, 'trialTimer')
     if timer then
         closeThread(timer)
     end
-    setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
+    quest.setQuestRuntimeVar(uid, 'trialTimer', quest.runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
-        if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
+        if quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
             api.player.postString(uid, '时间到了，你被送出了训练场。')
         end
     end))
@@ -205,13 +205,13 @@ end
 
 -- @mugong_fly_restart0 onwards: wipe every fork and put them back the way they were
 local function restockForks(uid)
-    dbSetQuestVar(uid, 'forkPath', nil)
+    quest.dbSetQuestVar(uid, 'forkPath', nil)
 
     for index, fork in ipairs(forks) do
         local mapUID = forkUID(uid, index)
         if mapUID then
             uidRemoteCall(mapUID, [[ servermap.clearMonster() ]])
-            setQuestRuntimeVar(uid, 'forkBlockers' .. index, stockFork(mapUID, fork, fork.refill or fork.filler))
+            quest.setQuestRuntimeVar(uid, 'forkBlockers' .. index, stockFork(mapUID, fork, fork.refill or fork.filler))
         end
     end
 end
@@ -227,22 +227,22 @@ local function enterTrial(uid)
                 quest.closeInstanceMap(openUID, exitMap, exitX, exitY)
             end
             api.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
-            setQuestState{uid = uid, state = 'quest_ready'}
+            quest.setQuestState{uid = uid, state = 'quest_ready'}
             return
         end
 
         uidList[index] = mapUID
-        setQuestRuntimeVar(uid, 'forkMapUID' .. index, mapUID)
-        setQuestRuntimeVar(uid, 'forkBlockers' .. index, stockFork(mapUID, fork, fork.filler))
+        quest.setQuestRuntimeVar(uid, 'forkMapUID' .. index, mapUID)
+        quest.setQuestRuntimeVar(uid, 'forkBlockers' .. index, stockFork(mapUID, fork, fork.filler))
     end
 
-    dbSetQuestVar(uid, 'forkPath', nil)
+    quest.dbSetQuestVar(uid, 'forkPath', nil)
 
     -- TimeRecall 10
     renewTrialTimer(uid)
 
     api.player.spaceMove(uid, uidList[1], forkX, forkY)
-    setQuestState{uid = uid, state = 'quest_in_trial'}
+    quest.setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
 local function pathMatches(path)
@@ -263,8 +263,8 @@ local function pathMatches(path)
 end
 
 -- the ten QMteleportNL/NR hooks: which blocker died says which way you went
-addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
-    if dbGetQuestState(uid) ~= 'quest_in_trial' then
+quest.addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
+    if quest.dbGetQuestState(uid) ~= 'quest_in_trial' then
         return
     end
 
@@ -275,11 +275,11 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
         return
     end
 
-    local path = dbGetQuestVar(uid, 'forkPath') or {}
+    local path = quest.dbGetQuestVar(uid, 'forkPath') or {}
     local finalChosen = #path == #forks
     local index = math.min(#path + 1, #forks)
 
-    local blockers = getQuestRuntimeVar(uid, 'forkBlockers' .. index)
+    local blockers = quest.getQuestRuntimeVar(uid, 'forkBlockers' .. index)
     if not (blockers and blockers[monsterUID]) then
         return
     end
@@ -287,7 +287,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     -- [513]/[514] record the first kill; either side's second kill checks the path.
     if #path < #forks then
         path[index] = side
-        dbSetQuestVar(uid, 'forkPath', path)
+        quest.dbSetQuestVar(uid, 'forkPath', path)
         api.player.postString(uid, pickLines[index][(side == 'L') and 1 or 2])
     end
 
@@ -307,7 +307,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     -- @MapQuest_fly_check1, the whole path judged at once
     -- the remote call above yields, the run can have ended meanwhile, i.e. by the clock
     if pathMatches(path) then
-        if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'} then
+        if quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'} then
             api.player.postString(uid, '（不知道为什么好像可以成功<t wrap="0">···</t>嘿嘿）')
         end
         return
@@ -325,17 +325,17 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
 end)
 
 local function abandonTrial(uid)
-    setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
+    quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
 end
 
-addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
-addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
-addQuestTrigger(SYS_ON_DIE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_DIE, abandonTrial)
 
 -- @mugong_fly_next2 onwards, which is where the [504] branch of @mugong_fly jumps straight to
 local function setupTeacher(uid)
-    setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
-    string.format([[ return getUID(), getQuestName(), %s ]], asInitString(hints)),
+    quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+    string.format([[ return getUID(), quest.getQuestName(), %s ]], asInitString(hints)),
     [[
         local questUID, questName, hints = ...
         local questPath = {SYS_EPUID, questName}
@@ -436,16 +436,16 @@ local function setupTeacher(uid)
     ]])
 end
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- set [504]
     [SYS_ENTER] = function(uid, args)
-        setQuestState{uid = uid, state = 'quest_ready'}
+        quest.setQuestState{uid = uid, state = 'quest_ready'}
     end,
 
     quest_ready = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '霹雳尊者可以送你去岔路考场，跟他说一声就行。'}
+        quest.setQuestDesp{uid=uid, '霹雳尊者可以送你去岔路考场，跟他说一声就行。'}
         setupTeacher(uid)
     end,
 
@@ -454,17 +454,17 @@ setQuestFSMTable(
     end,
 
     quest_in_trial = function(uid, args)
-        setQuestDesp{uid=uid, '在考场里连过五个岔路口，%d 分钟。走错一次就要从头再来。', trialMinutes}
+        quest.setQuestDesp{uid=uid, '在考场里连过五个岔路口，%d 分钟。走错一次就要从头再来。', trialMinutes}
     end,
 
     -- [515]
     quest_trial_passed = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '走对了整条路，回去找霹雳尊者领瞬息移动秘籍。'}
+        quest.setQuestDesp{uid=uid, '走对了整条路，回去找霹雳尊者领瞬息移动秘籍。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -496,7 +496,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_fly, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

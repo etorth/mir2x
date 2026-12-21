@@ -67,9 +67,9 @@ _G.mineZombies =
 
 -- @mugong_Upac_next6, the same nudge from both the [515] branch and the end of the briefing
 local function setupMineNag(uid)
-    setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+    quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
     [[
-        return getQuestName()
+        return quest.getQuestName()
     ]],
     [[
         local questName = ...
@@ -102,11 +102,11 @@ local function setupMineNag(uid)
     ]])
 end
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- SET [515], off to the 比奇废矿
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '去比奇废矿打僵尸，捡到神圣战甲术书就会被带进秘密房间，在那里找起爆石。'}
+        quest.setQuestDesp{uid=uid, '去比奇废矿打僵尸，捡到神圣战甲术书就会被带进秘密房间，在那里找起爆石。'}
         setupMineNag(uid)
 
         -- deaji1, one zombie in fifty anywhere in the mine. the book is the key to the room
@@ -126,7 +126,7 @@ setQuestFSMTable(
 
     -- the book dropped and pulled you into the hidden room
     quest_in_secret_room = function(uid, args)
-        setQuestDesp{uid=uid, '在秘密房间里打尸王，拿到起爆石。'}
+        quest.setQuestDesp{uid=uid, '在秘密房间里打尸王，拿到起爆石。'}
         setupMineNag(uid)
 
         -- deaji2, one 尸王 in ten has the stone
@@ -146,7 +146,7 @@ setQuestFSMTable(
 
     -- [516], the stone is in your pack
     quest_got_stone = function(uid, args)
-        setQuestDesp{uid=uid, '拿到起爆石了，回本馆交给清明子。'}
+        quest.setQuestDesp{uid=uid, '拿到起爆石了，回本馆交给清明子。'}
 
         -- the [516] branch of deaji2, which just shows you the door
         mondrop.addDropTrigger(uid,
@@ -158,9 +158,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -223,7 +223,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_Upac, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

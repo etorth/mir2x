@@ -29,18 +29,18 @@ _G.lairY      = 11
 local mondrop   = require('quest.include.mondrop')
 local npcbattle = require('quest.include.npcbattle')
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, '署箭想利用不死牌修炼不老不死之魔法的阴谋告以失败，但是他的贪婪和野心伤害到了很多人。'}
+        quest.setQuestDesp{uid=uid, '署箭想利用不死牌修炼不老不死之魔法的阴谋告以失败，但是他的贪婪和野心伤害到了很多人。'}
     end,
     -- the 城主 has just found the 不死牌 missing
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '不死牌被盗，比奇城城主要你去道馆找执客院住持书堂玄震道士打听盗贼的下落。'}
+        quest.setQuestDesp{uid=uid, '不死牌被盗，比奇城城主要你去道馆找执客院住持书堂玄震道士打听盗贼的下落。'}
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -61,9 +61,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -127,11 +127,11 @@ setQuestFSMTable(
 
     -- name in hand, the 城主 has a sighting
     quest_report_thief = function(uid, args)
-        setQuestDesp{uid=uid, '道馆说盗贼是被逐出师门的堕落道士署箭，回去禀报比奇城城主。'}
+        quest.setQuestDesp{uid=uid, '道馆说盗贼是被逐出师门的堕落道士署箭，回去禀报比奇城城主。'}
 
-        setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -148,9 +148,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -213,11 +213,11 @@ setQuestFSMTable(
 
     -- first meeting, he sets his试作品 on you rather than fight
     quest_hunt_taoist = function(uid, args)
-        setQuestDesp{uid=uid, '去半兽洞穴3层的连接通路2层(63:72)找出堕落道士署箭。'}
+        quest.setQuestDesp{uid=uid, '去半兽洞穴3层的连接通路2层(63:72)找出堕落道士署箭。'}
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -238,9 +238,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior(tunnelMap, '署箭_1', uid,
+        quest.setupNPCQuestBehavior(tunnelMap, '署箭_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -286,7 +286,7 @@ setQuestFSMTable(
 
     -- he stops answering and a 僧侣僵尸 comes at you
     quest_fight_zombie = function(uid, args)
-        setQuestDesp{uid=uid, '署箭放出了他研究出来的僵尸，打倒它！'}
+        quest.setQuestDesp{uid=uid, '署箭放出了他研究出来的僵尸，打倒它！'}
 
         npcbattle.turnHostile
         {
@@ -312,11 +312,11 @@ setQuestFSMTable(
 
     -- beaten, he finds you interesting enough to talk to again, then slips away
     quest_taoist_fled = function(uid, args)
-        setQuestDesp{uid=uid, '打倒了署箭的僵尸，再去和他说话。'}
+        quest.setQuestDesp{uid=uid, '打倒了署箭的僵尸，再去和他说话。'}
 
-        setupNPCQuestBehavior(tunnelMap, '署箭_1', uid,
+        quest.setupNPCQuestBehavior(tunnelMap, '署箭_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -355,11 +355,11 @@ setQuestFSMTable(
 
     -- the 城主 has worse news: the mine is overrun by the same things
     quest_report_mine = function(uid, args)
-        setQuestDesp{uid=uid, '署箭又跑了，回比奇省内城向比奇城城主复命。'}
+        quest.setQuestDesp{uid=uid, '署箭又跑了，回比奇省内城向比奇城城主复命。'}
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -433,11 +433,11 @@ setQuestFSMTable(
 
     -- second meeting, deep in the ruined mine
     quest_search_mine = function(uid, args)
-        setQuestDesp{uid=uid, '矿山已被僵尸占据，去废矿矿山地下2层深处找出署箭。'}
+        quest.setQuestDesp{uid=uid, '矿山已被僵尸占据，去废矿矿山地下2层深处找出署箭。'}
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -458,9 +458,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior(lairMap, '署箭_1', uid,
+        quest.setupNPCQuestBehavior(lairMap, '署箭_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -501,7 +501,7 @@ setQuestFSMTable(
 
     -- the 僵尸王 he has been bragging about
     quest_fight_king = function(uid, args)
-        setQuestDesp{uid=uid, '署箭放出了他新造的僵尸王，打倒它！'}
+        quest.setQuestDesp{uid=uid, '署箭放出了他新造的僵尸王，打倒它！'}
 
         npcbattle.turnHostile
         {
@@ -527,11 +527,11 @@ setQuestFSMTable(
 
     -- he shrugs it off and leaves again
     quest_king_dead = function(uid, args)
-        setQuestDesp{uid=uid, '打倒了僵尸王，再去和署箭说话。'}
+        quest.setQuestDesp{uid=uid, '打倒了僵尸王，再去和署箭说话。'}
 
-        setupNPCQuestBehavior(lairMap, '署箭_1', uid,
+        quest.setupNPCQuestBehavior(lairMap, '署箭_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -567,11 +567,11 @@ setQuestFSMTable(
 
     -- report the 僵尸王, the 城主 wants the 道馆 told
     quest_report_king = function(uid, args)
-        setQuestDesp{uid=uid, '署箭又逃走了，回比奇省内城向比奇城城主复命。'}
+        quest.setQuestDesp{uid=uid, '署箭又逃走了，回比奇省内城向比奇城城主复命。'}
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -631,11 +631,11 @@ setQuestFSMTable(
 
     -- pass the word to 书堂玄震
     quest_tell_temple = function(uid, args)
-        setQuestDesp{uid=uid, '把比奇城城主的话转告给道馆的书堂玄震道士。'}
+        quest.setQuestDesp{uid=uid, '把比奇城城主的话转告给道馆的书堂玄震道士。'}
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -652,9 +652,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -687,11 +687,11 @@ setQuestFSMTable(
 
     -- the 城主 pays for the work so far, then word comes from 毒蛇山谷
     quest_temple_pledge = function(uid, args)
-        setQuestDesp{uid=uid, '道馆答应全力协助，回比奇省内城向比奇城城主复命。'}
+        quest.setQuestDesp{uid=uid, '道馆答应全力协助，回比奇省内城向比奇城城主复命。'}
 
-        setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -708,9 +708,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -763,11 +763,11 @@ setQuestFSMTable(
 
     -- the old miner saw where they came from
     quest_find_lair = function(uid, args)
-        setQuestDesp{uid=uid, '毒蛇山谷的矿山又出现了僵尸，去找蛇谷老矿夫打听。'}
+        quest.setQuestDesp{uid=uid, '毒蛇山谷的矿山又出现了僵尸，去找蛇谷老矿夫打听。'}
 
-        setupNPCQuestBehavior('毒蛇山谷_2', '蛇谷老矿夫_1', uid,
+        quest.setupNPCQuestBehavior('毒蛇山谷_2', '蛇谷老矿夫_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -825,11 +825,11 @@ setQuestFSMTable(
 
     -- the lair is sealed, the 城主 sends you back to the 道馆
     quest_report_lair = function(uid, args)
-        setQuestDesp{uid=uid, '打听到了署箭的藏身之所，回去禀报比奇城城主。'}
+        quest.setQuestDesp{uid=uid, '打听到了署箭的藏身之所，回去禀报比奇城城主。'}
 
-        setupNPCQuestBehavior('毒蛇山谷_2', '蛇谷老矿夫_1', uid,
+        quest.setupNPCQuestBehavior('毒蛇山谷_2', '蛇谷老矿夫_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -846,9 +846,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -884,11 +884,11 @@ setQuestFSMTable(
 
     -- the charm needs two kinds of bone
     quest_ask_seal = function(uid, args)
-        setQuestDesp{uid=uid, '署箭的藏身之所被困魔咒封住，去问书堂玄震道士有没有破解的方法。'}
+        quest.setQuestDesp{uid=uid, '署箭的藏身之所被困魔咒封住，去问书堂玄震道士有没有破解的方法。'}
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -905,9 +905,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -948,7 +948,7 @@ setQuestFSMTable(
 
     -- the bones come off the two zombies that stay dead
     quest_collect_bones = function(uid, args)
-        setQuestDesp{uid=uid, '去矿山猎杀僧侣僵尸和雷电僵尸，取得僧侣僵尸骨和雷电僵尸骨。'}
+        quest.setQuestDesp{uid=uid, '去矿山猎杀僧侣僵尸和雷电僵尸，取得僧侣僵尸骨和雷电僵尸骨。'}
 
         -- the two zombies that stay dead are the ones carrying usable bones, two independent
         -- drops so collecting one bone can never remove the chance to collect the other
@@ -974,9 +974,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1038,11 +1038,11 @@ setQuestFSMTable(
 
     -- the charm opens the lair, and this time he has nothing left to hide behind
     quest_final_fight = function(uid, args)
-        setQuestDesp{uid=uid, '带着毁灭护身符去废矿矿山地下2层，了结署箭。'}
+        quest.setQuestDesp{uid=uid, '带着毁灭护身符去废矿矿山地下2层，了结署箭。'}
 
-        setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1063,9 +1063,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -1086,9 +1086,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior(lairMap, '署箭_1', uid,
+        quest.setupNPCQuestBehavior(lairMap, '署箭_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1125,7 +1125,7 @@ setQuestFSMTable(
 
     -- his last creations, and the 不死牌 comes off the corpse
     quest_kill_taoist = function(uid, args)
-        setQuestDesp{uid=uid, '署箭放出了他最后的怪物，打倒它们夺回不死牌！'}
+        quest.setQuestDesp{uid=uid, '署箭放出了他最后的怪物，打倒它们夺回不死牌！'}
 
         npcbattle.turnHostile
         {
@@ -1153,11 +1153,11 @@ setQuestFSMTable(
 
     -- carry it back to the 衙门 one last time
     quest_return_token = function(uid, args)
-        setQuestDesp{uid=uid, '夺回了不死牌，回比奇省内城交给比奇城城主。'}
+        quest.setQuestDesp{uid=uid, '夺回了不死牌，回比奇省内城交给比奇城城主。'}
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1216,7 +1216,7 @@ setQuestFSMTable(
     end,
 })
 
-uidRemoteCall(getNPCharUID('比奇县_0', '比奇城城主_1'), getUID(), getQuestName(), minQuestLevel, prequestName,
+uidRemoteCall(quest.getNPCharUID('比奇县_0', '比奇城城主_1'), getUID(), quest.getQuestName(), minQuestLevel, prequestName,
 [[
     local questUID, questName, minQuestLevel, prequestName = ...
     local questPath = {SYS_EPQST, questName}

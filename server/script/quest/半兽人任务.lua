@@ -24,7 +24,7 @@ local mondrop = require('quest.include.mondrop')
 -- pass the state the player is allowed to walk in on and bounce off, that first bounce is
 -- what tells them there is a sealed room at all
 local function setupSealedRoom(uid, discoverState)
-    setupMapUIDGridTrigger{uid = uid, name = 'sealedRoom', map = sealedRoomMap, x = sealedRoomX, y = sealedRoomY,
+    quest.setupMapUIDGridTrigger{uid = uid, name = 'sealedRoom', map = sealedRoomMap, x = sealedRoomX, y = sealedRoomY,
     argstr = string.format([[ return %s, getUID() ]], discoverState and ('"' .. discoverState .. '"') or 'nil'),
     code = [[
         local discoverState, questUID = ...
@@ -44,19 +44,19 @@ local function setupSealedRoom(uid, discoverState)
     ]]}
 end
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, '不死牌的事情看来可以告一段落了。'}
+        quest.setQuestDesp{uid=uid, '不死牌的事情看来可以告一段落了。'}
     end,
     -- go and look, the point of this stage is to walk into the sealed door
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '接受了比奇城城主的委托，去半兽洞穴(65:174)1层附近(303:65)调查半兽人的异常征兆。'}
+        quest.setQuestDesp{uid=uid, '接受了比奇城城主的委托，去半兽洞穴(65:174)1层附近(303:65)调查半兽人的异常征兆。'}
         setupSealedRoom(uid, SYS_ENTER)
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -80,12 +80,12 @@ setQuestFSMTable(
 
     -- the door is sealed, only 云发 can read that kind of magic and he has gone missing
     quest_locked_room = function(uid, args)
-        setQuestDesp{uid=uid, '半兽洞穴里有间被魔法锁住的屋子，去边境城市找精通此道的学者云发吧。'}
+        quest.setQuestDesp{uid=uid, '半兽洞穴里有间被魔法锁住的屋子，去边境城市找精通此道的学者云发吧。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -116,9 +116,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -154,12 +154,12 @@ setQuestFSMTable(
 
     -- 云发 is stuck in 天然洞穴2层 without his bodyguard
     quest_find_scholar = function(uid, args)
-        setQuestDesp{uid=uid, '答应智善去天然洞穴找回她的丈夫云发。'}
+        quest.setQuestDesp{uid=uid, '答应智善去天然洞穴找回她的丈夫云发。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -181,9 +181,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('天然洞穴2层_D012_001', '云发_1', uid,
+        quest.setupNPCQuestBehavior('天然洞穴2层_D012_001', '云发_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -228,12 +228,12 @@ setQuestFSMTable(
 
     -- the bodyguard 嘉登 is still combing the caves for him
     quest_find_guard = function(uid, args)
-        setQuestDesp{uid=uid, '云发要你去半兽天然洞穴找他失散的护卫武士嘉登。'}
+        quest.setQuestDesp{uid=uid, '云发要你去半兽天然洞穴找他失散的护卫武士嘉登。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -256,9 +256,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('天然洞穴2层_D012_001', '云发_1', uid,
+        quest.setupNPCQuestBehavior('天然洞穴2层_D012_001', '云发_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -280,9 +280,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('半兽天然洞穴_E002', '嘉登_1', uid,
+        quest.setupNPCQuestBehavior('半兽天然洞穴_E002', '嘉登_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -323,12 +323,12 @@ setQuestFSMTable(
 
     -- reunited under 嘉登's guard, 云发 can finally look at the seal
     quest_scholar_safe = function(uid, args)
-        setQuestDesp{uid=uid, '嘉登已经把云发接到安全的地方，去找云发问问那间被魔法锁住的屋子。'}
+        quest.setQuestDesp{uid=uid, '嘉登已经把云发接到安全的地方，去找云发问问那间被魔法锁住的屋子。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -350,9 +350,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('半兽天然洞穴_E002', '嘉登_1', uid,
+        quest.setupNPCQuestBehavior('半兽天然洞穴_E002', '嘉登_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -369,9 +369,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('半兽天然洞穴_E002_001', '云发_1', uid,
+        quest.setupNPCQuestBehavior('半兽天然洞穴_E002_001', '云发_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -408,12 +408,12 @@ setQuestFSMTable(
 
     -- the key is on the 半兽人 themselves, 城主 sends you to the camp by the caves
     quest_ask_key = function(uid, args)
-        setQuestDesp{uid=uid, '云发说进屋子要一把特别的钥匙，去问比奇城城主半兽人最近的异常征兆。'}
+        quest.setQuestDesp{uid=uid, '云发说进屋子要一把特别的钥匙，去问比奇城城主半兽人最近的异常征兆。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('半兽天然洞穴_E002_001', '云发_1', uid,
+        quest.setupNPCQuestBehavior('半兽天然洞穴_E002_001', '云发_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -434,9 +434,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -472,12 +472,12 @@ setQuestFSMTable(
 
     -- 华玉 has nothing yet, but 王铁匠 next door has lost his hammer to them
     quest_meet_smith = function(uid, args)
-        setQuestDesp{uid=uid, '比奇城城主让你去道馆一带找华玉打听半兽人的线索。'}
+        quest.setQuestDesp{uid=uid, '比奇城城主让你去道馆一带找华玉打听半兽人的线索。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('道馆_1', '华玉_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '华玉_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -514,7 +514,7 @@ setQuestFSMTable(
 
     -- the hammer is on one of the 半兽人
     quest_find_hammer = function(uid, args)
-        setQuestDesp{uid=uid, '王铁匠的铁锤被半兽人抢走了，去猎杀半兽洞穴的半兽人把铁锤找回来吧。'}
+        quest.setQuestDesp{uid=uid, '王铁匠的铁锤被半兽人抢走了，去猎杀半兽洞穴的半兽人把铁锤找回来吧。'}
         setupSealedRoom(uid, nil)
 
         -- the whole trail of quest items, none of them are in the ordinary monster drop table
@@ -529,9 +529,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior('道馆_1', '华玉_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '华玉_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -552,9 +552,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('道馆_1', '王铁匠_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '王铁匠_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -595,12 +595,12 @@ setQuestFSMTable(
 
     -- hand the hammer back, 王铁匠 pays with what little he has left
     quest_got_hammer = function(uid, args)
-        setQuestDesp{uid=uid, '找回了王铁匠的铁锤，快给他送回去吧。'}
+        quest.setQuestDesp{uid=uid, '找回了王铁匠的铁锤，快给他送回去吧。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('道馆_1', '王铁匠_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '王铁匠_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -647,12 +647,12 @@ setQuestFSMTable(
 
     -- now 华玉 remembers the horn round a 半兽战士's neck
     quest_find_horn = function(uid, args)
-        setQuestDesp{uid=uid, '帮了王铁匠之后，再去问问华玉半兽人身上那件奇怪的东西。'}
+        quest.setQuestDesp{uid=uid, '帮了王铁匠之后，再去问问华玉半兽人身上那件奇怪的东西。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('道馆_1', '华玉_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '华玉_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -688,7 +688,7 @@ setQuestFSMTable(
 
     -- the horn comes off a 半兽战士
     quest_hunt_horn = function(uid, args)
-        setQuestDesp{uid=uid, '猎杀半兽战士，夺取它们脖子上那个奇怪的角笛。'}
+        quest.setQuestDesp{uid=uid, '猎杀半兽战士，夺取它们脖子上那个奇怪的角笛。'}
         setupSealedRoom(uid, nil)
 
         mondrop.addDropTrigger(uid,
@@ -702,9 +702,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior('道馆_1', '华玉_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '华玉_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -725,9 +725,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -744,9 +744,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -763,9 +763,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('半兽天然洞穴_E002_001', '云发_1', uid,
+        quest.setupNPCQuestBehavior('半兽天然洞穴_E002_001', '云发_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -785,7 +785,7 @@ setQuestFSMTable(
 
     -- with the horn the seal opens, and the 半兽勇士 is waiting behind it
     quest_hunt_warrior = function(uid, args)
-        setQuestDesp{uid=uid, '拿到了角笛，带着它去半兽洞穴1层(303:65)打开那间屋子，除掉半兽勇士。'}
+        quest.setQuestDesp{uid=uid, '拿到了角笛，带着它去半兽洞穴1层(303:65)打开那间屋子，除掉半兽勇士。'}
         setupSealedRoom(uid, nil)
 
         -- the horn is what got you into the sealed room and it is spent bringing him down
@@ -802,9 +802,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -821,9 +821,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('半兽天然洞穴_E002_001', '云发_1', uid,
+        quest.setupNPCQuestBehavior('半兽天然洞穴_E002_001', '云发_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -847,12 +847,12 @@ setQuestFSMTable(
 
     -- half the token is in hand, the 城主 wants 云发 brought in to read it
     quest_return_token = function(uid, args)
-        setQuestDesp{uid=uid, '从半兽勇士身上得到了半块不死牌，拿回比奇省内城交给比奇城城主。'}
+        quest.setQuestDesp{uid=uid, '从半兽勇士身上得到了半块不死牌，拿回比奇省内城交给比奇城城主。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('半兽天然洞穴_E002_001', '云发_1', uid,
+        quest.setupNPCQuestBehavior('半兽天然洞穴_E002_001', '云发_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -873,9 +873,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -922,12 +922,12 @@ setQuestFSMTable(
 
     -- fetch 云发 out of the caves
     quest_fetch_scholar = function(uid, args)
-        setQuestDesp{uid=uid, '比奇城城主要你把云发请回比奇省来一起分析不死牌。'}
+        quest.setQuestDesp{uid=uid, '比奇城城主要你把云发请回比奇省来一起分析不死牌。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -944,9 +944,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('半兽天然洞穴_E002_001', '云发_1', uid,
+        quest.setupNPCQuestBehavior('半兽天然洞穴_E002_001', '云发_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -978,9 +978,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('半兽天然洞穴_E002', '嘉登_1', uid,
+        quest.setupNPCQuestBehavior('半兽天然洞穴_E002', '嘉登_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -1000,12 +1000,12 @@ setQuestFSMTable(
 
     -- 城主 pays for the 半兽勇士 job and points you at 云发's analysis
     quest_scholar_home = function(uid, args)
-        setQuestDesp{uid=uid, '云发已经动身回比奇省，去向比奇城城主复命吧。'}
+        quest.setQuestDesp{uid=uid, '云发已经动身回比奇省，去向比奇城城主复命吧。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -1026,9 +1026,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1068,12 +1068,12 @@ setQuestFSMTable(
 
     -- 云发 is home, and the other half of the token is on the 骷髅精灵
     quest_ask_analysis = function(uid, args)
-        setQuestDesp{uid=uid, '去边境城市云发先生家里问问不死牌的分析结果。'}
+        quest.setQuestDesp{uid=uid, '去边境城市云发先生家里问问不死牌的分析结果。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -1090,9 +1090,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('志善屋_01_001', '云发_1', uid,
+        quest.setupNPCQuestBehavior('志善屋_01_001', '云发_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1142,12 +1142,12 @@ setQuestFSMTable(
 
     -- 城主 marks the 骷髅精灵's lair
     quest_tell_lord = function(uid, args)
-        setQuestDesp{uid=uid, '云发说剩下的半块不死牌在骷髅精灵手里，回去转告比奇城城主。'}
+        quest.setQuestDesp{uid=uid, '云发说剩下的半块不死牌在骷髅精灵手里，回去转告比奇城城主。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1175,7 +1175,7 @@ setQuestFSMTable(
 
     -- the 骷髅精灵 carries the other half
     quest_hunt_spirit = function(uid, args)
-        setQuestDesp{uid=uid, '带着半块不死牌，去半兽洞穴2层(255:281)亲手除掉骷髅精灵。'}
+        quest.setQuestDesp{uid=uid, '带着半块不死牌，去半兽洞穴2层(255:281)亲手除掉骷髅精灵。'}
         setupSealedRoom(uid, nil)
 
         mondrop.addDropTrigger(uid,
@@ -1190,9 +1190,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -1216,12 +1216,12 @@ setQuestFSMTable(
 
     -- 不死牌 whole at last, both 城主 and 智善 pay out
     quest_final = function(uid, args)
-        setQuestDesp{uid=uid, '骷髅精灵已除，不死牌也凑齐了，回比奇城城主那儿复命，别忘了去边境城市看看智善。'}
+        quest.setQuestDesp{uid=uid, '骷髅精灵已除，不死牌也凑齐了，回比奇城城主那儿复命，别忘了去边境城市看看智善。'}
         setupSealedRoom(uid, nil)
 
-        setupNPCQuestBehavior('志善屋_01_001', '云发_1', uid,
+        quest.setupNPCQuestBehavior('志善屋_01_001', '云发_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -1238,9 +1238,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '智善_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1265,11 +1265,11 @@ setQuestFSMTable(
                     if not uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        if hasQuestFlag(playerUID, 'gift_zhishan') then
+                        if quest.hasQuestFlag(playerUID, 'gift_zhishan') then
                             return false
                         end
 
-                        addQuestFlag(playerUID, 'gift_zhishan')
+                        quest.addQuestFlag(playerUID, 'gift_zhishan')
                         return true
                     ]=]) then
                         return
@@ -1288,9 +1288,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1332,7 +1332,7 @@ setQuestFSMTable(
     end,
 })
 
-uidRemoteCall(getNPCharUID('比奇县_0', '比奇城城主_1'), getUID(), getQuestName(), minQuestLevel, prequestName,
+uidRemoteCall(quest.getNPCharUID('比奇县_0', '比奇城城主_1'), getUID(), quest.getQuestName(), minQuestLevel, prequestName,
 [[
     local questUID, questName, minQuestLevel, prequestName = ...
     local questPath = {SYS_EPQST, questName}

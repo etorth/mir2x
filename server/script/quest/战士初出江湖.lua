@@ -9,20 +9,20 @@
 --     warriorbase_13 thanks the player for helping 肉店金老板 on the level 6 route, which skips the errands
 --     001.txt has no entry for flags 102-105, 131, 163 and 164, the journal texts here are new
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, '把古籍交给了王大人，得到了辛苦费和青铜头盔。'}
+        quest.setQuestDesp{uid=uid, '把古籍交给了王大人，得到了辛苦费和青铜头盔。'}
     end,
 
     -- [102]
     [SYS_ENTER] = function(uid, value)
-        setQuestDesp{uid=uid, '按照上官小姐的嘱托，去找肉店金老板（425，274）。'}
+        quest.setQuestDesp{uid=uid, '按照上官小姐的嘱托，去找肉店金老板（425，274）。'}
 
         -- @Junsa_GO_BUCHER, while the errands run
-        setupNPCQuestBehavior('边境城市_01', '上官小姐_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '上官小姐_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -47,9 +47,9 @@ setQuestFSMTable(
         ]])
 
         -- @Junsa_DQ_START
-        setupNPCQuestBehavior('边境城市_01', '肉店金老板_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '肉店金老板_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -95,12 +95,12 @@ setQuestFSMTable(
 
     -- [103]
     quest_deliver_parcel = function(uid, value)
-        setQuestDesp{uid=uid, '把肉汤交给德秀（459，279）。'}
+        quest.setQuestDesp{uid=uid, '把肉汤交给德秀（459，279）。'}
 
         -- @Junsa_GO_DUKSU
-        setupNPCQuestBehavior('边境城市_01', '肉店金老板_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '肉店金老板_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -125,9 +125,9 @@ setQuestFSMTable(
         ]])
 
         -- @Junsa_TAKE_GOGIGUK
-        setupNPCQuestBehavior('边境城市_01', '德秀_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '德秀_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -167,12 +167,12 @@ setQuestFSMTable(
 
     -- [163]
     quest_request_material = function(uid, value)
-        setQuestDesp{uid=uid, '送完东西了，回去找肉店金老板（425，274）。'}
+        quest.setQuestDesp{uid=uid, '送完东西了，回去找肉店金老板（425，274）。'}
 
         -- @Junsa_RETURN_KIM
-        setupNPCQuestBehavior('边境城市_01', '德秀_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '德秀_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -197,9 +197,9 @@ setQuestFSMTable(
         ]])
 
         -- @Junsa_SEARCH_GOGI
-        setupNPCQuestBehavior('边境城市_01', '肉店金老板_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '肉店金老板_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -255,15 +255,15 @@ setQuestFSMTable(
 
     -- [104]
     quest_collect_material = function(uid, value)
-        setQuestDesp{uid=uid, '给肉店金老板带去质量10以上的牛肉。'}
+        quest.setQuestDesp{uid=uid, '给肉店金老板带去质量10以上的牛肉。'}
 
         -- legacy 德秀 talks about the shop at [163] only
-        clearNPCQuestBehavior('边境城市_01', '德秀_1', uid)
+        quest.clearNPCQuestBehavior('边境城市_01', '德秀_1', uid)
 
         -- @Junsa_MQ_COMPLETE
-        setupNPCQuestBehavior('边境城市_01', '肉店金老板_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '肉店金老板_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -312,12 +312,12 @@ setQuestFSMTable(
 
     -- [105]
     quest_prepare_to_wang = function(uid, value)
-        setQuestDesp{uid=uid, '完成了肉店金老板的委托，修炼到6级后找上官小姐领取新的任务。'}
+        quest.setQuestDesp{uid=uid, '完成了肉店金老板的委托，修炼到6级后找上官小姐领取新的任务。'}
 
         -- 01Meet_Kugkyung-01 NPC_Main_0_5
-        setupNPCQuestBehavior('边境城市_01', '肉店金老板_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '肉店金老板_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -334,9 +334,9 @@ setQuestFSMTable(
         ]])
 
         -- @Junsa_CQ_START1
-        setupNPCQuestBehavior('边境城市_01', '上官小姐_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '上官小姐_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -398,15 +398,15 @@ setQuestFSMTable(
 
     -- [131]
     quest_deliver_book = function(uid, value)
-        setQuestDesp{uid=uid, '把古籍交给比奇县王大人（389，396），并去拜访龙血先生（456，302）。'}
+        quest.setQuestDesp{uid=uid, '把古籍交给比奇县王大人（389，396），并去拜访龙血先生（456，302）。'}
 
         -- reset [102] 28 takes 肉店金老板 back to plain trade
-        clearNPCQuestBehavior('边境城市_01', '肉店金老板_1', uid)
+        quest.clearNPCQuestBehavior('边境城市_01', '肉店金老板_1', uid)
 
         -- @Junsa_GO_WANG
-        setupNPCQuestBehavior('边境城市_01', '上官小姐_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '上官小姐_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -429,9 +429,9 @@ setQuestFSMTable(
         ]])
 
         -- @Junsa_CQ_COMPLETE
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -500,7 +500,7 @@ setQuestFSMTable(
 })
 
 -- @Junsa_MQ_START
-uidRemoteCall(getNPCharUID('边境城市_01', '上官小姐_1'), getUID(), getQuestName(),
+uidRemoteCall(quest.getNPCharUID('边境城市_01', '上官小姐_1'), getUID(), quest.getQuestName(),
 [[
     local questUID, questName = ...
     local questPath = {SYS_EPQST, questName}

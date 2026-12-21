@@ -141,14 +141,14 @@ end
 
 -- the copies of this run, kept as quest runtime vars roomMapUID1..5
 local function roomUID(uid, index)
-    return getQuestRuntimeVar(uid, 'roomMapUID' .. index)
+    return quest.getQuestRuntimeVar(uid, 'roomMapUID' .. index)
 end
 
 local function closeRooms(uid)
     for index = #rooms, 1, -1 do
         local mapUID = roomUID(uid, index)
         if mapUID then
-            setQuestRuntimeVar(uid, 'roomMapUID' .. index, nil)
+            quest.setQuestRuntimeVar(uid, 'roomMapUID' .. index, nil)
             quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
         end
     end
@@ -157,7 +157,7 @@ end
 -- a gate between two copies: the switchList destination on a copy names the base room, so
 -- refuse it and hand the player to the copy this run owns
 local function linkRooms(uid, fromUID, toUID, x, y, stone, needLine, clearLine)
-    setupInstanceUIDGridTrigger{uid = uid, name = 'forward', mapUID = fromUID, rects = forwardGrids,
+    quest.setupInstanceUIDGridTrigger{uid = uid, name = 'forward', mapUID = fromUID, rects = forwardGrids,
     argstr = string.format([[ return %d, %d, %d, %s, %s, %s ]], toUID, x, y, asInitString(stone), asInitString(needLine), asInitString(clearLine)),
     code = [[
         local toUID, x, y, stone, needLine, clearLine = ...
@@ -184,7 +184,7 @@ end
 
 -- and the way back, which needs no stone, it just has to stay inside this run's copies
 local function linkBack(uid, fromUID, toUID, gridList)
-    setupInstanceUIDGridTrigger{uid = uid, name = 'back', mapUID = fromUID, rects = gridList,
+    quest.setupInstanceUIDGridTrigger{uid = uid, name = 'back', mapUID = fromUID, rects = gridList,
     argstr = string.format([[ return %d, %d, %d ]], toUID, backEntry[1], backEntry[2]),
     code = [[
         local toUID, x, y = ...
@@ -210,7 +210,7 @@ local function enterRooms(uid)
         end
 
         uidList[index] = mapUID
-        setQuestRuntimeVar(uid, 'roomMapUID' .. index, mapUID)
+        quest.setQuestRuntimeVar(uid, 'roomMapUID' .. index, mapUID)
         stockRoom(mapUID, room.spawn)
     end
 
@@ -223,7 +223,7 @@ local function enterRooms(uid)
     end
 
     -- 1_019's exit, which closes the whole set down behind you
-    setupInstanceUIDGridTrigger{uid = uid, name = 'exit', mapUID = uidList[#rooms], rects = exitGrids,
+    quest.setupInstanceUIDGridTrigger{uid = uid, name = 'exit', mapUID = uidList[#rooms], rects = exitGrids,
     argstr = [[
         return getUID()
     ]],
@@ -240,8 +240,8 @@ local function enterRooms(uid)
 end
 
 -- holy2, the last room cleared out is the whole thing
-addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
-    if dbGetQuestState(uid) ~= 'quest_in_rooms' then
+quest.addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
+    if quest.dbGetQuestState(uid) ~= 'quest_in_rooms' then
         return
     end
 
@@ -269,7 +269,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
 
     -- the remote calls above yield, the run can have ended meanwhile, i.e. by a logout
     -- holy2 hands the book, the ring and the gold over in the room
-    if setQuestState{uid = uid, from = 'quest_in_rooms', state = SYS_DONE} then
+    if quest.setQuestState{uid = uid, from = 'quest_in_rooms', state = SYS_DONE} then
         for index = #rooms, 1, -1 do
             if roomUIDs[index] then
                 quest.closeInstanceMap(roomUIDs[index], exitMap, exitX, exitY)
@@ -285,18 +285,18 @@ end)
 
 -- logging out or dying in there loses the run, and the stones with it
 local function abandonRooms(uid)
-    setQuestState{uid = uid, from = 'quest_in_rooms', state = SYS_ENTER}
+    quest.setQuestState{uid = uid, from = 'quest_in_rooms', state = SYS_ENTER}
 end
 
-addQuestTrigger(SYS_ON_ONLINE, abandonRooms)
-addQuestTrigger(SYS_ON_OFFLINE, abandonRooms)
-addQuestTrigger(SYS_ON_DIE, abandonRooms)
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonRooms)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonRooms)
+quest.addQuestTrigger(SYS_ON_DIE, abandonRooms)
 
 -- the [522] branch of @mugong_holycircle, all he says while the wards are still broken
 local function setupTeacherNag(uid)
-    setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+    quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
     [[
-        return getQuestName()
+        return quest.getQuestName()
     ]],
     [[
         local questName = ...
@@ -337,12 +337,12 @@ end
 
 local mondrop = require('quest.include.mondrop')
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- SET [522], and where a lost run drops you back to
     [SYS_ENTER] = function(uid, args)
         closeRooms(uid)
-        setQuestDesp{uid=uid, '去沃玛神殿打火焰沃玛，凑齐五种困魔石，再从沃玛神殿2层进困魔咒空间。'}
+        quest.setQuestDesp{uid=uid, '去沃玛神殿打火焰沃玛，凑齐五种困魔石，再从沃玛神殿2层进困魔咒空间。'}
         setupTeacherNag(uid)
 
         -- holy1, 火焰沃玛 in the 沃玛神殿 while [522] is set. one addDropTrigger call per
@@ -362,7 +362,7 @@ setQuestFSMTable(
         end
 
         -- the door in 沃玛神殿2层_D023. it opens on the first stone and takes it
-        setupMapUIDGridTrigger{uid = uid, name = 'door', map = doorMap, rects = doorGrids,
+        quest.setupMapUIDGridTrigger{uid = uid, name = 'door', map = doorMap, rects = doorGrids,
         argstr = [[
             return getUID()
         ]],
@@ -379,22 +379,22 @@ setQuestFSMTable(
     quest_open_rooms = function(uid, args)
         if not api.player.hasItem(uid, rooms[1].stone, 1) then
             api.player.postString(uid, rooms[1].need)
-            setQuestState{uid = uid, state = SYS_ENTER}
+            quest.setQuestState{uid = uid, state = SYS_ENTER}
             return
         end
 
         api.player.removeItem(uid, rooms[1].stone, 1)
 
         if not enterRooms(uid) then
-            setQuestState{uid = uid, state = SYS_ENTER}
+            quest.setQuestState{uid = uid, state = SYS_ENTER}
             return
         end
 
-        setQuestState{uid = uid, state = 'quest_in_rooms'}
+        quest.setQuestState{uid = uid, state = 'quest_in_rooms'}
     end,
 
     quest_in_rooms = function(uid, args)
-        setQuestDesp{uid=uid, '在困魔咒空间里，按顺序用困魔石通过五个房间，最后把里面的怪兽全部清掉。'}
+        quest.setQuestDesp{uid=uid, '在困魔咒空间里，按顺序用困魔石通过五个房间，最后把里面的怪兽全部清掉。'}
     end,
 
 })
@@ -402,7 +402,7 @@ setQuestFSMTable(
 -- @MapQuest_holycircle_moveTo1's [726] / checkmagic / not-[522] branches. the quest's own
 -- SYS_ENTER installs an EPUID trigger on the same grids to let its player in, and EPUID wins,
 -- so this only ever answers somebody who is not on the quest
-setupMapGridTrigger(doorMap, doorGrids,
+quest.setupMapGridTrigger(doorMap, doorGrids,
 string.format([[ return getUID(), %s ]], asInitString(magicName)),
 [[
     local questUID, magicName = ...
@@ -417,7 +417,7 @@ string.format([[ return getUID(), %s ]], asInitString(magicName)),
 ]])
 
 -- @mugong_holycircle, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

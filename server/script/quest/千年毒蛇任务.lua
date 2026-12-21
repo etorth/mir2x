@@ -8,18 +8,18 @@ _G.prequestName  = '被盗灵魂任务'
 
 local mondrop = require('quest.include.mondrop')
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, '还好及时送药救活了毒蛇山谷的珍珍姑娘。'}
+        quest.setQuestDesp{uid=uid, '还好及时送药救活了毒蛇山谷的珍珍姑娘。'}
     end,
     -- accepted, but nobody knows yet what bit her
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '答应了蛇谷老太要为珍珍找解药，先去找毒蛇山谷的金中医问问是什么毒吧。'}
+        quest.setQuestDesp{uid=uid, '答应了蛇谷老太要为珍珍找解药，先去找毒蛇山谷的金中医问问是什么毒吧。'}
 
-        setupNPCQuestBehavior('毒蛇山谷_2', '蛇谷老太_1', uid,
+        quest.setupNPCQuestBehavior('毒蛇山谷_2', '蛇谷老太_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -40,9 +40,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid,
+        quest.setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -96,7 +96,7 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
         [[
             local dialog = require('include.dialog')
             return
@@ -112,7 +112,7 @@ setQuestFSMTable(
 
     -- knows what to hunt, the gall comes off a 千年毒蛇 corpse
     quest_find_gall = function(uid, args)
-        setQuestDesp{uid=uid, '金中医说只有传说中千年毒蛇的胆汁才能解珍珍的毒，去毒蛇山谷猎杀千年毒蛇吧。'}
+        quest.setQuestDesp{uid=uid, '金中医说只有传说中千年毒蛇的胆汁才能解珍珍的毒，去毒蛇山谷猎杀千年毒蛇吧。'}
 
         -- 千年毒蛇胆汁 is not in the monster drop table on purpose, it only comes off the
         -- corpse once 金中医 has explained what to look for
@@ -126,9 +126,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior('毒蛇山谷_2', '蛇谷老太_1', uid,
+        quest.setupNPCQuestBehavior('毒蛇山谷_2', '蛇谷老太_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -157,9 +157,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid,
+        quest.setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -176,7 +176,7 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
         [[
             local dialog = require('include.dialog')
             return
@@ -192,11 +192,11 @@ setQuestFSMTable(
 
     -- carrying the gall, hand it to 蛇谷老太
     quest_got_gall = function(uid, args)
-        setQuestDesp{uid=uid, '取得了千年毒蛇胆汁，快把它送给蛇谷老太吧。'}
+        quest.setQuestDesp{uid=uid, '取得了千年毒蛇胆汁，快把它送给蛇谷老太吧。'}
 
-        setupNPCQuestBehavior('毒蛇山谷_2', '蛇谷老太_1', uid,
+        quest.setupNPCQuestBehavior('毒蛇山谷_2', '蛇谷老太_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -240,9 +240,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid,
+        quest.setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -263,7 +263,7 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
         [[
             local dialog = require('include.dialog')
             return
@@ -278,7 +278,7 @@ setQuestFSMTable(
     end,
 })
 
-uidRemoteCall(getNPCharUID('毒蛇山谷_2', '蛇谷老太_1'), getUID(), getQuestName(), minQuestLevel, prequestName,
+uidRemoteCall(quest.getNPCharUID('毒蛇山谷_2', '蛇谷老太_1'), getUID(), quest.getQuestName(), minQuestLevel, prequestName,
 [[
     local questUID, questName, minQuestLevel, prequestName = ...
     local questPath = {SYS_EPQST, questName}

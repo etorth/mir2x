@@ -120,7 +120,7 @@ function servermap.addGridTrigger(...)
     return addGridTriggerRecord({type = SYS_EPDEF}, ...)
 end
 
--- everyone on this map, installed by quest questName, see setupMapGridTrigger() in quest.lua
+-- everyone on this map, installed by quest questName, see quest.setupMapGridTrigger() in quest.lua
 function servermap.addQuestGridTrigger(questName, ...)
     assertType(questName, 'string')
     return addGridTriggerRecord({type = SYS_EPDEF, quest = questName}, ...)

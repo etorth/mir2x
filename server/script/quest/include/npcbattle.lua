@@ -40,7 +40,7 @@ function npcbattle.turnHostile(args)
     end
 
     -- it has nothing left to say to this player
-    clearNPCQuestBehavior(args.map, args.npc, args.uid)
+    quest.clearNPCQuestBehavior(args.map, args.npc, args.uid)
 
     local mapUID = quest.loadBaseMap(args.map)
     if not mapUID then

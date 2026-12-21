@@ -42,15 +42,15 @@ end
 -- every way out goes through the FSM and the state entry calls this, so nothing here has to
 -- know which way it went
 local function closeTrial(uid)
-    local timer = getQuestRuntimeVar(uid, 'trialTimer')
+    local timer = quest.getQuestRuntimeVar(uid, 'trialTimer')
     if timer then
-        setQuestRuntimeVar(uid, 'trialTimer', nil)
+        quest.setQuestRuntimeVar(uid, 'trialTimer', nil)
         closeThread(timer)
     end
 
-    local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
+    local mapUID = quest.getQuestRuntimeVar(uid, 'trialMapUID')
     if mapUID then
-        setQuestRuntimeVar(uid, 'trialMapUID', nil)
+        quest.setQuestRuntimeVar(uid, 'trialMapUID', nil)
         quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
     end
 end
@@ -60,7 +60,7 @@ local function enterTrial(uid)
     local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
         api.player.postString(uid, '训练场现在进不去，稍后再来吧。')
-        setQuestState{uid = uid, state = 'quest_trial_failed'}
+        quest.setQuestState{uid = uid, state = 'quest_trial_failed'}
         return
     end
 
@@ -74,12 +74,12 @@ local function enterTrial(uid)
         ]])
     end
 
-    setQuestRuntimeVar(uid, 'trialMapUID', mapUID)
+    quest.setQuestRuntimeVar(uid, 'trialMapUID', mapUID)
 
     -- the NPC inside the copy only ever sees this copy's monsters, which is how legacy's
     -- checkmonmap worked
-    setupInstanceNPCBehavior(mapUID, trialNPC, uid,
-    string.format([[ return getUID(), getQuestName(), %d ]], totalMonsters()),
+    quest.setupInstanceNPCBehavior(mapUID, trialNPC, uid,
+    string.format([[ return getUID(), quest.getQuestName(), %d ]], totalMonsters()),
     [[
         local questUID, questName, total = ...
         local questPath = {SYS_EPUID, questName}
@@ -110,30 +110,30 @@ local function enterTrial(uid)
     api.player.postString(uid, '规定时间是3分钟，抓紧！')
 
     -- the clock. pause is cancellable, so clearing the timer on the way out stops it
-    setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
+    quest.setQuestRuntimeVar(uid, 'trialTimer', quest.runQuestThread(function()
         pause(trialSeconds * 1000)
-        if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_failed'} then
+        if quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_failed'} then
             api.player.postString(uid, '时间到了，你被送出了训练场。')
         end
     end))
 
-    setQuestState{uid = uid, state = 'quest_in_trial'}
+    quest.setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
 -- logging out, dying, or coming back after a restart that took the copy with it all count as
 -- walking out of the trial
 local function abandonTrial(uid)
-    setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_failed'}
+    quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_failed'}
 end
 
-addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
-addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
-addQuestTrigger(SYS_ON_DIE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_DIE, abandonTrial)
 
 -- the teacher's side of things, shared by the first run and every retry
 local function teacherBehavior(uid, retry)
-    setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
-    string.format([[ return getUID(), getQuestName(), %d, %s ]], swordPrice, retry and 'true' or 'false'),
+    quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+    string.format([[ return getUID(), quest.getQuestName(), %d, %s ]], swordPrice, retry and 'true' or 'false'),
     [[
         local questUID, questName, swordPrice, retry = ...
         local questPath = {SYS_EPUID, questName}
@@ -236,11 +236,11 @@ end
 -- 攻杀剑术 is what the whole thing is about, quoted by the teacher whenever he turns you away
 local swordLore = '攻杀剑法可以称为放出剑气的入门武功。可以称为为了掌握上乘的武功必须经过的阶段？但是毫无疑问的是很有威力的武功。尤其是可以按照敌人的级别提高命中率和破坏力。'
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- carrying the lent sword, the trial is open
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '龙血先生给了你一把攻杀铁剑，戴上它去找他进入训练场。'}
+        quest.setQuestDesp{uid=uid, '龙血先生给了你一把攻杀铁剑，戴上它去找他进入训练场。'}
         teacherBehavior(uid, false)
     end,
 
@@ -251,11 +251,11 @@ setQuestFSMTable(
 
     -- inside the copy, the teacher outside must not offer another run
     quest_in_trial = function(uid, args)
-        setQuestDesp{uid=uid, '在训练场里，三分钟内打倒所有骷髅。'}
+        quest.setQuestDesp{uid=uid, '在训练场里，三分钟内打倒所有骷髅。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -276,11 +276,11 @@ setQuestFSMTable(
     -- cleared it, go and collect
     quest_trial_passed = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '通过了训练场的考验，回去找龙血先生领取攻杀剑术秘籍。'}
+        quest.setQuestDesp{uid=uid, '通过了训练场的考验，回去找龙血先生领取攻杀剑术秘籍。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -321,11 +321,11 @@ setQuestFSMTable(
     -- ran out of time or walked out, he shrugs and lets you try again
     quest_trial_failed = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '训练场的考验失败了，戴好攻杀铁剑再去找龙血先生重试。'}
+        quest.setQuestDesp{uid=uid, '训练场的考验失败了，戴好攻杀铁剑再去找龙血先生重试。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -347,7 +347,7 @@ setQuestFSMTable(
     end,
 })
 
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, swordLore,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, swordLore,
 [[
     local questUID, questName, minQuestLevel, swordLore = ...
     local questPath = {SYS_EPQST, questName}

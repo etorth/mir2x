@@ -37,9 +37,9 @@ _G.hornMaps =
 
 -- @mugong_asword_next11 and the ELSESAY of @mugong_asword_complete, the same nag
 local function nagBehavior(uid)
-    setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+    quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
     [[
-        return getQuestName()
+        return quest.getQuestName()
     ]],
     [[
         local questName = ...
@@ -70,11 +70,11 @@ local function nagBehavior(uid)
     ]])
 end
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- set [503], off to 沃玛神殿
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '龙血先生要一只沃玛角，去沃玛神殿打沃玛战士弄一只回来。'}
+        quest.setQuestDesp{uid=uid, '龙血先生要一只沃玛角，去沃玛神殿打沃玛战士弄一只回来。'}
         nagBehavior(uid)
 
         -- MonQuest/asword.txt, 沃玛战士 in 沃玛神殿 while [503] is set
@@ -94,11 +94,11 @@ setQuestFSMTable(
 
     -- [504], the horn is in your pack
     quest_got_horn = function(uid, args)
-        setQuestDesp{uid=uid, '拿到沃玛角了，回边境城市找龙血先生。'}
+        quest.setQuestDesp{uid=uid, '拿到沃玛角了，回边境城市找龙血先生。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -150,11 +150,11 @@ setQuestFSMTable(
     -- [505]. @mugong_asword_complete_next2 turns you away while the 战酒 is still in your pack,
     -- so the last step is to go and drink it
     quest_got_wine = function(uid, args)
-        setQuestDesp{uid=uid, '喝掉龙血先生给的战酒，然后回去找他。'}
+        quest.setQuestDesp{uid=uid, '喝掉龙血先生给的战酒，然后回去找他。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -194,7 +194,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_asword, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

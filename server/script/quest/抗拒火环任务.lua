@@ -91,17 +91,17 @@ local function stockMap(mapUID, spawnList)
 end
 
 local function closeTrial(uid)
-    local timer = getQuestRuntimeVar(uid, 'trialTimer')
+    local timer = quest.getQuestRuntimeVar(uid, 'trialTimer')
     if timer then
-        setQuestRuntimeVar(uid, 'trialTimer', nil)
+        quest.setQuestRuntimeVar(uid, 'trialTimer', nil)
         closeThread(timer)
     end
 
     -- second first, the player is more likely to be standing on it
     for _, key in ipairs({'secondMapUID', 'firstMapUID'}) do
-        local mapUID = getQuestRuntimeVar(uid, key)
+        local mapUID = quest.getQuestRuntimeVar(uid, key)
         if mapUID then
-            setQuestRuntimeVar(uid, key, nil)
+            quest.setQuestRuntimeVar(uid, key, nil)
             quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
         end
     end
@@ -117,19 +117,19 @@ local function enterTrial(uid)
             quest.closeInstanceMap(firstUID, exitMap, exitX, exitY)
         end
         api.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
-        setQuestState{uid = uid, state = 'quest_ready'}
+        quest.setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
 
     stockMap(firstUID, firstSpawns)
     stockMap(secondUID, secondSpawns)
 
-    setQuestRuntimeVar(uid, 'firstMapUID', firstUID)
-    setQuestRuntimeVar(uid, 'secondMapUID', secondUID)
+    quest.setQuestRuntimeVar(uid, 'firstMapUID', firstUID)
+    quest.setQuestRuntimeVar(uid, 'secondMapUID', secondUID)
 
     -- the gate. left to itself it would send the player to the base 02_003, so refuse it and
     -- hand them to this run's copy
-    setupInstanceUIDGridTrigger{uid = uid, name = 'gate', mapUID = firstUID, rects = gateGrids,
+    quest.setupInstanceUIDGridTrigger{uid = uid, name = 'gate', mapUID = firstUID, rects = gateGrids,
     argstr = string.format([[ return %d, %d, %d ]], secondUID, secondX, secondY),
     code = [[
         local secondUID, x, y = ...
@@ -140,8 +140,8 @@ local function enterTrial(uid)
     ]]}
 
     -- @mugong_firewind_test, he counts what is still breathing on both maps
-    setupInstanceNPCBehavior(secondUID, trialNPC, uid,
-    string.format([[ return getUID(), getQuestName(), %d, %d, %d ]], firstUID, countSpawns(firstSpawns), countSpawns(secondSpawns)),
+    quest.setupInstanceNPCBehavior(secondUID, trialNPC, uid,
+    string.format([[ return getUID(), quest.getQuestName(), %d, %d, %d ]], firstUID, countSpawns(firstSpawns), countSpawns(secondSpawns)),
     [[
         local questUID, questName, firstUID, firstTotal, secondTotal = ...
         local questPath = {SYS_EPUID, questName}
@@ -182,40 +182,40 @@ local function enterTrial(uid)
     ]])
 
     -- TimeRecall 5
-    setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
+    quest.setQuestRuntimeVar(uid, 'trialTimer', quest.runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
-        if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
+        if quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
             api.player.postString(uid, '时间到了，你被送出了考场。')
         end
     end))
 
     api.player.spaceMove(uid, firstUID, firstX, firstY)
-    setQuestState{uid = uid, state = 'quest_in_trial'}
+    quest.setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
 local function abandonTrial(uid)
-    setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
+    quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
 end
 
-addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
-addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
-addQuestTrigger(SYS_ON_DIE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_DIE, abandonTrial)
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- set [500]
     [SYS_ENTER] = function(uid, args)
-        setQuestState{uid = uid, state = 'quest_ready'}
+        quest.setQuestState{uid = uid, state = 'quest_ready'}
     end,
 
     -- [500] and not [501], @mugong_firewind_next4_1 offers the run again
     quest_ready = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '霹雳尊者答应教你抗拒火环，跟他说一声就可以进考场。'}
+        quest.setQuestDesp{uid=uid, '霹雳尊者答应教你抗拒火环，跟他说一声就可以进考场。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -270,17 +270,17 @@ setQuestFSMTable(
     end,
 
     quest_in_trial = function(uid, args)
-        setQuestDesp{uid=uid, '穿过考场找到另一头的霹雳尊者，%d 分钟内，而且一头怪物都不能杀。', trialMinutes}
+        quest.setQuestDesp{uid=uid, '穿过考场找到另一头的霹雳尊者，%d 分钟内，而且一头怪物都不能杀。', trialMinutes}
     end,
 
     -- [501]
     quest_trial_passed = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '通过了考场，回去找霹雳尊者领抗拒火环秘籍。'}
+        quest.setQuestDesp{uid=uid, '通过了考场，回去找霹雳尊者领抗拒火环秘籍。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -316,7 +316,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_firewind, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

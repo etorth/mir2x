@@ -3,7 +3,7 @@ local quest = {}
 function quest.getName(questUID)
     assertType(questUID, "integer")
     assert(uidf.isQuest(questUID))
-    return uidRemoteCall(questUID, [[ return getQuestName() ]])
+    return uidRemoteCall(questUID, [[ return quest.getQuestName() ]])
 end
 
 function quest.getUID(questName)
@@ -26,7 +26,7 @@ function quest.getState(questUID, fargs)
     return uidRemoteCall(questUID, fargs,
     [[
         local fargs = ...
-        return dbGetQuestState(fargs.uid, fargs.fsm)
+        return quest.dbGetQuestState(fargs.uid, fargs.fsm)
     ]])
 end
 
@@ -38,13 +38,13 @@ function quest.setState(questUID, fargs)
 
     -- uidRemoteCall() can't send a function, it would fail with "unsupported type: function"
     if type(fargs.fallback) == 'function' then
-        fatalPrintf('Can not give a function as fallback by remote call, give its code instead, or use stateWithFallback() in quest script')
+        fatalPrintf('Can not give a function as fallback by remote call, give its code instead, or use quest.stateWithFallback() in quest script')
     end
 
     return uidRemoteCall(questUID, fargs,
     [[
         local fargs = ...
-        return setQuestState(fargs)
+        return quest.setQuestState(fargs)
     ]])
 end
 
@@ -56,7 +56,7 @@ function quest.setDesp(questUID, fargs)
     return uidRemoteCall(questUID, fargs,
     [[
         local fargs = ...
-        return setQuestDesp(fargs)
+        return quest.setQuestDesp(fargs)
     ]])
 end
 

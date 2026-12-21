@@ -1,12 +1,12 @@
 local minQuestLevel = 3
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '听了客栈店员的苦衷，去找喜欢占便宜的洪气霖吧。'}
-        setupNPCQuestBehavior('比奇县_0', '客栈店员_1', uid,
+        quest.setQuestDesp{uid=uid, '听了客栈店员的苦衷，去找喜欢占便宜的洪气霖吧。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '客栈店员_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -22,9 +22,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '洪气霖_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '洪气霖_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -55,7 +55,7 @@ setQuestFSMTable(
                 end,
 
                 npc_criticize_only = function(uid, args)
-                    api.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_criticize_only', exitfunc=string.format([=[ runNPCEventHandler(%d, %d, {SYS_EPUID, %s}, SYS_ENTER) ]=], getUID(), uid, asInitString(questName))})
+                    api.quest.setState(questUID, {uid=uid, from=SYS_ENTER, state='quest_criticize_only', exitfunc=string.format([=[ quest.runNPCEventHandler(%d, %d, {SYS_EPUID, %s}, SYS_ENTER) ]=], getUID(), uid, asInitString(questName))})
                 end,
 
                 npc_pay_on_behalf = function(uid, args)
@@ -73,11 +73,11 @@ setQuestFSMTable(
     end,
 
     quest_pay_on_behalf = function(uid, args)
-        setQuestDesp{uid=uid, '已与洪气霖进行对话，去找客栈店员替洪气霖支付住宿费。'}
+        quest.setQuestDesp{uid=uid, '已与洪气霖进行对话，去找客栈店员替洪气霖支付住宿费。'}
 
-        setupNPCQuestBehavior('比奇县_0', '洪气霖_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '洪气霖_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -93,9 +93,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '客栈店员_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '客栈店员_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -149,11 +149,11 @@ setQuestFSMTable(
     end,
 
     quest_criticize_only = function(uid, args)
-        setQuestDesp{uid=uid, '已与洪气霖进行谈话，请告诉客栈店员你已与洪气霖进行谈话。'}
+        quest.setQuestDesp{uid=uid, '已与洪气霖进行谈话，请告诉客栈店员你已与洪气霖进行谈话。'}
 
-        setupNPCQuestBehavior('比奇县_0', '洪气霖_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '洪气霖_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -169,9 +169,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '客栈店员_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '客栈店员_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -201,7 +201,7 @@ setQuestFSMTable(
     end,
 })
 
-uidRemoteCall(getNPCharUID('比奇县_0', '客栈店员_1'), getUID(), getQuestName(), minQuestLevel,
+uidRemoteCall(quest.getNPCharUID('比奇县_0', '客栈店员_1'), getUID(), quest.getQuestName(), minQuestLevel,
 [[
     local questUID, questName, minQuestLevel = ...
     local questPath = {SYS_EPQST, questName}

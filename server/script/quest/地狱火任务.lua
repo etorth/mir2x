@@ -64,15 +64,15 @@ local function spawnOn(mapUID, name, count)
 end
 
 local function closeTrial(uid)
-    local timer = getQuestRuntimeVar(uid, 'trialTimer')
+    local timer = quest.getQuestRuntimeVar(uid, 'trialTimer')
     if timer then
-        setQuestRuntimeVar(uid, 'trialTimer', nil)
+        quest.setQuestRuntimeVar(uid, 'trialTimer', nil)
         closeThread(timer)
     end
 
-    local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
+    local mapUID = quest.getQuestRuntimeVar(uid, 'trialMapUID')
     if mapUID then
-        setQuestRuntimeVar(uid, 'trialMapUID', nil)
+        quest.setQuestRuntimeVar(uid, 'trialMapUID', nil)
         quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
     end
 end
@@ -82,36 +82,36 @@ local function enterTrial(uid)
     local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
         api.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
-        setQuestState{uid = uid, state = 'quest_ready'}
+        quest.setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
 
     spawnOn(mapUID, plainMonster, 3)
     spawnOn(mapUID, markedMonster, 1)
 
-    setQuestRuntimeVar(uid, 'trialMapUID', mapUID)
+    quest.setQuestRuntimeVar(uid, 'trialMapUID', mapUID)
 
     -- TimeRecall 5
-    setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
+    quest.setQuestRuntimeVar(uid, 'trialTimer', quest.runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
-        if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
+        if quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
             api.player.postString(uid, '时间到了，你被送出了考场。')
         end
     end))
 
     api.player.spaceMove(uid, mapUID, startX, startY)
-    setQuestState{uid = uid, state = 'quest_in_trial'}
+    quest.setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
 -- fireLine2: the marked one was carrying the book
 -- fireLine1: the others come back, one in five times three of them at once
-addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
-    if dbGetQuestState(uid) ~= 'quest_in_trial' then
+quest.addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
+    if quest.dbGetQuestState(uid) ~= 'quest_in_trial' then
         return
     end
 
     -- a monster takes no remote call, the killer stands where it fell
-    local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
+    local mapUID = quest.getQuestRuntimeVar(uid, 'trialMapUID')
     if not mapUID or uidRemoteCall(uid, [[ return player.getMapUID() ]]) ~= mapUID then
         return
     end
@@ -136,44 +136,44 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     end
 end)
 
-addQuestTrigger(SYS_ON_GAINITEM, function(uid, itemID)
-    if itemID ~= getItemID(bookName) or dbGetQuestState(uid) ~= 'quest_in_trial' then
+quest.addQuestTrigger(SYS_ON_GAINITEM, function(uid, itemID)
+    if itemID ~= getItemID(bookName) or quest.dbGetQuestState(uid) ~= 'quest_in_trial' then
         return
     end
 
-    local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
+    local mapUID = quest.getQuestRuntimeVar(uid, 'trialMapUID')
     if not mapUID or uidRemoteCall(uid, [[ return player.getMapUID() ]]) ~= mapUID then
         return
     end
 
-    if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'} then
+    if quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'} then
         api.player.postString(uid, '（嘿，终于通过了学习地狱火的测试。）')
     end
 end)
 
 local function abandonTrial(uid)
-    setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
+    quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
 end
 
-addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
-addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
-addQuestTrigger(SYS_ON_DIE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_DIE, abandonTrial)
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- SET [520]
     [SYS_ENTER] = function(uid, args)
-        setQuestState{uid = uid, state = 'quest_ready'}
+        quest.setQuestState{uid = uid, state = 'quest_ready'}
     end,
 
     -- the [521] branch of @mugong_fireline goes straight back to next4_1
     quest_ready = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '霹雳尊者要考你，跟他说一声就可以进考场找新火镜。'}
+        quest.setQuestDesp{uid=uid, '霹雳尊者要考你，跟他说一声就可以进考场找新火镜。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -225,17 +225,17 @@ setQuestFSMTable(
     end,
 
     quest_in_trial = function(uid, args)
-        setQuestDesp{uid=uid, '在考场里，%d 分钟内找出拿着新火镜的那头火焰沃玛。别的杀了还会再来。', trialMinutes}
+        quest.setQuestDesp{uid=uid, '在考场里，%d 分钟内找出拿着新火镜的那头火焰沃玛。别的杀了还会再来。', trialMinutes}
     end,
 
     -- [521]
     quest_trial_passed = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '拿到新火镜了，回去找霹雳尊者。'}
+        quest.setQuestDesp{uid=uid, '拿到新火镜了，回去找霹雳尊者。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -293,7 +293,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_fireline, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

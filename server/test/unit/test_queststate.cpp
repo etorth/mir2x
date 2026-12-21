@@ -99,20 +99,20 @@ namespace
         TEST = {db = {}}
 
         local lastKey = 10000
-        function rollKey()
+        function quest.rollKey()
             lastKey = lastKey + 1
             return lastKey
         end
 
-        function getMainScriptThreadKey()
+        function quest.getMainScriptThreadKey()
             return 200
         end
 
-        function getQuestName()
+        function quest.getQuestName()
             return 'queststate_test'
         end
 
-        function getQuestScriptHash()
+        function quest.getQuestScriptHash()
             return 'hash1'
         end
 
@@ -129,17 +129,17 @@ namespace
         end
 
         -- a copy, as the real database returns a new table on every read, a table read before doesn't see later writes
-        function dbGetQuestField(uid, field)
+        function quest.dbGetQuestField(uid, field)
             return copy((TEST.db[uid] or {})[field])
         end
 
-        function dbSetQuestField(uid, field, value)
+        function quest.dbSetQuestField(uid, field, value)
             TEST.db[uid] = TEST.db[uid] or {}
             TEST.db[uid][field] = copy(value)
         end
 
         function _RSVD_NAME_setQuestDesp(uid, despTable, fsm, desp)
-            dbSetQuestField(uid, 'fld_desp', despTable)
+            quest.dbSetQuestField(uid, 'fld_desp', despTable)
         end
 
         -- TEST.lastFields_<uid>: the fields of the last write of several fields
@@ -186,7 +186,7 @@ namespace
             TEST['trace_' .. uid] = (TEST['trace_' .. uid] or '') .. s .. ','
         end
 
-        setQuestFSMTable(
+        quest.setQuestFSMTable(
         {
             [SYS_ENTER] = function(uid, args)
                 pause(SYS_POSINF)
@@ -194,7 +194,7 @@ namespace
 
             a = function(uid, args)
                 local guard <close> = enter(uid, 'a')
-                setQuestState{uid=uid, state='b'}
+                quest.setQuestState{uid=uid, state='b'}
                 after(uid, 'a')
             end,
 
@@ -210,13 +210,13 @@ namespace
 
             d = function(uid, args)
                 local guard <close> = enter(uid, 'd')
-                setQuestState{uid=uid, state='e'}
+                quest.setQuestState{uid=uid, state='e'}
                 after(uid, 'd')
             end,
 
             e = function(uid, args)
                 local guard <close> = enter(uid, 'e')
-                setQuestState{uid=uid, state='f'}
+                quest.setQuestState{uid=uid, state='f'}
                 after(uid, 'e')
             end,
 
@@ -231,8 +231,8 @@ namespace
 
             h = function(uid, args)
                 local guard <close> = enter(uid, 'h')
-                runQuestThread(function()
-                    setQuestState{uid=uid, state='b'}
+                quest.runQuestThread(function()
+                    quest.setQuestState{uid=uid, state='b'}
                 end)
                 after(uid, 'h')
             end,
@@ -240,7 +240,7 @@ namespace
             i = function(uid, args)
                 local guard <close> = enter(uid, 'i')
                 local switcher <close> = setmetatable({}, {__close = function()
-                    setQuestState{uid=uid, state='failed'}
+                    quest.setQuestState{uid=uid, state='failed'}
                 end})
 
                 if args == 'pause' then
@@ -248,18 +248,18 @@ namespace
                 elseif args == 'return' then
                     return
                 end
-                setQuestState{uid=uid, state='b'}
+                quest.setQuestState{uid=uid, state='b'}
             end,
 
             j = function(uid, args)
                 local guard <close> = enter(uid, 'j')
 
                 local okWrap, errWrap = pcall(coroutine.wrap(function()
-                    setQuestState{uid=uid, state='b'}
+                    quest.setQuestState{uid=uid, state='b'}
                 end))
 
                 local okSort, errSort = pcall(table.sort, {2, 1}, function(x, y)
-                    setQuestState{uid=uid, state='b'}
+                    quest.setQuestState{uid=uid, state='b'}
                     return x < y
                 end)
 
@@ -273,7 +273,7 @@ namespace
             k = function(uid, args)
                 local guard <close> = enter(uid, 'k')
                 local switcher <close> = setmetatable({}, {__close = function()
-                    setQuestState{uid=uid, state='failed'}
+                    quest.setQuestState{uid=uid, state='failed'}
                 end})
                 error('state k failed')
             end,
@@ -285,12 +285,12 @@ namespace
                 end})
 
                 if args == 'typo' then
-                    setQuestState{uid=uid, state='nosuchstate'}
+                    quest.setQuestState{uid=uid, state='nosuchstate'}
                 end
                 error('state l failed')
             end,
 
-            n = stateWithFallback(function(uid, args)
+            n = quest.stateWithFallback(function(uid, args)
                 local guard <close> = enter(uid, 'n')
                 trace(uid, 'func')
                 error('state n failed')
@@ -302,12 +302,12 @@ namespace
                 if args == 'raise' then
                     error('fallback n failed')
                 elseif args ~= 'stay' then
-                    setQuestState{uid=uid, state='failed'}
+                    quest.setQuestState{uid=uid, state='failed'}
                     after(uid, 'n')
                 end
             end),
 
-            r = stateWithFallback(function(uid, args)
+            r = quest.stateWithFallback(function(uid, args)
                 local guard <close> = enter(uid, 'r')
                 uidRemoteCall(args, [[ return true ]])
                 after(uid, 'r')
@@ -315,14 +315,14 @@ namespace
 
             function(uid, args, err)
                 TEST['fallbackR_' .. uid] = err
-                setQuestState{uid=uid, state='failed'}
+                quest.setQuestState{uid=uid, state='failed'}
             end),
 
             q = function(uid, args)
                 local guard <close> = enter(uid, 'q')
-                TEST['fromOther_' .. uid] = setQuestState{uid=uid, from='c', state='b'}
+                TEST['fromOther_' .. uid] = quest.setQuestState{uid=uid, from='c', state='b'}
                 after(uid, 'q')
-                setQuestState{uid=uid, from='q', state='b'}
+                quest.setQuestState{uid=uid, from='q', state='b'}
                 TEST['afterSwitch_' .. uid] = true
             end,
 
@@ -333,7 +333,7 @@ namespace
 
             other = function(uid, args)
                 local guard <close> = enter(uid, 'other')
-                setQuestState{uid=args, state='b'}
+                quest.setQuestState{uid=args, state='b'}
                 after(uid, 'other')
                 pause(SYS_POSINF)
             end,
@@ -343,7 +343,7 @@ namespace
                 local order <close> = setmetatable({}, {__close = function()
                     trace(uid, 'exit t1')
                 end})
-                setQuestState{uid=uid, state='t2'}
+                quest.setQuestState{uid=uid, state='t2'}
             end,
 
             t2 = function(uid, args)
@@ -355,18 +355,18 @@ namespace
             -- restored first at login, they switch the other fsm, or do quest done, before they yield
             rs = function(uid, args)
                 local guard <close> = enter(uid, 'rs')
-                setQuestState{uid=uid, fsm='sub', state='s1'}
+                quest.setQuestState{uid=uid, fsm='sub', state='s1'}
                 pause(SYS_POSINF)
             end,
 
             rd = function(uid, args)
                 local guard <close> = enter(uid, 'rd')
-                setQuestState{uid=uid, state=SYS_DONE}
+                quest.setQuestState{uid=uid, state=SYS_DONE}
             end,
 
             rsd = function(uid, args)
                 local guard <close> = enter(uid, 'rsd')
-                setQuestState{uid=uid, fsm='sub', state=SYS_DONE}
+                quest.setQuestState{uid=uid, fsm='sub', state=SYS_DONE}
                 pause(SYS_POSINF)
             end,
 
@@ -374,7 +374,7 @@ namespace
             swOther = function(uid, args)
                 local guard <close> = enter(uid, 'swOther')
                 local switcher <close> = setmetatable({}, {__close = function()
-                    setQuestState{uid=args, state='b'}
+                    quest.setQuestState{uid=args, state='b'}
                 end})
                 pause(SYS_POSINF)
             end,
@@ -382,7 +382,7 @@ namespace
             -- switches the uid given as args, as a team quest does
             cross = function(uid, args)
                 local guard <close> = enter(uid, 'cross')
-                setQuestState{uid=args, state='c'}
+                quest.setQuestState{uid=args, state='c'}
                 after(uid, 'cross')
                 pause(SYS_POSINF)
             end,
@@ -397,7 +397,7 @@ namespace
 
             cyc = function(uid, args)
                 TEST['cycCount_' .. uid] = (TEST['cycCount_' .. uid] or 0) + 1
-                setQuestState{uid=uid, state='cyc'}
+                quest.setQuestState{uid=uid, state='cyc'}
             end,
 
             t3 = function(uid, args)
@@ -427,7 +427,7 @@ namespace
             end,
 
             -- its fallback records whether the context of npc/m/n was rolled back before it
-            fb = stateWithFallback(function(uid, args)
+            fb = quest.stateWithFallback(function(uid, args)
                 load(args)(uid)
             end,
 
@@ -436,7 +436,7 @@ namespace
             end),
         })
 
-        setQuestFSMTable('sub',
+        quest.setQuestFSMTable('sub',
         {
             [SYS_ENTER] = function(uid, args)
                 pause(SYS_POSINF)
@@ -455,7 +455,7 @@ namespace
 
             s2 = function(uid, args)
                 local guard <close> = enter(uid, 's2')
-                setQuestState{uid=uid, state=SYS_DONE}
+                quest.setQuestState{uid=uid, state=SYS_DONE}
                 after(uid, 's2')
             end,
 
@@ -488,7 +488,7 @@ namespace
             // setQuestFSMTable() only works in the main script thread
             runner.spawn(200, std::string(questFSM));
             require(!runner.hasKey(200), "main script thread doesn't finish");
-            require(runner.execRawString("TEST.ready = hasQuestState(SYS_QSTFSM, 'a') and hasQuestState('sub', 's1')").valid(), "failed to check quest FSM table");
+            require(runner.execRawString("TEST.ready = quest.hasQuestState(SYS_QSTFSM, 'a') and quest.hasQuestState('sub', 's1')").valid(), "failed to check quest FSM table");
             require(isTrue("ready"), "quest FSM table is not setup");
         }
 
@@ -542,7 +542,7 @@ namespace
         // fsm and state are lua expressions, i.e. "SYS_QSTFSM", "'b'", "SYS_DONE"
         bool inState(uint64_t uid, const char *fsm, const char *state)
         {
-            const auto code = std::string("TEST.inState = dbGetQuestState(") + std::to_string(uid) + ", " + fsm + ") == " + state;
+            const auto code = std::string("TEST.inState = quest.dbGetQuestState(") + std::to_string(uid) + ", " + fsm + ") == " + state;
             require(runner.execRawString(code.c_str()).valid(), "failed to get quest state");
             return isTrue("inState");
         }
@@ -568,7 +568,7 @@ namespace
                 end
 
                 -- TEST.slowLookup makes the next lookup wait till TEST.slowGo, its thread is TEST.slowKey, TEST.slowSeq
-                function getNPCharUID(mapName, npcName)
+                function quest.getNPCharUID(mapName, npcName)
                     if TEST.slowLookup then
                         TEST.slowLookup = false
                         TEST.slowKey, TEST.slowSeq = getThreadKey(), getThreadSeqID()
@@ -644,7 +644,7 @@ namespace
     void testRunnerGoesToNextState()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=1, state='a'}");
+        f.drive("quest.setQuestState{uid=1, state='a'}");
 
         require(f.key("key_1_a") != f.key("key_1_b"), "next state runs on the same thread");
         require(!f.alive("key_1_a") && f.isTrue("closed_1_a"), "state runner going to next state is not closed");
@@ -656,10 +656,10 @@ namespace
     void testOtherThreadChangesState()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=2, state='b'}");
+        f.drive("quest.setQuestState{uid=2, state='b'}");
         const auto oldKey = f.key("key_2_b");
 
-        f.drive("setQuestState{uid=2, state='c'}");
+        f.drive("quest.setQuestState{uid=2, state='c'}");
         require(!f.runner.hasKey(oldKey) && f.isTrue("closed_2_b"), "suspended state runner of old state is not closed");
         require(f.alive("key_2_c"), "state runner of new state is not running");
     }
@@ -667,12 +667,12 @@ namespace
     void testRunnerSetsOtherUID()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=3, state='other', args=4}");
+        f.drive("quest.setQuestState{uid=3, state='other', args=4}");
 
         require(f.isTrue("after_3_other") && f.alive("key_3_other") && f.isNil("closed_3_other"), "state runner is closed by setting state of another uid");
         require(f.alive("key_4_b") && f.inState(4, "SYS_QSTFSM", "'b'"), "state of another uid is not set");
 
-        f.drive("setQuestState{uid=3, state='c'}");
+        f.drive("quest.setQuestState{uid=3, state='c'}");
         require(!f.alive("key_3_other") && f.isTrue("closed_3_other"), "state runner is unregistered by setting state of another uid");
         require(f.alive("key_4_b"), "state runner of another uid is closed");
     }
@@ -680,24 +680,24 @@ namespace
     void testSynchronousChain()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=5, state='d'}");
+        f.drive("quest.setQuestState{uid=5, state='d'}");
 
         require(!f.alive("key_5_d") && !f.alive("key_5_e") && f.alive("key_5_f"), "only the last state of a chain should be running");
         require(f.isTrue("closed_5_d") && f.isTrue("closed_5_e"), "state runners in a chain are not closed");
         require(f.isNil("after_5_d") && f.isNil("after_5_e"), "state runners in a chain continued after going to next state");
         require(f.inState(5, "SYS_QSTFSM", "'f'"), "quest state is not the last state of a chain");
 
-        f.drive("setQuestState{uid=5, state='c'}");
+        f.drive("quest.setQuestState{uid=5, state='c'}");
         require(!f.alive("key_5_f") && f.isTrue("closed_5_f"), "last state runner of a chain is not registered");
     }
 
     void testQuestDoneClosesAllFSM()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=6, state='b'} setQuestState{uid=6, fsm='sub', state='s1'} dbSetQuestVar(6, 'k', 1)");
+        f.drive("quest.setQuestState{uid=6, state='b'} quest.setQuestState{uid=6, fsm='sub', state='s1'} quest.dbSetQuestVar(6, 'k', 1)");
         require(f.alive("key_6_b") && f.alive("key_6_s1"), "state runners of two FSMs are not running together");
 
-        f.drive("setQuestState{uid=6, state=SYS_DONE}");
+        f.drive("quest.setQuestState{uid=6, state=SYS_DONE}");
         require(!f.alive("key_6_b") && f.isTrue("closed_6_b"), "quest done doesn't close state runner of main FSM");
         require(!f.alive("key_6_s1") && f.isTrue("closed_6_s1"), "quest done doesn't close state runner of sub FSM");
         require(f.inState(6, "SYS_QSTFSM", "SYS_DONE"), "quest is not done");
@@ -709,7 +709,7 @@ namespace
     void testSubFSMRunnerSetsQuestDone()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=7, state='b'} setQuestState{uid=7, fsm='sub', state='s2'}");
+        f.drive("quest.setQuestState{uid=7, state='b'} quest.setQuestState{uid=7, fsm='sub', state='s2'}");
 
         require(!f.alive("key_7_b") && f.isTrue("closed_7_b"), "quest done by sub FSM doesn't close state runner of main FSM");
         require(!f.alive("key_7_s2") && f.isTrue("closed_7_s2"), "sub FSM state runner setting quest done is not closed");
@@ -720,7 +720,7 @@ namespace
     void testRestoreClosesOldRunner()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=8, state='b'}");
+        f.drive("quest.setQuestState{uid=8, state='b'}");
         const auto oldKey = f.key("key_8_b");
 
         f.drive("_RSVD_NAME_restoreQuestState(8, SYS_QSTFSM, 'b', nil)");
@@ -731,23 +731,23 @@ namespace
     void testFinishedRunner()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=9, state='g'}");
+        f.drive("quest.setQuestState{uid=9, state='g'}");
         require(!f.alive("key_9_g") && f.isTrue("closed_9_g"), "state runner is not erased when its state function returns");
 
-        f.drive("setQuestState{uid=9, state='b'}");
+        f.drive("quest.setQuestState{uid=9, state='b'}");
         require(f.alive("key_9_b"), "state change after a state function returned doesn't work");
     }
 
     void testRunnerClosedByThreadItStarts()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=10, state='h'}");
+        f.drive("quest.setQuestState{uid=10, state='h'}");
 
         require(f.isNil("after_10_h"), "state runner continued after a thread it started switched its state");
         require(!f.alive("key_10_h") && f.isTrue("closed_10_h"), "state runner switched by a thread it started is not closed");
         require(f.alive("key_10_b") && f.isNil("closed_10_b") && f.inState(10, "SYS_QSTFSM", "'b'"), "state switched to by a thread the state runner started is not running");
 
-        f.drive("setQuestState{uid=10, state='c'}");
+        f.drive("quest.setQuestState{uid=10, state='c'}");
         require(!f.alive("key_10_b") && f.isTrue("closed_10_b"), "state runner started by a thread of the old state runner is not registered");
         require(f.alive("key_10_c"), "state change after the old state runner got closed by a thread it started doesn't work");
     }
@@ -756,7 +756,7 @@ namespace
     {
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=11, state='i'}");
+        f.drive("quest.setQuestState{uid=11, state='i'}");
 
         require(!f.alive("key_11_i") && f.isTrue("closed_11_i"), "state runner switching its own state is not closed");
         require(f.isNil("key_11_failed"), "<close> handler of a state runner closing itself switched state");
@@ -764,7 +764,7 @@ namespace
         require(capture.has("Error in <close> handler while closing runner"), "error in <close> handler is not logged");
         require(capture.has("setQuestState() is not allowed while another switch of uid 11 runs"), "state switch in <close> handler doesn't raise");
 
-        f.drive("setQuestState{uid=11, state='c'}");
+        f.drive("quest.setQuestState{uid=11, state='c'}");
         require(!f.alive("key_11_b") && f.isTrue("closed_11_b") && f.alive("key_11_c"), "state runner started by a state runner closing itself is not registered");
     }
 
@@ -773,7 +773,7 @@ namespace
         // situation 1 of a <close> guard: the state function returns, the handler switches as the state runner, which can yield there
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=17, state='i', args='return', exitfunc=function() TEST.exit_17 = true end}");
+        f.drive("quest.setQuestState{uid=17, state='i', args='return', exitfunc=function() TEST.exit_17 = true end}");
 
         require(f.alive("key_17_failed") && f.inState(17, "SYS_QSTFSM", "'failed'"), "<close> handler can't switch the state when its state function returns");
         require(!f.alive("key_17_i") && f.isTrue("closed_17_i"), "state runner whose <close> handler switched at its return is not closed");
@@ -781,7 +781,7 @@ namespace
         require(f.isNil("exit_17"), "exitfunc runs for a state whose <close> handler switched at its return");
         require(!capture.has("Error in <close> handler") && !capture.has("is not allowed"), "state switch by a <close> handler at the return of its state is refused");
 
-        f.drive("setQuestState{uid=17, state='c'}");
+        f.drive("quest.setQuestState{uid=17, state='c'}");
         require(!f.alive("key_17_failed") && f.isTrue("closed_17_failed") && f.alive("key_17_c"), "state runner started by a <close> handler at the return can't be switched");
     }
 
@@ -789,17 +789,17 @@ namespace
     {
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=12, state='i', args='pause'}");
+        f.drive("quest.setQuestState{uid=12, state='i', args='pause'}");
         require(f.alive("key_12_i"), "state runner doesn't pause");
 
-        f.drive("setQuestState{uid=12, state='c'}");
+        f.drive("quest.setQuestState{uid=12, state='c'}");
         require(!f.alive("key_12_i") && f.isTrue("closed_12_i"), "suspended state runner is not closed");
         require(f.isNil("key_12_failed"), "<close> handler of a state runner closed by other thread switched state");
         require(f.alive("key_12_c") && f.inState(12, "SYS_QSTFSM", "'c'"), "state switch by other thread is undone by <close> handler of the old state runner");
         require(capture.has("Error in <close> handler while closing runner"), "error in <close> handler is not logged");
         require(capture.has("setQuestState() is not allowed while another switch of uid 12 runs"), "state switch in <close> handler doesn't raise");
 
-        f.drive("setQuestState{uid=12, state='b'}");
+        f.drive("quest.setQuestState{uid=12, state='b'}");
         require(!f.alive("key_12_c") && f.isTrue("closed_12_c") && f.alive("key_12_b"), "state runner started by other thread is not registered");
     }
 
@@ -807,10 +807,10 @@ namespace
     {
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=13, state='i', args='pause'}");
+        f.drive("quest.setQuestState{uid=13, state='i', args='pause'}");
         require(f.alive("key_13_i"), "state runner doesn't pause");
 
-        f.drive("setQuestState{uid=13, state=SYS_DONE}");
+        f.drive("quest.setQuestState{uid=13, state=SYS_DONE}");
         require(!f.alive("key_13_i") && f.isTrue("closed_13_i"), "quest done doesn't close state runner");
         require(f.isNil("key_13_failed") && f.inState(13, "SYS_QSTFSM", "SYS_DONE"), "quest done is undone by <close> handler of the old state runner");
         require(capture.has("setQuestState() is not allowed while another switch of uid 13 runs"), "state switch in <close> handler doesn't raise");
@@ -820,7 +820,7 @@ namespace
     {
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=16, state='i', args='pause'}");
+        f.drive("quest.setQuestState{uid=16, state='i', args='pause'}");
         const auto oldKey = f.key("key_16_i");
 
         // the restore at login closes the old state runner, its <close> handler tries to switch state
@@ -834,7 +834,7 @@ namespace
     {
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=14, state='k'}");
+        f.drive("quest.setQuestState{uid=14, state='k'}");
 
         require(!f.alive("key_14_k") && f.isTrue("closed_14_k"), "state runner raised is not closed");
         require(f.isNil("key_14_failed") && f.inState(14, "SYS_QSTFSM", "'k'"), "<close> handler of a state runner that raised switched state");
@@ -843,21 +843,21 @@ namespace
         // no switch of uid 14 runs, the state runner that raised can't end itself in its <close> handler
         require(capture.has("switching its own state by setQuestState() where it can't yield: uid 14,"), "state switch in <close> handler doesn't raise");
 
-        f.drive("setQuestState{uid=14, state='c'}");
+        f.drive("quest.setQuestState{uid=14, state='c'}");
         require(f.alive("key_14_c"), "state change after a state function raised doesn't work");
     }
 
     void testSelfCloseCheckedFirst()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=15, state='j'}");
+        f.drive("quest.setQuestState{uid=15, state='j'}");
 
         require(f.isTrue("wrapRaised_15"), "state runner switching its own state from a coroutine created in it doesn't raise");
         require(f.isTrue("sortRaised_15"), "state runner switching its own state where it can't yield doesn't raise");
         require(f.isNil("key_15_b") && f.inState(15, "SYS_QSTFSM", "'j'"), "state switch that can't close the state runner has changed quest state");
         require(f.isTrue("after_15_j") && f.alive("key_15_j") && f.isNil("closed_15_j"), "state runner is closed by a state switch that raised");
 
-        f.drive("setQuestState{uid=15, state='c'}");
+        f.drive("quest.setQuestState{uid=15, state='c'}");
         require(!f.alive("key_15_j") && f.isTrue("closed_15_j"), "state runner is unregistered by a state switch that raised");
         require(f.alive("key_15_c"), "state change after a state switch that raised doesn't work");
     }
@@ -866,7 +866,7 @@ namespace
     {
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=20, state='l', args='x', fallback=function(uid, args, err) TEST.fbUID_20 = uid TEST.fbArgs_20 = args TEST.fbErr_20 = err TEST.trace_20 = (TEST.trace_20 or '') .. 'fallback,' setQuestState{uid=uid, state='failed'} TEST.fbAfter_20 = true end}");
+        f.drive("quest.setQuestState{uid=20, state='l', args='x', fallback=function(uid, args, err) TEST.fbUID_20 = uid TEST.fbArgs_20 = args TEST.fbErr_20 = err TEST.trace_20 = (TEST.trace_20 or '') .. 'fallback,' quest.setQuestState{uid=uid, state='failed'} TEST.fbAfter_20 = true end}");
 
         require(!f.alive("key_20_l") && f.isTrue("closed_20_l"), "state runner is not closed after its fallback switched state");
         require(f.isNil("fbAfter_20"), "fallback continued after switching state");
@@ -876,25 +876,25 @@ namespace
         require(f.strHas("fbErr_20", "state l failed") && f.strHas("fbErr_20", "stack traceback"), "fallback gets no error with traceback");
         require(capture.has("Quest state raised: uid 20, fsm ") && capture.has("state l failed"), "error caught for fallback is not logged");
 
-        f.drive("setQuestState{uid=20, state='c'}");
+        f.drive("quest.setQuestState{uid=20, state='c'}");
         require(!f.alive("key_20_failed") && f.isTrue("closed_20_failed") && f.alive("key_20_c"), "state runner started by fallback is not registered");
     }
 
     void testFallbackNotCalled()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=21, state='b', fallback=function() TEST.fb_21 = true end}");
+        f.drive("quest.setQuestState{uid=21, state='b', fallback=function() TEST.fb_21 = true end}");
         require(f.alive("key_21_b") && f.isNil("fb_21"), "fallback is called for a state function that pauses");
 
-        f.drive("setQuestState{uid=21, state='a', fallback=function() TEST.fb_21 = true end}");
+        f.drive("quest.setQuestState{uid=21, state='a', fallback=function() TEST.fb_21 = true end}");
         require(!f.alive("key_21_a") && f.isTrue("closed_21_a") && f.isNil("after_21_a"), "state runner with fallback is not closed after going to next state");
         require(f.alive("key_21_b") && f.isNil("fb_21"), "fallback is called for a state function that goes to next state");
 
-        f.drive("setQuestState{uid=21, state='c', fallback=function() TEST.fb_21 = true end}");
-        f.drive("setQuestState{uid=21, state='b'}");
+        f.drive("quest.setQuestState{uid=21, state='c', fallback=function() TEST.fb_21 = true end}");
+        f.drive("quest.setQuestState{uid=21, state='b'}");
         require(!f.alive("key_21_c") && f.isTrue("closed_21_c") && f.isNil("fb_21"), "fallback is called for a state runner closed by other thread");
 
-        f.drive("setQuestState{uid=21, state='g', fallback=function() TEST.fb_21 = true end, exitfunc=function() TEST.exit_21 = true end}");
+        f.drive("quest.setQuestState{uid=21, state='g', fallback=function() TEST.fb_21 = true end, exitfunc=function() TEST.exit_21 = true end}");
         require(f.isNil("fb_21") && f.isTrue("exit_21"), "fallback is called, or exitfunc is not, for a state function that returns");
     }
 
@@ -902,12 +902,12 @@ namespace
     {
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=22, state='l', fallback=function() TEST.fb_22 = true end, exitfunc=function() TEST.exit_22 = true end}");
+        f.drive("quest.setQuestState{uid=22, state='l', fallback=function() TEST.fb_22 = true end, exitfunc=function() TEST.exit_22 = true end}");
 
         require(f.isTrue("fb_22") && f.isNil("exit_22"), "fallback is not called, or exitfunc is, for a state function that raises");
         require(!f.alive("key_22_l") && f.isTrue("closed_22_l") && f.inState(22, "SYS_QSTFSM", "'l'"), "state runner is not done after fallback returned without switching state");
 
-        f.drive("setQuestState{uid=22, state='c'}");
+        f.drive("quest.setQuestState{uid=22, state='c'}");
         require(f.alive("key_22_c"), "state change after fallback returned without switching state doesn't work");
     }
 
@@ -915,7 +915,7 @@ namespace
     {
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=23, state='l', args='typo', fallback=function(uid, args, err) TEST.fbErr_23 = err setQuestState{uid=uid, state='failed'} end}");
+        f.drive("quest.setQuestState{uid=23, state='l', args='typo', fallback=function(uid, args, err) TEST.fbErr_23 = err quest.setQuestState{uid=uid, state='failed'} end}");
 
         require(f.strHas("fbErr_23", "Invalid arguments: fsm ") && f.strHas("fbErr_23", "state nosuchstate"), "fallback doesn't catch an invalid state switch");
         require(!f.alive("key_23_l") && f.alive("key_23_failed") && f.inState(23, "SYS_QSTFSM", "'failed'"), "fallback doesn't recover from an invalid state switch");
@@ -924,7 +924,7 @@ namespace
     void testFallbackNeedsStateFunction()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=24, state='b'} TEST.doneOK_24, TEST.doneErr_24 = pcall(setQuestState, {uid=24, state=SYS_DONE, fallback=function() end})");
+        f.drive("quest.setQuestState{uid=24, state='b'} TEST.doneOK_24, TEST.doneErr_24 = pcall(quest.setQuestState, {uid=24, state=SYS_DONE, fallback=function() end})");
 
         require(f.get("doneOK_24").is<bool>() && !f.isTrue("doneOK_24") && f.strHas("doneErr_24", "fallback given to fsm "), "fallback for a state without state function doesn't raise");
         require(f.alive("key_24_b") && f.inState(24, "SYS_QSTFSM", "'b'"), "state switch with invalid fallback has changed quest state");
@@ -934,7 +934,7 @@ namespace
     {
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=29, state='k', fallback=function() TEST.fb_29 = true end}");
+        f.drive("quest.setQuestState{uid=29, state='k', fallback=function() TEST.fb_29 = true end}");
 
         require(f.isNil("fb_29"), "fallback is called after a <close> handler switched state");
         require(!f.alive("key_29_k") && f.isTrue("closed_29_k"), "state runner is not closed after its <close> handler switched state");
@@ -946,7 +946,7 @@ namespace
     {
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=25, state='n'}");
+        f.drive("quest.setQuestState{uid=25, state='n'}");
 
         require(f.strHas("fallbackN_25", "state n failed") && f.strHas("fallbackN_25", "stack traceback"), "fallback of stateWithFallback() gets no error with traceback");
         require(!f.alive("key_25_n") && f.isNil("after_25_n"), "state runner is not closed after fallback of stateWithFallback() switched state");
@@ -962,15 +962,15 @@ namespace
     {
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=26, state='n', args='raise', fallback=function(uid, args, err) TEST.fbErr_26 = err setQuestState{uid=uid, state='failed'} end}");
+        f.drive("quest.setQuestState{uid=26, state='n', args='raise', fallback=function(uid, args, err) TEST.fbErr_26 = err quest.setQuestState{uid=uid, state='failed'} end}");
         require(f.strHas("fbErr_26", "fallback n failed") && f.str("trace_26") == "func,fallback,", "fallback of setQuestState() doesn't catch a raise in fallback of stateWithFallback()");
         require(!f.alive("key_26_n") && f.alive("key_26_failed") && f.inState(26, "SYS_QSTFSM", "'failed'"), "fallback of setQuestState() didn't switch state");
 
-        f.drive("setQuestState{uid=27, state='n', args='stay', fallback=function() TEST.fb_27 = true end, exitfunc=function() TEST.exit_27 = true end}");
+        f.drive("quest.setQuestState{uid=27, state='n', args='stay', fallback=function() TEST.fb_27 = true end, exitfunc=function() TEST.exit_27 = true end}");
         require(f.isNil("fb_27") && f.isTrue("exit_27"), "fallback of stateWithFallback() returning doesn't count as the state function returning");
         require(!f.alive("key_27_n") && f.inState(27, "SYS_QSTFSM", "'n'"), "state runner is not done after fallback of stateWithFallback() returned");
 
-        f.drive("setQuestState{uid=28, state='n', fallback=function() TEST.fb_28 = true end}");
+        f.drive("quest.setQuestState{uid=28, state='n', fallback=function() TEST.fb_28 = true end}");
         require(f.isNil("fb_28") && f.alive("key_28_failed") && f.isNil("after_28_n"), "fallback of setQuestState() is called after fallback of stateWithFallback() switched state");
     }
 
@@ -981,7 +981,7 @@ namespace
 
         // the remote code raised, _RSVD_NAME_remoteCall passes its error on as SYS_EXECERROR
         require(f.runner.execRawString("_G['_RSVD_NAME_remoteCall' .. SYS_COOP] = function(uid, code, args, onDone) onDone(SYS_EXECERROR, 'remote side raised') end").valid(), "failed to stub remote call");
-        f.drive("setQuestState{uid=30, state='r', args=" + std::to_string(uidf::getQuestUID(2)) + "}");
+        f.drive("quest.setQuestState{uid=30, state='r', args=" + std::to_string(uidf::getQuestUID(2)) + "}");
 
         require(f.strHas("fallbackR_30", "Remote call to QST_2 failed: remote side raised"), "fallback doesn't get the error raised by the remote code");
         require(!f.alive("key_30_r") && f.isNil("after_30_r"), "state runner goes on after its remote call raised");
@@ -997,15 +997,15 @@ namespace
         const std::string fallback = R"###([=[
             local uid, args, err = ...
             TEST['fbUID_' .. uid], TEST['fbArgs_' .. uid], TEST['fbErr_' .. uid] = uid, args, err
-            setQuestState{uid=uid, state='failed'}
+            quest.setQuestState{uid=uid, state='failed'}
         ]=])###";
 
-        f.drive("setQuestState{uid=33, state='l', args='x', fallback=" + fallback + "}");
+        f.drive("quest.setQuestState{uid=33, state='l', args='x', fallback=" + fallback + "}");
         require(f.alive("key_33_failed") && f.inState(33, "SYS_QSTFSM", "'failed'"), "fallback code doesn't run when its state raises");
         require(f.runner.execRawString("TEST.got_33 = (TEST.fbUID_33 == 33) and (TEST.fbArgs_33 == 'x') and (string.find(TEST.fbErr_33, 'state l failed', 1, true) ~= nil)").valid() && f.isTrue("got_33"), "fallback code doesn't get uid, args and the error");
 
         // the state raises only in its replay, when TEST.raise_34 is set
-        f.drive("setQuestState{uid=34, state='run', fallback=" + fallback + ", args=[[ if TEST.raise_34 then error('replayed run failed') end ]]}");
+        f.drive("quest.setQuestState{uid=34, state='run', fallback=" + fallback + ", args=[[ if TEST.raise_34 then error('replayed run failed') end ]]}");
         require(f.inState(34, "SYS_QSTFSM", "'run'") && f.runner.execRawString("TEST.saved_34 = type(TEST.db[34].fld_states[SYS_QSTFSM][3]) == 'string'").valid() && f.isTrue("saved_34"), "fallback code isn't saved with its state");
 
         f.drive("TEST.raise_34 = true _RSVD_NAME_restoreQuestStates(34)");
@@ -1016,9 +1016,9 @@ namespace
         require(f.inState(35, "SYS_QSTFSM", "'failed'") && f.alive("key_35_failed"), "replay of a state saved with fallback code and no args doesn't run the code");
 
         f.drive(R"###(
-            setQuestState{uid=36, state='b', fallback=function() end}
+            quest.setQuestState{uid=36, state='b', fallback=function() end}
             TEST.notSaved_36 = TEST.db[36].fld_states[SYS_QSTFSM][3] == nil
-            local ok, err = pcall(setQuestState, {uid=36, state='c', fallback='local = 1'})
+            local ok, err = pcall(quest.setQuestState, {uid=36, state='c', fallback='local = 1'})
             TEST.badCode_36 = (not ok) and (string.find(err, 'Invalid fallback code', 1, true) ~= nil)
         )###");
         require(f.isTrue("notSaved_36"), "fallback function is saved with its state");
@@ -1038,16 +1038,16 @@ namespace
     void testQuestRuntimeVar()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=31, state='b'} setQuestRuntimeVar(31, 'timer', 7) setQuestRuntimeVar(31, 'mapUID', 8) setQuestRuntimeVar(31, 'mapUID', nil) setQuestRuntimeVar(32, 'timer', 9)");
+        f.drive("quest.setQuestState{uid=31, state='b'} quest.setQuestRuntimeVar(31, 'timer', 7) quest.setQuestRuntimeVar(31, 'mapUID', 8) quest.setQuestRuntimeVar(31, 'mapUID', nil) quest.setQuestRuntimeVar(32, 'timer', 9)");
 
-        require(f.runner.execRawString("TEST.rtSet = getQuestRuntimeVar(31, 'timer') == 7 and getQuestRuntimeVar(31, 'mapUID') == nil and getQuestRuntimeVar(32, 'timer') == 9").valid(), "failed to read runtime vars");
+        require(f.runner.execRawString("TEST.rtSet = quest.getQuestRuntimeVar(31, 'timer') == 7 and quest.getQuestRuntimeVar(31, 'mapUID') == nil and quest.getQuestRuntimeVar(32, 'timer') == 9").valid(), "failed to read runtime vars");
         require(f.isTrue("rtSet"), "runtime var doesn't keep its value, or setting nil doesn't remove it");
 
         require(f.runner.execRawString("TEST.rtNotSaved = TEST.db[31] ~= nil and TEST.db[31].fld_vars == nil").valid(), "failed to read quest db");
         require(f.isTrue("rtNotSaved"), "runtime var is saved in the quest db");
 
-        f.drive("setQuestState{uid=31, state=SYS_DONE}");
-        require(f.runner.execRawString("TEST.rtDone = getQuestRuntimeVar(31, 'timer') == nil and getQuestRuntimeVar(32, 'timer') == 9").valid(), "failed to read runtime vars");
+        f.drive("quest.setQuestState{uid=31, state=SYS_DONE}");
+        require(f.runner.execRawString("TEST.rtDone = quest.getQuestRuntimeVar(31, 'timer') == nil and quest.getQuestRuntimeVar(32, 'timer') == 9").valid(), "failed to read runtime vars");
         require(f.isTrue("rtDone"), "quest done doesn't drop the runtime vars of its uid only");
     }
 
@@ -1056,32 +1056,32 @@ namespace
         QuestFixture f;
         const auto isFalse = [&f](const std::string &name){ return f.get(name).is<bool>() && !f.isTrue(name); };
 
-        f.drive("TEST.plain = setQuestState{uid=40, state='b'}");
+        f.drive("TEST.plain = quest.setQuestState{uid=40, state='b'}");
         require(f.isTrue("plain"), "switch by another thread doesn't return true");
         const auto keyB = f.key("key_40_b");
 
-        f.drive("TEST.fromOther = setQuestState{uid=40, from='c', state='c'}");
+        f.drive("TEST.fromOther = quest.setQuestState{uid=40, from='c', state='c'}");
         require(isFalse("fromOther"), "switch from another state doesn't return false");
         require(f.runner.hasKey(keyB) && f.isNil("key_40_c") && f.inState(40, "SYS_QSTFSM", "'b'"), "switch from another state changes something");
 
-        f.drive("TEST.fromList = setQuestState{uid=40, from={'a', 'b'}, state='c'}");
+        f.drive("TEST.fromList = quest.setQuestState{uid=40, from={'a', 'b'}, state='c'}");
         require(f.isTrue("fromList"), "switch from one of the given states doesn't return true");
         require(!f.runner.hasKey(keyB) && f.alive("key_40_c") && f.inState(40, "SYS_QSTFSM", "'c'"), "switch from one of the given states doesn't switch");
 
-        f.drive("TEST.fromDone = setQuestState{uid=40, from='b', state=SYS_DONE}");
+        f.drive("TEST.fromDone = quest.setQuestState{uid=40, from='b', state=SYS_DONE}");
         require(isFalse("fromDone") && f.alive("key_40_c") && f.inState(40, "SYS_QSTFSM", "'c'"), "quest done from another state changes something");
 
-        f.drive("TEST.fromNoState = setQuestState{uid=41, from='b', state='c'}");
+        f.drive("TEST.fromNoState = quest.setQuestState{uid=41, from='b', state='c'}");
         require(isFalse("fromNoState") && f.isNil("key_41_c") && f.inState(41, "SYS_QSTFSM", "nil"), "switch of a quest not started changes something");
 
         // a from state the fsm doesn't have would never match, a typo
         f.drive(R"###(
-            local ok, err = pcall(setQuestState, {uid=41, from={'b', 'nosuchstate'}, state='c'})
+            local ok, err = pcall(quest.setQuestState, {uid=41, from={'b', 'nosuchstate'}, state='c'})
             TEST.fromTypo = (not ok) and (string.find(err, 'from state nosuchstate is not a state of fsm', 1, true) ~= nil)
         )###");
         require(f.isTrue("fromTypo") && f.isNil("key_41_c") && f.inState(41, "SYS_QSTFSM", "nil"), "switch from a state the fsm doesn't have doesn't raise, or changes something");
 
-        f.drive("setQuestState{uid=42, state='q'}");
+        f.drive("quest.setQuestState{uid=42, state='q'}");
         require(isFalse("fromOther_42") && f.isTrue("after_42_q"), "state runner doesn't go on after its switch from another state returned false");
         require(!f.alive("key_42_q") && f.isNil("afterSwitch_42") && f.alive("key_42_b") && f.inState(42, "SYS_QSTFSM", "'b'"), "state runner switching from its own state doesn't end");
     }
@@ -1092,24 +1092,24 @@ namespace
         QuestFixture f;
         const auto isFalse = [&f](const std::string &name){ return f.get(name).is<bool>() && !f.isTrue(name); };
 
-        f.drive("TEST.start = setQuestState{uid=43, from=SYS_LUANIL, state='b'}");
+        f.drive("TEST.start = quest.setQuestState{uid=43, from=SYS_LUANIL, state='b'}");
         require(f.isTrue("start") && f.alive("key_43_b") && f.inState(43, "SYS_QSTFSM", "'b'"), "switch from no state doesn't start a quest not started");
         const auto keyB = f.key("key_43_b");
 
-        f.drive("TEST.again = setQuestState{uid=43, from=SYS_LUANIL, state='c'}");
+        f.drive("TEST.again = quest.setQuestState{uid=43, from=SYS_LUANIL, state='c'}");
         require(isFalse("again") && f.runner.hasKey(keyB) && f.isNil("key_43_c") && f.inState(43, "SYS_QSTFSM", "'b'"), "switch from no state starts a quest again");
 
-        f.drive("TEST.subStart = setQuestState{uid=43, fsm='sub', from=SYS_LUANIL, state='s1'}");
+        f.drive("TEST.subStart = quest.setQuestState{uid=43, fsm='sub', from=SYS_LUANIL, state='s1'}");
         require(f.isTrue("subStart") && f.alive("key_43_s1") && f.inState(43, "'sub'", "'s1'"), "switch from no state doesn't start an fsm without state in a quest started");
 
-        f.drive("TEST.fromList = setQuestState{uid=43, from={SYS_LUANIL, 'b'}, state='c'}");
+        f.drive("TEST.fromList = quest.setQuestState{uid=43, from={SYS_LUANIL, 'b'}, state='c'}");
         require(f.isTrue("fromList") && f.alive("key_43_c") && f.inState(43, "SYS_QSTFSM", "'c'"), "switch from no state or a state doesn't switch from the state");
 
         // quest done keeps the main fsm only, the others count as done too
         f.drive(R"###(
-            setQuestState{uid=43, state=SYS_DONE}
-            TEST.mainAfterDone = setQuestState{uid=43, from=SYS_LUANIL, state='b'}
-            TEST.subAfterDone = setQuestState{uid=43, fsm='sub', from=SYS_LUANIL, state='s1'}
+            quest.setQuestState{uid=43, state=SYS_DONE}
+            TEST.mainAfterDone = quest.setQuestState{uid=43, from=SYS_LUANIL, state='b'}
+            TEST.subAfterDone = quest.setQuestState{uid=43, fsm='sub', from=SYS_LUANIL, state='s1'}
         )###");
         require(isFalse("mainAfterDone") && isFalse("subAfterDone") && f.inState(43, "SYS_QSTFSM", "SYS_DONE") && f.inState(43, "'sub'", "nil"), "switch from no state starts an fsm of a quest done");
     }
@@ -1117,16 +1117,16 @@ namespace
     void testOldStateClosedFirst()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=50, state='t1'}");
+        f.drive("quest.setQuestState{uid=50, state='t1'}");
 
         require(f.str("trace_50") == "exit t1,enter t2,", "new state function runs before the <close> handlers of the state runner switching its own state");
         require(!f.alive("key_50_t1") && f.isTrue("closed_50_t1") && f.alive("key_50_t2") && f.inState(50, "SYS_QSTFSM", "'t2'"), "state runner switching its own state doesn't end in the new state");
 
-        f.drive("setQuestState{uid=50, state='c'}");
+        f.drive("quest.setQuestState{uid=50, state='c'}");
         require(!f.alive("key_50_t2") && f.isTrue("closed_50_t2") && f.alive("key_50_c"), "state runner started after the old one closed is not registered");
 
-        f.drive("setQuestState{uid=51, state='t3'}");
-        f.drive("setQuestState{uid=51, state='t2'}");
+        f.drive("quest.setQuestState{uid=51, state='t3'}");
+        f.drive("quest.setQuestState{uid=51, state='t2'}");
         require(f.str("trace_51") == "exit t3,enter t2,", "new state function runs before the <close> handlers of the state runner closed by other thread");
     }
 
@@ -1134,7 +1134,7 @@ namespace
     {
         QuestFixture f;
         CoutCapture capture;
-        f.drive("setQuestState{uid=52, state='cyc'}");
+        f.drive("quest.setQuestState{uid=52, state='cyc'}");
 
         // the driver thread is the first of the 64 threads on the C stack
         const auto cycCount = f.get("cycCount_52");
@@ -1142,7 +1142,7 @@ namespace
         require(capture.has("threads run on top of each other on the C stack"), "state switch over the limit doesn't raise");
         require(f.inState(52, "SYS_QSTFSM", "'cyc'"), "state switch over the limit changes the quest state");
 
-        f.drive("setQuestState{uid=52, state='c'}");
+        f.drive("quest.setQuestState{uid=52, state='c'}");
         require(f.alive("key_52_c") && f.inState(52, "SYS_QSTFSM", "'c'"), "state change after a cycle of state switches stopped doesn't work");
     }
 
@@ -1154,7 +1154,7 @@ namespace
         // an item whose removal waits, quest done doesn't wait for it
         require(f.runner.execRawString(R"###(
             _RSVD_NAME_questContext.types.slow = {remove = function(uid, key, record)
-                runQuestThread(function()
+                quest.runQuestThread(function()
                     while not TEST.removeGo do
                         coroutine.yield()
                     end
@@ -1163,17 +1163,17 @@ namespace
             end}
         )###").valid(), "failed to add an item type");
 
-        f.drive("setQuestState{uid=54, state='b'} _RSVD_NAME_questContext.install(54, 'slow/k', {type = 'slow'})");
-        f.drive("setQuestState{uid=54, state=SYS_DONE} TEST.done_54 = true");
+        f.drive("quest.setQuestState{uid=54, state='b'} _RSVD_NAME_questContext.install(54, 'slow/k', {type = 'slow'})");
+        f.drive("quest.setQuestState{uid=54, state=SYS_DONE} TEST.done_54 = true");
         require(f.isTrue("done_54") && f.inState(54, "SYS_QSTFSM", "SYS_DONE") && f.isNil("slowRemoved_54"), "quest done waits for the removals of its items");
 
         // the switch mark is gone with quest done, the quest can start again
-        f.drive("setQuestState{uid=54, state='c'}");
+        f.drive("quest.setQuestState{uid=54, state='c'}");
         require(f.alive("key_54_c") && f.inState(54, "SYS_QSTFSM", "'c'"), "a switch right after quest done is refused");
 
         // the closes of quest done still have the mark: a restore from a <close> handler of a state runner it closes is skipped
-        f.drive("setQuestState{uid=55, state='rq'}");
-        f.drive("setQuestState{uid=55, state=SYS_DONE}");
+        f.drive("quest.setQuestState{uid=55, state='rq'}");
+        f.drive("quest.setQuestState{uid=55, state=SYS_DONE}");
         require(f.get("restoreInDone_55").is<bool>() && !f.isTrue("restoreInDone_55") && f.inState(55, "SYS_QSTFSM", "SYS_DONE"), "a restore from a <close> handler of a state runner closed by quest done isn't skipped");
         require(capture.has("Another switch of uid 55 runs, i.e. its quest done, fsm "), "a restore skipped while quest done runs isn't logged");
     }
@@ -1204,10 +1204,10 @@ namespace
     void testClosedDuringSwitch()
     {
         QuestFixture f;
-        f.drive("setQuestState{uid=53, state='closer'}");
+        f.drive("quest.setQuestState{uid=53, state='closer'}");
 
         // the <close> handler of the old state runner closes the driver thread switching its state
-        f.drive("TEST.killKey_53 = getThreadKey() TEST.switched_53 = setQuestState{uid=53, state=SYS_DONE} TEST.afterSwitch_53 = true");
+        f.drive("TEST.killKey_53 = getThreadKey() TEST.switched_53 = quest.setQuestState{uid=53, state=SYS_DONE} TEST.afterSwitch_53 = true");
 
         require(f.isNil("switched_53") && f.isNil("afterSwitch_53"), "thread closed during its state switch goes on after the switch");
         require(f.isTrue("closed_53_closer") && f.inState(53, "SYS_QSTFSM", "SYS_DONE"), "state switch that closed its caller isn't done");
@@ -1218,15 +1218,15 @@ namespace
         QuestFixture f;
 
         // the <close> handler of the old state runner of uid 60 switches uid 61, the switch of uid 60 doesn't refuse it
-        f.drive("setQuestState{uid=60, state='swOther', args=61}");
-        f.drive("setQuestState{uid=60, state='c'}");
+        f.drive("quest.setQuestState{uid=60, state='swOther', args=61}");
+        f.drive("quest.setQuestState{uid=60, state='c'}");
 
         require(f.isTrue("closed_60_swOther") && f.alive("key_60_c") && f.inState(60, "SYS_QSTFSM", "'c'"), "state switch whose old state runner switches another uid in its <close> handler isn't done");
         require(f.alive("key_61_b") && f.inState(61, "SYS_QSTFSM", "'b'"), "<close> handler of an old state runner can't switch another uid");
 
         // the state runner of uid 63 switches uid 62, whose old state runner switches uid 63 in its <close> handler
-        f.drive("setQuestState{uid=62, state='swOther', args=63}");
-        f.drive("setQuestState{uid=63, state='cross', args=62}");
+        f.drive("quest.setQuestState{uid=62, state='swOther', args=63}");
+        f.drive("quest.setQuestState{uid=63, state='cross', args=62}");
 
         require(f.isNil("after_63_cross") && !f.alive("key_63_cross") && f.isTrue("closed_63_cross"), "state runner switched by a <close> handler of a state runner it closes goes on after its switch");
         require(f.alive("key_63_b") && f.inState(63, "SYS_QSTFSM", "'b'"), "state switch by a <close> handler of a state runner of another uid isn't done");
@@ -1237,12 +1237,12 @@ namespace
     {
         // a state runner ends with its state, closeThread() of its key raises before it closes anything, other threads it closes as before
         QuestFixture f;
-        f.drive("setQuestState{uid=18, state='b'}");
+        f.drive("quest.setQuestState{uid=18, state='b'}");
         f.drive(R"###(
             local ok, err = pcall(closeThread, TEST.key_18_b)
             TEST.refused_18 = (not ok) and (string.find(err, 'closeThread() is not allowed for state runner', 1, true) ~= nil)
             TEST.registered_18 = _RSVD_NAME_getQuestStateRunnerKey(18, SYS_QSTFSM) == TEST.key_18_b
-            TEST.timerClosed_18 = closeThread(runQuestThread(function() pause(SYS_POSINF) end))
+            TEST.timerClosed_18 = closeThread(quest.runQuestThread(function() pause(SYS_POSINF) end))
         )###");
 
         require(f.isTrue("refused_18"), "closeThread() of a state runner doesn't raise");
@@ -1274,7 +1274,7 @@ namespace
             end
         )###").valid(), "failed to stub the map side");
 
-        f.drive("TEST.gridID = setupMapGridTrigger('someMap', 3, 4, [[ return function(uid, x, y) return false end ]])");
+        f.drive("TEST.gridID = quest.setupMapGridTrigger('someMap', 3, 4, [[ return function(uid, x, y) return false end ]])");
 
         const auto gridQuest = f.get("gridQuest");
         require(gridQuest.is<std::string>() && gridQuest.as<std::string>() == "queststate_test", "setupMapGridTrigger() doesn't install the trigger as a trigger of its quest");
@@ -1295,7 +1295,7 @@ namespace
 
         // the state runner: runtime and pending, the database gets it when its fsm commits
         f.drive(R"###(
-            setQuestState{uid=81, state='run', args=[[
+            quest.setQuestState{uid=81, state='run', args=[[
                 local uid = ...
                 TEST.v81 = _RSVD_NAME_questContext.install(uid, 'npc/m/a', {code = 'runner'})
             ]]}
@@ -1307,7 +1307,7 @@ namespace
         require(f.isTrue("ctx81"), "the commit of the fsm of the state runner doesn't write its install");
 
         // any other thread: runtime and committed at once
-        f.drive("setQuestState{uid=82, state='b'} _RSVD_NAME_questContext.install(82, 'npc/m/a', {code = 'through'})");
+        f.drive("quest.setQuestState{uid=82, state='b'} _RSVD_NAME_questContext.install(82, 'npc/m/a', {code = 'through'})");
         f.drive("TEST.ctx82 = (TEST.db[82].fld_context['npc/m/a'].code == 'through') and (_RSVD_NAME_questContext.get(82, 'npc/m/a') ~= nil)");
         require(f.isTrue("ctx82"), "an install by another thread isn't written at once");
 
@@ -1316,7 +1316,7 @@ namespace
 
         // a quest done: an install raises, a remove changes nothing
         f.drive(R"###(
-            setQuestState{uid=83, state=SYS_DONE}
+            quest.setQuestState{uid=83, state=SYS_DONE}
             local ok, err = pcall(_RSVD_NAME_questContext.install, 83, 'npc/m/a', {code = 'late'})
             TEST.ctx83 = (not ok) and (string.find(err, 'its quest is done', 1, true) ~= nil)
                 and (select('#', _RSVD_NAME_questContext.remove(83, 'npc/m/a')) == 0)
@@ -1332,8 +1332,8 @@ namespace
         // the last writer owns a key: the runner of sub takes it from the pending keys of the main fsm, with a warning
         CoutCapture capture;
         f.drive(R"###(
-            setQuestState{uid=84, state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/k', {code = 'main'}) ]]}
-            setQuestState{uid=84, fsm='sub', state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/k', {code = 'sub'}) ]]}
+            quest.setQuestState{uid=84, state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/k', {code = 'main'}) ]]}
+            quest.setQuestState{uid=84, fsm='sub', state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/k', {code = 'sub'}) ]]}
 
             _RSVD_NAME_questContext.commit(84, SYS_QSTFSM, {})
             TEST.mainOwns84 = TEST.db[84].fld_context ~= nil
@@ -1347,7 +1347,7 @@ namespace
 
         // a write by another thread takes the key too
         f.drive(R"###(
-            setQuestState{uid=85, state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/k', {code = 'main'}) ]]}
+            quest.setQuestState{uid=85, state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/k', {code = 'main'}) ]]}
             _RSVD_NAME_questContext.install(85, 'npc/m/k', {code = 'through'})
             _RSVD_NAME_questContext.commit(85, SYS_QSTFSM, {})
             TEST.ctx85 = TEST.db[85].fld_context['npc/m/k'].code == 'through'
@@ -1361,11 +1361,11 @@ namespace
 
         // installs overwrite, removes delete, the fields are written with the items
         f.drive(R"###(
-            setQuestState{uid=86, state='b'}
+            quest.setQuestState{uid=86, state='b'}
             _RSVD_NAME_questContext.install(86, 'npc/m/k1', {code = 'old1'})
             _RSVD_NAME_questContext.install(86, 'npc/m/k2', {code = 'old2'})
 
-            setQuestState{uid=86, state='run', args=[[
+            quest.setQuestState{uid=86, state='run', args=[[
                 local uid = ...
                 _RSVD_NAME_questContext.install(uid, 'npc/m/k1', {code = 'new1'})
                 _RSVD_NAME_questContext.remove(uid, 'npc/m/k2')
@@ -1391,11 +1391,11 @@ namespace
 
         // the pending keys go back to their committed items, or away
         f.drive(R"###(
-            setQuestState{uid=87, state='b'}
+            quest.setQuestState{uid=87, state='b'}
             _RSVD_NAME_questContext.install(87, 'npc/m/k1', {code = 'old1'})
             _RSVD_NAME_questContext.install(87, 'npc/m/k2', {code = 'old2'})
 
-            setQuestState{uid=87, state='run', args=[[
+            quest.setQuestState{uid=87, state='run', args=[[
                 local uid = ...
                 _RSVD_NAME_questContext.install(uid, 'npc/m/k1', {code = 'new1'})
                 _RSVD_NAME_questContext.remove(uid, 'npc/m/k2')
@@ -1425,7 +1425,7 @@ namespace
 
         // an undo puts back what the write replaced, if no write of the key came after it
         f.drive(R"###(
-            setQuestState{uid=88, state='b'}
+            quest.setQuestState{uid=88, state='b'}
             local v1 = _RSVD_NAME_questContext.install(88, 'npc/m/k', {code = 'one'})
             local v2, undo2 = _RSVD_NAME_questContext.install(88, 'npc/m/k', {code = 'two'})
 
@@ -1444,7 +1444,7 @@ namespace
 
         // an undo by the state runner puts its pending key back
         f.drive(R"###(
-            setQuestState{uid=89, state='run', args=[[
+            quest.setQuestState{uid=89, state='run', args=[[
                 local uid = ...
                 _RSVD_NAME_questContext.install(uid, 'npc/m/k', {code = 'first'})
                 local v, undo = _RSVD_NAME_questContext.install(uid, 'npc/m/k', {code = 'second'})
@@ -1458,11 +1458,11 @@ namespace
 
         // a pending table committed since the write is gone, an undo doesn't put the key into the pending table of the next state
         f.drive(R"###(
-            setQuestState{uid=90, state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/k', {code = 'pending'}) ]]}
+            quest.setQuestState{uid=90, state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/k', {code = 'pending'}) ]]}
             local v, undo = _RSVD_NAME_questContext.install(90, 'npc/m/k', {code = 'through'})
 
             _RSVD_NAME_questContext.commit(90, SYS_QSTFSM, {})
-            setQuestState{uid=90, state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/other', {code = 'next'}) ]]}
+            quest.setQuestState{uid=90, state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/other', {code = 'next'}) ]]}
 
             TEST.undone90 = _RSVD_NAME_questContext.undo(90, 'npc/m/k', v, undo)
             _RSVD_NAME_questContext.commit(90, SYS_QSTFSM, {})
@@ -1479,9 +1479,9 @@ namespace
 
         // another thread switches: the state that ends commits its items with the new state, in one write
         f.drive(R"###(
-            setQuestState{uid=91, state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/k', {code = 'run'}) ]]}
+            quest.setQuestState{uid=91, state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/k', {code = 'run'}) ]]}
             TEST.pendingBefore91 = TEST.db[91].fld_context == nil
-            setQuestState{uid=91, state='b'}
+            quest.setQuestState{uid=91, state='b'}
             TEST.commit91 = (TEST.db[91].fld_context['npc/m/k'].code == 'run') and (TEST.lastFields_91.fld_states == true) and (TEST.lastFields_91.fld_context == true)
         )###");
         require(f.isTrue("pendingBefore91"), "an install by the state runner is written before its switch");
@@ -1489,10 +1489,10 @@ namespace
 
         // the state runner switches itself
         f.drive(R"###(
-            setQuestState{uid=92, state='run', args=[[
+            quest.setQuestState{uid=92, state='run', args=[[
                 local uid = ...
                 _RSVD_NAME_questContext.install(uid, 'npc/m/k', {code = 'self'})
-                setQuestState{uid=uid, state='b'}
+                quest.setQuestState{uid=uid, state='b'}
             ]]}
             TEST.commit92 = TEST.db[92].fld_context['npc/m/k'].code == 'self'
         )###");
@@ -1500,10 +1500,10 @@ namespace
 
         // a switch of another fsm commits only its own items
         f.drive(R"###(
-            setQuestState{uid=93, state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/main', {code = 'main'}) ]]}
-            setQuestState{uid=93, fsm='sub', state='s1'}
+            quest.setQuestState{uid=93, state='run', args=[[ _RSVD_NAME_questContext.install(..., 'npc/m/main', {code = 'main'}) ]]}
+            quest.setQuestState{uid=93, fsm='sub', state='s1'}
             TEST.sub93 = TEST.db[93].fld_context == nil
-            setQuestState{uid=93, state='b'}
+            quest.setQuestState{uid=93, state='b'}
             TEST.main93 = TEST.db[93].fld_context['npc/m/main'].code == 'main'
         )###");
         require(f.isTrue("sub93") && f.isTrue("main93"), "a switch of one fsm commits the items of another");
@@ -1517,14 +1517,14 @@ namespace
         require(f.runner.execRawString(R"###(
             _RSVD_NAME_questContext.types.test = {remove = function(uid, key, record)
                 TEST['removed_' .. uid] = (TEST['removed_' .. uid] or '') .. key .. '=' .. record.item.code .. ','
-                TEST['doneAtRemove_' .. uid] = dbGetQuestState(uid, SYS_QSTFSM) == SYS_DONE
+                TEST['doneAtRemove_' .. uid] = quest.dbGetQuestState(uid, SYS_QSTFSM) == SYS_DONE
             end}
         )###").valid(), "failed to add an item type");
 
         f.drive(R"###(
-            setQuestState{uid=94, state='b'}
+            quest.setQuestState{uid=94, state='b'}
             _RSVD_NAME_questContext.install(94, 'test/k', {type = 'test', code = 'a'})
-            setQuestState{uid=94, state=SYS_DONE}
+            quest.setQuestState{uid=94, state=SYS_DONE}
         )###");
 
         f.drive("TEST.removed94 = (TEST.removed_94 == 'test/k=a,') and TEST.doneAtRemove_94 and (_RSVD_NAME_questContext.get(94, 'test/k') == nil) and (TEST.db[94].fld_context == nil)");
@@ -1542,17 +1542,17 @@ namespace
 
         // a quest not started: in the world and in runtime, never saved
         f.drive(R"###(
-            setupNPCQuestBehavior('m', 'n', 100, 'code100')
+            quest.setupNPCQuestBehavior('m', 'n', 100, 'code100')
             TEST.ok100 = (TEST.world[9100][100] == 'code100') and (TEST.db[100] == nil) and (_RSVD_NAME_questContext.get(100, 'npc/m/n').target == 9100)
         )###");
         require(f.isTrue("ok100"), "an NPC behavior for a quest not started isn't installed, or is saved");
 
         // the state runner: saved with its next switch, with what installs it again
         f.drive(R"###(
-            setQuestState{uid=101, state='run', args=[[ setupNPCQuestBehavior('m', 'n', ..., 'return 7', 'code101') ]]}
+            quest.setQuestState{uid=101, state='run', args=[[ quest.setupNPCQuestBehavior('m', 'n', ..., 'return 7', 'code101') ]]}
             TEST.pending101 = (TEST.world[9100][101] == 'code101') and (TEST.db[101].fld_context == nil)
 
-            setQuestState{uid=101, state='b'}
+            quest.setQuestState{uid=101, state='b'}
             local item = TEST.db[101].fld_context['npc/m/n']
             TEST.saved101 = (item.type == 'npc') and (item.map == 'm') and (item.npc == 'n') and (item.argstr == 'return 7') and (item.code == 'code101') and (item.hash == 'hash1')
         )###");
@@ -1560,21 +1560,21 @@ namespace
 
         // another thread: saved at once, a clear removes it from the world and the database
         f.drive(R"###(
-            setQuestState{uid=102, state='b'}
-            setupNPCQuestBehavior('m', 'n', 102, 'code102')
+            quest.setQuestState{uid=102, state='b'}
+            quest.setupNPCQuestBehavior('m', 'n', 102, 'code102')
             TEST.saved102 = (TEST.db[102].fld_context['npc/m/n'].code == 'code102') and (TEST.world[9100][102] == 'code102')
 
-            clearNPCQuestBehavior('m', 'n', 102)
+            quest.clearNPCQuestBehavior('m', 'n', 102)
             TEST.cleared102 = (TEST.db[102].fld_context == nil) and (TEST.world[9100][102] == nil)
         )###");
         require(f.isTrue("saved102") && f.isTrue("cleared102"), "an NPC behavior of another thread isn't saved at once, or its clear doesn't remove it");
 
         // a quest done: an install raises before anything is sent, a clear sends nothing
         f.drive(R"###(
-            setQuestState{uid=103, state=SYS_DONE}
+            quest.setQuestState{uid=103, state=SYS_DONE}
             local calls = #TEST.calls
-            local ok, err = pcall(setupNPCQuestBehavior, 'm', 'n', 103, 'code103')
-            clearNPCQuestBehavior('m', 'n', 103)
+            local ok, err = pcall(quest.setupNPCQuestBehavior, 'm', 'n', 103, 'code103')
+            quest.clearNPCQuestBehavior('m', 'n', 103)
             TEST.done103 = (not ok) and (string.find(err, 'its quest is done', 1, true) ~= nil) and (#TEST.calls == calls)
         )###");
         require(f.isTrue("done103"), "an NPC behavior for a quest done is sent, or doesn't raise");
@@ -1588,11 +1588,11 @@ namespace
         // the NPC refuses the new behavior, its record is undone, the old one is what the NPC still has
         f.drive(R"###(
             TEST.npcs['m/n'] = 9100
-            setQuestState{uid=104, state='b'}
-            setupNPCQuestBehavior('m', 'n', 104, 'old')
+            quest.setQuestState{uid=104, state='b'}
+            quest.setupNPCQuestBehavior('m', 'n', 104, 'old')
 
             TEST.refuse = true
-            local ok, err = pcall(setupNPCQuestBehavior, 'm', 'n', 104, 'new')
+            local ok, err = pcall(quest.setupNPCQuestBehavior, 'm', 'n', 104, 'new')
             TEST.refuse = false
 
             local record = _RSVD_NAME_questContext.get(104, 'npc/m/n')
@@ -1611,20 +1611,20 @@ namespace
         // T1: another thread switches while the state runner waits for the reply of its install, the switch saves the item
         f.drive(R"###(
             TEST.holdReplies = true
-            setQuestState{uid=105, state='run', args=[[ setupNPCQuestBehavior('m', 'n', ..., 'code105') TEST.after105 = true ]]}
+            quest.setQuestState{uid=105, state='run', args=[[ quest.setupNPCQuestBehavior('m', 'n', ..., 'code105') TEST.after105 = true ]]}
 
             TEST.holdReplies = false
-            setQuestState{uid=105, state='b'}
+            quest.setQuestState{uid=105, state='b'}
             TEST.t1 = TEST.db[105].fld_context['npc/m/n'].code == 'code105'
         )###");
         require(f.isTrue("t1") && f.isNil("after105"), "T1: a switch while the state runner waits for its install doesn't save the item, or the runner goes on");
 
         // T3: quest done while an install by another thread waits for its reply, quest done removes the item
-        f.drive("setQuestState{uid=106, state='b'} TEST.holdReplies = true");
-        const auto kp = f.runner.spawn(f.driverKey++, std::string("setupNPCQuestBehavior('m', 'n', 106, 'code106') TEST.installed106 = true"));
+        f.drive("quest.setQuestState{uid=106, state='b'} TEST.holdReplies = true");
+        const auto kp = f.runner.spawn(f.driverKey++, std::string("quest.setupNPCQuestBehavior('m', 'n', 106, 'code106') TEST.installed106 = true"));
         require(f.runner.hasKeyPair(kp), "an install doesn't wait for its reply");
 
-        f.drive("TEST.installCall106 = #TEST.calls TEST.holdReplies = false setQuestState{uid=106, state=SYS_DONE}");
+        f.drive("TEST.installCall106 = #TEST.calls TEST.holdReplies = false quest.setQuestState{uid=106, state=SYS_DONE}");
         f.reply(f.get("installCall106").as<int>());
         require(!f.runner.hasKeyPair(kp) && f.isTrue("installed106"), "an install doesn't finish after its reply");
 
@@ -1633,11 +1633,11 @@ namespace
 
         // 比奇商会.lua: the NPC callback clears the dialog the sub fsm installed, then ends the sub fsm, the dialog doesn't come back
         f.drive(R"###(
-            setQuestState{uid=107, state='b'}
-            setQuestState{uid=107, fsm='sub', state='run', args=[[ setupNPCQuestBehavior('m', 'n', ..., 'questions') ]]}
+            quest.setQuestState{uid=107, state='b'}
+            quest.setQuestState{uid=107, fsm='sub', state='run', args=[[ quest.setupNPCQuestBehavior('m', 'n', ..., 'questions') ]]}
 
-            clearNPCQuestBehavior('m', 'n', 107)
-            setQuestState{uid=107, fsm='sub', state=SYS_DONE}
+            quest.clearNPCQuestBehavior('m', 'n', 107)
+            quest.setQuestState{uid=107, fsm='sub', state=SYS_DONE}
             TEST.owner107 = (TEST.db[107].fld_context == nil) and (TEST.world[9100][107] == nil)
         )###");
         require(f.isTrue("owner107"), "an NPC behavior cleared by another thread comes back with the commit of the fsm that installed it");
@@ -1653,15 +1653,15 @@ namespace
 
         // the state runner raises: its installs and removes go back to committed, in the context and in the world, its switch saves none of them
         f.drive(R"###(
-            setQuestState{uid=110, state='b'}
-            setupNPCQuestBehavior('m', 'n', 110, 'committed')
-            setupNPCQuestBehavior('m', 'o', 110, 'committedO')
+            quest.setQuestState{uid=110, state='b'}
+            quest.setupNPCQuestBehavior('m', 'n', 110, 'committed')
+            quest.setupNPCQuestBehavior('m', 'o', 110, 'committedO')
 
-            setQuestState{uid=110, state='run', args=[[
+            quest.setQuestState{uid=110, state='run', args=[[
                 local uid = ...
-                setupNPCQuestBehavior('m', 'n', uid, 'pending')
-                clearNPCQuestBehavior('m', 'o', uid)
-                setupNPCQuestBehavior('m', 'p', uid, 'new')
+                quest.setupNPCQuestBehavior('m', 'n', uid, 'pending')
+                quest.clearNPCQuestBehavior('m', 'o', uid)
+                quest.setupNPCQuestBehavior('m', 'p', uid, 'new')
                 error('state run failed')
             ]]}
 
@@ -1672,7 +1672,7 @@ namespace
             TEST.world110 = (TEST.world[9100][110] == 'committed') and (TEST.world[9101][110] == 'committedO') and (TEST.world[9102][110] == nil)
             TEST.unregistered110 = _RSVD_NAME_getQuestStateRunnerKey(110, SYS_QSTFSM) == nil
 
-            setQuestState{uid=110, state='b'}
+            quest.setQuestState{uid=110, state='b'}
             local committed = TEST.db[110].fld_context
             TEST.saved110 = (committed['npc/m/n'].code == 'committed') and (committed['npc/m/o'].code == 'committedO') and (committed['npc/m/p'] == nil)
         )###");
@@ -1683,9 +1683,9 @@ namespace
 
         // design A: the context is rolled back before the fallback runs
         f.drive(R"###(
-            setQuestState{uid=111, state='b'}
-            setupNPCQuestBehavior('m', 'n', 111, 'committed')
-            setQuestState{uid=111, state='run', args=[[ setupNPCQuestBehavior('m', 'n', ..., 'pending') error('state run failed') ]], fallback=function(uid, args, err)
+            quest.setQuestState{uid=111, state='b'}
+            quest.setupNPCQuestBehavior('m', 'n', 111, 'committed')
+            quest.setQuestState{uid=111, state='run', args=[[ quest.setupNPCQuestBehavior('m', 'n', ..., 'pending') error('state run failed') ]], fallback=function(uid, args, err)
                 TEST.fallback111 = _RSVD_NAME_questContext.get(uid, 'npc/m/n').item.code == 'committed'
             end}
         )###");
@@ -1693,9 +1693,9 @@ namespace
 
         // design B: the same, and its log names the fsm and the state
         f.drive(R"###(
-            setQuestState{uid=112, state='b'}
-            setupNPCQuestBehavior('m', 'n', 112, 'committed')
-            setQuestState{uid=112, state='fb', args=[[ setupNPCQuestBehavior('m', 'n', ..., 'pending') error('state fb failed') ]]}
+            quest.setQuestState{uid=112, state='b'}
+            quest.setupNPCQuestBehavior('m', 'n', 112, 'committed')
+            quest.setQuestState{uid=112, state='fb', args=[[ quest.setupNPCQuestBehavior('m', 'n', ..., 'pending') error('state fb failed') ]]}
         )###");
         require(f.isTrue("fbRolledBack_112"), "the fallback of stateWithFallback() runs before the rollback");
         require(capture.has("Quest state raised: uid 112, fsm ") && capture.has(", state fb"), "the log of a state of stateWithFallback() doesn't name its fsm and state");
@@ -1709,18 +1709,18 @@ namespace
 
         // a close by a switch keeps the items, the switch saves them
         f.drive(R"###(
-            setQuestState{uid=113, state='run', args=[[ setupNPCQuestBehavior('m', 'n', ..., 'kept') ]]}
-            setQuestState{uid=113, state='b'}
+            quest.setQuestState{uid=113, state='run', args=[[ quest.setupNPCQuestBehavior('m', 'n', ..., 'kept') ]]}
+            quest.setQuestState{uid=113, state='b'}
             TEST.kept113 = (TEST.db[113].fld_context['npc/m/n'].code == 'kept') and (TEST.world[9100][113] == 'kept')
         )###");
         require(f.isTrue("kept113"), "a state runner closed by a switch has its items rolled back");
 
         // a return keeps them pending, and unregisters the state runner
         f.drive(R"###(
-            setQuestState{uid=114, state='ret', args=[[ setupNPCQuestBehavior('m', 'n', ..., 'returned') ]]}
+            quest.setQuestState{uid=114, state='ret', args=[[ quest.setupNPCQuestBehavior('m', 'n', ..., 'returned') ]]}
             TEST.ret114 = (_RSVD_NAME_getQuestStateRunnerKey(114, SYS_QSTFSM) == nil) and (_RSVD_NAME_questContext.get(114, 'npc/m/n').item.code == 'returned')
 
-            setQuestState{uid=114, state='b'}
+            quest.setQuestState{uid=114, state='b'}
             TEST.retSaved114 = TEST.db[114].fld_context['npc/m/n'].code == 'returned'
         )###");
         require(f.isTrue("ret114") && f.isTrue("retSaved114"), "a state function that returned has its items rolled back, or its state runner stays registered");
@@ -1736,10 +1736,10 @@ namespace
         // the runner removed the item, the rollback looks the NPC up to install it again, another thread writes the key meanwhile
         // the rollback leaves the key to that write
         f.drive(R"###(
-            setQuestState{uid=115, state='b'}
-            setupNPCQuestBehavior('m', 'n', 115, 'committed')
-            setQuestState{uid=115, state='run', args=[[ clearNPCQuestBehavior('m', 'n', ...) TEST.slowLookup = true error('state run failed') ]]}
-            setupNPCQuestBehavior('m', 'n', 115, 'newer')
+            quest.setQuestState{uid=115, state='b'}
+            quest.setupNPCQuestBehavior('m', 'n', 115, 'committed')
+            quest.setQuestState{uid=115, state='run', args=[[ quest.clearNPCQuestBehavior('m', 'n', ...) TEST.slowLookup = true error('state run failed') ]]}
+            quest.setupNPCQuestBehavior('m', 'n', 115, 'newer')
         )###");
 
         require(f.runner.execRawString("TEST.slowGo = true").valid(), "failed to let the lookup go on");
@@ -1757,11 +1757,11 @@ namespace
 
         // the state runner: on the map with its version, saved with the next switch, with what installs it again
         f.drive(R"###(
-            setQuestState{uid=130, state='run', args=[[ setupMapUIDGridTrigger{uid = ..., name = 'door', map = 'm1', x = 3, y = 4, code = 'door130'} ]]}
+            quest.setQuestState{uid=130, state='run', args=[[ quest.setupMapUIDGridTrigger{uid = ..., name = 'door', map = 'm1', x = 3, y = 4, code = 'door130'} ]]}
             local record = _RSVD_NAME_questContext.get(130, 'grid/door')
             TEST.pending130 = (TEST.world[9200]['130/door'].code == 'door130') and (TEST.world[9200]['130/door'].version == record.version) and (TEST.db[130].fld_context == nil)
 
-            setQuestState{uid=130, state='b'}
+            quest.setQuestState{uid=130, state='b'}
             local item = TEST.db[130].fld_context['grid/door']
             TEST.saved130 = (item.type == 'grid') and (item.name == 'door') and (item.map == 'm1') and (item.rects[1][1] == 3) and (item.rects[1][2] == 4) and (item.code == 'door130') and (item.hash == 'hash1')
         )###");
@@ -1769,12 +1769,12 @@ namespace
 
         // another thread: saved at once; installed again on another map it moves, the old copy goes
         f.drive(R"###(
-            setQuestState{uid=131, state='b'}
-            setupMapUIDGridTrigger{uid = 131, name = 'door', map = 'm1', rects = {{3, 4, 1, 1}}, code = 'first'}
-            setupMapUIDGridTrigger{uid = 131, name = 'door', map = 'm2', x = 5, y = 6, code = 'moved'}
+            quest.setQuestState{uid=131, state='b'}
+            quest.setupMapUIDGridTrigger{uid = 131, name = 'door', map = 'm1', rects = {{3, 4, 1, 1}}, code = 'first'}
+            quest.setupMapUIDGridTrigger{uid = 131, name = 'door', map = 'm2', x = 5, y = 6, code = 'moved'}
             TEST.moved131 = (TEST.world[9200]['131/door'] == nil) and (TEST.world[9201]['131/door'].code == 'moved') and (TEST.db[131].fld_context['grid/door'].map == 'm2')
 
-            clearMapUIDGridTrigger{uid = 131, name = 'door'}
+            quest.clearMapUIDGridTrigger{uid = 131, name = 'door'}
             TEST.cleared131 = (TEST.world[9201]['131/door'] == nil) and (TEST.db[131].fld_context == nil)
         )###");
         require(f.isTrue("moved131"), "a grid trigger installed again on another map doesn't move there, or keeps its old copy");
@@ -1782,28 +1782,28 @@ namespace
 
         // quest done removes it
         f.drive(R"###(
-            setQuestState{uid=132, state='b'}
-            setupMapUIDGridTrigger{uid = 132, name = 'door', map = 'm1', x = 3, y = 4, code = 'done'}
-            setQuestState{uid=132, state=SYS_DONE}
+            quest.setQuestState{uid=132, state='b'}
+            quest.setupMapUIDGridTrigger{uid = 132, name = 'door', map = 'm1', x = 3, y = 4, code = 'done'}
+            quest.setQuestState{uid=132, state=SYS_DONE}
             TEST.done132 = TEST.world[9200]['132/door'] == nil
         )###");
         require(f.isTrue("done132"), "quest done doesn't remove a grid trigger");
 
         // a map copy: installed by its name, never saved
         f.drive(R"###(
-            setQuestState{uid=133, state='b'}
-            setupInstanceUIDGridTrigger{uid = 133, name = 'gate', mapUID = 9300, x = 1, y = 1, code = 'copy'}
+            quest.setQuestState{uid=133, state='b'}
+            quest.setupInstanceUIDGridTrigger{uid = 133, name = 'gate', mapUID = 9300, x = 1, y = 1, code = 'copy'}
             TEST.copy133 = (TEST.world[9300]['133/gate'].code == 'copy') and (TEST.world[9300]['133/gate'].version == nil)
                 and (_RSVD_NAME_questContext.get(133, 'grid/gate') == nil) and (TEST.db[133].fld_context == nil)
         )###");
         require(f.isTrue("copy133"), "a grid trigger on a map copy isn't installed by its name, or is saved");
 
         // a move deletes the old copy by its version: a copy installed by the name on the old map while the move waits stays
-        f.drive("setQuestState{uid=136, state='b'} setupMapUIDGridTrigger{uid = 136, name = 'door', map = 'm1', x = 3, y = 4, code = 'v1'} TEST.holdReplies = true");
-        const auto kp = f.runner.spawn(f.driverKey++, std::string("setupMapUIDGridTrigger{uid = 136, name = 'door', map = 'm2', x = 5, y = 6, code = 'v2'} TEST.moved136 = true"));
+        f.drive("quest.setQuestState{uid=136, state='b'} quest.setupMapUIDGridTrigger{uid = 136, name = 'door', map = 'm1', x = 3, y = 4, code = 'v1'} TEST.holdReplies = true");
+        const auto kp = f.runner.spawn(f.driverKey++, std::string("quest.setupMapUIDGridTrigger{uid = 136, name = 'door', map = 'm2', x = 5, y = 6, code = 'v2'} TEST.moved136 = true"));
         require(f.runner.hasKeyPair(kp), "a move doesn't wait for the reply of its install");
 
-        f.drive("TEST.moveCall136 = #TEST.calls TEST.holdReplies = false setupMapUIDGridTrigger{uid = 136, name = 'door', map = 'm1', x = 3, y = 4, code = 'v3'}");
+        f.drive("TEST.moveCall136 = #TEST.calls TEST.holdReplies = false quest.setupMapUIDGridTrigger{uid = 136, name = 'door', map = 'm1', x = 3, y = 4, code = 'v3'}");
         f.reply(f.get("moveCall136").as<int>());
         require(!f.runner.hasKeyPair(kp) && f.isTrue("moved136"), "a move doesn't finish after its reply");
 
@@ -1852,23 +1852,23 @@ namespace
             ]]
         )###").valid(), "failed to stub monster drops");
 
-        f.drive("setQuestState{uid=160, state='run', args=TEST.dropCode} TEST.mondrop._runDropOnKill(160, TEST.drop_160, 11) TEST.mondrop._runDropOnKill(160, TEST.drop_160, 11)");
+        f.drive("quest.setQuestState{uid=160, state='run', args=TEST.dropCode} TEST.mondrop._runDropOnKill(160, TEST.drop_160, 11) TEST.mondrop._runDropOnKill(160, TEST.drop_160, 11)");
         require(f.inState(160, "SYS_QSTFSM", "'b'") && f.alive("key_160_b"), "a drop doesn't switch from the state that installed it");
         require(f.runner.execRawString("TEST.once_160 = (#TEST.given == 1) and (TEST.given[1] == '160/item1')").valid() && f.isTrue("once_160"), "a drop doesn't give its item, or gives it twice");
 
         // the quest moved on by a dialog, a kill then removes the drop and gives nothing, also a drop that doesn't switch
-        f.drive("setQuestState{uid=161, state='run', args=TEST.giveCode} setQuestState{uid=161, state='c'} TEST.mondrop._runDropOnKill(161, TEST.drop_161, 11)");
+        f.drive("quest.setQuestState{uid=161, state='run', args=TEST.giveCode} quest.setQuestState{uid=161, state='c'} TEST.mondrop._runDropOnKill(161, TEST.drop_161, 11)");
         require(f.inState(161, "SYS_QSTFSM", "'c'") && f.runner.execRawString("TEST.stale_161 = #TEST.given == 1").valid() && f.isTrue("stale_161"), "a drop of a state the quest has left gives its item");
 
         // the quest moves on while a kill waits for the player, the switch of the drop comes first and is refused, no item
-        f.drive("setQuestState{uid=162, state='run', args=TEST.needCode} TEST.holdKill = true TEST.killKey_162 = runQuestThread(function() TEST.mondrop._runDropOnKill(162, TEST.drop_162, 11) end)");
-        f.drive("setQuestState{uid=162, state='c'} TEST.holdKill = false");
+        f.drive("quest.setQuestState{uid=162, state='run', args=TEST.needCode} TEST.holdKill = true TEST.killKey_162 = quest.runQuestThread(function() TEST.mondrop._runDropOnKill(162, TEST.drop_162, 11) end)");
+        f.drive("quest.setQuestState{uid=162, state='c'} TEST.holdKill = false");
         f.runner.resume(f.key("killKey_162"));
         require(!f.alive("killKey_162") && f.inState(162, "SYS_QSTFSM", "'c'") && f.runner.execRawString("TEST.race_162 = #TEST.given == 1").valid() && f.isTrue("race_162"), "a kill held while the quest moved on switches it back, or gives its item");
 
         // a logout takes the trigger on the player with it, its call goes too, the replay at login adds another
-        f.drive("setQuestState{uid=163, state='run', args=TEST.dropCode} TEST.firstDrop_163 = TEST.drop_163 _RSVD_NAME_trigger(SYS_ON_OFFLINE, 163) TEST.mondrop._runDropOnKill(163, TEST.firstDrop_163, 11)");
-        require(f.runner.execRawString("TEST.logout_163 = (dbGetQuestState(163) == 'run') and (#TEST.given == 1)").valid() && f.isTrue("logout_163"), "a drop of a player who logged out still runs");
+        f.drive("quest.setQuestState{uid=163, state='run', args=TEST.dropCode} TEST.firstDrop_163 = TEST.drop_163 _RSVD_NAME_trigger(SYS_ON_OFFLINE, 163) TEST.mondrop._runDropOnKill(163, TEST.firstDrop_163, 11)");
+        require(f.runner.execRawString("TEST.logout_163 = (quest.dbGetQuestState(163) == 'run') and (#TEST.given == 1)").valid() && f.isTrue("logout_163"), "a drop of a player who logged out still runs");
     }
 
     void testGridTriggerRollback()
@@ -1881,9 +1881,9 @@ namespace
 
         // the state runner moved the trigger and raised: it's back on the old map, the moved copy is gone
         f.drive(R"###(
-            setQuestState{uid=137, state='b'}
-            setupMapUIDGridTrigger{uid = 137, name = 'door', map = 'm1', x = 3, y = 4, code = 'committed'}
-            setQuestState{uid=137, state='run', args=[[ setupMapUIDGridTrigger{uid = ..., name = 'door', map = 'm2', x = 5, y = 6, code = 'moved'} error('state run failed') ]]}
+            quest.setQuestState{uid=137, state='b'}
+            quest.setupMapUIDGridTrigger{uid = 137, name = 'door', map = 'm1', x = 3, y = 4, code = 'committed'}
+            quest.setQuestState{uid=137, state='run', args=[[ quest.setupMapUIDGridTrigger{uid = ..., name = 'door', map = 'm2', x = 5, y = 6, code = 'moved'} error('state run failed') ]]}
 
             TEST.back137 = (TEST.world[9200]['137/door'].code == 'committed') and (TEST.world[9201]['137/door'] == nil) and (_RSVD_NAME_questContext.get(137, 'grid/door').target == 9200)
         )###");
@@ -1924,7 +1924,7 @@ namespace
                 ['npc/m/o'] = {type = 'npc', map = 'm', npc = 'o', code = 'oldScript', hash = 'old'},
             }}
 
-            setQuestState{uid=141, state='run', args=[[ setupNPCQuestBehavior('m', 'n', ..., 'offline') ]]}
+            quest.setQuestState{uid=141, state='run', args=[[ quest.setupNPCQuestBehavior('m', 'n', ..., 'offline') ]]}
             _RSVD_NAME_loadQuestContext(141)
             TEST.offline141 = (TEST.world[9100][141] == 'offline') and (TEST.world[9101][141] == 'oldScript')
         )###");
@@ -1941,7 +1941,7 @@ namespace
         // T4: the old state runner sent an install and waits, the login closes it, rolls its install back, and replays the state
         f.drive(R"###(
             TEST.holdReplies = true
-            setQuestState{uid=143, state='run', args=[[ if not TEST.ran143 then TEST.ran143 = true setupNPCQuestBehavior('m', 'n', ..., 'inflight') end ]]}
+            quest.setQuestState{uid=143, state='run', args=[[ if not TEST.ran143 then TEST.ran143 = true quest.setupNPCQuestBehavior('m', 'n', ..., 'inflight') end ]]}
 
             TEST.holdReplies = false
             _RSVD_NAME_restoreQuestStates(143)
@@ -1963,13 +1963,13 @@ namespace
             // C3: the switch saves the items of the state that ends, the server stops while the next state runs
             // T1: an install whose reply is still on its way when another thread switches is saved with the switch
             f.drive(R"###(
-                setQuestState{uid=150, state='run', args=[[ setupNPCQuestBehavior('m', 'n', ..., 'first') ]]}
-                setQuestState{uid=150, state='run', args=[[ setupNPCQuestBehavior('m', 'o', ..., 'second') ]]}
+                quest.setQuestState{uid=150, state='run', args=[[ quest.setupNPCQuestBehavior('m', 'n', ..., 'first') ]]}
+                quest.setQuestState{uid=150, state='run', args=[[ quest.setupNPCQuestBehavior('m', 'o', ..., 'second') ]]}
 
                 TEST.holdReplies = true
-                setQuestState{uid=151, state='run', args=[[ setupNPCQuestBehavior('m', 't', ..., 'inflight') ]]}
+                quest.setQuestState{uid=151, state='run', args=[[ quest.setupNPCQuestBehavior('m', 't', ..., 'inflight') ]]}
                 TEST.holdReplies = false
-                setQuestState{uid=151, state='b'}
+                quest.setQuestState{uid=151, state='b'}
             )###");
             db = f.saveDB();
         }
@@ -2006,19 +2006,19 @@ namespace
             // C5: a state clears what an earlier one installed, its switch saves the clear
             // C6: a committed trigger retires itself, it's deleted at once
             f.drive(R"###(
-                setQuestState{uid=152, state='run', args=[[
+                quest.setQuestState{uid=152, state='run', args=[[
                     local uid = ...
-                    setupNPCQuestBehavior('m', 'o', uid, 'cleared later')
-                    setupMapUIDGridTrigger{uid = uid, name = 'door', map = 'm1', x = 3, y = 4, code = 'retired later'}
+                    quest.setupNPCQuestBehavior('m', 'o', uid, 'cleared later')
+                    quest.setupMapUIDGridTrigger{uid = uid, name = 'door', map = 'm1', x = 3, y = 4, code = 'retired later'}
                 ]]}
 
-                setQuestState{uid=152, state='run', args=[[
+                quest.setQuestState{uid=152, state='run', args=[[
                     local uid = ...
-                    setupNPCQuestBehavior('m', 'n', uid, 'kept')
-                    clearNPCQuestBehavior('m', 'o', uid)
+                    quest.setupNPCQuestBehavior('m', 'n', uid, 'kept')
+                    quest.clearNPCQuestBehavior('m', 'o', uid)
                 ]]}
 
-                setQuestState{uid=152, state='b'}
+                quest.setQuestState{uid=152, state='b'}
                 _RSVD_NAME_retireQuestGridTrigger(152, 'door', _RSVD_NAME_questContext.version(152, 'grid/door'))
             )###");
             db = f.saveDB();
@@ -2048,10 +2048,10 @@ namespace
 
             // C7: quest done removes everything, from the world and from the database
             f.drive(R"###(
-                setQuestState{uid=153, state='b'}
-                setupNPCQuestBehavior('m', 'n', 153, 'behavior')
-                setupMapUIDGridTrigger{uid = 153, name = 'door', map = 'm1', x = 3, y = 4, code = 'door'}
-                setQuestState{uid=153, state=SYS_DONE}
+                quest.setQuestState{uid=153, state='b'}
+                quest.setupNPCQuestBehavior('m', 'n', 153, 'behavior')
+                quest.setupMapUIDGridTrigger{uid = 153, name = 'door', map = 'm1', x = 3, y = 4, code = 'door'}
+                quest.setQuestState{uid=153, state=SYS_DONE}
 
                 TEST.removed153 = (TEST.world[9100][153] == nil) and (TEST.world[9200]['153/door'] == nil)
             )###");
@@ -2082,24 +2082,24 @@ namespace
 
         // a pending trigger retired: a DEL marker, the next switch deletes the committed one under the name too
         f.drive(R"###(
-            setQuestState{uid=134, state='b'}
-            setupMapUIDGridTrigger{uid = 134, name = 'door', map = 'm1', x = 3, y = 4, code = 'committed'}
-            setQuestState{uid=134, state='run', args=[[ setupMapUIDGridTrigger{uid = ..., name = 'door', map = 'm1', x = 3, y = 4, code = 'pending'} ]]}
+            quest.setQuestState{uid=134, state='b'}
+            quest.setupMapUIDGridTrigger{uid = 134, name = 'door', map = 'm1', x = 3, y = 4, code = 'committed'}
+            quest.setQuestState{uid=134, state='run', args=[[ quest.setupMapUIDGridTrigger{uid = ..., name = 'door', map = 'm1', x = 3, y = 4, code = 'pending'} ]]}
 
             _RSVD_NAME_retireQuestGridTrigger(134, 'door', _RSVD_NAME_questContext.version(134, 'grid/door'))
             TEST.retiredPending134 = (_RSVD_NAME_questContext.get(134, 'grid/door') == nil) and (TEST.db[134].fld_context['grid/door'].code == 'committed')
 
-            setQuestState{uid=134, state='b'}
+            quest.setQuestState{uid=134, state='b'}
             TEST.committed134 = TEST.db[134].fld_context == nil
         )###");
         require(f.isTrue("retiredPending134") && f.isTrue("committed134"), "a retired pending trigger isn't deleted by the next switch, or is deleted before it");
 
         // a committed trigger retired: deleted at once; the notice of an older version changes nothing
         f.drive(R"###(
-            setQuestState{uid=135, state='b'}
-            setupMapUIDGridTrigger{uid = 135, name = 'door', map = 'm1', x = 3, y = 4, code = 'old'}
+            quest.setQuestState{uid=135, state='b'}
+            quest.setupMapUIDGridTrigger{uid = 135, name = 'door', map = 'm1', x = 3, y = 4, code = 'old'}
             local old = _RSVD_NAME_questContext.version(135, 'grid/door')
-            setupMapUIDGridTrigger{uid = 135, name = 'door', map = 'm1', x = 3, y = 4, code = 'new'}
+            quest.setupMapUIDGridTrigger{uid = 135, name = 'door', map = 'm1', x = 3, y = 4, code = 'new'}
 
             _RSVD_NAME_retireQuestGridTrigger(135, 'door', old)
             TEST.stale135 = (_RSVD_NAME_questContext.get(135, 'grid/door').item.code == 'new') and (TEST.db[135].fld_context['grid/door'].code == 'new')

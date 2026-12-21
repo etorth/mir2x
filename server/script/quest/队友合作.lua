@@ -1,17 +1,17 @@
 -- the states of a challenge running, the triggers on the player outlive it, i.e. a death after quest done
 _G.challengeStates = {'quest_setup_player_die_trigger', 'quest_setup_player_offline_trigger', 'quest_setup_kill_trigger'}
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_ENTER] = function(uid, value)
-        uidRemoteCall(getNPCharUID('道馆_1', '士官_1'), uid,
+        uidRemoteCall(quest.getNPCharUID('道馆_1', '士官_1'), uid,
         [[
             local playerUID = ...
             local dialog = require('include.dialog')
             dialog.post(playerUID, '和队友开始挑战珐玛大陆的怪物吧！',
             dialog.link(SYS_EXIT, '好的'))
         ]])
-        setQuestState{uid=uid, state='quest_setup_player_die_trigger'}
+        quest.setQuestState{uid=uid, state='quest_setup_player_die_trigger'}
     end,
 
     quest_setup_player_die_trigger = function(uid, value)
@@ -22,12 +22,12 @@ setQuestFSMTable(
                 uidRemoteCall(questUID, playerUID,
                 [=[
                     local playerUID = ...
-                    setQuestState{uid=playerUID, from=challengeStates, state='quest_abort_by_die'}
+                    quest.setQuestState{uid=playerUID, from=challengeStates, state='quest_abort_by_die'}
                 ]=])
                 return true
             end)
         ]])
-        setQuestState{uid=uid, state='quest_setup_player_offline_trigger'}
+        quest.setQuestState{uid=uid, state='quest_setup_player_offline_trigger'}
     end,
 
     quest_setup_player_offline_trigger = function(uid, value)
@@ -38,16 +38,16 @@ setQuestFSMTable(
                 uidRemoteCall(questUID, playerUID,
                 [=[
                     local playerUID = ...
-                    setQuestState{uid=playerUID, from=challengeStates, state='quest_abort_by_offline'}
+                    quest.setQuestState{uid=playerUID, from=challengeStates, state='quest_abort_by_offline'}
                 ]=])
                 return true
             end)
         ]])
-        setQuestState{uid=uid, state='quest_setup_kill_trigger'}
+        quest.setQuestState{uid=uid, state='quest_setup_kill_trigger'}
     end,
 
     quest_setup_kill_trigger = function(uid, value)
-        local triggerKey = uidRemoteCall(uid, getQuestName(), getThreadAddress(),
+        local triggerKey = uidRemoteCall(uid, quest.getQuestName(), getThreadAddress(),
         [[
             local questName, threadAddress = ...
             local killCount = 0
@@ -68,7 +68,7 @@ setQuestFSMTable(
 
         if waitNotify(30 * 1000) then
             uidRemoteCall(uid, [[ player.postString([=[挑战成功！]=]) ]])
-            setQuestState{uid=uid, state=SYS_DONE}
+            quest.setQuestState{uid=uid, state=SYS_DONE}
 
         else
             uidRemoteCall(uid, triggerKey,
@@ -77,18 +77,18 @@ setQuestFSMTable(
                 player.deleteTrigger(triggerKey)
                 player.postString([=[30秒已过，你超时了，挑战失败。]=])
             ]])
-            setQuestState{uid=uid, state='quest_failed'}
+            quest.setQuestState{uid=uid, state='quest_failed'}
         end
     end,
 
     quest_failed = function(uid, args)
-        setQuestDesp{uid=uid, '挑战超时，任务失败。可以找士官重新挑战。'}
+        quest.setQuestDesp{uid=uid, '挑战超时，任务失败。可以找士官重新挑战。'}
     end,
 
     quest_abort_by_die = function(uid, args)
-        local team = getQuestTeam(uid)
+        local team = quest.getQuestTeam(uid)
         for _, playerUID in ipairs(team[SYS_QUESTFIELD.TEAM.ROLELIST]) do
-            uidRemoteCall(playerUID, uid, getQuestName(),
+            uidRemoteCall(playerUID, uid, quest.getQuestName(),
             [[
                 local deadPlayerUID, questName = ...
                 if deadPlayerUID == getUID() then
@@ -99,18 +99,18 @@ setQuestFSMTable(
             ]])
 
             if playerUID ~= uid then
-                setQuestState{uid=playerUID, from=challengeStates, state=SYS_DONE}
+                quest.setQuestState{uid=playerUID, from=challengeStates, state=SYS_DONE}
             end
         end
-        setQuestState{uid=uid, state=SYS_DONE}
+        quest.setQuestState{uid=uid, state=SYS_DONE}
     end,
 
     quest_abort_by_offline = function(uid, args)
-        setQuestState{uid=uid, state=SYS_DONE}
+        quest.setQuestState{uid=uid, state=SYS_DONE}
     end,
 })
 
-uidRemoteCall(getNPCharUID('道馆_1', '士官_1'), getUID(), getQuestName(),
+uidRemoteCall(quest.getNPCharUID('道馆_1', '士官_1'), getUID(), quest.getQuestName(),
 [[
     local questUID, questName = ...
     local questPath = {SYS_EPQST, questName}
@@ -122,7 +122,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '士官_1'), getUID(), getQuestName(),
             local currState = uidRemoteCall(questUID, uid,
             [=[
                 local playerUID = ...
-                return dbGetQuestState(playerUID)
+                return quest.dbGetQuestState(playerUID)
             ]=])
 
             if currState == SYS_DONE then
@@ -171,15 +171,15 @@ uidRemoteCall(getNPCharUID('道馆_1', '士官_1'), getUID(), getQuestName(),
             local teamRoleList = uidRemoteCall(questUID, uid,
             [=[
                 local playerUID = ...
-                setQuestTeam{uid=playerUID, randRole=true, propagate=true}
-                return getQuestTeam(playerUID)[SYS_QUESTFIELD.TEAM.ROLELIST]
+                quest.setQuestTeam{uid=playerUID, randRole=true, propagate=true}
+                return quest.getQuestTeam(playerUID)[SYS_QUESTFIELD.TEAM.ROLELIST]
             ]=])
 
             for _, teamRole in ipairs(teamRoleList) do
                 uidRemoteCall(questUID, teamRole,
                 [=[
                     local teamRole = ...
-                    setQuestState{uid=teamRole, from={SYS_LUANIL, 'quest_failed'}, state=SYS_ENTER}
+                    quest.setQuestState{uid=teamRole, from={SYS_LUANIL, 'quest_failed'}, state=SYS_ENTER}
                 ]=])
             end
         end,

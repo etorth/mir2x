@@ -30,27 +30,27 @@ _G.exitY   = 11
 
 -- hand the map copy back and stop the clock, in either order of finishing
 local function closeTrial(uid)
-    local timer = getQuestRuntimeVar(uid, 'trialTimer')
+    local timer = quest.getQuestRuntimeVar(uid, 'trialTimer')
     if timer then
-        setQuestRuntimeVar(uid, 'trialTimer', nil)
+        quest.setQuestRuntimeVar(uid, 'trialTimer', nil)
         closeThread(timer)
     end
 
-    local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
+    local mapUID = quest.getQuestRuntimeVar(uid, 'trialMapUID')
     if mapUID then
-        setQuestRuntimeVar(uid, 'trialMapUID', nil)
+        quest.setQuestRuntimeVar(uid, 'trialMapUID', nil)
         quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
     end
 end
 
 -- ilgang1: the 半兽战士 is the test
 -- ilgang2: a dead 半兽人 brings two more, and says so
-addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
-    if dbGetQuestState(uid) ~= 'quest_in_trial' then
+quest.addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
+    if quest.dbGetQuestState(uid) ~= 'quest_in_trial' then
         return
     end
 
-    local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
+    local mapUID = quest.getQuestRuntimeVar(uid, 'trialMapUID')
     -- ilgang1/2 are registered on 1_012 only. a monster takes no remote call, the killer stands where it fell
     if not mapUID or uidRemoteCall(uid, [[ return player.getMapUID() ]]) ~= mapUID then
         return
@@ -58,7 +58,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
 
     if uidf.isMonster(monsterUID, '半兽战士') then
         -- switch first, the line only goes with a pass that happened, not with one the clock beat
-        if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'} then
+        if quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_trial_passed'} then
             api.player.postString(uid, '（噢，终于通过了学习精神力战法的测试<t wrap="0">···</t>）')
         end
 
@@ -76,21 +76,21 @@ end)
 
 -- logging out or dying in there ends the attempt, the map copy goes with it
 local function abandonTrial(uid)
-    setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
+    quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
 end
 
 -- and coming back finds no copy to come back to, a restart took it with it
-addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
-addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
-addQuestTrigger(SYS_ON_DIE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_DIE, abandonTrial)
 
 -- 清明子 standing outside, before the first attempt and between later ones
 --
 -- the retry line is his own, from the [500] branch of @mugong_ilgang: he tells you what you got
 -- wrong before offering the trip again
 local function setupTeacher(uid, retry)
-    setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
-    string.format([[ return getUID(), getQuestName(), %s ]], tostring(retry)),
+    quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+    string.format([[ return getUID(), quest.getQuestName(), %s ]], tostring(retry)),
     [[
         local questUID, questName, retry = ...
         local questPath = {SYS_EPUID, questName}
@@ -143,18 +143,18 @@ local function setupTeacher(uid, retry)
     ]])
 end
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- he has agreed to teach you, you are standing next to him
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '清明子答应指点你精神力战法，跟他说一声就可以进修炼场。'}
+        quest.setQuestDesp{uid=uid, '清明子答应指点你精神力战法，跟他说一声就可以进修炼场。'}
         setupTeacher(uid, false)
     end,
 
     -- came back out without passing, he offers another go and tells you why you failed
     quest_ready = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '修炼场的考验还没通过，再去找本馆的清明子。'}
+        quest.setQuestDesp{uid=uid, '修炼场的考验还没通过，再去找本馆的清明子。'}
         setupTeacher(uid, true)
     end,
 
@@ -163,7 +163,7 @@ setQuestFSMTable(
         local mapUID = quest.loadInstanceMap(trialMap)
         if not mapUID then
             api.player.postString(uid, '修炼场现在进不去，过一会儿再来吧。')
-            setQuestState{uid = uid, state = 'quest_ready'}
+            quest.setQuestState{uid = uid, state = 'quest_ready'}
             return
         end
 
@@ -176,32 +176,32 @@ setQuestFSMTable(
             end
         ]])
 
-        setQuestRuntimeVar(uid, 'trialMapUID', mapUID)
+        quest.setQuestRuntimeVar(uid, 'trialMapUID', mapUID)
 
         -- TimeRecall 5, the trial is over whether or not the 战士 is down
-        setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
+        quest.setQuestRuntimeVar(uid, 'trialTimer', quest.runQuestThread(function()
             pause(trialMinutes * 60 * 1000)
-            if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
+            if quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
                 api.player.postString(uid, '时间到了，你被送出了修炼场。')
             end
         end))
 
         api.player.spaceMove(uid, mapUID, trialX, trialY)
-        setQuestState{uid = uid, state = 'quest_in_trial'}
+        quest.setQuestState{uid = uid, state = 'quest_in_trial'}
     end,
 
     quest_in_trial = function(uid, args)
-        setQuestDesp{uid=uid, '在修炼场里，%d 分钟内打倒半兽战士。半兽人杀了还会再来，别在它们身上耗时间。', trialMinutes}
+        quest.setQuestDesp{uid=uid, '在修炼场里，%d 分钟内打倒半兽战士。半兽人杀了还会再来，别在它们身上耗时间。', trialMinutes}
     end,
 
     -- [501], and out through the same exit ilgang1 used
     quest_trial_passed = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '通过了修炼场的考验，回去找清明子领精神力战法秘籍。'}
+        quest.setQuestDesp{uid=uid, '通过了修炼场的考验，回去找清明子领精神力战法秘籍。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -238,7 +238,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_ilgang, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

@@ -7,20 +7,20 @@
 --     taoistbase_11 thanks the player for helping 大老板 on the level 6 route, which skips the errands
 --     001.txt has no entry for flags 102-105, 131, 163 and 164, the journal texts here are new
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, '把古籍交给了王大人，得到了辛苦费和青铜头盔。'}
+        quest.setQuestDesp{uid=uid, '把古籍交给了王大人，得到了辛苦费和青铜头盔。'}
     end,
 
     -- [102]
     [SYS_ENTER] = function(uid, value)
-        setQuestDesp{uid=uid, '按照士官的嘱托，去找大老板（394，169）。'}
+        quest.setQuestDesp{uid=uid, '按照士官的嘱托，去找大老板（394，169）。'}
 
         -- @Dosa_GO_YONG, while the errands run
-        setupNPCQuestBehavior('道馆_1', '士官_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '士官_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -45,9 +45,9 @@ setQuestFSMTable(
         ]])
 
         -- @Dosa_DQ_START
-        setupNPCQuestBehavior('仓库_1_007', '大老板_1', uid,
+        quest.setupNPCQuestBehavior('仓库_1_007', '大老板_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -93,12 +93,12 @@ setQuestFSMTable(
 
     -- [103]
     quest_deliver_parcel = function(uid, value)
-        setQuestDesp{uid=uid, '把道力护身符交给阿潘（429，120）。'}
+        quest.setQuestDesp{uid=uid, '把道力护身符交给阿潘（429，120）。'}
 
         -- @Dosa_GO_JUNG
-        setupNPCQuestBehavior('仓库_1_007', '大老板_1', uid,
+        quest.setupNPCQuestBehavior('仓库_1_007', '大老板_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -123,9 +123,9 @@ setQuestFSMTable(
         ]])
 
         -- @Dosa_TAKE_BUJOUK
-        setupNPCQuestBehavior('武器仓库_1_001', '阿潘_1', uid,
+        quest.setupNPCQuestBehavior('武器仓库_1_001', '阿潘_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -165,12 +165,12 @@ setQuestFSMTable(
 
     -- [163]
     quest_request_material = function(uid, value)
-        setQuestDesp{uid=uid, '送完东西了，回去找大老板（394，169）。'}
+        quest.setQuestDesp{uid=uid, '送完东西了，回去找大老板（394，169）。'}
 
         -- @Dosa_RETURN_YONG
-        setupNPCQuestBehavior('武器仓库_1_001', '阿潘_1', uid,
+        quest.setupNPCQuestBehavior('武器仓库_1_001', '阿潘_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -195,9 +195,9 @@ setQuestFSMTable(
         ]])
 
         -- @Dosa_SEARCH_PI, sets [104] as it tells
-        setupNPCQuestBehavior('仓库_1_007', '大老板_1', uid,
+        quest.setupNPCQuestBehavior('仓库_1_007', '大老板_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -227,15 +227,15 @@ setQuestFSMTable(
 
     -- [104]
     quest_collect_material = function(uid, value)
-        setQuestDesp{uid=uid, '给大老板带去2瓶鸡血。'}
+        quest.setQuestDesp{uid=uid, '给大老板带去2瓶鸡血。'}
 
         -- legacy 阿潘 talks about the shop at [163] only
-        clearNPCQuestBehavior('武器仓库_1_001', '阿潘_1', uid)
+        quest.clearNPCQuestBehavior('武器仓库_1_001', '阿潘_1', uid)
 
         -- @Dosa_MQ_COMPLETE
-        setupNPCQuestBehavior('仓库_1_007', '大老板_1', uid,
+        quest.setupNPCQuestBehavior('仓库_1_007', '大老板_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -282,12 +282,12 @@ setQuestFSMTable(
 
     -- [105]
     quest_prepare_to_wang = function(uid, value)
-        setQuestDesp{uid=uid, '完成了大老板的委托，修炼到6级后找士官领取新的任务。'}
+        quest.setQuestDesp{uid=uid, '完成了大老板的委托，修炼到6级后找士官领取新的任务。'}
 
         -- 07Grocery_DoGwan-1_007 NPC_Main_0_5
-        setupNPCQuestBehavior('仓库_1_007', '大老板_1', uid,
+        quest.setupNPCQuestBehavior('仓库_1_007', '大老板_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -304,9 +304,9 @@ setQuestFSMTable(
         ]])
 
         -- @Dosa_CQ_START1
-        setupNPCQuestBehavior('道馆_1', '士官_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '士官_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -368,15 +368,15 @@ setQuestFSMTable(
 
     -- [131]
     quest_deliver_book = function(uid, value)
-        setQuestDesp{uid=uid, '把古籍交给比奇县王大人（389，396），并去拜访清明子（429，96）。'}
+        quest.setQuestDesp{uid=uid, '把古籍交给比奇县王大人（389，396），并去拜访清明子（429，96）。'}
 
         -- reset [102] 28 takes 大老板 back to plain trade
-        clearNPCQuestBehavior('仓库_1_007', '大老板_1', uid)
+        quest.clearNPCQuestBehavior('仓库_1_007', '大老板_1', uid)
 
         -- @Dosa_GO_WANG
-        setupNPCQuestBehavior('道馆_1', '士官_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '士官_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -399,9 +399,9 @@ setQuestFSMTable(
         ]])
 
         -- @Dosa_CQ_COMPLETE
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -470,7 +470,7 @@ setQuestFSMTable(
 })
 
 -- @Dosa_MQ_START
-uidRemoteCall(getNPCharUID('道馆_1', '士官_1'), getUID(), getQuestName(),
+uidRemoteCall(quest.getNPCharUID('道馆_1', '士官_1'), getUID(), quest.getQuestName(),
 [[
     local questUID, questName = ...
     local questPath = {SYS_EPQST, questName}

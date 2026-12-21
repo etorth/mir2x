@@ -1,17 +1,17 @@
 _G.minQuestLevel = 11
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- [170], phrased as a promise in 001.txt although it is set at the hand-in, kept as written
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, '如果帮怡美找到她要的铁矿石，她会回报你一件比一般轻型盔甲持久性更强的特制轻型盔甲。'}
+        quest.setQuestDesp{uid=uid, '如果帮怡美找到她要的铁矿石，她会回报你一件比一般轻型盔甲持久性更强的特制轻型盔甲。'}
     end,
 
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '比奇布衣店怡美说制作防御服的铁矿材料不足，请给她纯度13以上的铁矿5个。'}
-        setupNPCQuestBehavior('比奇县_0', '怡美_1', uid,
+        quest.setQuestDesp{uid=uid, '比奇布衣店怡美说制作防御服的铁矿材料不足，请给她纯度13以上的铁矿5个。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '怡美_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -47,7 +47,7 @@ setQuestFSMTable(
         ]])
 
         if api.player.hasItemQuality(uid, '铁矿', 13, 5) then
-            setQuestState{uid=uid, state='quest_got_iron'}
+            quest.setQuestState{uid=uid, state='quest_got_iron'}
         end
         uidRemoteCall(uid, uid, getUID(),
         [[
@@ -64,10 +64,10 @@ setQuestFSMTable(
     end,
 
     quest_got_iron = function(uid, args)
-        setQuestDesp{uid=uid, '已经找到纯度13以上的铁矿5个，把它们交给怡美吧。'}
-        setupNPCQuestBehavior('比奇县_0', '怡美_1', uid,
+        quest.setQuestDesp{uid=uid, '已经找到纯度13以上的铁矿5个，把它们交给怡美吧。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '怡美_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -117,7 +117,7 @@ setQuestFSMTable(
     end,
 })
 
-uidRemoteCall(getNPCharUID('比奇县_0', '怡美_1'), getUID(), getQuestName(), minQuestLevel,
+uidRemoteCall(quest.getNPCharUID('比奇县_0', '怡美_1'), getUID(), quest.getQuestName(), minQuestLevel,
 [[
     local questUID, questName, minQuestLevel = ...
     local questPath = {SYS_EPQST, questName}

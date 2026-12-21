@@ -50,15 +50,15 @@ _G.exitX   = 266
 _G.exitY   = 146
 
 local function closeTrial(uid)
-    local timer = getQuestRuntimeVar(uid, 'trialTimer')
+    local timer = quest.getQuestRuntimeVar(uid, 'trialTimer')
     if timer then
-        setQuestRuntimeVar(uid, 'trialTimer', nil)
+        quest.setQuestRuntimeVar(uid, 'trialTimer', nil)
         closeThread(timer)
     end
 
-    local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
+    local mapUID = quest.getQuestRuntimeVar(uid, 'trialMapUID')
     if mapUID then
-        setQuestRuntimeVar(uid, 'trialMapUID', nil)
+        quest.setQuestRuntimeVar(uid, 'trialMapUID', nil)
         quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
     end
 end
@@ -68,7 +68,7 @@ local function enterTrial(uid)
     local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
         api.player.postString(uid, '训练场现在进不去，过一会儿再来吧。')
-        setQuestState{uid = uid, state = 'quest_ready'}
+        quest.setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
 
@@ -85,12 +85,12 @@ local function enterTrial(uid)
         end
     ]])
 
-    setQuestRuntimeVar(uid, 'trialMapUID', mapUID)
+    quest.setQuestRuntimeVar(uid, 'trialMapUID', mapUID)
 
     -- @upfireball_test, the copy of him inside counts this copy's monsters
-    setupInstanceNPCBehavior(mapUID, trialNPC, uid,
+    quest.setupInstanceNPCBehavior(mapUID, trialNPC, uid,
     [[
-        return getUID(), getQuestName()
+        return getUID(), quest.getQuestName()
     ]],
     [[
         local questUID, questName = ...
@@ -124,30 +124,30 @@ local function enterTrial(uid)
     ]])
 
     -- TimeRecall 5
-    setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
+    quest.setQuestRuntimeVar(uid, 'trialTimer', quest.runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
-        if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
+        if quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
             api.player.postString(uid, '时间到了，你被送出了训练场。')
         end
     end))
 
     api.player.spaceMove(uid, mapUID, startX, startY)
-    setQuestState{uid = uid, state = 'quest_in_trial'}
+    quest.setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
 local function abandonTrial(uid)
-    setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
+    quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
 end
 
-addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
-addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
-addQuestTrigger(SYS_ON_DIE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_DIE, abandonTrial)
 
 -- @mugong_upfireball_next5 and the @mugong_upfireball_retry2 that repeats it, both of which
 -- start by looking at what you are holding. retry adds the line about not giving up on you
 local function setupTeacher(uid, retry)
-    setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
-    string.format([[ return getUID(), getQuestName(), %d, %s ]], swordPrice, tostring(retry)),
+    quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+    string.format([[ return getUID(), quest.getQuestName(), %d, %s ]], swordPrice, tostring(retry)),
     [[
         local questUID, questName, swordPrice, retry = ...
         local questPath = {SYS_EPUID, questName}
@@ -275,18 +275,18 @@ local function setupTeacher(uid, retry)
     ]])
 end
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- SET [516], the sword is yours and the trial is open
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '霹雳尊者给了你一把焱火剑，戴上它去找他进训练场。'}
+        quest.setQuestDesp{uid=uid, '霹雳尊者给了你一把焱火剑，戴上它去找他进训练场。'}
         setupTeacher(uid, false)
     end,
 
     -- back out without clearing it
     quest_ready = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '训练场的测试还没通过，戴好焱火剑再去找霹雳尊者。'}
+        quest.setQuestDesp{uid=uid, '训练场的测试还没通过，戴好焱火剑再去找霹雳尊者。'}
         setupTeacher(uid, true)
     end,
 
@@ -295,17 +295,17 @@ setQuestFSMTable(
     end,
 
     quest_in_trial = function(uid, args)
-        setQuestDesp{uid=uid, '在训练场里，%d 分钟内用焱火剑打倒所有火焰沃玛，然后找里面的霹雳尊者。', trialMinutes}
+        quest.setQuestDesp{uid=uid, '在训练场里，%d 分钟内用焱火剑打倒所有火焰沃玛，然后找里面的霹雳尊者。', trialMinutes}
     end,
 
     -- [517]
     quest_trial_passed = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '通过了测试，回去找霹雳尊者领大火球秘籍。'}
+        quest.setQuestDesp{uid=uid, '通过了测试，回去找霹雳尊者领大火球秘籍。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -344,7 +344,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_upfireball, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

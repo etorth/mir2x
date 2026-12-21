@@ -31,15 +31,15 @@ _G.exitX   = 265
 _G.exitY   = 146
 
 local function closeTrial(uid)
-    local timer = getQuestRuntimeVar(uid, 'trialTimer')
+    local timer = quest.getQuestRuntimeVar(uid, 'trialTimer')
     if timer then
-        setQuestRuntimeVar(uid, 'trialTimer', nil)
+        quest.setQuestRuntimeVar(uid, 'trialTimer', nil)
         closeThread(timer)
     end
 
-    local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
+    local mapUID = quest.getQuestRuntimeVar(uid, 'trialMapUID')
     if mapUID then
-        setQuestRuntimeVar(uid, 'trialMapUID', nil)
+        quest.setQuestRuntimeVar(uid, 'trialMapUID', nil)
         quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
     end
 end
@@ -49,7 +49,7 @@ local function enterTrial(uid)
     local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
         api.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
-        setQuestState{uid = uid, state = 'quest_ready'}
+        quest.setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
 
@@ -61,13 +61,13 @@ local function enterTrial(uid)
         end
     ]])
 
-    setQuestRuntimeVar(uid, 'trialMapUID', mapUID)
+    quest.setQuestRuntimeVar(uid, 'trialMapUID', mapUID)
 
     -- @mugong_lightwave_test, the copy of him inside only ever sees this copy's monsters,
     -- which is what legacy's checkmonmap did
-    setupInstanceNPCBehavior(mapUID, trialNPC, uid,
+    quest.setupInstanceNPCBehavior(mapUID, trialNPC, uid,
     [[
-        return getUID(), getQuestName()
+        return getUID(), quest.getQuestName()
     ]],
     [[
         local questUID, questName = ...
@@ -96,42 +96,42 @@ local function enterTrial(uid)
     ]])
 
     -- TimeRecall 2
-    setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
+    quest.setQuestRuntimeVar(uid, 'trialTimer', quest.runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
-        if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
+        if quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
             api.player.postString(uid, '时间到了，你被送出了考场。')
         end
     end))
 
     api.player.spaceMove(uid, mapUID, trialX, trialY)
-    setQuestState{uid = uid, state = 'quest_in_trial'}
+    quest.setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
 -- logging out, dying, or coming back after a restart that took the copy with it all count as
 -- walking out of the trial
 local function abandonTrial(uid)
-    setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
+    quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
 end
 
-addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
-addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
-addQuestTrigger(SYS_ON_DIE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_DIE, abandonTrial)
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- SET [502], he is about to send you in
     [SYS_ENTER] = function(uid, args)
-        setQuestState{uid = uid, state = 'quest_enter_trial'}
+        quest.setQuestState{uid = uid, state = 'quest_enter_trial'}
     end,
 
     -- @mugong_lightwave_next6, the offer to go again
     quest_ready = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '考场的训练还没通过，再去找银杏山谷的霹雳尊者。'}
+        quest.setQuestDesp{uid=uid, '考场的训练还没通过，再去找银杏山谷的霹雳尊者。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -161,17 +161,17 @@ setQuestFSMTable(
     end,
 
     quest_in_trial = function(uid, args)
-        setQuestDesp{uid=uid, '在考场里，%d 分钟内制服所有半兽人，然后找里面的霹雳尊者。', trialMinutes}
+        quest.setQuestDesp{uid=uid, '在考场里，%d 分钟内制服所有半兽人，然后找里面的霹雳尊者。', trialMinutes}
     end,
 
     -- [503], collect from the one standing outside
     quest_trial_passed = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '通过了考场的训练，回去找霹雳尊者领诱惑之光秘籍。'}
+        quest.setQuestDesp{uid=uid, '通过了考场的训练，回去找霹雳尊者领诱惑之光秘籍。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -207,7 +207,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_lightwave, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

@@ -49,15 +49,15 @@ local function clearMaterials(uid)
 end
 
 local function closeTrial(uid)
-    local timer = getQuestRuntimeVar(uid, 'trialTimer')
+    local timer = quest.getQuestRuntimeVar(uid, 'trialTimer')
     if timer then
-        setQuestRuntimeVar(uid, 'trialTimer', nil)
+        quest.setQuestRuntimeVar(uid, 'trialTimer', nil)
         closeThread(timer)
     end
 
-    local mapUID = getQuestRuntimeVar(uid, 'trialMapUID')
+    local mapUID = quest.getQuestRuntimeVar(uid, 'trialMapUID')
     if mapUID then
-        setQuestRuntimeVar(uid, 'trialMapUID', nil)
+        quest.setQuestRuntimeVar(uid, 'trialMapUID', nil)
         quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
     end
 end
@@ -67,7 +67,7 @@ local function enterTrial(uid)
     local mapUID = quest.loadInstanceMap(trialMap)
     if not mapUID then
         api.player.postString(uid, '考场现在进不去，过一会儿再来吧。')
-        setQuestState{uid = uid, state = 'quest_ready'}
+        quest.setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
 
@@ -84,11 +84,11 @@ local function enterTrial(uid)
         end
     ]])
 
-    setQuestRuntimeVar(uid, 'trialMapUID', mapUID)
+    quest.setQuestRuntimeVar(uid, 'trialMapUID', mapUID)
 
     -- @mugong_poison_test, the copy of him standing in the corner
-    setupInstanceNPCBehavior(mapUID, trialNPC, uid,
-    string.format([[ return getUID(), getQuestName(), %s, %d ]], asInitString(materials), clearCount),
+    quest.setupInstanceNPCBehavior(mapUID, trialNPC, uid,
+    string.format([[ return getUID(), quest.getQuestName(), %s, %d ]], asInitString(materials), clearCount),
     [[
         local questUID, questName, materials, clearCount = ...
         local questPath = {SYS_EPUID, questName}
@@ -131,40 +131,40 @@ local function enterTrial(uid)
     ]])
 
     -- TimeRecall 5
-    setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
+    quest.setQuestRuntimeVar(uid, 'trialTimer', quest.runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
-        if setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
+        if quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'} then
             api.player.postString(uid, '时间到了，你被送出了考场。')
         end
     end))
 
     api.player.spaceMove(uid, mapUID, trialX, trialY)
-    setQuestState{uid = uid, state = 'quest_in_trial'}
+    quest.setQuestState{uid = uid, state = 'quest_in_trial'}
 end
 
 local function abandonTrial(uid)
-    setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
+    quest.setQuestState{uid = uid, from = 'quest_in_trial', state = 'quest_ready'}
 end
 
-addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
-addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
-addQuestTrigger(SYS_ON_DIE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_DIE, abandonTrial)
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- SET [502]
     [SYS_ENTER] = function(uid, args)
-        setQuestState{uid = uid, state = 'quest_ready'}
+        quest.setQuestState{uid = uid, state = 'quest_ready'}
     end,
 
     -- the [502] branch of @mugong_poison, @mugong_poison_next4
     quest_ready = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '清明子要考你采毒粉，跟他说一声就可以进考场。'}
+        quest.setQuestDesp{uid=uid, '清明子要考你采毒粉，跟他说一声就可以进考场。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -224,17 +224,17 @@ setQuestFSMTable(
     end,
 
     quest_in_trial = function(uid, args)
-        setQuestDesp{uid=uid, '在考场里，%d 分钟内采到蛆卵、蝎子的尾巴、食人树叶、食人树的果实、毒蜘蛛牙齿各一个，交给里面的清明子。', trialMinutes}
+        quest.setQuestDesp{uid=uid, '在考场里，%d 分钟内采到蛆卵、蝎子的尾巴、食人树叶、食人树的果实、毒蜘蛛牙齿各一个，交给里面的清明子。', trialMinutes}
     end,
 
     -- [503]
     quest_trial_passed = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '毒粉交齐了，回本馆找清明子领施毒术秘籍。'}
+        quest.setQuestDesp{uid=uid, '毒粉交齐了，回本馆找清明子领施毒术秘籍。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -270,7 +270,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_poison, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

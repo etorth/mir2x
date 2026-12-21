@@ -2,18 +2,18 @@ local mondrop = require('quest.include.mondrop')
 
 _G.minQuestLevel = 5
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- [271]
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, '把苍蝇拍给了金氏，得到了奖赏。'}
+        quest.setQuestDesp{uid=uid, '把苍蝇拍给了金氏，得到了奖赏。'}
     end,
 
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '按照比奇城肉店金氏的嘱托，去找杂货商人吧。'}
-        setupNPCQuestBehavior('比奇县_0', '金氏_1', uid,
+        quest.setQuestDesp{uid=uid, '按照比奇城肉店金氏的嘱托，去找杂货商人吧。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '金氏_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -29,9 +29,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '杂货商_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '杂货商_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -54,7 +54,7 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
         [[
             local dialog = require('include.dialog')
             return
@@ -69,16 +69,16 @@ setQuestFSMTable(
     end,
 
     quest_start_collection = function(uid, args)
-        setQuestDesp{uid=uid, '杂货商希望你帮他找到制作苍蝇拍的材料竹棍和牛毛，这些东西可以从钉耙猫和牛身上找到。'}
+        quest.setQuestDesp{uid=uid, '杂货商希望你帮他找到制作苍蝇拍的材料竹棍和牛毛，这些东西可以从钉耙猫和牛身上找到。'}
 
         if api.player.hasItem(uid, '牛毛', 1) and api.player.hasItem(uid, '竹棍', 1) then
-            setQuestState{uid=uid, state='quest_complete_collection'}
+            quest.setQuestState{uid=uid, state='quest_complete_collection'}
         end
 
         if api.player.hasItem(uid, '牛毛', 1) then
-            setQuestDesp{uid=uid, '获得了牛毛，再去找竹棍，一起送给杂货商。'}
+            quest.setQuestDesp{uid=uid, '获得了牛毛，再去找竹棍，一起送给杂货商。'}
         elseif api.player.hasItem(uid, '竹棍', 1) then
-            setQuestDesp{uid=uid, '获得了竹棍，再去找牛毛，一起送给杂货商。'}
+            quest.setQuestDesp{uid=uid, '获得了竹棍，再去找牛毛，一起送给杂货商。'}
         end
 
         uidRemoteCall(uid, uid, getUID(),
@@ -93,8 +93,8 @@ setQuestFSMTable(
                     uidRemoteCall(questUID, playerUID,
                     [=[
                         local playerUID = ...
-                        if setQuestState{uid=playerUID, from='quest_start_collection', state='quest_complete_collection'} then
-                            setQuestDesp{uid=playerUID, '已经收集到制作苍蝇拍所需要的竹棍和牛毛，把他们交给杂货商吧。'}
+                        if quest.setQuestState{uid=playerUID, from='quest_start_collection', state='quest_complete_collection'} then
+                            quest.setQuestDesp{uid=playerUID, '已经收集到制作苍蝇拍所需要的竹棍和牛毛，把他们交给杂货商吧。'}
                         end
                     ]=])
                     return true
@@ -105,7 +105,7 @@ setQuestFSMTable(
                     uidRemoteCall(questUID, playerUID,
                     [=[
                         local playerUID = ...
-                        setQuestDesp{uid=playerUID, '获得了牛毛，再去找竹棍，一起送给杂货商。'}
+                        quest.setQuestDesp{uid=playerUID, '获得了牛毛，再去找竹棍，一起送给杂货商。'}
                     ]=])
                 end
 
@@ -114,7 +114,7 @@ setQuestFSMTable(
                     uidRemoteCall(questUID, playerUID,
                     [=[
                         local playerUID = ...
-                        setQuestDesp{uid=playerUID, '获得了竹棍，再去找牛毛，一起送给杂货商。'}
+                        quest.setQuestDesp{uid=playerUID, '获得了竹棍，再去找牛毛，一起送给杂货商。'}
                     ]=])
                 end
             end)
@@ -149,10 +149,10 @@ setQuestFSMTable(
     end,
 
     quest_complete_collection = function(uid, args)
-        setQuestDesp{uid=uid, '已经收集到制作苍蝇拍所需要的竹棍和牛毛，把它们交给杂货商吧。'}
-        setupNPCQuestBehavior('比奇县_0', '杂货商_1', uid,
+        quest.setQuestDesp{uid=uid, '已经收集到制作苍蝇拍所需要的竹棍和牛毛，把它们交给杂货商吧。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '杂货商_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -198,10 +198,10 @@ setQuestFSMTable(
     end,
 
     quest_get_fly_swatter = function(uid, args)
-        setQuestDesp{uid=uid, '把材料转给杂货商后，获得了苍蝇拍，把苍蝇拍给肉店金氏送去吧。'}
-        setupNPCQuestBehavior('比奇县_0', '金氏_1', uid,
+        quest.setQuestDesp{uid=uid, '把材料转给杂货商后，获得了苍蝇拍，把苍蝇拍给肉店金氏送去吧。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '金氏_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -235,7 +235,7 @@ setQuestFSMTable(
     end,
 })
 
-uidRemoteCall(getNPCharUID('比奇县_0', '金氏_1'), getUID(), getQuestName(), minQuestLevel,
+uidRemoteCall(quest.getNPCharUID('比奇县_0', '金氏_1'), getUID(), quest.getQuestName(), minQuestLevel,
 [[
     local questUID, questName, minQuestLevel = ...
     local questPath = {SYS_EPQST, questName}

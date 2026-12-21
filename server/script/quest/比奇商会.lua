@@ -25,9 +25,9 @@ _G.fsmName_expand_coc = '比奇商会势力扩张'
 
 -- 杂货商, Market_Def/07Grocery_Bichon-0.txt: @INVITE_JABSANG and @JOIN_JABSANG
 local function setupExpansionGrocer(uid)
-    setupNPCQuestBehavior('比奇县_0', '杂货商_1', uid,
+    quest.setupNPCQuestBehavior('比奇县_0', '杂货商_1', uid,
     [[
-        return getUID(), getQuestName()
+        return getUID(), quest.getQuestName()
     ]],
     [[
         local questUID, questName = ...
@@ -40,9 +40,9 @@ local function setupExpansionGrocer(uid)
                 local playerUID = ...
                 return
                 {
-                    friend  = hasQuestFlag(playerUID, 'grocery_friend'),
-                    refused = hasQuestFlag(playerUID, 'grocery_refused'),
-                    joined  = hasQuestFlag(playerUID, 'merchant_grocery'),
+                    friend  = quest.hasQuestFlag(playerUID, 'grocery_friend'),
+                    refused = quest.hasQuestFlag(playerUID, 'grocery_refused'),
+                    joined  = quest.hasQuestFlag(playerUID, 'merchant_grocery'),
                 }
             ]=])
         end
@@ -51,9 +51,9 @@ local function setupExpansionGrocer(uid)
             uidRemoteCall(questUID, uid, flag, desp or false,
             [=[
                 local playerUID, flag, desp = ...
-                addQuestFlag(playerUID, flag)
+                quest.addQuestFlag(playerUID, flag)
                 if desp then
-                    setQuestDesp{uid=playerUID, fsm=fsmName_expand_coc, desp}
+                    quest.setQuestDesp{uid=playerUID, fsm=fsmName_expand_coc, desp}
                 end
             ]=])
         end
@@ -329,9 +329,9 @@ end
 
 -- 恩实, Market_Def/08Accessory_Bichon-0.txt: @GO_WANG_EUNSIL, @INVITE_EUNSIL1, @INVITE_EUNSIL2, @SHOW_BULSA and @JOIN_EUNSIL
 local function setupExpansionJeweler(uid)
-    setupNPCQuestBehavior('比奇县_0', '恩实_1', uid,
+    quest.setupNPCQuestBehavior('比奇县_0', '恩实_1', uid,
     [[
-        return getUID(), getQuestName()
+        return getUID(), quest.getQuestName()
     ]],
     [[
         local questUID, questName = ...
@@ -345,10 +345,10 @@ local function setupExpansionJeweler(uid)
                 local playerUID = ...
                 return
                 {
-                    grocer      = hasQuestFlag(playerUID, 'merchant_grocery'),
-                    requested   = hasQuestFlag(playerUID, 'jeweler_request'),
-                    joined      = hasQuestFlag(playerUID, 'merchant_jeweler'),
-                    firstReward = dbGetQuestState(playerUID) == 'quest_first_stage_done',
+                    grocer      = quest.hasQuestFlag(playerUID, 'merchant_grocery'),
+                    requested   = quest.hasQuestFlag(playerUID, 'jeweler_request'),
+                    joined      = quest.hasQuestFlag(playerUID, 'merchant_jeweler'),
+                    firstReward = quest.dbGetQuestState(playerUID) == 'quest_first_stage_done',
                 }
             ]=])
         end
@@ -357,8 +357,8 @@ local function setupExpansionJeweler(uid)
             uidRemoteCall(questUID, uid, flag, desp,
             [=[
                 local playerUID, flag, desp = ...
-                addQuestFlag(playerUID, flag)
-                setQuestDesp{uid=playerUID, fsm=fsmName_expand_coc, desp}
+                quest.addQuestFlag(playerUID, flag)
+                quest.setQuestDesp{uid=playerUID, fsm=fsmName_expand_coc, desp}
             ]=])
         end
 
@@ -504,9 +504,9 @@ end
 -- 怡美, Market_Def/03Armor_Bichon-0.txt: @GO_WANG_IBBUN, @INVITE_IBBUN, @GIVE_CHOGONG and @JOIN_IBBUN
 -- she joins only after 轻型盔甲任务, legacy offers @INVITE_IBBUN with [170] only, see the header
 local function setupExpansionOutfitter(uid)
-    setupNPCQuestBehavior('比奇县_0', '怡美_1', uid,
+    quest.setupNPCQuestBehavior('比奇县_0', '怡美_1', uid,
     [[
-        return getUID(), getQuestName()
+        return getUID(), quest.getQuestName()
     ]],
     [[
         local questUID, questName = ...
@@ -520,10 +520,10 @@ local function setupExpansionOutfitter(uid)
                 local playerUID = ...
                 return
                 {
-                    grocer      = hasQuestFlag(playerUID, 'merchant_grocery'),
-                    requested   = hasQuestFlag(playerUID, 'outfitter_request'),
-                    joined      = hasQuestFlag(playerUID, 'merchant_outfitter'),
-                    firstReward = dbGetQuestState(playerUID) == 'quest_first_stage_done',
+                    grocer      = quest.hasQuestFlag(playerUID, 'merchant_grocery'),
+                    requested   = quest.hasQuestFlag(playerUID, 'outfitter_request'),
+                    joined      = quest.hasQuestFlag(playerUID, 'merchant_outfitter'),
+                    firstReward = quest.dbGetQuestState(playerUID) == 'quest_first_stage_done',
                 }
             ]=])
         end
@@ -532,8 +532,8 @@ local function setupExpansionOutfitter(uid)
             uidRemoteCall(questUID, uid, flag, desp,
             [=[
                 local playerUID, flag, desp = ...
-                addQuestFlag(playerUID, flag)
-                setQuestDesp{uid=playerUID, fsm=fsmName_expand_coc, desp}
+                quest.addQuestFlag(playerUID, flag)
+                quest.setQuestDesp{uid=playerUID, fsm=fsmName_expand_coc, desp}
             ]=])
         end
 
@@ -651,16 +651,16 @@ local function setupExpansionOutfitter(uid)
     ]])
 end
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_DONE] = function(uid, args)
         local expanded = args == 'expanded' or api.player.dbHasFlag(uid, 'done_wang_coc_expansion')
-        setQuestDesp{uid=uid}
-        setQuestDesp{uid=uid, expanded and '王大人召集了所有比奇商人，掌握了比奇商界。' or
+        quest.setQuestDesp{uid=uid}
+        quest.setQuestDesp{uid=uid, expanded and '王大人召集了所有比奇商人，掌握了比奇商界。' or
             '王大人召集有势力的商人加入比奇商会，比奇商业结构会有所改变，由于王大人为你说话，图书管理员很信任你。'}
     end,
     [SYS_ENTER] = function(uid, value)
-        uidRemoteCall(getNPCharUID('比奇县_0', '王大人_1'), uid, value,
+        uidRemoteCall(quest.getNPCharUID('比奇县_0', '王大人_1'), uid, value,
         [[
             local playerUID, accepted = ...
             local dialog = require('include.dialog')
@@ -683,20 +683,20 @@ setQuestFSMTable(
         ]])
 
         if value then
-            setQuestState{uid=uid, state='quest_accept_quest'}
+            quest.setQuestState{uid=uid, state='quest_accept_quest'}
         else
-            setQuestState{uid=uid, state='quest_refuse_quest'}
+            quest.setQuestState{uid=uid, state='quest_refuse_quest'}
         end
     end,
 
     quest_accept_quest = function(uid, value)
-        setQuestState{uid=uid, state='quest_persuade_pharmacist_and_librarian'}
+        quest.setQuestState{uid=uid, state='quest_persuade_pharmacist_and_librarian'}
     end,
 
     quest_refuse_quest = function(uid, value)
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -717,7 +717,7 @@ setQuestFSMTable(
                     uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        setQuestState{uid=playerUID, from='quest_refuse_quest', state='quest_accept_quest'}
+                        quest.setQuestState{uid=playerUID, from='quest_refuse_quest', state='quest_accept_quest'}
                     ]=])
                 end,
 
@@ -734,10 +734,10 @@ setQuestFSMTable(
     end,
 
     quest_persuade_pharmacist_and_librarian = function(uid, value)
-        setQuestDesp{uid=uid, '王大人为了掌握比奇省的商业大权，请你说服图书管理员（473，429）和药剂师（412，410）加入比奇商会。'}
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setQuestDesp{uid=uid, '王大人为了掌握比奇省的商业大权，请你说服图书管理员（473，429）和药剂师（412，410）加入比奇商会。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -750,8 +750,8 @@ setQuestFSMTable(
                     local fsmState_pharmacist, fsmState_librarian = uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        return dbGetQuestState(playerUID, fsmName_persuade_pharmacist),
-                               dbGetQuestState(playerUID, fsmName_persuade_librarian)
+                        return quest.dbGetQuestState(playerUID, fsmName_persuade_pharmacist),
+                               quest.dbGetQuestState(playerUID, fsmName_persuade_librarian)
                     ]=])
 
                     local donePharmacist = (fsmState_pharmacist == SYS_DONE)
@@ -796,8 +796,8 @@ setQuestFSMTable(
                     if not uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        local expanding = dbGetQuestState(playerUID, fsmName_expand_coc) ~= nil
-                        return setQuestState{uid=playerUID, from='quest_wait_done', state=expanding and 'quest_first_stage_done' or SYS_DONE}
+                        local expanding = quest.dbGetQuestState(playerUID, fsmName_expand_coc) ~= nil
+                        return quest.setQuestState{uid=playerUID, from='quest_wait_done', state=expanding and 'quest_first_stage_done' or SYS_DONE}
                     ]=]) then
                         return
                     end
@@ -813,9 +813,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '图书管理员_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '图书管理员_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -876,15 +876,15 @@ setQuestFSMTable(
                     uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from=SYS_LUANIL, state=SYS_ENTER}
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from=SYS_LUANIL, state=SYS_ENTER}
                     ]=])
                 end,
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '药剂师_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '药剂师_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -933,7 +933,7 @@ setQuestFSMTable(
                     uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from=SYS_LUANIL, state=SYS_ENTER}
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from=SYS_LUANIL, state=SYS_ENTER}
                     ]=])
                 end,
 
@@ -949,7 +949,7 @@ setQuestFSMTable(
             }
         ]])
 
-        setQuestState{uid=uid, state='quest_wait_done'}
+        quest.setQuestState{uid=uid, state='quest_wait_done'}
     end,
 
     quest_wait_done = function(uid, value)
@@ -960,10 +960,10 @@ setQuestFSMTable(
 
     -- the first reward is paid and the expansion goes on, 王大人 pays again when the three merchants joined
     quest_first_stage_done = function(uid)
-        setQuestDesp{uid=uid, '王大人召集有势力的商人加入比奇商会，比奇商业结构会有所改变，由于王大人为你说话，图书管理员很信任你。'}
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setQuestDesp{uid=uid, '王大人召集有势力的商人加入比奇商会，比奇商业结构会有所改变，由于王大人为你说话，图书管理员很信任你。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -979,9 +979,9 @@ setQuestFSMTable(
                         local playerUID = ...
                         return
                         {
-                            grocer    = hasQuestFlag(playerUID, 'merchant_grocery'),
-                            jeweler   = hasQuestFlag(playerUID, 'merchant_jeweler'),
-                            outfitter = hasQuestFlag(playerUID, 'merchant_outfitter'),
+                            grocer    = quest.hasQuestFlag(playerUID, 'merchant_grocery'),
+                            jeweler   = quest.hasQuestFlag(playerUID, 'merchant_jeweler'),
+                            outfitter = quest.hasQuestFlag(playerUID, 'merchant_outfitter'),
                         }
                     ]=])
 
@@ -1025,20 +1025,20 @@ setQuestFSMTable(
     end,
 })
 
-setQuestFSMTable(fsmName_expand_coc,
+quest.setQuestFSMTable(fsmName_expand_coc,
 {
     [SYS_ENTER] = function(uid)
-        setQuestDesp{uid=uid, fsm=fsmName_expand_coc, '从卖彩卷的商人那里听到了比奇的商界，快请杂货商人，饰品店恩实小姐，布衣店怡美小姐也加入商会。'}
+        quest.setQuestDesp{uid=uid, fsm=fsmName_expand_coc, '从卖彩卷的商人那里听到了比奇的商界，快请杂货商人，饰品店恩实小姐，布衣店怡美小姐也加入商会。'}
         setupExpansionGrocer(uid)
         setupExpansionJeweler(uid)
         setupExpansionOutfitter(uid)
-        setQuestState{uid=uid, fsm=fsmName_expand_coc, state='quest_expansion_active'}
+        quest.setQuestState{uid=uid, fsm=fsmName_expand_coc, state='quest_expansion_active'}
     end,
     quest_expansion_active = function() end,
 })
 
 -- 世玉, Market_Def/09Reinstatement_Bichon-0.txt: the news of 比奇省商界 is how one learns of the expansion
-uidRemoteCall(getNPCharUID('比奇县_0', '世玉_1'), getUID(), getQuestName(), fsmName_expand_coc,
+uidRemoteCall(quest.getNPCharUID('比奇县_0', '世玉_1'), getUID(), quest.getQuestName(), fsmName_expand_coc,
 [[
     local questUID, questName, expansionFSM = ...
     local questPath = {SYS_EPQST, questName}
@@ -1050,16 +1050,16 @@ uidRemoteCall(getNPCharUID('比奇县_0', '世玉_1'), getUID(), getQuestName(),
         return uidRemoteCall(questUID, uid,
         [=[
             local playerUID = ...
-            if dbGetQuestState(playerUID, fsmName_expand_coc) ~= nil then
+            if quest.dbGetQuestState(playerUID, fsmName_expand_coc) ~= nil then
                 return 'expansion'
             end
 
-            if dbGetQuestState(playerUID) ~= 'quest_wait_done' then
+            if quest.dbGetQuestState(playerUID) ~= 'quest_wait_done' then
                 return nil
             end
 
-            local librarian  = dbGetQuestState(playerUID, fsmName_persuade_librarian ) == SYS_DONE
-            local pharmacist = dbGetQuestState(playerUID, fsmName_persuade_pharmacist) == SYS_DONE
+            local librarian  = quest.dbGetQuestState(playerUID, fsmName_persuade_librarian ) == SYS_DONE
+            local pharmacist = quest.dbGetQuestState(playerUID, fsmName_persuade_pharmacist) == SYS_DONE
 
             if librarian or pharmacist then
                 return 'news', librarian, pharmacist
@@ -1128,14 +1128,14 @@ uidRemoteCall(getNPCharUID('比奇县_0', '世玉_1'), getUID(), getQuestName(),
     })
 ]])
 
-setQuestFSMTable(fsmName_persuade_librarian,
+quest.setQuestFSMTable(fsmName_persuade_librarian,
 {
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '把从所有休班卫士那里听到的比奇历史资料转达给图书管理员，图书管理员承诺加入比奇商会。'}
+        quest.setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '把从所有休班卫士那里听到的比奇历史资料转达给图书管理员，图书管理员承诺加入比奇商会。'}
     end,
     [SYS_ENTER] = function(uid, value)
-        setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '图书管理员正在搜集史书资料，请和三个休班卫士讲话，再把他们说的故事转达给图书管理员。'}
-        setupNPCQuestBehavior('比奇县_0', '图书管理员_1', uid,
+        quest.setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '图书管理员正在搜集史书资料，请和三个休班卫士讲话，再把他们说的故事转达给图书管理员。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '图书管理员_1', uid,
         [[
             local dialog = require('include.dialog')
             return
@@ -1147,9 +1147,9 @@ setQuestFSMTable(fsmName_persuade_librarian,
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '休班卫士_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '休班卫士_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1179,15 +1179,15 @@ setQuestFSMTable(fsmName_persuade_librarian,
                     uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from={SYS_ENTER, 'quest_wait_guard_1_and_guard_2_done'}, state='quest_give_guard_1_soju'}
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from={SYS_ENTER, 'quest_wait_guard_1_and_guard_2_done'}, state='quest_give_guard_1_soju'}
                     ]=])
                 end,
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '休班卫士_2', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '休班卫士_2', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1196,7 +1196,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
             return
             {
                 [SYS_ENTER] = function(uid, value)
-                    if uidRemoteCall(questUID, uid, [=[ return hasQuestFlag(..., 'flag_done_query_guard_2') ]=]) then
+                    if uidRemoteCall(questUID, uid, [=[ return quest.hasQuestFlag(..., 'flag_done_query_guard_2') ]=]) then
                         npchar.runEventHandler(uid, questPath, 'npc_guard_2_deny')
                     else
                         npchar.runEventHandler(uid, questPath, 'npc_guard_2_accept')
@@ -1238,16 +1238,16 @@ setQuestFSMTable(fsmName_persuade_librarian,
                     [=[
                         local playerUID = ...
                         -- the flag first, the state it switches to reads it
-                        addQuestFlag(playerUID, 'flag_done_query_guard_2')
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from={SYS_ENTER, 'quest_give_guard_1_soju', 'quest_wait_guard_1_and_guard_2_done'}, state='quest_wait_guard_1_and_guard_2_done'}
+                        quest.addQuestFlag(playerUID, 'flag_done_query_guard_2')
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from={SYS_ENTER, 'quest_give_guard_1_soju', 'quest_wait_guard_1_and_guard_2_done'}, state='quest_wait_guard_1_and_guard_2_done'}
                     ]=])
                 end,
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '休班卫士_3', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '休班卫士_3', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1278,10 +1278,10 @@ setQuestFSMTable(fsmName_persuade_librarian,
     end,
 
     quest_give_guard_1_soju = function(uid, value)
-        setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '休班卫士嗓子有点干，拿烧酒给他，再打听比奇省的历史。'}
-        setupNPCQuestBehavior('比奇县_0', '休班卫士_1', uid,
+        quest.setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '休班卫士嗓子有点干，拿烧酒给他，再打听比奇省的历史。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '休班卫士_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1325,13 +1325,13 @@ setQuestFSMTable(fsmName_persuade_librarian,
                     if not uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        if hasQuestFlag(playerUID, 'flag_done_query_guard_1') then
+                        if quest.hasQuestFlag(playerUID, 'flag_done_query_guard_1') then
                             return false
                         end
 
                         -- the flag first, the state it switches to reads it
-                        addQuestFlag(playerUID, 'flag_done_query_guard_1')
-                        return setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from={'quest_give_guard_1_soju', 'quest_wait_guard_1_and_guard_2_done'}, state='quest_wait_guard_1_and_guard_2_done'}
+                        quest.addQuestFlag(playerUID, 'flag_done_query_guard_1')
+                        return quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from={'quest_give_guard_1_soju', 'quest_wait_guard_1_and_guard_2_done'}, state='quest_wait_guard_1_and_guard_2_done'}
                     ]=]) then
                         api.player.addItem(uid, '烧酒', 1)
                         return
@@ -1375,17 +1375,17 @@ setQuestFSMTable(fsmName_persuade_librarian,
     end,
 
     quest_wait_guard_1_and_guard_2_done = function(uid, value)
-        setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '请从所有休班卫士那里听到比奇历史的故事，再转达给图书管理员。'}
-        local done_guard_1 = hasQuestFlag(uid, 'flag_done_query_guard_1')
-        local done_guard_2 = hasQuestFlag(uid, 'flag_done_query_guard_2')
+        quest.setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '请从所有休班卫士那里听到比奇历史的故事，再转达给图书管理员。'}
+        local done_guard_1 = quest.hasQuestFlag(uid, 'flag_done_query_guard_1')
+        local done_guard_2 = quest.hasQuestFlag(uid, 'flag_done_query_guard_2')
 
         if not (done_guard_1 and done_guard_2) then
             return
         end
 
-        setupNPCQuestBehavior('比奇县_0', '休班卫士_3', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '休班卫士_3', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1422,8 +1422,8 @@ setQuestFSMTable(fsmName_persuade_librarian,
                         local playerUID, giveGold, questName = ...
                         local nextState = string.format('quest_give_guard_3_%s_gold', giveGold)
 
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_wait_guard_1_and_guard_2_done', state=nextState, exitfunc=function()
-                            runNPCEventHandler(getNPCharUID('比奇县_0', '休班卫士_3'), playerUID, {SYS_EPUID, questName}, SYS_ENTER)
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_wait_guard_1_and_guard_2_done', state=nextState, exitfunc=function()
+                            quest.runNPCEventHandler(quest.getNPCharUID('比奇县_0', '休班卫士_3'), playerUID, {SYS_EPUID, questName}, SYS_ENTER)
                         end}
                     ]=])
                 end,
@@ -1432,10 +1432,10 @@ setQuestFSMTable(fsmName_persuade_librarian,
     end,
 
     quest_give_guard_3_100_gold = function(uid, value)
-        setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '再去问第三位休班卫士，听听比奇省的历史。'}
-        setupNPCQuestBehavior('比奇县_0', '休班卫士_3', uid,
+        quest.setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '再去问第三位休班卫士，听听比奇省的历史。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '休班卫士_3', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1454,8 +1454,8 @@ setQuestFSMTable(fsmName_persuade_librarian,
                         uidRemoteCall(questUID, uid, questName,
                         [=[
                             local playerUID, questName = ...
-                            setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_100_gold', state='quest_give_guard_3_1000_gold', exitfunc=function()
-                                runNPCEventHandler(getNPCharUID('比奇县_0', '休班卫士_3'), playerUID, {SYS_EPUID, questName}, SYS_ENTER)
+                            quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_100_gold', state='quest_give_guard_3_1000_gold', exitfunc=function()
+                                quest.runNPCEventHandler(quest.getNPCharUID('比奇县_0', '休班卫士_3'), playerUID, {SYS_EPUID, questName}, SYS_ENTER)
                             end}
                         ]=])
                         return
@@ -1468,7 +1468,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                     },
                     [=[
                         local playerUID, texts = ...
-                        return setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_100_gold', state='quest_guard_3_give_info', args=texts}
+                        return quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_100_gold', state='quest_guard_3_give_info', args=texts}
                     ]=]) then
                         api.player.addItem(uid, SYS_GOLDNAME, 100)
                     end
@@ -1478,9 +1478,9 @@ setQuestFSMTable(fsmName_persuade_librarian,
     end,
 
     quest_give_guard_3_1000_gold = function(uid, value)
-        setupNPCQuestBehavior('比奇县_0', '休班卫士_3', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '休班卫士_3', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1521,7 +1521,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                     if uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        return setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_1000_gold', state='quest_give_guard_3_soju'}
+                        return quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_1000_gold', state='quest_give_guard_3_soju'}
                     ]=]) then
                         api.player.addItem(uid, SYS_GOLDNAME, 1)
                     end
@@ -1531,9 +1531,9 @@ setQuestFSMTable(fsmName_persuade_librarian,
     end,
 
     quest_give_guard_3_soju = function(uid, value)
-        setupNPCQuestBehavior('比奇县_0', '休班卫士_3', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '休班卫士_3', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1582,7 +1582,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                     },
                     [=[
                         local playerUID, texts = ...
-                        return setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_soju', state='quest_guard_3_give_info', args=texts}
+                        return quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_give_guard_3_soju', state='quest_guard_3_give_info', args=texts}
                     ]=]) then
                         api.player.addItem(uid, '烧酒', 5)
                     end
@@ -1592,8 +1592,8 @@ setQuestFSMTable(fsmName_persuade_librarian,
     end,
 
     quest_guard_3_give_info = function(uid, value)
-        setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '听到了关于比奇历史的故事，如果从所有休班卫士那里听到相关内容，就赶快找图书管理员把内容转达给他。'}
-        uidRemoteCall(getNPCharUID('比奇县_0', '休班卫士_3'), uid, value,
+        quest.setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '听到了关于比奇历史的故事，如果从所有休班卫士那里听到相关内容，就赶快找图书管理员把内容转达给他。'}
+        uidRemoteCall(quest.getNPCharUID('比奇县_0', '休班卫士_3'), uid, value,
         [[
             local playerUID, texts = ...
             local dialog = require('include.dialog')
@@ -1629,14 +1629,14 @@ setQuestFSMTable(fsmName_persuade_librarian,
             dialog.link(SYS_EXIT, '谢谢你！'))
         ]])
 
-        setQuestState{uid=uid, fsm=fsmName_persuade_librarian, state='quest_answer_librarian_questions'}
+        quest.setQuestState{uid=uid, fsm=fsmName_persuade_librarian, state='quest_answer_librarian_questions'}
     end,
 
     quest_answer_librarian_questions = function(uid, value)
-        setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '把休班卫士说的故事转达给图书管理员，回答他的提问。'}
-        setupNPCQuestBehavior('比奇县_0', '图书管理员_1', uid,
+        quest.setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '把休班卫士说的故事转达给图书管理员，回答他的提问。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '图书管理员_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1718,12 +1718,12 @@ setQuestFSMTable(fsmName_persuade_librarian,
                         uidRemoteCall(questUID, uid, npchar.getNPCMapName(false), npchar.getNPCName(false),
                         [=[
                             local playerUID, mapName, npcName = ...
-                            if setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_answer_librarian_questions', state=SYS_DONE} then
-                                clearNPCQuestBehavior(mapName, npcName, playerUID)
+                            if quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_answer_librarian_questions', state=SYS_DONE} then
+                                quest.clearNPCQuestBehavior(mapName, npcName, playerUID)
 
                                 -- the guards go back to their own talk, legacy's replay at [146] ends with [165]
                                 for _, guard in ipairs({'休班卫士_1', '休班卫士_2', '休班卫士_3'}) do
-                                    clearNPCQuestBehavior('比奇县_0', guard, playerUID)
+                                    quest.clearNPCQuestBehavior('比奇县_0', guard, playerUID)
                                 end
                             end
                         ]=])
@@ -1744,7 +1744,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                     uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_answer_librarian_questions', state='quest_player_answer_incorrectly'}
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_answer_librarian_questions', state='quest_player_answer_incorrectly'}
                     ]=])
                 end,
             }
@@ -1753,12 +1753,12 @@ setQuestFSMTable(fsmName_persuade_librarian,
 
     -- [146], a wrong answer: the guards tell their stories again (@REPLAY_GUARD1..3), the librarian asks again (@BICHUN_TEST2)
     quest_player_answer_incorrectly = function(uid, value)
-        setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '你没能回答图书管理员的问题，再去找所有休班卫士听他们的故事吧。'}
+        quest.setQuestDesp{uid=uid, fsm=fsmName_persuade_librarian, '你没能回答图书管理员的问题，再去找所有休班卫士听他们的故事吧。'}
 
         -- @BICHUN_TEST2 starts at the first question
-        setupNPCQuestBehavior('比奇县_0', '图书管理员_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '图书管理员_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1768,8 +1768,8 @@ setQuestFSMTable(fsmName_persuade_librarian,
                     uidRemoteCall(questUID, uid, questName,
                     [=[
                         local playerUID, questName = ...
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_player_answer_incorrectly', state='quest_answer_librarian_questions', exitfunc=function()
-                            runNPCEventHandler(getNPCharUID('比奇县_0', '图书管理员_1'), playerUID, {SYS_EPUID, questName}, 'npc_question_1')
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from='quest_player_answer_incorrectly', state='quest_answer_librarian_questions', exitfunc=function()
+                            quest.runNPCEventHandler(quest.getNPCharUID('比奇县_0', '图书管理员_1'), playerUID, {SYS_EPUID, questName}, 'npc_question_1')
                         end}
                     ]=])
                 end,
@@ -1777,9 +1777,9 @@ setQuestFSMTable(fsmName_persuade_librarian,
         ]])
 
         -- @REPLAY_GUARD1
-        setupNPCQuestBehavior('比奇县_0', '休班卫士_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '休班卫士_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -1799,9 +1799,9 @@ setQuestFSMTable(fsmName_persuade_librarian,
         ]])
 
         -- @REPLAY_GUARD2, the story of npc_guard_2_give_info again
-        setupNPCQuestBehavior('比奇县_0', '休班卫士_2', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '休班卫士_2', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -1824,7 +1824,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
 
         -- @REPLAY_GUARD3: quest_guard_3_give_info again, its args are the lines around the story, it goes back to the questions
         -- installed here only, so it stays after the librarian asked again
-        setupNPCQuestBehavior('比奇县_0', '休班卫士_3', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '休班卫士_3', uid,
         [[
             return getUID()
         ]],
@@ -1836,7 +1836,7 @@ setQuestFSMTable(fsmName_persuade_librarian,
                     uidRemoteCall(questUID, uid, {[=[<par>哦？那我就再给你讲一遍吧！</par>]=]},
                     [=[
                         local playerUID, texts = ...
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from={'quest_player_answer_incorrectly', 'quest_answer_librarian_questions'}, state='quest_guard_3_give_info', args=texts}
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_librarian, from={'quest_player_answer_incorrectly', 'quest_answer_librarian_questions'}, state='quest_guard_3_give_info', args=texts}
                     ]=])
                 end,
             }
@@ -1844,16 +1844,16 @@ setQuestFSMTable(fsmName_persuade_librarian,
     end,
 })
 
-setQuestFSMTable(fsmName_persuade_pharmacist,
+quest.setQuestFSMTable(fsmName_persuade_pharmacist,
 {
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, fsm=fsmName_persuade_pharmacist, '将毒蛇牙齿送给药剂师，药剂师同意加入比奇商会。'}
+        quest.setQuestDesp{uid=uid, fsm=fsmName_persuade_pharmacist, '将毒蛇牙齿送给药剂师，药剂师同意加入比奇商会。'}
     end,
     [SYS_ENTER] = function(uid, value)
-        setQuestDesp{uid=uid, fsm=fsmName_persuade_pharmacist, '药剂师因找不到能治疗传染病的药而苦恼，主要药材毒蛇牙齿能在蛇谷金中医那里找到。'}
-        setupNPCQuestBehavior('比奇县_0', '药剂师_1', uid,
+        quest.setQuestDesp{uid=uid, fsm=fsmName_persuade_pharmacist, '药剂师因找不到能治疗传染病的药而苦恼，主要药材毒蛇牙齿能在蛇谷金中医那里找到。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '药剂师_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -1874,9 +1874,9 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
             }
         ]])
 
-        setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid,
+        quest.setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1917,7 +1917,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                         uidRemoteCall(questUID, uid,
                         [=[
                             local playerUID = ...
-                            setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from=SYS_ENTER, state='quest_purchase_with_agreed_price', args=1000}
+                            quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from=SYS_ENTER, state='quest_purchase_with_agreed_price', args=1000}
                         ]=])
                         return
                     end
@@ -1925,7 +1925,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     if not uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        return setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from=SYS_ENTER, state='quest_purchased_tooth'}
+                        return quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from=SYS_ENTER, state='quest_purchased_tooth'}
                     ]=]) then
                         api.player.addItem(uid, SYS_GOLDNAME, 1000)
                         return
@@ -1954,7 +1954,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from=SYS_ENTER, state='quest_purchase_with_agreed_price', args=100}
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from=SYS_ENTER, state='quest_purchase_with_agreed_price', args=100}
                     ]=])
                 end,
             }
@@ -1969,7 +1969,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
         assertType(value, 'integer')
         assert(value > 0)
 
-        uidRemoteCall(getNPCharUID('毒蛇山谷_2', '金中医_1'), uid, value, getUID(), getQuestName(),
+        uidRemoteCall(quest.getNPCharUID('毒蛇山谷_2', '金中医_1'), uid, value, getUID(), quest.getQuestName(),
         [[
             local playerUID, askedGold, questUID, questName = ...
             local questPath = {SYS_EPUID, questName}
@@ -1981,7 +1981,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                 if not uidRemoteCall(questUID, playerUID,
                 [=[
                     local playerUID = ...
-                    return setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchase_with_agreed_price', state='quest_purchased_tooth'}
+                    return quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchase_with_agreed_price', state='quest_purchased_tooth'}
                 ]=]) then
                     return
                 end
@@ -2002,8 +2002,8 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     uidRemoteCall(questUID, playerUID, questPath,
                     [=[
                         local playerUID, questPath = ...
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchase_with_agreed_price', state='quest_purchase_with_free_price', exitfunc=function()
-                            runNPCEventHandler(getNPCharUID('毒蛇山谷_2', '金中医_1'), playerUID, questPath, SYS_ENTER)
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchase_with_agreed_price', state='quest_purchase_with_free_price', exitfunc=function()
+                            quest.runNPCEventHandler(quest.getNPCharUID('毒蛇山谷_2', '金中医_1'), playerUID, questPath, SYS_ENTER)
                         end}
                     ]=])
 
@@ -2018,7 +2018,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     uidRemoteCall(questUID, playerUID, askedGold,
                     [=[
                         local playerUID, askedGold = ...
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchase_with_agreed_price', state='quest_wait_purchase', args=askedGold}
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchase_with_agreed_price', state='quest_wait_purchase', args=askedGold}
                     ]=])
 
                 else
@@ -2033,7 +2033,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     uidRemoteCall(questUID, playerUID, newAskedGold,
                     [=[
                         local playerUID, newAskedGold = ...
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchase_with_agreed_price', state='quest_wait_purchase', args=newAskedGold}
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchase_with_agreed_price', state='quest_wait_purchase', args=newAskedGold}
                     ]=])
                 end
             end
@@ -2041,7 +2041,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
     end,
 
     quest_wait_purchase = function(uid, value)
-        setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid, string.format([[ return %d, getUID(), getQuestName() ]], value),
+        quest.setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid, string.format([[ return %d, getUID(), quest.getQuestName() ]], value),
         [[
             local askedGold, questUID, questName = ...
             local questPath = {SYS_EPUID, questName}
@@ -2061,7 +2061,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     uidRemoteCall(questUID, uid, askedGold,
                     [=[
                         local playerUID, askedGold = ...
-                        setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_wait_purchase', state='quest_purchase_with_agreed_price', args=askedGold}
+                        quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_wait_purchase', state='quest_purchase_with_agreed_price', args=askedGold}
                     ]=])
                 end,
             }
@@ -2069,9 +2069,9 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
     end,
 
     quest_purchase_with_free_price = function(uid, value)
-        setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid,
+        quest.setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -2089,7 +2089,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     if not uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        return setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchase_with_free_price', state='quest_purchased_tooth'}
+                        return quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchase_with_free_price', state='quest_purchased_tooth'}
                     ]=]) then
                         return
                     end
@@ -2104,10 +2104,10 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
     end,
 
     quest_purchased_tooth = function(uid, value)
-        setQuestDesp{uid=uid, fsm=fsmName_persuade_pharmacist, '在蛇谷找到的毒蛇牙齿就是专门治疗最近流行传染病的药，快把毒蛇牙齿转给比奇药剂师吧。'}
-        setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid,
+        quest.setQuestDesp{uid=uid, fsm=fsmName_persuade_pharmacist, '在蛇谷找到的毒蛇牙齿就是专门治疗最近流行传染病的药，快把毒蛇牙齿转给比奇药剂师吧。'}
+        quest.setupNPCQuestBehavior('毒蛇山谷_2', '金中医_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -2123,9 +2123,9 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '药剂师_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '药剂师_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -2150,7 +2150,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     if not uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        return setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchased_tooth', state=SYS_DONE}
+                        return quest.setQuestState{uid=playerUID, fsm=fsmName_persuade_pharmacist, from='quest_purchased_tooth', state=SYS_DONE}
                     ]=]) then
                         api.player.addItem(uid, '毒蛇牙齿', 10)
                         return
@@ -2169,7 +2169,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
                     uidRemoteCall(questUID, uid, npchar.getNPCMapName(false), npchar.getNPCName(false),
                     [=[
                         local playerUID, mapName, npcName = ...
-                        clearNPCQuestBehavior(mapName, npcName, playerUID)
+                        quest.clearNPCQuestBehavior(mapName, npcName, playerUID)
                     ]=])
                 end,
             }
@@ -2177,7 +2177,7 @@ setQuestFSMTable(fsmName_persuade_pharmacist,
     end,
 })
 
-uidRemoteCall(getNPCharUID('比奇县_0', '王大人_1'), getUID(), getQuestName(),
+uidRemoteCall(quest.getNPCharUID('比奇县_0', '王大人_1'), getUID(), quest.getQuestName(),
 [[
     local questUID, questName = ...
     local questPath = {SYS_EPQST, questName}
@@ -2215,7 +2215,7 @@ uidRemoteCall(getNPCharUID('比奇县_0', '王大人_1'), getUID(), getQuestName
             uidRemoteCall(questUID, uid, value,
             [=[
                 local playerUID, accepted = ...
-                setQuestState{uid=playerUID, from=SYS_LUANIL, state=SYS_ENTER, args=(accepted == 'true')}
+                quest.setQuestState{uid=playerUID, from=SYS_LUANIL, state=SYS_ENTER, args=(accepted == 'true')}
             ]=])
         end,
     })

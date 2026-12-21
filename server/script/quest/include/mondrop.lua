@@ -111,7 +111,7 @@ local function runDrop(playerUID, drop, fromState)
 
     if drop.counterMode then
         local mode = drop.counterMode
-        local count = dbGetQuestVar(playerUID, drop.counter) or 0
+        local count = quest.dbGetQuestVar(playerUID, drop.counter) or 0
         if mode.completed and count >= mode.completed then
             return false
         end
@@ -125,21 +125,21 @@ local function runDrop(playerUID, drop, fromState)
             else
                 count = count + 1
             end
-            dbSetQuestVar(playerUID, drop.counter, count)
+            quest.dbSetQuestVar(playerUID, drop.counter, count)
             return false
         end
-        dbSetQuestVar(playerUID, drop.counter, mode.completed)
+        quest.dbSetQuestVar(playerUID, drop.counter, mode.completed)
     elseif drop.kills > 1 then
-        local count = bumpKillCount(dbGetQuestVar(playerUID, drop.counter) or 0, drop.kills)
+        local count = bumpKillCount(quest.dbGetQuestVar(playerUID, drop.counter) or 0, drop.kills)
         if count <= drop.kills then
-            dbSetQuestVar(playerUID, drop.counter, count)
+            quest.dbSetQuestVar(playerUID, drop.counter, count)
             return false
         end
-        dbSetQuestVar(playerUID, drop.counter, nil)
+        quest.dbSetQuestVar(playerUID, drop.counter, nil)
     end
 
     -- the switch first, the items only for the kill that made it, a second kill meanwhile gets nothing
-    if drop.setState and (not setQuestState{uid = playerUID, from = fromState, state = drop.setState}) then
+    if drop.setState and (not quest.setQuestState{uid = playerUID, from = fromState, state = drop.setState}) then
         return true
     end
 
@@ -258,7 +258,7 @@ local function buildDropListByMonster(dropList)
             end
         end
 
-        if parsed.setState and (parsed.setState ~= SYS_DONE) and (not hasQuestState(parsed.setState)) then
+        if parsed.setState and (parsed.setState ~= SYS_DONE) and (not quest.hasQuestState(parsed.setState)) then
             fatalPrintf('Monster drop moves to unknown quest state %s', parsed.setState)
         end
 
@@ -305,7 +305,7 @@ end
 --             timeout   = 100 * 1000,
 --             onTimeout = function()
 --                 api.player.postString(uid, '时间到了，任务失败。')
---                 setQuestState{uid=uid, from='quest_wait_kill', state='quest_failed'}
+--                 quest.setQuestState{uid=uid, from='quest_wait_kill', state='quest_failed'}
 --             end,
 --         })
 --     end,
@@ -334,7 +334,7 @@ function mondrop._runDropOnKill(playerUID, callID, monsterID)
     end
 
     -- the quest left the state that installed the drop, i.e. by a dialog, see addDropTrigger()
-    if dbGetQuestState(playerUID) ~= call.state then
+    if quest.dbGetQuestState(playerUID) ~= call.state then
         _RSVD_NAME_activeDropCalls[callID] = nil
         if call.timerKey then
             closeThread(call.timerKey)
@@ -363,7 +363,7 @@ local function _RSVD_NAME_dropCallsAtLogout()
         return
     end
 
-    addQuestTrigger(SYS_ON_OFFLINE, function(uid)
+    quest.addQuestTrigger(SYS_ON_OFFLINE, function(uid)
         for callID, call in pairs(_RSVD_NAME_activeDropCalls) do
             if call.uid == uid then
                 _RSVD_NAME_activeDropCalls[callID] = nil
@@ -419,13 +419,13 @@ function mondrop.addDropTrigger(uid, dropList, opts)
     _RSVD_NAME_activeDropCalls[callID] =
     {
         uid               = uid,
-        state             = dbGetQuestState(uid),
+        state             = quest.dbGetQuestState(uid),
         dropListByMonster = dropListByMonster,
         triggerPath       = triggerPath,
     }
 
     if opts and opts.timeout then
-        _RSVD_NAME_activeDropCalls[callID].timerKey = runQuestThread(function()
+        _RSVD_NAME_activeDropCalls[callID].timerKey = quest.runQuestThread(function()
             pause(opts.timeout)
 
             local call = _RSVD_NAME_activeDropCalls[callID]

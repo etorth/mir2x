@@ -12,28 +12,28 @@ extern Server *g_server;
 Quest::LuaThreadRunner::LuaThreadRunner(Quest *quest)
     : ServerObject::LuaThreadRunner(quest)
 {
-    createClassTable("quest", "serverobject");
+    auto classTable = createClassTable("quest", "serverobject");
 
     fflassert(dynamic_cast<Quest *>(getSO()));
     fflassert(dynamic_cast<Quest *>(getSO()) == quest);
 
-    bindFunction("getQuestName", [this]() -> std::string
+    bindFunction(classTable, "getQuestName", [this]() -> std::string
     {
         return getQuest()->getQuestName();
     });
 
-    bindFunction("getMainScriptThreadKey", [this]() -> uint64_t
+    bindFunction(classTable, "getMainScriptThreadKey", [this]() -> uint64_t
     {
         return getQuest()->m_mainScriptThreadKey;
     });
 
-    bindFunction("rollKey", [this]() -> uint64_t
+    bindFunction(classTable, "rollKey", [this]() -> uint64_t
     {
         return getQuest()->m_threadKey++;
     });
 
     // saved with each quest context item, an item saved by another version of the script can run code that changed since
-    bindFunction("getQuestScriptHash", [this]() -> std::string
+    bindFunction(classTable, "getQuestScriptHash", [this]() -> std::string
     {
         return getQuest()->m_scriptHash;
     });
@@ -63,7 +63,7 @@ Quest::LuaThreadRunner::LuaThreadRunner(Quest *quest)
         getQuest()->forwardNetPackage(uid, SM_QUESTDESPUPDATE, cerealf::serialize(sdQDU));
     });
 
-    bindFunction("dbGetQuestField", [this](uint64_t uid, std::string fieldName, sol::this_state s) -> sol::object
+    bindFunction(classTable, "dbGetQuestField", [this](uint64_t uid, std::string fieldName, sol::this_state s) -> sol::object
     {
         if(const auto value = dbLoadQuestField(getQuest()->getQuestDBName(), uidf::getPlayerDBID(uid), fieldName)){
             return luaf::buildLuaObj(sol::state_view(s), value.value());
@@ -71,7 +71,7 @@ Quest::LuaThreadRunner::LuaThreadRunner(Quest *quest)
         return sol::lua_nil;
     });
 
-    bindFunction("dbSetQuestField", [this](uint64_t uid, std::string fieldName, sol::object obj)
+    bindFunction(classTable, "dbSetQuestField", [this](uint64_t uid, std::string fieldName, sol::object obj)
     {
         std::optional<luaf::luaVar> value;
         if(obj != sol::lua_nil){

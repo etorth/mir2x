@@ -1,14 +1,14 @@
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, '把童子像交给了石母。'}
+        quest.setQuestDesp{uid=uid, '把童子像交给了石母。'}
     end,
 
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '接受比奇城石母恳求寻找她失去的孩子，据说石母的孩子由夜市的老生带着。'}
-        setupNPCQuestBehavior('比奇县_0_003', '石母_1', uid,
+        quest.setQuestDesp{uid=uid, '接受比奇城石母恳求寻找她失去的孩子，据说石母的孩子由夜市的老生带着。'}
+        quest.setupNPCQuestBehavior('比奇县_0_003', '石母_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -24,9 +24,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '老生_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '老生_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -55,10 +55,10 @@ setQuestFSMTable(
     end,
 
     quest_ask_book_store = function(uid, args)
-        setQuestDesp{uid=uid, '老生说他没有绑架过孩子，看来需要更多调查，请跟其他人进行了解吧。'}
-        setupNPCQuestBehavior('比奇县_0', '老生_1', uid,
+        quest.setQuestDesp{uid=uid, '老生说他没有绑架过孩子，看来需要更多调查，请跟其他人进行了解吧。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '老生_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -74,9 +74,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '店员_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '店员_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -102,10 +102,10 @@ setQuestFSMTable(
     end,
 
     quest_tell_mom = function(uid, args)
-        setQuestDesp{uid=uid, '书房店员告诉你老生得到了一个很珍贵的神铁，那个神铁的样子很像小孩子，快把这个消息告诉石母吧。'}
-        setupNPCQuestBehavior('比奇县_0_003', '石母_1', uid,
+        quest.setQuestDesp{uid=uid, '书房店员告诉你老生得到了一个很珍贵的神铁，那个神铁的样子很像小孩子，快把这个消息告诉石母吧。'}
+        quest.setupNPCQuestBehavior('比奇县_0_003', '石母_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -144,10 +144,10 @@ setQuestFSMTable(
     end,
 
     quest_buy_kid_stone = function(uid, args)
-        setQuestDesp{uid=uid, '石母认为那个很像小孩子的神铁就是自己的孩子，去找老生把童子像买回来，成全石母吧。'}
-        setupNPCQuestBehavior('比奇县_0_003', '石母_1', uid,
+        quest.setQuestDesp{uid=uid, '石母认为那个很像小孩子的神铁就是自己的孩子，去找老生把童子像买回来，成全石母吧。'}
+        quest.setupNPCQuestBehavior('比奇县_0_003', '石母_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -163,9 +163,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '老生_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '老生_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -266,10 +266,10 @@ setQuestFSMTable(
     end,
 
     quest_got_kid_statue = function(uid, args)
-        setQuestDesp{uid=uid, '从老生那里得到童子像，快交给石母吧。'}
-        setupNPCQuestBehavior('比奇县_0', '老生_1', uid,
+        quest.setQuestDesp{uid=uid, '从老生那里得到童子像，快交给石母吧。'}
+        quest.setupNPCQuestBehavior('比奇县_0', '老生_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -285,9 +285,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0_003', '石母_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0_003', '石母_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -319,7 +319,7 @@ setQuestFSMTable(
     end,
 })
 
-uidRemoteCall(getNPCharUID('比奇县_0_003', '石母_1'), getUID(), getQuestName(),
+uidRemoteCall(quest.getNPCharUID('比奇县_0_003', '石母_1'), getUID(), quest.getQuestName(),
 [[
     local questUID, questName = ...
     local questPath = {SYS_EPQST, questName}
@@ -387,7 +387,7 @@ uidRemoteCall(getNPCharUID('比奇县_0_003', '石母_1'), getUID(), getQuestNam
     })
 ]])
 
-uidRemoteCall(getNPCharUID('比奇县_0', '母子石像_1'), getUID(), getQuestName(),
+uidRemoteCall(quest.getNPCharUID('比奇县_0', '母子石像_1'), getUID(), quest.getQuestName(),
 [[
     local questUID, questName = ...
     local questPath = {SYS_EPQST, questName}

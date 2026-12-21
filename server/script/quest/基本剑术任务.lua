@@ -20,14 +20,14 @@ _G.teacherMap = '边境城市_01'
 _G.teacherNPC = '龙血先生_1'
 
 -- nothing to track, the whole thing happens in one conversation
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, ''}
+        quest.setQuestDesp{uid=uid, ''}
     end,
 })
 
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName, bookName, mijiName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName, bookName, mijiName,
 [[
     local questUID, questName, minQuestLevel, magicName, bookName, mijiName = ...
     local questPath = {SYS_EPQST, questName}

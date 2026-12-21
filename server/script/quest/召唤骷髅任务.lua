@@ -139,16 +139,16 @@ _G.punishMonster = '骷髅战将'
 _G.punishCount   = 2
 
 local function closeTrial(uid)
-    local timer = getQuestRuntimeVar(uid, 'trialTimer')
+    local timer = quest.getQuestRuntimeVar(uid, 'trialTimer')
     if timer then
-        setQuestRuntimeVar(uid, 'trialTimer', nil)
+        quest.setQuestRuntimeVar(uid, 'trialTimer', nil)
         closeThread(timer)
     end
 
     for _, key in ipairs({'duelMapUID', 'yardMapUID'}) do
-        local mapUID = getQuestRuntimeVar(uid, key)
+        local mapUID = quest.getQuestRuntimeVar(uid, key)
         if mapUID then
-            setQuestRuntimeVar(uid, key, nil)
+            quest.setQuestRuntimeVar(uid, key, nil)
             quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
         end
     end
@@ -157,8 +157,8 @@ end
 -- @mugong_recallskel_test_skel1 through skel7, the seven that are only there to talk
 local function setupTalkers(uid, yardUID)
     for _, talker in ipairs(talkers) do
-        setupInstanceNPCBehavior(yardUID, talker.npc, uid,
-        string.format([[ return getUID(), getQuestName(), %s, %s, %s, %s, %d ]],
+        quest.setupInstanceNPCBehavior(yardUID, talker.npc, uid,
+        string.format([[ return getUID(), quest.getQuestName(), %s, %s, %s, %s, %d ]],
             asInitString(talker.lines), asInitString(talker.reply),
             talker.rude and asInitString(talker.rude) or 'nil',
             asInitString(punishMonster), punishCount),
@@ -214,8 +214,8 @@ end
 
 -- @mugong_recallskel_test_mainskel, the one that will follow you if you can beat it
 local function setupMainSkel(uid, yardUID, retry)
-    setupInstanceNPCBehavior(yardUID, mainSkel, uid,
-    string.format([[ return getUID(), getQuestName(), %s ]], tostring(retry)),
+    quest.setupInstanceNPCBehavior(yardUID, mainSkel, uid,
+    string.format([[ return getUID(), quest.getQuestName(), %s ]], tostring(retry)),
     [[
         local questUID, questName, retry = ...
         local questPath = {SYS_EPUID, questName}
@@ -338,19 +338,19 @@ local function enterYard(uid)
     local yardUID = quest.loadInstanceMap(yardMap)
     if not yardUID then
         api.player.postString(uid, '地牢空间现在进不去，过一会儿再来吧。')
-        setQuestState{uid = uid, state = 'quest_ready'}
+        quest.setQuestState{uid = uid, state = 'quest_ready'}
         return
     end
 
-    setQuestRuntimeVar(uid, 'yardMapUID', yardUID)
+    quest.setQuestRuntimeVar(uid, 'yardMapUID', yardUID)
 
     setupTalkers(uid, yardUID)
-    setupMainSkel(uid, yardUID, dbGetQuestVar(uid, 'duelAccepted') == true)
+    setupMainSkel(uid, yardUID, quest.dbGetQuestVar(uid, 'duelAccepted') == true)
 
     -- TimeRecall 10
-    setQuestRuntimeVar(uid, 'trialTimer', runQuestThread(function()
+    quest.setQuestRuntimeVar(uid, 'trialTimer', quest.runQuestThread(function()
         pause(trialMinutes * 60 * 1000)
-        if setQuestState{uid = uid, from = {'quest_in_yard', 'quest_in_duel', 'quest_duel_beaten'}, state = 'quest_ready'} then
+        if quest.setQuestState{uid = uid, from = {'quest_in_yard', 'quest_in_duel', 'quest_duel_beaten'}, state = 'quest_ready'} then
             api.player.postString(uid, '时间到了，你被送出了地牢空间。')
         end
     end))
@@ -358,12 +358,12 @@ local function enterYard(uid)
     -- map 1_013, anywhere on it
     local x, y = uidRemoteCall(yardUID, [[ return servermap.getRandLoc() ]])
     api.player.spaceMove(uid, yardUID, x, y)
-    setQuestState{uid = uid, state = 'quest_in_yard'}
+    quest.setQuestState{uid = uid, state = 'quest_in_yard'}
 end
 
 -- MonQuest/soulSkel.txt, the duel won: Monclear 1_014, set [506], map 1_013
-addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
-    if dbGetQuestState(uid) ~= 'quest_in_duel' then
+quest.addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
+    if quest.dbGetQuestState(uid) ~= 'quest_in_duel' then
         return
     end
 
@@ -372,27 +372,27 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     end
 
     -- soulSkel.txt is registered on 1_014 only. a monster takes no remote call, the killer stands where it fell
-    local duelUID = getQuestRuntimeVar(uid, 'duelMapUID')
+    local duelUID = quest.getQuestRuntimeVar(uid, 'duelMapUID')
     if not duelUID or uidRemoteCall(uid, [[ return player.getMapUID() ]]) ~= duelUID then
         return
     end
 
-    setQuestState{uid = uid, from = 'quest_in_duel', state = 'quest_duel_beaten'}
+    quest.setQuestState{uid = uid, from = 'quest_in_duel', state = 'quest_duel_beaten'}
 end)
 
 local function abandonTrial(uid)
-    setQuestState{uid = uid, from = {'quest_in_yard', 'quest_in_duel', 'quest_duel_beaten'}, state = 'quest_ready'}
+    quest.setQuestState{uid = uid, from = {'quest_in_yard', 'quest_in_duel', 'quest_duel_beaten'}, state = 'quest_ready'}
 end
 
-addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
-addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
-addQuestTrigger(SYS_ON_DIE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonTrial)
+quest.addQuestTrigger(SYS_ON_DIE, abandonTrial)
 
 -- the [504] branch of @mugong_recallskel, the offer to go back in
 local function setupTeacher(uid)
-    setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+    quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
     [[
-        return getUID(), getQuestName()
+        return getUID(), quest.getQuestName()
     ]],
     [[
         local questUID, questName = ...
@@ -451,16 +451,16 @@ local function setupTeacher(uid)
     ]])
 end
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- set [504]
     [SYS_ENTER] = function(uid, args)
-        setQuestState{uid = uid, state = 'quest_ready'}
+        quest.setQuestState{uid = uid, state = 'quest_ready'}
     end,
 
     quest_ready = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '清明子可以送你去地牢空间，找一个愿意跟着你的守护灵。'}
+        quest.setQuestDesp{uid=uid, '清明子可以送你去地牢空间，找一个愿意跟着你的守护灵。'}
         setupTeacher(uid)
     end,
 
@@ -469,29 +469,29 @@ setQuestFSMTable(
     end,
 
     quest_in_yard = function(uid, args)
-        setQuestDesp{uid=uid, '在地牢空间里找愿意跟你走的骷髅，%d 分钟。', trialMinutes}
+        quest.setQuestDesp{uid=uid, '在地牢空间里找愿意跟你走的骷髅，%d 分钟。', trialMinutes}
     end,
 
     -- mainskel7_2, out of the graveyard and back to the 道馆
     quest_walked_away = function(uid, args)
         closeTrial(uid)
         api.player.spaceMove(uid, walkAwayMap, walkAwayX, walkAwayY)
-        setQuestState{uid = uid, state = 'quest_ready'}
+        quest.setQuestState{uid = uid, state = 'quest_ready'}
     end,
 
     -- mainskel6_2 through 6_4
     quest_enter_duel = function(uid, args)
         -- set [505]
-        dbSetQuestVar(uid, 'duelAccepted', true)
+        quest.dbSetQuestVar(uid, 'duelAccepted', true)
 
         local duelUID = quest.loadInstanceMap(duelMap)
         if not duelUID then
             api.player.postString(uid, '对决场现在进不去，过一会儿再来吧。')
-            setQuestState{uid = uid, state = 'quest_in_yard'}
+            quest.setQuestState{uid = uid, state = 'quest_in_yard'}
             return
         end
 
-        setQuestRuntimeVar(uid, 'duelMapUID', duelUID)
+        quest.setQuestRuntimeVar(uid, 'duelMapUID', duelUID)
 
         uidRemoteCall(duelUID, duelX, duelY,
         [[
@@ -500,32 +500,32 @@ setQuestFSMTable(
         ]])
 
         api.player.spaceMove(uid, duelUID, startX, startY)
-        setQuestState{uid = uid, state = 'quest_in_duel'}
+        quest.setQuestState{uid = uid, state = 'quest_in_duel'}
     end,
 
     quest_in_duel = function(uid, args)
-        setQuestDesp{uid=uid, '在对决场里打倒那个变异骷髅。'}
+        quest.setQuestDesp{uid=uid, '在对决场里打倒那个变异骷髅。'}
     end,
 
     -- [506], and win2's map 1_013 puts you back with it to collect
     quest_duel_beaten = function(uid, args)
-        setQuestDesp{uid=uid, '赢了决斗，回地牢空间找那个骷髅。'}
+        quest.setQuestDesp{uid=uid, '赢了决斗，回地牢空间找那个骷髅。'}
 
-        local duelUID = getQuestRuntimeVar(uid, 'duelMapUID')
+        local duelUID = quest.getQuestRuntimeVar(uid, 'duelMapUID')
         if duelUID then
-            setQuestRuntimeVar(uid, 'duelMapUID', nil)
+            quest.setQuestRuntimeVar(uid, 'duelMapUID', nil)
             quest.closeInstanceMap(duelUID, exitMap, exitX, exitY)
         end
 
-        local yardUID = getQuestRuntimeVar(uid, 'yardMapUID')
+        local yardUID = quest.getQuestRuntimeVar(uid, 'yardMapUID')
         if yardUID then
             local x, y = uidRemoteCall(yardUID, [[ return servermap.getRandLoc() ]])
             api.player.spaceMove(uid, yardUID, x, y)
 
             -- it has one thing left to say, and only that
-            setupInstanceNPCBehavior(yardUID, mainSkel, uid,
+            quest.setupInstanceNPCBehavior(yardUID, mainSkel, uid,
             [[
-                return getUID(), getQuestName()
+                return getUID(), quest.getQuestName()
             ]],
             [[
                 local questUID, questName = ...
@@ -559,18 +559,18 @@ setQuestFSMTable(
                 }
             ]])
         else
-            setQuestState{uid = uid, state = 'quest_duel_won'}
+            quest.setQuestState{uid = uid, state = 'quest_duel_won'}
         end
     end,
 
     -- mainskel_complete3, out to 本馆 and back to 清明子
     quest_duel_won = function(uid, args)
         closeTrial(uid)
-        setQuestDesp{uid=uid, '守护灵跟上你了，回本馆找清明子领召唤骷髅秘籍。'}
+        quest.setQuestDesp{uid=uid, '守护灵跟上你了，回本馆找清明子领召唤骷髅秘籍。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -606,7 +606,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_recallskel, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

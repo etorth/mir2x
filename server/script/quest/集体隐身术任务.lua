@@ -43,16 +43,16 @@ _G.logMaps =
 
 local mondrop = require('quest.include.mondrop')
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- set [512], the 杂货商 has told you the story and pointed you at 清明子
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '杂货商说的成致的事，去道馆本馆问清明子。'}
+        quest.setQuestDesp{uid=uid, '杂货商说的成致的事，去道馆本馆问清明子。'}
 
         -- the [512] and not [513] branch of @mugong_masshiding_pre, he nags you to go
-        setupNPCQuestBehavior(grocerMap, grocerNPC, uid,
+        quest.setupNPCQuestBehavior(grocerMap, grocerNPC, uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -74,9 +74,9 @@ setQuestFSMTable(
         ]])
 
         -- @mugong_masshiding0_1 onwards, 清明子's side of it
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -179,7 +179,7 @@ setQuestFSMTable(
 
     -- [513], off to 沃玛神殿
     quest_investigate = function(uid, args)
-        setQuestDesp{uid=uid, '去沃玛神殿打沃玛战将，找成致留下的东西。'}
+        quest.setQuestDesp{uid=uid, '去沃玛神殿打沃玛战将，找成致留下的东西。'}
 
         -- MonQuest/masshiden.txt, one 沃玛战将 in twenty while [513] is set
         mondrop.addDropTrigger(uid,
@@ -195,9 +195,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -237,11 +237,11 @@ setQuestFSMTable(
 
     -- [514], the journal is in your pack
     quest_got_log = function(uid, args)
-        setQuestDesp{uid=uid, '找到成致日志了，回本馆交给清明子。'}
+        quest.setQuestDesp{uid=uid, '找到成致日志了，回本馆交给清明子。'}
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -314,7 +314,7 @@ setQuestFSMTable(
 })
 
 -- @mugong_masshiding_pre, the 杂货商's story. this is where the quest starts
-uidRemoteCall(getNPCharUID(grocerMap, grocerNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(grocerMap, grocerNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}
@@ -404,7 +404,7 @@ uidRemoteCall(getNPCharUID(grocerMap, grocerNPC), getUID(), getQuestName(), minQ
 
 -- 清明子 answers about 集体隐身术 whether or not the 杂货商 has said anything, which is the
 -- ELSESAY of @mugong_masshiding0, plus the two lines that only depend on the flags
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName,
 [[
     local questUID, questName, minQuestLevel, magicName = ...
     local questPath = {SYS_EPQST, questName}

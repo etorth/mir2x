@@ -135,14 +135,14 @@ local function stockCave(mapUID, spawnList)
 end
 
 local function caveUID(uid, index)
-    return getQuestRuntimeVar(uid, 'caveMapUID' .. index)
+    return quest.getQuestRuntimeVar(uid, 'caveMapUID' .. index)
 end
 
 local function closeCaves(uid)
     for index = #caves, 1, -1 do
         local mapUID = caveUID(uid, index)
         if mapUID then
-            setQuestRuntimeVar(uid, 'caveMapUID' .. index, nil)
+            quest.setQuestRuntimeVar(uid, 'caveMapUID' .. index, nil)
             quest.closeInstanceMap(mapUID, exitMap, exitX, exitY)
         end
     end
@@ -150,7 +150,7 @@ end
 
 -- the gates on a copy still name the base cave, so refuse them and stay inside this run's set
 local function linkCaves(uid, name, fromUID, toUID, gridList, at)
-    setupInstanceUIDGridTrigger{uid = uid, name = name, mapUID = fromUID, rects = gridList,
+    quest.setupInstanceUIDGridTrigger{uid = uid, name = name, mapUID = fromUID, rects = gridList,
     argstr = string.format([[ return %d, %d, %d ]], toUID, at[1], at[2]),
     code = [[
         local toUID, x, y = ...
@@ -176,7 +176,7 @@ local function enterCaves(uid)
         end
 
         uidList[index] = mapUID
-        setQuestRuntimeVar(uid, 'caveMapUID' .. index, mapUID)
+        quest.setQuestRuntimeVar(uid, 'caveMapUID' .. index, mapUID)
         stockCave(mapUID, cave.spawn)
     end
 
@@ -191,7 +191,7 @@ local function enterCaves(uid)
     end
 
     -- 1_020's other gate is the way back out to 绝命谷, which folds the whole cave up
-    setupInstanceUIDGridTrigger{uid = uid, name = 'exit', mapUID = uidList[1], rects = caveExitGrids,
+    quest.setupInstanceUIDGridTrigger{uid = uid, name = 'exit', mapUID = uidList[1], rects = caveExitGrids,
     argstr = [[
         return getUID()
     ]],
@@ -208,8 +208,8 @@ local function enterCaves(uid)
 end
 
 -- massheal1 and massheal2, both hooked on 1_023
-addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
-    if dbGetQuestState(uid) ~= 'quest_in_cave' then
+quest.addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
+    if quest.dbGetQuestState(uid) ~= 'quest_in_cave' then
         return
     end
 
@@ -230,7 +230,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     -- switch first, the book only goes with a switch that happened
     -- the book before the line, with no yield since the switch: a player going offline stays till this quest answers its SYS_ON_OFFLINE, which is after the book
     if monsterName == bossCentipede then
-        if setQuestState{uid = uid, from = 'quest_in_cave', state = 'quest_cave_done'} then
+        if quest.setQuestState{uid = uid, from = 'quest_in_cave', state = 'quest_cave_done'} then
             api.player.addItem(uid, mijiName, 1)
             api.player.postString(uid, '(几乎都处理哟<t wrap="0">···</t>)')
         end
@@ -250,12 +250,12 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
 end)
 
 local function abandonCave(uid)
-    setQuestState{uid = uid, from = 'quest_in_cave', state = 'quest_kill_boss'}
+    quest.setQuestState{uid = uid, from = 'quest_in_cave', state = 'quest_kill_boss'}
 end
 
-addQuestTrigger(SYS_ON_ONLINE, abandonCave)
-addQuestTrigger(SYS_ON_OFFLINE, abandonCave)
-addQuestTrigger(SYS_ON_DIE, abandonCave)
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonCave)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonCave)
+quest.addQuestTrigger(SYS_ON_DIE, abandonCave)
 
 -- @mugong_massheal_lostCharm1, he will make another for 5000. reachable from both the [523] and
 -- [524] branches of @mugong_massheal
@@ -304,8 +304,8 @@ end
 -- the [523] and [524] branches of @mugong_massheal, both of which point you back out and both
 -- of which offer to replace the charm
 local function setupTeacherNag(uid, atVillage)
-    setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
-    string.format([[ return getUID(), getQuestName(), %d, %s ]], charmPrice, tostring(atVillage)),
+    quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+    string.format([[ return getUID(), quest.getQuestName(), %d, %s ]], charmPrice, tostring(atVillage)),
     string.format(
     [[
         local questUID, questName, charmPrice, atVillage = ...
@@ -354,18 +354,18 @@ local function setupTeacherNag(uid, atVillage)
     ]], teacherLostCharmHandlers()))
 end
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     -- SET [523], the charm is yours and the village is waiting
     [SYS_ENTER] = function(uid, args)
         closeCaves(uid)
-        setQuestDesp{uid=uid, '带着威魂深怨护身符，去盟重县东北绝命谷入口附近的村子，晚上找那里的人。'}
+        quest.setQuestDesp{uid=uid, '带着威魂深怨护身符，去盟重县东北绝命谷入口附近的村子，晚上找那里的人。'}
         setupTeacherNag(uid, false)
 
         -- @mugong_massheal_illtown, and he only answers at night
-        setupNPCQuestBehavior(villagerMap, villagerNPC, uid,
+        quest.setupNPCQuestBehavior(villagerMap, villagerNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -500,13 +500,13 @@ setQuestFSMTable(
     -- [524], the cave door in 绝命谷 will open for you now
     quest_kill_boss = function(uid, args)
         closeCaves(uid)
-        setQuestDesp{uid=uid, '去绝命谷最深处西南的蜈蚣洞窟，杀掉污染水源的沃毒蜈蚣。'}
+        quest.setQuestDesp{uid=uid, '去绝命谷最深处西南的蜈蚣洞窟，杀掉污染水源的沃毒蜈蚣。'}
         setupTeacherNag(uid, true)
 
         -- @mugong_massheal_illtown_retry
-        setupNPCQuestBehavior(villagerMap, villagerNPC, uid,
+        quest.setupNPCQuestBehavior(villagerMap, villagerNPC, uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -528,7 +528,7 @@ setQuestFSMTable(
         ]])
 
         -- @MapQuest_massheal_cave, the mouth of it
-        setupMapUIDGridTrigger{uid = uid, name = 'door', map = doorMap, rects = doorGrids,
+        quest.setupMapUIDGridTrigger{uid = uid, name = 'door', map = doorMap, rects = doorGrids,
         argstr = [[
             return getUID()
         ]],
@@ -543,30 +543,30 @@ setQuestFSMTable(
 
     quest_enter_cave = function(uid, args)
         if not enterCaves(uid) then
-            setQuestState{uid = uid, state = 'quest_kill_boss'}
+            quest.setQuestState{uid = uid, state = 'quest_kill_boss'}
             return
         end
-        setQuestState{uid = uid, state = 'quest_in_cave'}
+        quest.setQuestState{uid = uid, state = 'quest_in_cave'}
     end,
 
     quest_in_cave = function(uid, args)
-        setQuestDesp{uid=uid, '在蜈蚣洞窟里往深处走，水源地有污染水源的沃毒蜈蚣。'}
+        quest.setQuestDesp{uid=uid, '在蜈蚣洞窟里往深处走，水源地有污染水源的沃毒蜈蚣。'}
     end,
 
     -- walked back out of 1_020 without finishing
     quest_left_cave = function(uid, args)
-        setQuestState{uid = uid, state = 'quest_kill_boss'}
+        quest.setQuestState{uid = uid, state = 'quest_kill_boss'}
     end,
 
     -- [526], the book is already on you and nobody handed it over
     quest_cave_done = function(uid, args)
         closeCaves(uid)
-        setQuestDesp{uid=uid, '沃毒蜈蚣死了，回村子跟那个人说一声，再回道馆找大悲善僧。'}
+        quest.setQuestDesp{uid=uid, '沃毒蜈蚣死了，回村子跟那个人说一声，再回道馆找大悲善僧。'}
 
         -- @mugong_massheal_illtown_complete
-        setupNPCQuestBehavior(villagerMap, villagerNPC, uid,
+        quest.setupNPCQuestBehavior(villagerMap, villagerNPC, uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -588,9 +588,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -603,11 +603,11 @@ setQuestFSMTable(
                 return uidRemoteCall(questUID, uid,
                 [=[
                     local playerUID = ...
-                    if hasQuestFlag(playerUID, 'charm_settled') then
+                    if quest.hasQuestFlag(playerUID, 'charm_settled') then
                         return false
                     end
 
-                    addQuestFlag(playerUID, 'charm_settled')
+                    quest.addQuestFlag(playerUID, 'charm_settled')
                     return true
                 ]=])
             end
@@ -729,7 +729,7 @@ setQuestFSMTable(
 -- @MapQuest_massheal_cave's [730] / [526] / not-[524] / not-[523] branches. the quest's own
 -- quest_kill_boss installs an EPUID trigger on the same grids to let its player in, and EPUID
 -- wins, so this only ever answers somebody who has no business there
-setupMapGridTrigger(doorMap, doorGrids,
+quest.setupMapGridTrigger(doorMap, doorGrids,
 [[
     return getUID()
 ]],
@@ -748,7 +748,7 @@ setupMapGridTrigger(doorMap, doorGrids,
 
 -- @mugong_massheal_illtown answers out of the flags whether or not you are on the quest: it has
 -- nothing to say to somebody who never took the charm, and it bows to you once it is over
-uidRemoteCall(getNPCharUID(villagerMap, villagerNPC), getUID(), getQuestName(),
+uidRemoteCall(quest.getNPCharUID(villagerMap, villagerNPC), getUID(), quest.getQuestName(),
 [[
     local questUID, questName = ...
     local questPath = {SYS_EPQST, questName}
@@ -789,7 +789,7 @@ uidRemoteCall(getNPCharUID(villagerMap, villagerNPC), getUID(), getQuestName(),
 ]])
 
 -- @mugong_massheal, the entry he offers to anyone who has not started
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(), minQuestLevel, magicName, charmPrice,
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(), minQuestLevel, magicName, charmPrice,
 [[
     local questUID, questName, minQuestLevel, magicName, charmPrice = ...
     local questPath = {SYS_EPQST, questName}

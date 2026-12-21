@@ -13,8 +13,8 @@ table of that object by `uidRemoteCall()`.
 
 ## States and state runners
 
-`setQuestFSMTable{...}` declares the main fsm, `setQuestFSMTable(name, {...})`
-a sub fsm. `setQuestState{uid=uid, state='x'}` writes the state and runs its
+`quest.setQuestFSMTable{...}` declares the main fsm, `quest.setQuestFSMTable(name, {...})`
+a sub fsm. `quest.setQuestState{uid=uid, state='x'}` writes the state and runs its
 state function on a new thread, the state runner of `{uid, fsm}`:
 
 - a switch closes the old state runner at once, even inside `pause()`,
@@ -25,7 +25,7 @@ state function on a new thread, the state runner of `{uid, fsm}`:
 - quest done, `state=SYS_DONE` of the main fsm, closes the state runners of all
   fsms of the player and drops their states, its row keeps the done state only
 - a `[SYS_DONE]` function in the fsm table runs once after that, never replayed:
-  the place to `setQuestDesp()` the closing description, which the login shows
+  the place to `quest.setQuestDesp()` the closing description, which the login shows
 
 ## A login replays the current states
 
@@ -45,11 +45,11 @@ switch that ends the state installing them, and installed again at the first
 login after a restart:
 
 ```lua
-setupNPCQuestBehavior(mapName, npcName, uid, argstr, code)
-clearNPCQuestBehavior(mapName, npcName, uid)
+quest.setupNPCQuestBehavior(mapName, npcName, uid, argstr, code)
+quest.clearNPCQuestBehavior(mapName, npcName, uid)
 
-setupMapUIDGridTrigger{uid=uid, name='door', map=mapName, x=x, y=y, argstr=argstr, code=code}
-clearMapUIDGridTrigger{uid=uid, name='door'}
+quest.setupMapUIDGridTrigger{uid=uid, name='door', map=mapName, x=x, y=y, argstr=argstr, code=code}
+quest.clearMapUIDGridTrigger{uid=uid, name='door'}
 ```
 
 - `argstr` runs again at every install, it must not capture anything of the
@@ -57,9 +57,9 @@ clearMapUIDGridTrigger{uid=uid, name='door'}
 - A grid trigger has a name; installing the name again replaces the trigger,
   on another map it moves there. Its handler returning exactly true retires it.
 - Quest done removes every saved item; an install into a quest done raises.
-- `setupInstanceNPCBehavior()` and `setupInstanceUIDGridTrigger{}` work on a
+- `quest.setupInstanceNPCBehavior()` and `quest.setupInstanceUIDGridTrigger{}` work on a
   map copy and are never saved, a copy doesn't survive a restart.
-- `setupMapGridTrigger()` installs a trigger for everyone, from the script
+- `quest.setupMapGridTrigger()` installs a trigger for everyone, from the script
   load, not saved.
 
 ## Callbacks switch with `from=`
@@ -71,7 +71,7 @@ names the state that installed it, or the states it is meant to stay in:
 
 ```lua
 api.quest.setState(questUID, {uid=uid, from='quest_find_scholar', state='quest_find_guard'})
-setQuestState{uid=playerUID, from={'quest_give_soju', 'quest_wait_guards'}, state='quest_wait_guards'}
+quest.setQuestState{uid=playerUID, from={'quest_give_soju', 'quest_wait_guards'}, state='quest_wait_guards'}
 ```
 
 A quest start uses `from = SYS_LUANIL`, no state yet, so a second accept
@@ -115,7 +115,7 @@ npc_buy = function(uid, value)
 end,
 ```
 
-From code sent to the quest, return the result: `return setQuestState{...}`.
+From code sent to the quest, return the result: `return quest.setQuestState{...}`.
 A switch that runs a state function reading something the callback writes,
 i.e. a quest flag, writes it first. A reward with no switch gets a quest flag,
 checked and set in one remote call to the quest, nothing yields between:
@@ -124,11 +124,11 @@ checked and set in one remote call to the quest, nothing yields between:
 if uidRemoteCall(questUID, uid,
 [=[
     local playerUID = ...
-    if hasQuestFlag(playerUID, 'gift') then
+    if quest.hasQuestFlag(playerUID, 'gift') then
         return false
     end
 
-    addQuestFlag(playerUID, 'gift')
+    quest.addQuestFlag(playerUID, 'gift')
     return true
 ]=]) then
     api.player.addItem(uid, '...', 1)
@@ -146,18 +146,18 @@ replay of the state at the next login adds them again.
 ## Values that don't survive a restart
 
 Map copy uids and thread keys start over after a restart. Keep them with
-`setQuestRuntimeVar(uid, key, value)`, never saved and dropped at quest done,
-not in `dbSetQuestVar()`.
+`quest.setQuestRuntimeVar(uid, key, value)`, never saved and dropped at quest done,
+not in `quest.dbSetQuestVar()`.
 
 ## Timers
 
-`runQuestThread(func)` runs func on a thread of its own and returns its key;
+`quest.runQuestThread(func)` runs func on a thread of its own and returns its key;
 `pause()` in it delays the rest, `closeThread(key)` cancels it. A timer that
 switches the quest uses `from=` like any callback. Cancel the timers of a state
 when it ends, i.e. with a `guardScope()` in the state function, or from the
 state that follows.
 
-`closeThread()` of a state runner raises: a state ends with `setQuestState()`.
+`closeThread()` of a state runner raises: a state ends with `quest.setQuestState()`.
 
 ## Errors
 
@@ -165,11 +165,11 @@ A raising state function rolls back the items it installed and didn't commit,
 the error is logged, the quest stays in the state and the next login replays
 it. To recover earlier:
 
-- `stateWithFallback(func, fallback)` in the fsm table, the fallback runs for
+- `quest.stateWithFallback(func, fallback)` in the fsm table, the fallback runs for
   every run of the state, replays included, recommended
-- `setQuestState{..., fallback=function(uid, args, err) ... end}`, for the run
+- `quest.setQuestState{..., fallback=function(uid, args, err) ... end}`, for the run
   this switch starts only
-- `setQuestState{..., fallback=[[ local uid, args, err = ... ]]}`, saved with
+- `quest.setQuestState{..., fallback=[[ local uid, args, err = ... ]]}`, saved with
   the state, run by the replay too, and `api.quest.setState()` can send it
 
 A fallback entering the same state again calls `pause()` first.

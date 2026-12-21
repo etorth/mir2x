@@ -3,7 +3,7 @@
 -- this is how a script gets a timer: pause() inside the thread and the rest runs later, and
 -- since pause is cancellable, closeThread(key) cancels the timer with it
 --
---     local timer = runQuestThread(function()
+--     local timer = quest.runQuestThread(function()
 --         pause(3 * 60 * 1000)
 --         giveUp(uid)
 --     end)
@@ -14,10 +14,10 @@
 -- have to be carried around. from inside the thread use getKeyPair()
 --
 -- never returns if func switches the state of the calling state runner before its first yield, see runThread()
-function runQuestThread(func)
+function quest.runQuestThread(func)
     assertType(func, 'function')
 
-    local key = rollKey()
+    local key = quest.rollKey()
     runThread(key, func)
     return key
 end
@@ -26,7 +26,7 @@ local function _RSVD_NAME_dbUpdateQuestFieldTable(uid, field, key, value)
     assertType(uid, 'integer')
     assertType(field, 'string')
 
-    local fieldTable = dbGetQuestField(uid, field)
+    local fieldTable = quest.dbGetQuestField(uid, field)
     assertType(fieldTable, 'nil', 'table')
 
     if fieldTable == nil then
@@ -42,15 +42,15 @@ local function _RSVD_NAME_dbUpdateQuestFieldTable(uid, field, key, value)
     if tableEmpty(fieldTable) then
         fieldTable = nil
     end
-    dbSetQuestField(uid, field, fieldTable)
+    quest.dbSetQuestField(uid, field, fieldTable)
 end
 
-function dbGetQuestVar(uid, key)
+function quest.dbGetQuestVar(uid, key)
     assertType(uid, 'integer')
-    return (dbGetQuestField(uid, 'fld_vars') or {})[key]
+    return (quest.dbGetQuestField(uid, 'fld_vars') or {})[key]
 end
 
-function dbSetQuestVar(uid, key, value)
+function quest.dbSetQuestVar(uid, key, value)
     assertType(uid, 'integer')
     _RSVD_NAME_dbUpdateQuestFieldTable(uid, 'fld_vars', key, value)
 end
@@ -60,12 +60,12 @@ end
 -- dropped at quest done, as the quest vars are
 local _RSVD_NAME_questRuntimeVars = {}
 
-function getQuestRuntimeVar(uid, key)
+function quest.getQuestRuntimeVar(uid, key)
     assertType(uid, 'integer')
     return (_RSVD_NAME_questRuntimeVars[uid] or {})[key]
 end
 
-function setQuestRuntimeVar(uid, key, value)
+function quest.setQuestRuntimeVar(uid, key, value)
     assertType(uid, 'integer')
 
     local vars = _RSVD_NAME_questRuntimeVars[uid]
@@ -84,11 +84,11 @@ function setQuestRuntimeVar(uid, key, value)
     end
 end
 
-function dbGetQuestState(uid, fsm)
+function quest.dbGetQuestState(uid, fsm)
     assertType(uid, 'integer')
     assertType(fsm, 'string', 'nil')
 
-    local states = dbGetQuestField(uid, 'fld_states')
+    local states = quest.dbGetQuestField(uid, 'fld_states')
     if fsm == nil then
         fsm = SYS_QSTFSM
     end
@@ -102,28 +102,28 @@ end
 
 function _RSVD_NAME_dbGetQuestStateList(uid)
     assertType(uid, 'integer')
-    return dbGetQuestField(uid, 'fld_states')
+    return quest.dbGetQuestField(uid, 'fld_states')
 end
 
-function hasQuestFlag(uid, flagName)
+function quest.hasQuestFlag(uid, flagName)
     assertType(uid, 'integer')
     assertType(flagName, 'string')
 
-    local flags = dbGetQuestField(uid, 'fld_flags') or {}
+    local flags = quest.dbGetQuestField(uid, 'fld_flags') or {}
     return flags[flagName] or false
 end
 
-function addQuestFlag(uid, flagName)
+function quest.addQuestFlag(uid, flagName)
     assertType(uid, 'integer')
     _RSVD_NAME_dbUpdateQuestFieldTable(uid, 'fld_flags', flagName, true)
 end
 
-function deleteQuestFlag(uid, flagName)
+function quest.deleteQuestFlag(uid, flagName)
     assertType(uid, 'integer')
     _RSVD_NAME_dbUpdateQuestFieldTable(uid, 'fld_flags', flagName, nil)
 end
 
-function getNPCharUID(mapName, npcName)
+function quest.getNPCharUID(mapName, npcName)
     local mapUID = quest.loadBaseMap(mapName)
 
     if not mapUID then
@@ -140,7 +140,7 @@ function getNPCharUID(mapName, npcName)
     return npcUID
 end
 
-function setQuestTeam(args)
+function quest.setQuestTeam(args)
     assertType(args, 'table')
     assertType(args.uid, 'integer')
     assertType(args.randRole, 'boolean', 'nil')
@@ -162,14 +162,14 @@ function setQuestTeam(args)
 
     for _, member in ipairs(team[SYS_QUESTFIELD.TEAM.MEMBERLIST]) do
         if args.propagate or (member == uid) then
-            dbSetQuestField(member, 'fld_team', team)
+            quest.dbSetQuestField(member, 'fld_team', team)
         end
     end
 end
 
-function getQuestTeam(uid)
+function quest.getQuestTeam(uid)
     assertType(uid, 'integer')
-    local team = dbGetQuestField(uid, 'fld_team')
+    local team = quest.dbGetQuestField(uid, 'fld_team')
 
     team.getRoleIndex = function(self, uid)
         assertType(self, 'table')
@@ -186,7 +186,7 @@ function getQuestTeam(uid)
 end
 
 local _RSVD_NAME_questFSMTable = nil
-function setQuestFSMTable(arg1, arg2)
+function quest.setQuestFSMTable(arg1, arg2)
     local fsmName  = nil
     local fsmTable = nil
 
@@ -204,7 +204,7 @@ function setQuestFSMTable(arg1, arg2)
 
     assertType(fsmTable[SYS_ENTER], 'function')
 
-    if getThreadKey() ~= getMainScriptThreadKey() then
+    if getThreadKey() ~= quest.getMainScriptThreadKey() then
         fatalPrintf('Can not modify quest FSM table other than in main script thread')
     end
 
@@ -214,14 +214,14 @@ function setQuestFSMTable(arg1, arg2)
     _RSVD_NAME_questFSMTable[fsmName] = fsmTable
 end
 
-function hasQuestFSM(fsm)
+function quest.hasQuestFSM(fsm)
     assertType(fsm, 'string')
     if not _RSVD_NAME_questFSMTable      then return false end
     if not _RSVD_NAME_questFSMTable[fsm] then return false end
     return true
 end
 
-function hasQuestState(arg1, arg2)
+function quest.hasQuestState(arg1, arg2)
     assertType(arg1, 'string')
     assertType(arg2, 'string', 'nil')
 
@@ -243,7 +243,7 @@ function hasQuestState(arg1, arg2)
 end
 
 -- _RSVD_NAME_questStateRunners[uid][fsm] = key of the state runner, the thread running the state function of the current state
--- keys come from rollKey(), which never repeats, the entry goes when the state function ends, see _RSVD_NAME_spawnQuestState()
+-- keys come from quest.rollKey(), which never repeats, the entry goes when the state function ends, see _RSVD_NAME_spawnQuestState()
 --
 -- a file local, not a global: a global assigned in a lua thread only goes to the sandbox of that thread
 local _RSVD_NAME_questStateRunners = {}
@@ -283,7 +283,7 @@ local function _RSVD_NAME_closeQuestState(uid, fsm)
             selfKey = key
         else
             -- not closeThread(), which ends the caller right here if a <close> handler closed it, in the middle of a switch
-            -- setQuestState() ends it at its end instead
+            -- quest.setQuestState() ends it at its end instead
             _RSVD_NAME_closeThread(key, 0)
         end
     end
@@ -305,7 +305,7 @@ local function _RSVD_NAME_isCallerQuestStateRunner(uid, fsm)
 end
 
 -- closeThread() of serverluacoroutinerunner.lua, refusing a state runner: its fsm would stay in its state with no state runner
--- a state runner ends with its state, by setQuestState()
+-- a state runner ends with its state, by quest.setQuestState()
 local _RSVD_NAME_closeAnyThread = closeThread
 function closeThread(key, seqID)
     assertType(key, 'integer')
@@ -333,7 +333,7 @@ function _RSVD_NAME_switchMarkMeta.drop(mark)
     end
 end
 
--- a mark kept for the new state runner is dropped when it starts, see setQuestState()
+-- a mark kept for the new state runner is dropped when it starts, see quest.setQuestState()
 function _RSVD_NAME_switchMarkMeta.__close(mark)
     if not mark.kept then
         mark:drop()
@@ -412,7 +412,7 @@ local function _RSVD_NAME_writeQuestContext(uid, key, item, target)
     assertType(item, 'table', 'boolean')
     assertType(target, 'integer', 'nil')
 
-    local state = dbGetQuestState(uid, SYS_QSTFSM)
+    local state = quest.dbGetQuestState(uid, SYS_QSTFSM)
     if state == SYS_DONE then
         if item then
             fatalPrintf('Can not install %s for uid %d, its quest is done', key, uid)
@@ -454,7 +454,7 @@ local function _RSVD_NAME_writeQuestContext(uid, key, item, target)
         table.insert(undo.pending, {fsm = fsm, table = pendingTable, value = pendingTable[key]})
         pendingTable[key] = record or false
     else
-        local committed = dbGetQuestField(uid, 'fld_context') or {}
+        local committed = quest.dbGetQuestField(uid, 'fld_context') or {}
         undo.committed = {item = committed[key]}
 
         committed[key] = item or nil
@@ -514,7 +514,7 @@ function _RSVD_NAME_questContext.undo(uid, key, version, undo)
     end
 
     if undo.committed then
-        local committed = dbGetQuestField(uid, 'fld_context') or {}
+        local committed = quest.dbGetQuestField(uid, 'fld_context') or {}
         committed[key] = undo.committed.item
         _RSVD_NAME_dbSetQuestContext(uid, committed)
     end
@@ -531,7 +531,7 @@ function _RSVD_NAME_questContext.commit(uid, fsm, fields)
     local pendingTable = context and context.pending[fsm]
 
     if pendingTable then
-        local committed = dbGetQuestField(uid, 'fld_context') or {}
+        local committed = quest.dbGetQuestField(uid, 'fld_context') or {}
         for key, record in pairs(pendingTable) do
             committed[key] = record and record.item or nil
         end
@@ -561,7 +561,7 @@ function _RSVD_NAME_questContext.rollback(uid, fsm)
     end
 
     context.pending[fsm] = nil
-    local committed = dbGetQuestField(uid, 'fld_context') or {}
+    local committed = quest.dbGetQuestField(uid, 'fld_context') or {}
     local changes = {}
 
     for key in pairs(pendingTable) do
@@ -598,7 +598,7 @@ function _RSVD_NAME_questContext.finalize(uid, key, version)
         end
     end
 
-    local committed = dbGetQuestField(uid, 'fld_context') or {}
+    local committed = quest.dbGetQuestField(uid, 'fld_context') or {}
     if committed[key] ~= nil then
         committed[key] = nil
         _RSVD_NAME_dbSetQuestContext(uid, committed)
@@ -619,7 +619,7 @@ function _RSVD_NAME_questContext.load(uid)
     local changes = {}
     local stale = 0
 
-    for key, item in pairs(dbGetQuestField(uid, 'fld_context') or {}) do
+    for key, item in pairs(quest.dbGetQuestField(uid, 'fld_context') or {}) do
         if context.versions[key] == nil then
             local version = _RSVD_NAME_nextQuestContextVersion()
             context.versions[key] = version
@@ -627,7 +627,7 @@ function _RSVD_NAME_questContext.load(uid)
             changes[key] = {item = item, version = version}
         end
 
-        if item.hash ~= getQuestScriptHash() then
+        if item.hash ~= quest.getQuestScriptHash() then
             stale = stale + 1
         end
     end
@@ -764,7 +764,7 @@ end
 local function _RSVD_NAME_applyQuestContextChanges(uid, changes)
     for key, change in pairs(changes) do
         if change.item or change.current then
-            runQuestThread(function()
+            quest.runQuestThread(function()
                 local ok, err = pcall(_RSVD_NAME_applyQuestContextChange, uid, key, change)
                 if not ok then
                     addLog(LOGTYPE_WARNING, 'Quest context %s of uid %d is not put back: %s', key, uid, tostring(err))
@@ -807,7 +807,7 @@ end
 -- calls func(...) on the calling state runner, and fallback(uid, args, err) if func raises
 -- when func raises, its <close> handlers run first, while xpcall() unwinds, they can still switch state, then fallback never runs
 -- then the pending items of its fsm are rolled back, the fallback starts from what is committed
--- fallback runs on the state runner itself, so a setQuestState() in it is the state runner switching its own state
+-- fallback runs on the state runner itself, so a quest.setQuestState() in it is the state runner switching its own state
 --
 -- returns true if func returns, false if func raises and fallback returns without switching state
 local function _RSVD_NAME_xpcallQuestState(desc, fallback, uid, args, func, ...)
@@ -841,7 +841,7 @@ local function _RSVD_NAME_xpcallQuestState(desc, fallback, uid, args, func, ...)
     return false
 end
 
--- the fallback of a state given as code, see setQuestState(), the code gets uid, args, err by ...
+-- the fallback of a state given as code, see quest.setQuestState(), the code gets uid, args, err by ...
 local function _RSVD_NAME_loadQuestFallback(code)
     local fallback, err = load(code)
     if not fallback then
@@ -864,26 +864,26 @@ end
 
 -- wraps a state function with a fallback, fallback(uid, args, err) is called on the state runner if func raises:
 --
---     a = stateWithFallback(function(uid, args)
+--     a = quest.stateWithFallback(function(uid, args)
 --         ...
---         setQuestState{uid=uid, state='succeed'}
+--         quest.setQuestState{uid=uid, state='succeed'}
 --     end,
 --
 --     function(uid, args, err)
---         setQuestState{uid=uid, state='fail'}
+--         quest.setQuestState{uid=uid, state='fail'}
 --     end),
 --
--- unlike a fallback function given to setQuestState(), it also works for a state entered by api.quest.setState() or restored at login
+-- unlike a fallback function given to quest.setQuestState(), it also works for a state entered by api.quest.setState() or restored at login
 --
 -- a fallback entering the same state again should pause() first
 -- otherwise each try runs on top of the C stack of the last one, and the tries end with an error after about 64 of them
-function stateWithFallback(func, fallback)
+function quest.stateWithFallback(func, fallback)
     assertType(func, 'function')
     assertType(fallback, 'function')
 
     return function(uid, args)
         local fsm = _RSVD_NAME_getCallerQuestStateFSM(uid)
-        local desc = fsm and string.format('uid %d, fsm %s, state %s', uid, fsm, tostring(dbGetQuestState(uid, fsm))) or string.format('uid %d', uid)
+        local desc = fsm and string.format('uid %d, fsm %s, state %s', uid, fsm, tostring(quest.dbGetQuestState(uid, fsm))) or string.format('uid %d', uid)
         _RSVD_NAME_xpcallQuestState(desc, fallback, uid, args, func, uid, args)
     end
 end
@@ -900,7 +900,7 @@ local function _RSVD_NAME_spawnQuestState(uid, fsm, func, afterSelfClose)
     assertType(func, 'function')
     assertType(afterSelfClose, 'boolean', 'nil')
 
-    local key = rollKey()
+    local key = quest.rollKey()
 
     -- register before runThread(), func can switch to the next state before runThread() returns, that switch has to find this thread
     if not _RSVD_NAME_questStateRunners[uid] then
@@ -961,16 +961,16 @@ end
 --
 --     fallback = [[
 --         local uid, args, err = ...
---         setQuestState{uid=uid, state='failed'}
+--         quest.setQuestState{uid=uid, state='failed'}
 --     ]]
 --
 -- code is saved with the state, a replay at login runs it too, and api.quest.setState() can send it
--- a function is for this run of the state only, see stateWithFallback()
+-- a function is for this run of the state only, see quest.stateWithFallback()
 --
 -- raises before it changes anything while another switch of uid runs, i.e. in a <close> handler of its old state runner, see _RSVD_NAME_switchMarks
 -- or by a state runner switching its own state where it can't end, i.e. from a coroutine created in it
 -- or if the new state runner would start on top of too many threads on the C stack, i.e. state switches in a cycle with no yield
-function setQuestState(fargs)
+function quest.setQuestState(fargs)
     assertType(fargs, 'table')
     assertType(fargs.uid, 'integer')
     assertType(fargs.fsm, 'string', 'nil')
@@ -989,11 +989,11 @@ function setQuestState(fargs)
     local fsm   = fargs.fsm or SYS_QSTFSM
     local state = fargs.state
 
-    if (not hasQuestState(fsm, state)) and (state ~= SYS_DONE) then
+    if (not quest.hasQuestState(fsm, state)) and (state ~= SYS_DONE) then
         fatalPrintf('Invalid arguments: fsm %s, state %s', fsm, state)
     end
 
-    if (fargs.fallback ~= nil) and (not hasQuestState(fsm, state)) then
+    if (fargs.fallback ~= nil) and (not quest.hasQuestState(fsm, state)) then
         fatalPrintf('Invalid arguments: fallback given to fsm %s, state %s, which has no state function', fsm, state)
     end
 
@@ -1004,8 +1004,8 @@ function setQuestState(fargs)
 
     -- checked before anything changes, nothing yields from here till the state is written
     if fargs.from ~= nil then
-        local currState = dbGetQuestState(uid, fsm)
-        if (currState == nil) and (dbGetQuestState(uid, SYS_QSTFSM) == SYS_DONE) then
+        local currState = quest.dbGetQuestState(uid, fsm)
+        if (currState == nil) and (quest.dbGetQuestState(uid, SYS_QSTFSM) == SYS_DONE) then
             currState = SYS_DONE
         end
 
@@ -1015,7 +1015,7 @@ function setQuestState(fargs)
         -- a state the fsm doesn't have would never match, i.e. a typo, the switch would be refused forever
         for _, fromState in ipairs((type(fargs.from) == 'table') and fargs.from or {fargs.from}) do
             assertType(fromState, 'string')
-            if (fromState ~= SYS_LUANIL) and (fromState ~= SYS_DONE) and (not hasQuestState(fsm, fromState)) then
+            if (fromState ~= SYS_LUANIL) and (fromState ~= SYS_DONE) and (not quest.hasQuestState(fsm, fromState)) then
                 fatalPrintf('Invalid arguments: from state %s is not a state of fsm %s', fromState, fsm)
             end
             matched = matched or (fromState == currState)
@@ -1049,7 +1049,7 @@ function setQuestState(fargs)
     -- the start of the new state runner raises on top of too many threads on the C stack, i.e. state switches in a cycle with no yield
     -- after a self close a thread starts even with no new state runner, it drops the mark, see below
     -- check it before anything changes, as for the self close above
-    if hasQuestState(fsm, state) or selfSwitch then
+    if quest.hasQuestState(fsm, state) or selfSwitch then
         _RSVD_NAME_checkThreadDepth()
     end
 
@@ -1073,13 +1073,13 @@ function setQuestState(fargs)
             _RSVD_NAME_questContext.types[record.item.type].remove(uid, key, record)
         end
     else
-        if (state ~= SYS_DONE) and (not dbGetQuestState(uid, fsm)) then
-            setQuestDesp{uid=uid, fsm=fsm, ''}
+        if (state ~= SYS_DONE) and (not quest.dbGetQuestState(uid, fsm)) then
+            quest.setQuestDesp{uid=uid, fsm=fsm, ''}
         end
 
         -- the new state, and the items its state runner installed in the state that ends, in one write
         local section <close> = _RSVD_NAME_criticalSection()
-        local states = dbGetQuestField(uid, 'fld_states') or {}
+        local states = quest.dbGetQuestField(uid, 'fld_states') or {}
 
         states[fsm] = {state, fargs.args, (type(fargs.fallback) == 'string') and fargs.fallback or nil}
         _RSVD_NAME_questContext.commit(uid, fsm, {fld_states = states})
@@ -1089,7 +1089,7 @@ function setQuestState(fargs)
     local selfKey = _RSVD_NAME_closeQuestState(uid, closeFSM)
 
     local body = nil
-    if hasQuestState(fsm, state) then
+    if quest.hasQuestState(fsm, state) then
         body = function()
             if not _RSVD_NAME_runQuestState(uid, fsm, state, fargs.args, fallback) then
                 -- fallback returned without switching state, skip exitfunc as a raise without fallback does
@@ -1097,7 +1097,7 @@ function setQuestState(fargs)
             end
 
             if type(fargs.exitfunc) == 'function' then
-                runQuestThread(fargs.exitfunc)
+                quest.runQuestThread(fargs.exitfunc)
             elseif type(fargs.exitfunc) == 'string' then
                 local exitfunc = load(fargs.exitfunc)
                 local exitargs = (function()
@@ -1111,7 +1111,7 @@ function setQuestState(fargs)
                         fatalPrintf('Invalid exitargs type: %s', type(fargs.exitargs))
                     end
                 end)()
-                runQuestThread(function()
+                quest.runQuestThread(function()
                     exitfunc(table.unpack(exitargs, 1, exitargs.n))
                 end)
             elseif fargs.exitfunc ~= nil then
@@ -1134,7 +1134,7 @@ function setQuestState(fargs)
         if body then
             _RSVD_NAME_spawnQuestState(uid, fsm, start, true)
         else
-            closeThreadThenRun(rollKey(), start)
+            closeThreadThenRun(quest.rollKey(), start)
         end
     end
 
@@ -1153,7 +1153,7 @@ end
 -- the quest keeps running while the player is offline, the old state runner can still be alive, it's closed first
 -- its pending items are rolled back then, the state starts from what is committed, as a replay must
 -- returns false if another switch of uid runs, i.e. its quest done, nothing is restored then
--- fallback is the code saved with the state, see setQuestState()
+-- fallback is the code saved with the state, see quest.setQuestState()
 function _RSVD_NAME_restoreQuestState(uid, fsm, state, args, fallback)
     assertType(uid, 'integer')
     assertType(fsm, 'string')
@@ -1201,7 +1201,7 @@ function _RSVD_NAME_restoreQuestStates(uid)
         return
     end
 
-    -- an entry is {state, args, fallback code}, with a hole at [2] if it has fallback code and no args, see setQuestState()
+    -- an entry is {state, args, fallback code}, with a hole at [2] if it has fallback code and no args, see quest.setQuestState()
     assertType(states[SYS_QSTFSM], 'table')
     assertType(states[SYS_QSTFSM][1], 'string')
 
@@ -1223,7 +1223,7 @@ function _RSVD_NAME_restoreQuestStates(uid)
     end
 
     for _, fsm in ipairs(fsmList) do
-        if dbGetQuestState(uid, SYS_QSTFSM) == SYS_DONE then
+        if quest.dbGetQuestState(uid, SYS_QSTFSM) == SYS_DONE then
             break
         end
 
@@ -1238,12 +1238,12 @@ function _RSVD_NAME_restoreQuestStates(uid)
     end
 end
 
-function dbGetQuestDesp(uid)
+function quest.dbGetQuestDesp(uid)
     assertType(uid, 'integer')
-    return dbGetQuestField(uid, 'fld_desp')
+    return quest.dbGetQuestField(uid, 'fld_desp')
 end
 
-function setQuestDesp(args)
+function quest.setQuestDesp(args)
     assertType(args, 'table')
     assertType(args.uid, 'integer')
     assertType(args.fsm, 'string', 'nil')
@@ -1251,7 +1251,7 @@ function setQuestDesp(args)
     local uid = args.uid
     local fsm = args.fsm or SYS_QSTFSM
 
-    assert(hasQuestFSM(fsm), string.format('Invalid fsm name: %s', fsm))
+    assert(quest.hasQuestFSM(fsm), string.format('Invalid fsm name: %s', fsm))
 
     local desp = (function()
         if args.format == nil and #args == 0 then
@@ -1272,7 +1272,7 @@ function setQuestDesp(args)
             return nil
         end
 
-        local despTable = dbGetQuestField(uid, 'fld_desp') or {}
+        local despTable = quest.dbGetQuestField(uid, 'fld_desp') or {}
         despTable[fsm] = desp
 
         if tableEmpty(despTable) then
@@ -1289,7 +1289,7 @@ end
 _RSVD_NAME_questContext.types.npc = {}
 
 function _RSVD_NAME_questContext.types.npc.prepareInstall(uid, item, npcUID)
-    npcUID = npcUID or getNPCharUID(item.map, item.npc)
+    npcUID = npcUID or quest.getNPCharUID(item.map, item.npc)
     if not npcUID then
         fatalPrintf('No NPC %s on map %s', asInitString(item.npc), asInitString(item.map))
     end
@@ -1303,21 +1303,21 @@ function _RSVD_NAME_questContext.types.npc.prepareInstall(uid, item, npcUID)
     ]]
 
     return npcUID, function()
-        uidRemoteCall(npcUID, uid, getQuestName(), item.code, table.unpack(args, 1, args.n + 1))
+        uidRemoteCall(npcUID, uid, quest.getQuestName(), item.code, table.unpack(args, 1, args.n + 1))
     end
 end
 
 function _RSVD_NAME_questContext.types.npc.prepareRemove(uid, item, npcUID)
-    npcUID = npcUID or getNPCharUID(item.map, item.npc)
+    npcUID = npcUID or quest.getNPCharUID(item.map, item.npc)
     return npcUID, function()
         if npcUID then
-            uidRemoteCall(npcUID, uid, getQuestName(), [[ npchar.deleteUIDQuestHandler(...) ]])
+            uidRemoteCall(npcUID, uid, quest.getQuestName(), [[ npchar.deleteUIDQuestHandler(...) ]])
         end
     end
 end
 
 function _RSVD_NAME_questContext.types.npc.remove(uid, key, record)
-    runQuestThread(function()
+    quest.runQuestThread(function()
         local _, send = _RSVD_NAME_questContext.types.npc.prepareRemove(uid, record.item, record.target)
         send()
     end)
@@ -1326,9 +1326,9 @@ end
 -- setup NPC chat logics
 -- a quest context item, see _RSVD_NAME_questContext: saved with the state that installs it, usage:
 --
---     setupNPCQuestBehavior('仓库_1_007', '大老板_1', uid,
+--     quest.setupNPCQuestBehavior('仓库_1_007', '大老板_1', uid,
 --     [[
---         return getUID(), getQuestName()
+--         return getUID(), quest.getQuestName()
 --     ]],
 --
 --     [[
@@ -1353,7 +1353,7 @@ end
 -- argstr get evalulated everytime when when setup the NPC behavior
 --
 -- raises for a quest done, and if the NPC refuses the behavior, i.e. its code doesn't load
-function setupNPCQuestBehavior(mapName, npcName, uid, arg1, arg2)
+function quest.setupNPCQuestBehavior(mapName, npcName, uid, arg1, arg2)
     assertType(mapName, 'string')
     assertType(npcName, 'string')
 
@@ -1386,7 +1386,7 @@ function setupNPCQuestBehavior(mapName, npcName, uid, arg1, arg2)
         npc    = npcName,
         argstr = argstr,
         code   = code,
-        hash   = getQuestScriptHash(),
+        hash   = quest.getQuestScriptHash(),
     })
 end
 
@@ -1394,7 +1394,7 @@ end
 --
 -- deliberately not persisted: a copy does not survive a restart, so on the next login there
 -- is no map to reinstall onto and the quest state alone decides what happens
-function setupInstanceNPCBehavior(mapUID, npcName, uid, arg1, arg2)
+function quest.setupInstanceNPCBehavior(mapUID, npcName, uid, arg1, arg2)
     assertType(mapUID, 'integer')
     assertType(npcName, 'string')
 
@@ -1438,12 +1438,12 @@ function setupInstanceNPCBehavior(mapUID, npcName, uid, arg1, arg2)
         npchar.setUIDQuestHandler(playerUID, questName, load(code)(select(4, ...)))
     ]]
 
-    uidRemoteCall(npcUID, uid, getQuestName(), code, table.unpack(args, 1, args.n + 1))
+    uidRemoteCall(npcUID, uid, quest.getQuestName(), code, table.unpack(args, 1, args.n + 1))
 end
 
--- removes the NPC behavior of this quest for uid, as a quest context item, see setupNPCQuestBehavior()
+-- removes the NPC behavior of this quest for uid, as a quest context item, see quest.setupNPCQuestBehavior()
 -- does nothing for a quest done
-function clearNPCQuestBehavior(mapName, npcName, uid)
+function quest.clearNPCQuestBehavior(mapName, npcName, uid)
     assertType(mapName, 'string')
     assertType(npcName, 'string')
 
@@ -1492,7 +1492,7 @@ function _RSVD_NAME_questContext.types.grid.prepareInstall(uid, item, mapUID)
     ]]
 
     return mapUID, function(version)
-        uidRemoteCall(mapUID, uid, getQuestName(), item.name, version, getUID(), item.rects, item.code, table.unpack(args, 1, args.n + 1))
+        uidRemoteCall(mapUID, uid, quest.getQuestName(), item.name, version, getUID(), item.rects, item.code, table.unpack(args, 1, args.n + 1))
     end
 end
 
@@ -1500,7 +1500,7 @@ function _RSVD_NAME_questContext.types.grid.prepareRemove(uid, item, mapUID)
     mapUID = mapUID or (item.map and quest.loadBaseMap(item.map))
     return mapUID, function(version)
         if mapUID then
-            uidRemoteCall(mapUID, uid, getQuestName(), item.name, version, [[ _RSVD_NAME_deleteUIDGridTrigger(...) ]])
+            uidRemoteCall(mapUID, uid, quest.getQuestName(), item.name, version, [[ _RSVD_NAME_deleteUIDGridTrigger(...) ]])
         end
     end
 end
@@ -1508,7 +1508,7 @@ end
 -- any copy of the name: a rollback numbers its record again before the map gets the reinstall of that number
 -- the removal is sent at once when the map of the record is known, before the quest can start again and install the name again
 function _RSVD_NAME_questContext.types.grid.remove(uid, key, record)
-    runQuestThread(function()
+    quest.runQuestThread(function()
         local _, send = _RSVD_NAME_questContext.types.grid.prepareRemove(uid, record.item, record.target)
         send()
     end)
@@ -1566,9 +1566,9 @@ end
 -- servermap.uidGridMapSwitch(uid, x, y) to send the player on to wherever the grid leads
 -- returning exactly true retires the trigger, it's gone from the world and from the context
 --
---     setupMapUIDGridTrigger{uid = uid, name = 'door', map = '半兽洞穴2层_D002', x = 225, y = 175,
+--     quest.setupMapUIDGridTrigger{uid = uid, name = 'door', map = '半兽洞穴2层_D002', x = 225, y = 175,
 --     argstr = [[
---         return getQuestName()
+--         return quest.getQuestName()
 --     ]],
 --     code = [[
 --         local questName = ...
@@ -1586,7 +1586,7 @@ end
 -- like setupNPCQuestBehavior the argstr is re-evaluated on every install, so it must not
 -- capture anything from the current environment
 -- raises for a quest done, and if the map refuses the trigger, i.e. its code doesn't load
-function setupMapUIDGridTrigger(args)
+function quest.setupMapUIDGridTrigger(args)
     local rects = _RSVD_NAME_parseUIDGridTriggerArgs('setupMapUIDGridTrigger', args)
     assertType(args.map, 'string')
 
@@ -1598,7 +1598,7 @@ function setupMapUIDGridTrigger(args)
         rects  = rects,
         argstr = args.argstr,
         code   = args.code,
-        hash   = getQuestScriptHash(),
+        hash   = quest.getQuestScriptHash(),
     })
 end
 
@@ -1612,7 +1612,7 @@ end
 -- deliberately not saved, for the same reason as setupInstanceNPCBehavior: a copy does not
 -- survive a restart and there is nothing to reinstall onto. the name replaces the trigger of
 -- the name on the copy, and a retire of it isn't reported
-function setupInstanceUIDGridTrigger(args)
+function quest.setupInstanceUIDGridTrigger(args)
     local rects = _RSVD_NAME_parseUIDGridTriggerArgs('setupInstanceUIDGridTrigger', args)
     assertType(args.mapUID, 'integer')
 
@@ -1623,12 +1623,12 @@ function setupInstanceUIDGridTrigger(args)
         return _RSVD_NAME_setUIDGridTrigger(playerUID, questName, name, version, questUID, rectList, load(code)(select(8, ...)))
     ]]
 
-    return assertType(uidRemoteCall(args.mapUID, args.uid, getQuestName(), args.name, nil, nil, rects, args.code, table.unpack(argList, 1, argList.n + 1)), 'integer')
+    return assertType(uidRemoteCall(args.mapUID, args.uid, quest.getQuestName(), args.name, nil, nil, rects, args.code, table.unpack(argList, 1, argList.n + 1)), 'integer')
 end
 
--- removes the trigger name of this quest for uid, as a quest context item: clearMapUIDGridTrigger{uid = uid, name = name}
+-- removes the trigger name of this quest for uid, as a quest context item: quest.clearMapUIDGridTrigger{uid = uid, name = name}
 -- does nothing for a quest done
-function clearMapUIDGridTrigger(args)
+function quest.clearMapUIDGridTrigger(args)
     assertType(args, 'table')
     assertType(args.uid, 'integer')
     assertType(args.name, 'string')
@@ -1636,7 +1636,7 @@ function clearMapUIDGridTrigger(args)
     -- the map of the trigger, by its record, or by the committed item if it isn't installed in this server run
     local key = 'grid/' .. args.name
     local record = _RSVD_NAME_questContext.get(args.uid, key)
-    local item = (record and record.item) or (dbGetQuestField(args.uid, 'fld_context') or {})[key] or {type = 'grid', name = args.name}
+    local item = (record and record.item) or (quest.dbGetQuestField(args.uid, 'fld_context') or {})[key] or {type = 'grid', name = args.name}
 
     _RSVD_NAME_removeQuestContextItem(args.uid, key, item)
 end
@@ -1661,7 +1661,7 @@ end
 --
 -- the trigger belongs to this quest, see addQuestGridTrigger() in servermap.lua
 --
---     setupMapGridTrigger('沃玛神殿2层_D023', 371, 366,
+--     quest.setupMapGridTrigger('沃玛神殿2层_D023', 371, 366,
 --     [[
 --         return getUID()
 --     ]],
@@ -1675,7 +1675,7 @@ end
 --
 -- deliberately not persisted: nothing about it is per-player, and a quest script re-runs from
 -- the top on every server start, which is where this belongs
-function setupMapGridTrigger(mapName, ...)
+function quest.setupMapGridTrigger(mapName, ...)
     assertType(mapName, 'string')
 
     local config = parseGridTriggerArgs('setupMapGridTrigger', ...)
@@ -1693,10 +1693,10 @@ function setupMapGridTrigger(mapName, ...)
         return servermap.addQuestGridTrigger(questName, rectList, load(code)(select(4, ...)))
     ]]
 
-    return assertType(uidRemoteCall(mapUID, getQuestName(), rectList, config.code, table.unpack(args, 1, args.n + 1)), 'integer')
+    return assertType(uidRemoteCall(mapUID, quest.getQuestName(), rectList, config.code, table.unpack(args, 1, args.n + 1)), 'integer')
 end
 
-function clearMapGridTrigger(mapName, triggerId)
+function quest.clearMapGridTrigger(mapName, triggerId)
     assertType(mapName, 'string')
     assertType(triggerId, 'integer')
 
@@ -1706,7 +1706,7 @@ function clearMapGridTrigger(mapName, triggerId)
     end
 end
 
-function runNPCEventHandler(npcUID, playerUID, eventPath, event, value)
+function quest.runNPCEventHandler(npcUID, playerUID, eventPath, event, value)
     uidRemoteCall(npcUID, playerUID, eventPath, event, value,
     [[
         local playerUID, eventPath, event, value = ...
@@ -1719,7 +1719,7 @@ function _RSVD_NAME_enterQuestState(uid, fsm, state, args)
     assertType(fsm, 'string')
     assertType(state, 'string')
 
-    if not hasQuestState(fsm, state) then
+    if not quest.hasQuestState(fsm, state) then
         fatalPrintf('Invalid quest: fsm %s, state %s', fsm, state)
     end
 
@@ -1728,7 +1728,7 @@ end
 
 local _RSVD_NAME_triggers = {}
 local _RSVD_NAME_triggerSeqID = 0
-function addQuestTrigger(triggerType, callback)
+function quest.addQuestTrigger(triggerType, callback)
     assertType(triggerType, 'integer')
     assertType(callback, 'function')
 
@@ -1747,7 +1747,7 @@ end
 
 -- delte quest trigger
 -- this disables all player to trigger the deleted one
-function deleteQuestTrigger(triggerPath)
+function quest.deleteQuestTrigger(triggerPath)
     assert(isArray(triggerPath))
 
     local triggerType  = triggerPath[1]

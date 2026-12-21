@@ -1,9 +1,9 @@
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_ENTER] = function(uid, value)
-        setupNPCQuestBehavior('道馆_1', '物品展示商人', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '物品展示商人', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -21,7 +21,7 @@ setQuestFSMTable(
                     uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        setQuestDesp{uid=playerUID, '请选择是否要进行脚本测试。'}
+                        quest.setQuestDesp{uid=playerUID, '请选择是否要进行脚本测试。'}
                     ]=])
                 end,
 
@@ -29,7 +29,7 @@ setQuestFSMTable(
                     uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        setQuestState{uid=playerUID, from=SYS_ENTER, state=SYS_DONE}
+                        quest.setQuestState{uid=playerUID, from=SYS_ENTER, state=SYS_DONE}
                     ]=])
                 end,
             }
@@ -37,7 +37,7 @@ setQuestFSMTable(
     end,
 })
 
-uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuestName(),
+uidRemoteCall(quest.getNPCharUID('道馆_1', '物品展示商人'), getUID(), quest.getQuestName(),
 [[
     local questUID, questName = ...
     local questPath = {SYS_EPQST, questName}
@@ -70,8 +70,8 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
             [=[
                 -- a test starts again once the last one is done
                 local playerUID, questName = ...
-                setQuestState{uid=playerUID, from={SYS_LUANIL, SYS_DONE}, state=SYS_ENTER, exitfunc=function()
-                    runNPCEventHandler(getNPCharUID('道馆_1', '物品展示商人'), playerUID, {SYS_EPUID, questName}, SYS_ENTER)
+                quest.setQuestState{uid=playerUID, from={SYS_LUANIL, SYS_DONE}, state=SYS_ENTER, exitfunc=function()
+                    quest.runNPCEventHandler(quest.getNPCharUID('道馆_1', '物品展示商人'), playerUID, {SYS_EPUID, questName}, SYS_ENTER)
                 end}
             ]=])
         end,
@@ -142,9 +142,9 @@ uidRemoteCall(getNPCharUID('道馆_1', '物品展示商人'), getUID(), getQuest
             uidRemoteCall(questUID, uid,
             [=[
                 local playerUID = ...
-                setupMapUIDGridTrigger{uid = playerUID, name = 'mapTriggerTest', map = '道馆_1', x = 400, y = 121,
+                quest.setupMapUIDGridTrigger{uid = playerUID, name = 'mapTriggerTest', map = '道馆_1', x = 400, y = 121,
                 argstr = [==[
-                    return getQuestName()
+                    return quest.getQuestName()
                 ]==],
                 code = [==[
                     local questName = ...

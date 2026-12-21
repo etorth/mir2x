@@ -66,9 +66,9 @@ local armorShops =
 local function setupShopNag(uid)
     for _, shopList in ipairs({weaponShops, armorShops}) do
         for _, shop in ipairs(shopList) do
-            setupNPCQuestBehavior(shop[1], shop[2], uid,
+            quest.setupNPCQuestBehavior(shop[1], shop[2], uid,
             [[
-                return getQuestName()
+                return quest.getQuestName()
             ]],
             [[
                 local questName = ...
@@ -121,13 +121,13 @@ local questFSM =
 {
     -- set [508], one of the ten has pointed you at 黄河大侠
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '去边境城市找黄河大侠，问野蛮冲撞的事。'}
+        quest.setQuestDesp{uid=uid, '去边境城市找黄河大侠，问野蛮冲撞的事。'}
         setupShopNag(uid)
 
         -- the [508] branch of @mugong_mutebo and everything after it
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -205,19 +205,19 @@ local questFSM =
 
     -- SET [509], his letter is in your pack and the desert is ahead
     quest_carry_letter = function(uid, args)
-        setQuestDesp{uid=uid, '带着黄河大侠的书信穿过沙漠，交给绿洲村的王铁匠。'}
+        quest.setQuestDesp{uid=uid, '带着黄河大侠的书信穿过沙漠，交给绿洲村的王铁匠。'}
         setupShopNag(uid)
 
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         letterRetryHandlers('王铁匠'))
 
         -- @mugong_mutebo_test, 王铁匠 taking the letter
-        setupNPCQuestBehavior(smithMap, smithNPC, uid,
+        quest.setupNPCQuestBehavior(smithMap, smithNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -297,7 +297,7 @@ local questFSM =
 
     -- SET [510], off after the 诺玛法老
     quest_find_stones = function(uid, args)
-        setQuestDesp{uid=uid, '在沙漠里打诺玛法老，凑齐五个诺玛石交给王铁匠。'}
+        quest.setQuestDesp{uid=uid, '在沙漠里打诺玛法老，凑齐五个诺玛石交给王铁匠。'}
         setupShopNag(uid)
 
         -- MonQuest/mute.txt, one 诺玛法老 in two while [510] is set. legacy has a line per
@@ -342,7 +342,7 @@ local questFSM =
             dropList[i], dropList[#dropList + 1 - i] = dropList[#dropList + 1 - i], dropList[i]
         end
 
-        if dbGetQuestState(uid) == 'quest_find_stones' then
+        if quest.dbGetQuestState(uid) == 'quest_find_stones' then
             mondrop.addDropTrigger(uid, dropList)
         else
             mondrop.addDropTrigger(uid,
@@ -356,9 +356,9 @@ local questFSM =
             })
         end
 
-        setupNPCQuestBehavior(smithMap, smithNPC, uid,
+        quest.setupNPCQuestBehavior(smithMap, smithNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -448,19 +448,19 @@ local questFSM =
 
     -- SET [512], his reply is in your pack and the desert is ahead again
     quest_carry_reply = function(uid, args)
-        setQuestDesp{uid=uid, '带着王铁匠的书信回边境城市，交给黄河大侠。'}
+        quest.setQuestDesp{uid=uid, '带着王铁匠的书信回边境城市，交给黄河大侠。'}
         setupShopNag(uid)
 
-        setupNPCQuestBehavior(smithMap, smithNPC, uid,
+        quest.setupNPCQuestBehavior(smithMap, smithNPC, uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         letterRetryHandlers('皇甫'))
 
         -- @mugong_mutebo_test_complete_receive
-        setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
+        quest.setupNPCQuestBehavior(teacherMap, teacherNPC, uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -538,11 +538,11 @@ local questFSM =
 }
 -- [511] stops further stones even if the player later loses one.
 questFSM.quest_found_stones = questFSM.quest_find_stones
-setQuestFSMTable(questFSM)
+quest.setQuestFSMTable(questFSM)
 
 -- @mugong_mutebo, the entry 黄河大侠 offers. he will not open up until a shopkeeper has
 -- mentioned him, which is the ELSESAY of his [508] check
-uidRemoteCall(getNPCharUID(teacherMap, teacherNPC), getUID(), getQuestName(),
+uidRemoteCall(quest.getNPCharUID(teacherMap, teacherNPC), getUID(), quest.getQuestName(),
 [[
     local questUID, questName = ...
     local questPath = {SYS_EPQST, questName}
@@ -714,5 +714,5 @@ local armorShopCode =
     })
 ]]
 
-for _, shop in ipairs(weaponShops) do uidRemoteCall(getNPCharUID(shop[1], shop[2]), getUID(), getQuestName(), minQuestLevel, weaponShopCode) end
-for _, shop in ipairs( armorShops) do uidRemoteCall(getNPCharUID(shop[1], shop[2]), getUID(), getQuestName(), minQuestLevel,  armorShopCode) end
+for _, shop in ipairs(weaponShops) do uidRemoteCall(quest.getNPCharUID(shop[1], shop[2]), getUID(), quest.getQuestName(), minQuestLevel, weaponShopCode) end
+for _, shop in ipairs( armorShops) do uidRemoteCall(quest.getNPCharUID(shop[1], shop[2]), getUID(), quest.getQuestName(), minQuestLevel,  armorShopCode) end

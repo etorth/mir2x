@@ -1,7 +1,7 @@
 _G.minQuestLevel = 7
 _G.questDoneFlag = 'done_quest_万事通的烦恼'
 
-addQuestTrigger(SYS_ON_LEVELUP, function(playerUID, oldLevel, newLevel)
+quest.addQuestTrigger(SYS_ON_LEVELUP, function(playerUID, oldLevel, newLevel)
     if oldLevel < minQuestLevel and newLevel >= minQuestLevel then
         uidRemoteCall(playerUID, newLevel,
         [[
@@ -11,10 +11,10 @@ addQuestTrigger(SYS_ON_LEVELUP, function(playerUID, oldLevel, newLevel)
     end
 end)
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_ENTER] = function(uid, value)
-        uidRemoteCall(getNPCharUID('道馆_1', '万事通_1'), uid,
+        uidRemoteCall(quest.getNPCharUID('道馆_1', '万事通_1'), uid,
         [[
             local playerUID = ...
             local dialog = require('include.dialog')
@@ -22,7 +22,7 @@ setQuestFSMTable(
             dialog.link(SYS_EXIT, '好的'))
         ]])
 
-        setQuestState{uid=uid, state='quest_setup_kill_trigger'}
+        quest.setQuestState{uid=uid, state='quest_setup_kill_trigger'}
     end,
 
     ['quest_setup_kill_trigger'] = function(uid, value)
@@ -35,16 +35,16 @@ setQuestFSMTable(
                     uidRemoteCall(questUID, getUID(),
                     [=[
                         local playerUID = ...
-                        setQuestState{uid=playerUID, from='quest_setup_kill_trigger', state='quest_killed_monster'}
+                        quest.setQuestState{uid=playerUID, from='quest_setup_kill_trigger', state='quest_killed_monster'}
                     ]=])
                     return true
                 end
             end)
         ]])
 
-        setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -67,9 +67,9 @@ setQuestFSMTable(
     end,
 
     ['quest_killed_monster'] = function(uid, value)
-        setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -84,7 +84,7 @@ setQuestFSMTable(
                     if not uidRemoteCall(questUID, uid,
                     [=[
                         local playerUID = ...
-                        return setQuestState{uid=playerUID, from='quest_killed_monster', state=SYS_DONE}
+                        return quest.setQuestState{uid=playerUID, from='quest_killed_monster', state=SYS_DONE}
                     ]=]) then
                         return
                     end
@@ -103,7 +103,7 @@ setQuestFSMTable(
     end,
 })
 
-uidRemoteCall(getNPCharUID('道馆_1', '万事通_1'), getUID(), getQuestName(), minQuestLevel, questDoneFlag,
+uidRemoteCall(quest.getNPCharUID('道馆_1', '万事通_1'), getUID(), quest.getQuestName(), minQuestLevel, questDoneFlag,
 [[
     local questUID, questName, minQuestLevel, questDoneFlag = ...
     local questPath = {SYS_EPQST, questName}
@@ -125,7 +125,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '万事通_1'), getUID(), getQuestName(),
             local questState = uidRemoteCall(questUID, uid,
             [=[
                 local playerUID = ...
-                return dbGetQuestState(playerUID)
+                return quest.dbGetQuestState(playerUID)
             ]=])
 
             if questState ~= nil then
@@ -147,7 +147,7 @@ uidRemoteCall(getNPCharUID('道馆_1', '万事通_1'), getUID(), getQuestName(),
             uidRemoteCall(questUID, uid,
             [=[
                 local playerUID = ...
-                setQuestState{uid=playerUID, from=SYS_LUANIL, state=SYS_ENTER}
+                quest.setQuestState{uid=playerUID, from=SYS_LUANIL, state=SYS_ENTER}
             ]=])
 
             uidRemoteCall(uid, questDoneFlag,

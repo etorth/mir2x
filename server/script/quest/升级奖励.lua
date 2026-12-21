@@ -1,4 +1,4 @@
-addQuestTrigger(SYS_ON_LEVELUP, function(playerUID, oldLevel, newLevel)
+quest.addQuestTrigger(SYS_ON_LEVELUP, function(playerUID, oldLevel, newLevel)
     uidRemoteCall(playerUID, oldLevel, newLevel,
     [[
         local oldLevel, newLevel = ...

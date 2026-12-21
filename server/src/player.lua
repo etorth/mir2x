@@ -215,7 +215,7 @@ function player.getQuestState(questName, fsmName)
         return uidRemoteCall(questUID, getUID(), fsmName or SYS_QSTFSM,
         [[
             local playerUID, fsmName = ...
-            return dbGetQuestState(playerUID, fsmName)
+            return quest.dbGetQuestState(playerUID, fsmName)
         ]])
     end
 end
@@ -235,7 +235,7 @@ function _RSVD_NAME_postQuestDespList()
         local questName, questState, questDesp = uidRemoteCall(questUID, getUID(),
         [[
             local playerUID = ...
-            return getQuestName(), dbGetQuestState(playerUID, SYS_QSTFSM), dbGetQuestDesp(playerUID)
+            return quest.getQuestName(), quest.dbGetQuestState(playerUID, SYS_QSTFSM), quest.dbGetQuestDesp(playerUID)
         ]])
 
         assertType(questName,  'string')

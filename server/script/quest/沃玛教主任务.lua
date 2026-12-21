@@ -22,14 +22,14 @@ _G.priestY    = 21
 local mondrop   = require('quest.include.mondrop')
 local npcbattle = require('quest.include.npcbattle')
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_DONE] = function(uid, args)
-        setQuestDesp{uid=uid, args == 'declined' and '沃玛教主任务失败。' or '无名老人终于实现了一直以来的愿望，重重奖赏你。'}
+        quest.setQuestDesp{uid=uid, args == 'declined' and '沃玛教主任务失败。' or '无名老人终于实现了一直以来的愿望，重重奖赏你。'}
     end,
     -- 王铁匠 has told you these relics are worth money, go and turn one up
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '沃玛神殿的古董能卖上价钱，去猎杀沃玛战士找一件出来。'}
+        quest.setQuestDesp{uid=uid, '沃玛神殿的古董能卖上价钱，去猎杀沃玛战士找一件出来。'}
 
         mondrop.addDropTrigger(uid,
         {
@@ -42,9 +42,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior('道馆_1', '王铁匠_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '王铁匠_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -64,11 +64,11 @@ setQuestFSMTable(
 
     -- 王大人 buys it, and lets slip that a hermit near 道馆 has a whole hoard of them
     quest_sell_medal = function(uid, args)
-        setQuestDesp{uid=uid, '找到了沃玛金牌，拿去给道馆的王铁匠看看。'}
+        quest.setQuestDesp{uid=uid, '找到了沃玛金牌，拿去给道馆的王铁匠看看。'}
 
-        setupNPCQuestBehavior('道馆_1', '王铁匠_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '王铁匠_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -89,9 +89,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -183,7 +183,7 @@ setQuestFSMTable(
 
     -- he will not talk until you bring back the journal he lost in the temple
     quest_find_hermit = function(uid, args)
-        setQuestDesp{uid=uid, '无名老人对沃玛神殿讳莫如深，去沃玛神殿猎杀沃玛卫士，找到他丢失的无名日志。'}
+        quest.setQuestDesp{uid=uid, '无名老人对沃玛神殿讳莫如深，去沃玛神殿猎杀沃玛卫士，找到他丢失的无名日志。'}
 
         mondrop.addDropTrigger(uid,
         {
@@ -196,9 +196,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -219,9 +219,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
+        quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -364,11 +364,11 @@ setQuestFSMTable(
 
     -- 王大人 bought it, then passed it to a trader heading for the desert
     quest_ask_wang = function(uid, args)
-        setQuestDesp{uid=uid, '沃玛金牌卖给了比奇省的王大人，去把它要回来。'}
+        quest.setQuestDesp{uid=uid, '沃玛金牌卖给了比奇省的王大人，去把它要回来。'}
 
-        setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
+        quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -385,9 +385,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -426,11 +426,11 @@ setQuestFSMTable(
 
     -- the trader will only swap it for something worth more
     quest_find_trader = function(uid, args)
-        setQuestDesp{uid=uid, '沃玛金牌转手给了要去沙漠的贸易商，去边境城市找无名商人。'}
+        quest.setQuestDesp{uid=uid, '沃玛金牌转手给了要去沙漠的贸易商，去边境城市找无名商人。'}
 
-        setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
+        quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -451,9 +451,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('边境城市_01', '无名商人_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '无名商人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -494,11 +494,11 @@ setQuestFSMTable(
 
     -- the old man knows where a better relic is walled up
     quest_find_bell = function(uid, args)
-        setQuestDesp{uid=uid, '贸易商要一件更值钱的沃玛神殿古董才肯换，去问无名老人。'}
+        quest.setQuestDesp{uid=uid, '贸易商要一件更值钱的沃玛神殿古董才肯换，去问无名老人。'}
 
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -519,9 +519,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('边境城市_01', '无名商人_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '无名商人_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -538,9 +538,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
+        quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -576,11 +576,11 @@ setQuestFSMTable(
 
     -- work the 石堆 mechanism, the 地狱神钟 is on the shelf behind it
     quest_open_vault = function(uid, args)
-        setQuestDesp{uid=uid, '沃玛神殿1层207:47的石堆后面藏着机关，进去找出比沃玛金牌更贵重的宝物。'}
+        quest.setQuestDesp{uid=uid, '沃玛神殿1层207:47的石堆后面藏着机关，进去找出比沃玛金牌更贵重的宝物。'}
 
-        setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
+        quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -601,9 +601,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('沃玛神殿1层_D022', '石堆_1', uid,
+        quest.setupNPCQuestBehavior('沃玛神殿1层_D022', '石堆_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -627,9 +627,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('沃玛神殿1层_D022_001', '书架_1', uid,
+        quest.setupNPCQuestBehavior('沃玛神殿1层_D022_001', '书架_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -664,11 +664,11 @@ setQuestFSMTable(
 
     -- swap the bell for the medal
     quest_trade_bell = function(uid, args)
-        setQuestDesp{uid=uid, '取得了地狱神钟，拿去和边境城市的无名商人换回沃玛金牌。'}
+        quest.setQuestDesp{uid=uid, '取得了地狱神钟，拿去和边境城市的无名商人换回沃玛金牌。'}
 
-        setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
+        quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -691,9 +691,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -714,9 +714,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('边境城市_01', '无名商人_1', uid,
+        quest.setupNPCQuestBehavior('边境城市_01', '无名商人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -762,11 +762,11 @@ setQuestFSMTable(
 
     -- the orb is carried by one of the 沃玛护卫
     quest_hunt_orb = function(uid, args)
-        setQuestDesp{uid=uid, '拿回了沃玛金牌，把它交给无名老人。'}
+        quest.setQuestDesp{uid=uid, '拿回了沃玛金牌，把它交给无名老人。'}
 
-        setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
+        quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -809,7 +809,7 @@ setQuestFSMTable(
 
     -- hunting the guards
     quest_find_orb = function(uid, args)
-        setQuestDesp{uid=uid, '灵魂明珠在沃玛护卫手里，去沃玛神殿猎杀沃玛护卫。'}
+        quest.setQuestDesp{uid=uid, '灵魂明珠在沃玛护卫手里，去沃玛神殿猎杀沃玛护卫。'}
 
         mondrop.addDropTrigger(uid,
         {
@@ -821,9 +821,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
+        quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -843,11 +843,11 @@ setQuestFSMTable(
 
     -- it will not break, and that points at the priests' hall
     quest_break_orb = function(uid, args)
-        setQuestDesp{uid=uid, '取得了灵魂明珠，拿给无名老人。'}
+        quest.setQuestDesp{uid=uid, '取得了灵魂明珠，拿给无名老人。'}
 
-        setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
+        quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -924,11 +924,11 @@ setQuestFSMTable(
 
     -- 牛老道 talks the orb straight out of your hands
     quest_meet_priest = function(uid, args)
-        setQuestDesp{uid=uid, '带着沃玛金牌和灵魂明珠，去沃玛神殿3层的祭司馆查个究竟。'}
+        quest.setQuestDesp{uid=uid, '带着沃玛金牌和灵魂明珠，去沃玛神殿3层的祭司馆查个究竟。'}
 
-        setupNPCQuestBehavior(priestMap, '牛老道_1', uid,
+        quest.setupNPCQuestBehavior(priestMap, '牛老道_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -990,7 +990,7 @@ setQuestFSMTable(
 
     -- his 弟兄们 first
     quest_fight_escort = function(uid, args)
-        setQuestDesp{uid=uid, '牛老道骗走了灵魂明珠，打退他召来的沃玛怪物。'}
+        quest.setQuestDesp{uid=uid, '牛老道骗走了灵魂明珠，打退他召来的沃玛怪物。'}
 
         npcbattle.turnHostile
         {
@@ -1016,11 +1016,11 @@ setQuestFSMTable(
 
     -- then he admits what he is
     quest_fight_priest = function(uid, args)
-        setQuestDesp{uid=uid, '打退了牛老道的手下，再去和他理论。'}
+        quest.setQuestDesp{uid=uid, '打退了牛老道的手下，再去和他理论。'}
 
-        setupNPCQuestBehavior(priestMap, '牛老道_1', uid,
+        quest.setupNPCQuestBehavior(priestMap, '牛老道_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1060,7 +1060,7 @@ setQuestFSMTable(
 
     -- 牛老道 himself, and the hammer that made the orb
     quest_kill_priest = function(uid, args)
-        setQuestDesp{uid=uid, '牛老道现出了原形，打倒他夺回灵魂明珠。'}
+        quest.setQuestDesp{uid=uid, '牛老道现出了原形，打倒他夺回灵魂明珠。'}
 
         npcbattle.turnHostile
         {
@@ -1086,11 +1086,11 @@ setQuestFSMTable(
 
     -- the old man can finally do what he has waited decades for
     quest_smash_orb = function(uid, args)
-        setQuestDesp{uid=uid, '夺回了灵魂明珠，还找到了沃玛神铁锤，把它们一起带给无名老人。'}
+        quest.setQuestDesp{uid=uid, '夺回了灵魂明珠，还找到了沃玛神铁锤，把它们一起带给无名老人。'}
 
-        setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
+        quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1196,7 +1196,7 @@ setQuestFSMTable(
 
     -- the thing itself
     quest_kill_king = function(uid, args)
-        setQuestDesp{uid=uid, '灵魂明珠已碎，去沃玛神殿深处除掉沃玛教主。'}
+        quest.setQuestDesp{uid=uid, '灵魂明珠已碎，去沃玛神殿深处除掉沃玛教主。'}
 
         mondrop.addDropTrigger(uid,
         {
@@ -1207,9 +1207,9 @@ setQuestFSMTable(
             },
         })
 
-        setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
+        quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1233,11 +1233,11 @@ setQuestFSMTable(
 
     -- the souls are free and so is he
     quest_king_dead = function(uid, args)
-        setQuestDesp{uid=uid, '沃玛教主已除，回去告诉无名老人。'}
+        quest.setQuestDesp{uid=uid, '沃玛教主已除，回去告诉无名老人。'}
 
-        setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
+        quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -1272,7 +1272,7 @@ setQuestFSMTable(
     end,
 })
 
-uidRemoteCall(getNPCharUID('道馆_1', '王铁匠_1'), getUID(), getQuestName(), minQuestLevel,
+uidRemoteCall(quest.getNPCharUID('道馆_1', '王铁匠_1'), getUID(), quest.getQuestName(), minQuestLevel,
 [[
     local questUID, questName, minQuestLevel = ...
     local questPath = {SYS_EPQST, questName}

@@ -11,19 +11,19 @@
 _G.minQuestLevel = 16
 _G.prequestName  = '半兽人任务'
 
-setQuestFSMTable(
+quest.setQuestFSMTable(
 {
     [SYS_DONE] = function(uid)
-        setQuestDesp{uid=uid, '丽灵小姐被锁在小瓶的时候听到了邪恶道士的计划，邪恶道士偷走不死牌之前快去找比奇城城主。'}
+        quest.setQuestDesp{uid=uid, '丽灵小姐被锁在小瓶的时候听到了邪恶道士的计划，邪恶道士偷走不死牌之前快去找比奇城城主。'}
     end,
 
     -- 王大人 has sent you to his relative 王小二
     [SYS_ENTER] = function(uid, args)
-        setQuestDesp{uid=uid, '王大人拜托你去帮他的远房亲戚王小二，去比奇省西北城门外357:273找他吧。'}
+        quest.setQuestDesp{uid=uid, '王大人拜托你去帮他的远房亲戚王小二，去比奇省西北城门外357:273找他吧。'}
 
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -40,9 +40,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '王小二_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王小二_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -91,7 +91,7 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
         [[
             local dialog = require('include.dialog')
             return
@@ -107,11 +107,11 @@ setQuestFSMTable(
 
     -- the horse came back from the 半兽洞穴, 黄晶 is the scholar working down there
     quest_heard_story = function(uid, args)
-        setQuestDesp{uid=uid, '丽灵的白马是从半兽洞穴方向回来的，去半兽洞穴1层找学者黄晶打听吧。'}
+        quest.setQuestDesp{uid=uid, '丽灵的白马是从半兽洞穴方向回来的，去半兽洞穴1层找学者黄晶打听吧。'}
 
-        setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王大人_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -128,9 +128,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '王小二_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王小二_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -150,9 +150,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('半兽洞穴1层_D001', '黄晶_1', uid,
+        quest.setupNPCQuestBehavior('半兽洞穴1层_D001', '黄晶_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -190,9 +190,9 @@ setQuestFSMTable(
         ]])
 
         -- 义贤 sells 王小二 his horses and knows which way 丽灵 came home from
-        setupNPCQuestBehavior('比奇县_0', '义贤_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '义贤_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -236,9 +236,9 @@ setQuestFSMTable(
         ]])
 
         -- 阿旭 is the only one who has seen the 道士 and lived
-        setupNPCQuestBehavior('比奇县_0', '阿旭_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '阿旭_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -285,7 +285,7 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
+        quest.setupNPCQuestBehavior('道馆_1', '万事通_1', uid,
         [[
             local dialog = require('include.dialog')
             return
@@ -305,11 +305,11 @@ setQuestFSMTable(
 
     -- talk the 道士 out of 王陵, he only leaves in exchange for your story
     quest_help_scholar = function(uid, args)
-        setQuestDesp{uid=uid, '答应黄晶去劝走王陵里的道士，王陵在半兽洞穴2层225:175。'}
+        quest.setQuestDesp{uid=uid, '答应黄晶去劝走王陵里的道士，王陵在半兽洞穴2层225:175。'}
 
-        setupNPCQuestBehavior('比奇县_0', '阿旭_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '阿旭_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -326,9 +326,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('王陵_DM002', '无理的道士_1', uid,
+        quest.setupNPCQuestBehavior('王陵_DM002', '无理的道士_1', uid,
         [[
-            return getUID(), getQuestName(), api.player.getName
+            return getUID(), quest.getQuestName(), api.player.getName
         ]],
         [[
             local questUID, questName = ...
@@ -390,13 +390,13 @@ setQuestFSMTable(
 
     -- tell 黄晶 the way is clear
     quest_taoist_left = function(uid, args)
-        setQuestDesp{uid=uid, '道士已经答应离开王陵，回半兽洞穴1层告诉黄晶吧。'}
+        quest.setQuestDesp{uid=uid, '道士已经答应离开王陵，回半兽洞穴1层告诉黄晶吧。'}
 
         -- he keeps his word and stops blocking 王陵, but talk to him again and he is already
         -- plotting, this is the first hint of 堕落道士任务
-        setupNPCQuestBehavior('王陵_DM002', '无理的道士_1', uid,
+        quest.setupNPCQuestBehavior('王陵_DM002', '无理的道士_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -413,9 +413,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('半兽洞穴1层_D001', '黄晶_1', uid,
+        quest.setupNPCQuestBehavior('半兽洞穴1层_D001', '黄晶_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -442,11 +442,11 @@ setQuestFSMTable(
 
     -- the 城主 pays up, and hands over the gourd 黄晶 found in 王陵
     quest_scholar_thanks = function(uid, args)
-        setQuestDesp{uid=uid, '黄晶已经写信给比奇省，去比奇省内城找比奇城城主领辛苦费吧。'}
+        quest.setQuestDesp{uid=uid, '黄晶已经写信给比奇省，去比奇省内城找比奇城城主领辛苦费吧。'}
 
-        setupNPCQuestBehavior('半兽洞穴1层_D001', '黄晶_1', uid,
+        quest.setupNPCQuestBehavior('半兽洞穴1层_D001', '黄晶_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -463,9 +463,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -498,11 +498,11 @@ setQuestFSMTable(
 
     -- the gourd is what 丽灵's soul is trapped in
     quest_got_bottle = function(uid, args)
-        setQuestDesp{uid=uid, '从比奇城城主那儿得到了王陵里发现的葫芦瓶，拿去给王小二看看吧。'}
+        quest.setQuestDesp{uid=uid, '从比奇城城主那儿得到了王陵里发现的葫芦瓶，拿去给王小二看看吧。'}
 
-        setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -521,9 +521,9 @@ setQuestFSMTable(
 
         -- 阿旭 saw this very gourd on the 道士 that night, showing it to him confirms the two
         -- halves of the story are the same one
-        setupNPCQuestBehavior('比奇县_0', '阿旭_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '阿旭_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -555,9 +555,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '王小二_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王小二_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -613,11 +613,11 @@ setQuestFSMTable(
 
     -- 丽灵 heard everything from inside the gourd, and that is what sets up 堕落道士任务
     quest_liling_awake = function(uid, args)
-        setQuestDesp{uid=uid, '丽灵已经苏醒，去听听她在葫芦瓶里都听到了什么。'}
+        quest.setQuestDesp{uid=uid, '丽灵已经苏醒，去听听她在葫芦瓶里都听到了什么。'}
 
-        setupNPCQuestBehavior('比奇县_0', '王小二_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '王小二_1', uid,
         [[
-            return getQuestName()
+            return quest.getQuestName()
         ]],
         [[
             local questName = ...
@@ -634,9 +634,9 @@ setQuestFSMTable(
             }
         ]])
 
-        setupNPCQuestBehavior('比奇县_0', '丽灵_1', uid,
+        quest.setupNPCQuestBehavior('比奇县_0', '丽灵_1', uid,
         [[
-            return getUID(), getQuestName()
+            return getUID(), quest.getQuestName()
         ]],
         [[
             local questUID, questName = ...
@@ -695,7 +695,7 @@ setQuestFSMTable(
     end,
 })
 
-uidRemoteCall(getNPCharUID('比奇县_0', '王大人_1'), getUID(), getQuestName(), minQuestLevel, prequestName,
+uidRemoteCall(quest.getNPCharUID('比奇县_0', '王大人_1'), getUID(), quest.getQuestName(), minQuestLevel, prequestName,
 [[
     local questUID, questName, minQuestLevel, prequestName = ...
     local questPath = {SYS_EPQST, questName}
