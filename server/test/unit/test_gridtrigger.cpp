@@ -77,7 +77,7 @@ namespace
         TEST = {grids = {}, rects = {}, ran = {}, switched = {}, notices = {}}
 
         local lastKey = 5000
-        function rollKey()
+        function servermap.rollKey()
             lastKey = lastKey + 1
             return lastKey
         end
@@ -153,7 +153,7 @@ namespace
             return true
         end
 
-        function getMapSize()
+        function servermap.getMapSize()
             return 400, 300
         end
 
@@ -185,7 +185,7 @@ namespace
             TEST.zones[id] = nil
         end
 
-        function uidGridMapSwitch(uid, x, y)
+        function servermap.uidGridMapSwitch(uid, x, y)
             table.insert(TEST.switched, uid)
             return true
         end
@@ -246,52 +246,52 @@ namespace
     {
         MapFixture f;
         f.run(R"###(
-            TEST.map   = addGridTrigger(10, 10, TEST.handler('map', false))
-            TEST.quest = addQuestGridTrigger('questA', {{x = 9, y = 10, w = 2, h = 1}}, TEST.handler('questA', false))
-            TEST.uid   = addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('uid7', false))
+            TEST.map   = servermap.addGridTrigger(10, 10, TEST.handler('map', false))
+            TEST.quest = servermap.addQuestGridTrigger('questA', {{x = 9, y = 10, w = 2, h = 1}}, TEST.handler('questA', false))
+            TEST.uid   = servermap.addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('uid7', false))
         )###");
 
-        require(f.check("TEST.same(getGridTriggerIDList(10, 10), {TEST.map, TEST.quest, TEST.uid}) and TEST.same(getGridTriggerIDList(9, 10), {TEST.quest})"), "triggers don't cover their grids in install order");
+        require(f.check("TEST.same(servermap.getGridTriggerIDList(10, 10), {TEST.map, TEST.quest, TEST.uid}) and TEST.same(servermap.getGridTriggerIDList(9, 10), {TEST.quest})"), "triggers don't cover their grids in install order");
 
-        require(f.check("getGridTriggerInfo(TEST.map).type == SYS_EPDEF and getGridTriggerInfo(TEST.map).uid == nil and getGridTriggerInfo(TEST.map).quest == nil"), "trigger of the map script doesn't record its type, or records a player or a quest");
-        require(f.check("getGridTriggerInfo(TEST.quest).type == SYS_EPDEF and getGridTriggerInfo(TEST.quest).uid == nil and getGridTriggerInfo(TEST.quest).quest == 'questA'"), "all-player trigger of a quest doesn't record its quest");
-        require(f.check("getGridTriggerInfo(TEST.uid).type == SYS_EPUID and getGridTriggerInfo(TEST.uid).uid == 7 and getGridTriggerInfo(TEST.uid).quest == 'questA'"), "per-player trigger doesn't record its player and quest");
-        require(f.check("getGridTriggerInfo(12345) == nil"), "a trigger that doesn't exist has info");
+        require(f.check("servermap.getGridTriggerInfo(TEST.map).type == SYS_EPDEF and servermap.getGridTriggerInfo(TEST.map).uid == nil and servermap.getGridTriggerInfo(TEST.map).quest == nil"), "trigger of the map script doesn't record its type, or records a player or a quest");
+        require(f.check("servermap.getGridTriggerInfo(TEST.quest).type == SYS_EPDEF and servermap.getGridTriggerInfo(TEST.quest).uid == nil and servermap.getGridTriggerInfo(TEST.quest).quest == 'questA'"), "all-player trigger of a quest doesn't record its quest");
+        require(f.check("servermap.getGridTriggerInfo(TEST.uid).type == SYS_EPUID and servermap.getGridTriggerInfo(TEST.uid).uid == 7 and servermap.getGridTriggerInfo(TEST.uid).quest == 'questA'"), "per-player trigger doesn't record its player and quest");
+        require(f.check("servermap.getGridTriggerInfo(12345) == nil"), "a trigger that doesn't exist has info");
     }
 
     void testDelete()
     {
         MapFixture f;
         f.run(R"###(
-            TEST.map  = addGridTrigger(10, 10, TEST.handler('map', false))
-            TEST.uid1 = addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('uid7a', false))
-            TEST.uid2 = addUIDGridTrigger(7, 'questA', 11, 10, TEST.handler('uid7b', false))
+            TEST.map  = servermap.addGridTrigger(10, 10, TEST.handler('map', false))
+            TEST.uid1 = servermap.addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('uid7a', false))
+            TEST.uid2 = servermap.addUIDGridTrigger(7, 'questA', 11, 10, TEST.handler('uid7b', false))
 
-            deleteGridTrigger(TEST.map)
-            deleteGridTrigger(TEST.uid1)
-            deleteGridTrigger(TEST.uid1)
-            deleteGridTrigger(12345)
+            servermap.deleteGridTrigger(TEST.map)
+            servermap.deleteGridTrigger(TEST.uid1)
+            servermap.deleteGridTrigger(TEST.uid1)
+            servermap.deleteGridTrigger(12345)
         )###");
 
-        require(f.check("getGridTriggerInfo(TEST.map) == nil and getGridTriggerInfo(TEST.uid1) == nil"), "deleted trigger keeps its record");
-        require(f.check("TEST.same(getGridTriggerIDList(10, 10), {})"), "deleted trigger stays on its grid");
-        require(f.check("getGridTriggerInfo(TEST.uid2) ~= nil and TEST.same(getGridTriggerIDList(11, 10), {TEST.uid2})"), "delete removes another trigger of the same player and quest");
+        require(f.check("servermap.getGridTriggerInfo(TEST.map) == nil and servermap.getGridTriggerInfo(TEST.uid1) == nil"), "deleted trigger keeps its record");
+        require(f.check("TEST.same(servermap.getGridTriggerIDList(10, 10), {})"), "deleted trigger stays on its grid");
+        require(f.check("servermap.getGridTriggerInfo(TEST.uid2) ~= nil and TEST.same(servermap.getGridTriggerIDList(11, 10), {TEST.uid2})"), "delete removes another trigger of the same player and quest");
     }
 
     void testSafeZone()
     {
         MapFixture f;
         f.run(R"###(
-            addSafeZone('map')
-            addSafeZone('grid', 5, 6)
-            addSafeZone('circle', 7, 8, 9)
-            addSafeZone('rect', 1, 2, 3, 4)
-            addSafeZone('shapeGrid', {x = 5, y = 6})
-            addSafeZone('shapeCircle', {x = 7, y = 8, r = 1})
-            addSafeZone('shapeW', {x = 1, y = 2, w = 3})
-            addSafeZone('shapeH', {x = 1, y = 2, h = 4})
-            addSafeZone('shapeWH', {x = 1, y = 2, w = 3, h = 4})
-            addSafeZone('mixed', {{x = 10, y = 20, w = 30, h = 40}, {x = 50, y = 60, r = 5}, {x = 70, y = 80}})
+            servermap.addSafeZone('map')
+            servermap.addSafeZone('grid', 5, 6)
+            servermap.addSafeZone('circle', 7, 8, 9)
+            servermap.addSafeZone('rect', 1, 2, 3, 4)
+            servermap.addSafeZone('shapeGrid', {x = 5, y = 6})
+            servermap.addSafeZone('shapeCircle', {x = 7, y = 8, r = 1})
+            servermap.addSafeZone('shapeW', {x = 1, y = 2, w = 3})
+            servermap.addSafeZone('shapeH', {x = 1, y = 2, h = 4})
+            servermap.addSafeZone('shapeWH', {x = 1, y = 2, w = 3, h = 4})
+            servermap.addSafeZone('mixed', {{x = 10, y = 20, w = 30, h = 40}, {x = 50, y = 60, r = 5}, {x = 70, y = 80}})
         )###");
 
         require(f.check("TEST.zoneIs(1, {{0, 0, 400, 300}}, {})"), "a zone without shapes doesn't cover the whole map");
@@ -307,7 +307,7 @@ namespace
 
         f.run(R"###(
             TEST.zoneCalls = {}
-            updateSafeZone('rect', 3, 4, 5)
+            servermap.updateSafeZone('rect', 3, 4, 5)
         )###");
 
         require(f.check("TEST.same(TEST.zoneCalls, {'update4'}) and TEST.zoneIs(4, {}, {{3, 4, 5}})"), "update doesn't replace the shapes of its zone in place");
@@ -335,19 +335,19 @@ namespace
             "addSafeZone, 'bad', {{x = 1, y = 2}, name = 'x'}",           // non-index key in a list
             "addSafeZone, 'bad', {{x = 1, y = 2}, {x = 3, y = 4, r = 5, w = 6}}", // one bad shape in a list
         }){
-            require(f.check(std::string("not pcall(") + call + ")"), call);
+            require(f.check(std::string("not pcall(servermap.") + call + ")"), call);
         }
 
-        require(f.check("not hasSafeZone('bad') and TEST.same(TEST.zoneCalls, {})"), "a rejected call reaches the map");
+        require(f.check("not servermap.hasSafeZone('bad') and TEST.same(TEST.zoneCalls, {})"), "a rejected call reaches the map");
 
         f.run(R"###(
-            deleteSafeZone('grid')
-            deleteSafeZone('grid')
-            deleteSafeZone('none')
-            addSafeZone('grid', 7, 8)
+            servermap.deleteSafeZone('grid')
+            servermap.deleteSafeZone('grid')
+            servermap.deleteSafeZone('none')
+            servermap.addSafeZone('grid', 7, 8)
         )###");
 
-        require(f.check("TEST.same(TEST.zoneCalls, {'remove2', 'add11'}) and hasSafeZone('grid') and not hasSafeZone('none')"), "delete doesn't drop the name once, or a deleted name can't be added again");
+        require(f.check("TEST.same(TEST.zoneCalls, {'remove2', 'add11'}) and servermap.hasSafeZone('grid') and not servermap.hasSafeZone('none')"), "delete doesn't drop the name once, or a deleted name can't be added again");
     }
 
     void testDoor()
@@ -355,9 +355,9 @@ namespace
         // 困魔咒任务.lua: its per-player trigger lets its own player in, its all-player trigger turns everybody else away
         MapFixture f;
         f.run(R"###(
-            addQuestGridTrigger('困魔咒任务', {{x = 371, y = 366, w = 1, h = 2}}, TEST.handler('door', false))
-            addUIDGridTrigger(7, '困魔咒任务', {{x = 371, y = 366, w = 1, h = 2}}, TEST.handler('uid7', false))
-            addUIDGridTrigger(9, 'otherQuest', 371, 367, TEST.handler('uid9', false))
+            servermap.addQuestGridTrigger('困魔咒任务', {{x = 371, y = 366, w = 1, h = 2}}, TEST.handler('door', false))
+            servermap.addUIDGridTrigger(7, '困魔咒任务', {{x = 371, y = 366, w = 1, h = 2}}, TEST.handler('uid7', false))
+            servermap.addUIDGridTrigger(9, 'otherQuest', 371, 367, TEST.handler('uid9', false))
 
             _RSVD_NAME_runGridTrigger(7, 371, 366)
             TEST.ran7, TEST.ran = TEST.ran, {}
@@ -379,12 +379,12 @@ namespace
         // per quest, all chosen triggers run in install order, a trigger of the map script always runs
         MapFixture f;
         f.run(R"###(
-            addGridTrigger(10, 10, TEST.handler('map', false))
-            addQuestGridTrigger('questA', 10, 10, TEST.handler('A', false))
-            addQuestGridTrigger('questB', 10, 10, TEST.handler('B', false))
-            addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('7A', false))
-            addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('7A2', false))
-            addUIDGridTrigger(8, 'questB', 10, 10, TEST.handler('8B', false))
+            servermap.addGridTrigger(10, 10, TEST.handler('map', false))
+            servermap.addQuestGridTrigger('questA', 10, 10, TEST.handler('A', false))
+            servermap.addQuestGridTrigger('questB', 10, 10, TEST.handler('B', false))
+            servermap.addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('7A', false))
+            servermap.addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('7A2', false))
+            servermap.addUIDGridTrigger(8, 'questB', 10, 10, TEST.handler('8B', false))
 
             _RSVD_NAME_runGridTrigger(7, 10, 10)
             TEST.ran7, TEST.ran = TEST.ran, {}
@@ -405,20 +405,20 @@ namespace
         // the first handler deletes the second trigger and adds one, the dispatch runs neither
         MapFixture f;
         f.run(R"###(
-            addQuestGridTrigger('questA', 10, 10, function(uid, x, y)
+            servermap.addQuestGridTrigger('questA', 10, 10, function(uid, x, y)
                 table.insert(TEST.ran, 'first')
-                deleteGridTrigger(TEST.deleted)
-                TEST.added = addQuestGridTrigger('questC', 10, 10, TEST.handler('added', false))
+                servermap.deleteGridTrigger(TEST.deleted)
+                TEST.added = servermap.addQuestGridTrigger('questC', 10, 10, TEST.handler('added', false))
             end)
 
-            TEST.deleted = addQuestGridTrigger('questB', 10, 10, TEST.handler('deleted', false))
-            addQuestGridTrigger('questD', 10, 10, TEST.handler('last', false))
+            TEST.deleted = servermap.addQuestGridTrigger('questB', 10, 10, TEST.handler('deleted', false))
+            servermap.addQuestGridTrigger('questD', 10, 10, TEST.handler('last', false))
 
             _RSVD_NAME_runGridTrigger(7, 10, 10)
         )###");
 
         require(f.check("TEST.same(TEST.ran, {'first', 'last'})"), "the dispatch runs a trigger deleted or added by an earlier handler, or misses one it chose");
-        require(f.check("getGridTriggerInfo(TEST.added) ~= nil and TEST.same(getGridTriggerIDList(10, 10), {1, 3, TEST.added})"), "the trigger added by a handler isn't installed");
+        require(f.check("servermap.getGridTriggerInfo(TEST.added) ~= nil and TEST.same(servermap.getGridTriggerIDList(10, 10), {1, 3, TEST.added})"), "the trigger added by a handler isn't installed");
     }
 
     void testRetire()
@@ -426,12 +426,12 @@ namespace
         // only a per-player handler returning exactly true retires its trigger, no result sends the player on
         MapFixture f;
         f.run(R"###(
-            TEST.keepFalse  = addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('false', false))
-            TEST.keepNil    = addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('nil', nil))
-            TEST.keepOne    = addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('one', 1))
-            TEST.keepString = addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('string', 'true'))
-            TEST.retired    = addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('true', true))
-            TEST.allPlayer  = addQuestGridTrigger('questB', 10, 10, TEST.handler('allPlayer', true))
+            TEST.keepFalse  = servermap.addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('false', false))
+            TEST.keepNil    = servermap.addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('nil', nil))
+            TEST.keepOne    = servermap.addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('one', 1))
+            TEST.keepString = servermap.addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('string', 'true'))
+            TEST.retired    = servermap.addUIDGridTrigger(7, 'questA', 10, 10, TEST.handler('true', true))
+            TEST.allPlayer  = servermap.addQuestGridTrigger('questB', 10, 10, TEST.handler('allPlayer', true))
 
             _RSVD_NAME_runGridTrigger(7, 10, 10)
             TEST.ranFirst, TEST.ran = TEST.ran, {}
@@ -440,9 +440,9 @@ namespace
         )###");
 
         require(f.check("TEST.same(TEST.ranFirst, {'false', 'nil', 'one', 'string', 'true', 'allPlayer'})"), "the dispatch doesn't run every chosen trigger");
-        require(f.check("getGridTriggerInfo(TEST.retired) == nil"), "a per-player trigger returning true isn't retired");
-        require(f.check("(getGridTriggerInfo(TEST.keepFalse) ~= nil) and (getGridTriggerInfo(TEST.keepNil) ~= nil) and (getGridTriggerInfo(TEST.keepOne) ~= nil) and (getGridTriggerInfo(TEST.keepString) ~= nil)"), "a per-player trigger returning something other than true is retired");
-        require(f.check("getGridTriggerInfo(TEST.allPlayer) ~= nil"), "an all-player trigger returning true is retired");
+        require(f.check("servermap.getGridTriggerInfo(TEST.retired) == nil"), "a per-player trigger returning true isn't retired");
+        require(f.check("(servermap.getGridTriggerInfo(TEST.keepFalse) ~= nil) and (servermap.getGridTriggerInfo(TEST.keepNil) ~= nil) and (servermap.getGridTriggerInfo(TEST.keepOne) ~= nil) and (servermap.getGridTriggerInfo(TEST.keepString) ~= nil)"), "a per-player trigger returning something other than true is retired");
+        require(f.check("servermap.getGridTriggerInfo(TEST.allPlayer) ~= nil"), "an all-player trigger returning true is retired");
         require(f.check("TEST.same(TEST.ran, {'false', 'nil', 'one', 'string', 'allPlayer'})"), "the retired trigger still runs");
         require(f.check("TEST.same(TEST.switched, {})"), "a handler returning true sends the player on");
     }
@@ -452,7 +452,7 @@ namespace
         // only another player's per-player trigger on the grid: nothing applies, the grid sends the player on
         MapFixture f;
         f.run(R"###(
-            addUIDGridTrigger(9, 'questA', 10, 10, TEST.handler('uid9', false))
+            servermap.addUIDGridTrigger(9, 'questA', 10, 10, TEST.handler('uid9', false))
             _RSVD_NAME_runGridTrigger(7, 10, 10)
         )###");
 
@@ -469,10 +469,10 @@ namespace
                 table.insert(TEST.logs, string.format(format, ...))
             end
 
-            TEST.raising = addQuestGridTrigger('questA', 10, 10, function(uid, x, y)
+            TEST.raising = servermap.addQuestGridTrigger('questA', 10, 10, function(uid, x, y)
                 error('raised by the trigger')
             end)
-            addQuestGridTrigger('questB', 10, 10, TEST.handler('after', false))
+            servermap.addQuestGridTrigger('questB', 10, 10, TEST.handler('after', false))
 
             _RSVD_NAME_runGridTrigger(7, 10, 10)
 
@@ -485,7 +485,7 @@ namespace
 
         require(f.check("TEST.same(TEST.ran, {'after'})"), "a raising handler stops the triggers after it");
         require(f.check("TEST.logHead and TEST.logged"), "a raising handler isn't logged with its trigger, quest, player, grid and error");
-        require(f.check("getGridTriggerInfo(TEST.raising) ~= nil"), "a raising trigger is deleted");
+        require(f.check("servermap.getGridTriggerInfo(TEST.raising) ~= nil"), "a raising trigger is deleted");
     }
 
     void testNamed()
@@ -499,21 +499,21 @@ namespace
             TEST.otherUID   = _RSVD_NAME_setUIDGridTrigger(8, 'questA', 'door', 5, 7001, 10, 10, TEST.handler('otherUID', false))
         )###");
 
-        require(f.check("(getGridTriggerInfo(TEST.first) == nil) and TEST.same(getGridTriggerIDList(11, 10), {TEST.second})"), "installing a name again doesn't replace the trigger of the name");
-        require(f.check("TEST.same(getGridTriggerIDList(10, 10), {TEST.other, TEST.otherQuest, TEST.otherUID})"), "a name replaces a trigger of another name, quest or player");
-        require(f.check("(getGridTriggerInfo(TEST.second).name == 'door') and (getGridTriggerInfo(TEST.second).version == 2)"), "a named trigger doesn't record its name and version");
+        require(f.check("(servermap.getGridTriggerInfo(TEST.first) == nil) and TEST.same(servermap.getGridTriggerIDList(11, 10), {TEST.second})"), "installing a name again doesn't replace the trigger of the name");
+        require(f.check("TEST.same(servermap.getGridTriggerIDList(10, 10), {TEST.other, TEST.otherQuest, TEST.otherUID})"), "a name replaces a trigger of another name, quest or player");
+        require(f.check("(servermap.getGridTriggerInfo(TEST.second).name == 'door') and (servermap.getGridTriggerInfo(TEST.second).version == 2)"), "a named trigger doesn't record its name and version");
 
         // a delete by name with the version of an old copy leaves the newer one
         f.run("_RSVD_NAME_deleteUIDGridTrigger(7, 'questA', 'door', 1)");
-        require(f.check("getGridTriggerInfo(TEST.second) ~= nil"), "a delete of an old version deletes the newer copy of the name");
+        require(f.check("servermap.getGridTriggerInfo(TEST.second) ~= nil"), "a delete of an old version deletes the newer copy of the name");
 
         f.run("_RSVD_NAME_deleteUIDGridTrigger(7, 'questA', 'door', 2) _RSVD_NAME_deleteUIDGridTrigger(7, 'questA', 'gate')");
-        require(f.check("(getGridTriggerInfo(TEST.second) == nil) and (getGridTriggerInfo(TEST.other) == nil) and TEST.same(getGridTriggerIDList(10, 10), {TEST.otherQuest, TEST.otherUID})"), "a delete by name doesn't delete its trigger, or deletes another one");
+        require(f.check("(servermap.getGridTriggerInfo(TEST.second) == nil) and (servermap.getGridTriggerInfo(TEST.other) == nil) and TEST.same(servermap.getGridTriggerIDList(10, 10), {TEST.otherQuest, TEST.otherUID})"), "a delete by name doesn't delete its trigger, or deletes another one");
         require(f.check("pcall(_RSVD_NAME_deleteUIDGridTrigger, 7, 'questA', 'door', 2)"), "a delete by name of a trigger already deleted raises");
 
         // the name is free again
         f.run("TEST.again = _RSVD_NAME_setUIDGridTrigger(7, 'questA', 'door', 6, 7001, 12, 10, TEST.handler('again', false))");
-        require(f.check("(getGridTriggerInfo(TEST.again).name == 'door') and TEST.same(getGridTriggerIDList(12, 10), {TEST.again})"), "a name deleted can't be installed again");
+        require(f.check("(servermap.getGridTriggerInfo(TEST.again).name == 'door') and TEST.same(servermap.getGridTriggerIDList(12, 10), {TEST.again})"), "a name deleted can't be installed again");
     }
 
     void testRetireNotice()
@@ -527,7 +527,7 @@ namespace
             _RSVD_NAME_runGridTrigger(7, 11, 10)
         )###");
 
-        require(f.check("(getGridTriggerInfo(TEST.saved) == nil) and (getGridTriggerInfo(TEST.copy) == nil)"), "a named trigger returning true isn't retired");
+        require(f.check("(servermap.getGridTriggerInfo(TEST.saved) == nil) and (servermap.getGridTriggerInfo(TEST.copy) == nil)"), "a named trigger returning true isn't retired");
         require(f.check(R"###(
             (#TEST.notices == 1) and (TEST.notices[1].uid == 7001) and (TEST.notices[1].args[1] == 7) and (TEST.notices[1].args[2] == 'door') and (TEST.notices[1].args[3] == 5)
                 and (string.find(TEST.notices[1].args[4], '_RSVD_NAME_retireQuestGridTrigger', 1, true) ~= nil)

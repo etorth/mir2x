@@ -1,9 +1,9 @@
-addSafeZone(SYS_SAFEZONE, 315, 287, 30) -- town point in StartPoint.txt
+servermap.addSafeZone(SYS_SAFEZONE, 315, 287, 30) -- town point in StartPoint.txt
 
-addGuard('禁军卫士', 285, 268, DIR_UPLEFT)
-addGuard('禁军卫士', 275, 278, DIR_UPLEFT)
-addGuard('禁军卫士', 353, 309, DIR_DOWNRIGHT)
-addGuard('禁军卫士', 346, 316, DIR_DOWNRIGHT)
+servermap.addGuard('禁军卫士', 285, 268, DIR_UPLEFT)
+servermap.addGuard('禁军卫士', 275, 278, DIR_UPLEFT)
+servermap.addGuard('禁军卫士', 353, 309, DIR_DOWNRIGHT)
+servermap.addGuard('禁军卫士', 346, 316, DIR_DOWNRIGHT)
 
 local addmon = require('map.addmonster')
 local addMonCo = addmon.monGener( -- 盟重县_74

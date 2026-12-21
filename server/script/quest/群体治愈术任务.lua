@@ -127,7 +127,7 @@ local function stockCave(mapUID, spawnList)
             local x, y, entryList = ...
             for _, entry in ipairs(entryList) do
                 for _ = 1, entry[2] do
-                    addMonster(entry[1], x, y, false)
+                    servermap.addMonster(entry[1], x, y, false)
                 end
             end
         ]])
@@ -243,7 +243,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
         [[
             local name, count, x, y = ...
             for _ = 1, count do
-                addMonster(name, x, y, false)
+                servermap.addMonster(name, x, y, false)
             end
         ]])
     end

@@ -1264,7 +1264,9 @@ namespace
                 onDone(SYS_EXECDONE, load(code)(table.unpack(args, 1, args.n)))
             end
 
-            function addQuestGridTrigger(questName, rectList, handler)
+            -- the map side runs in this quest state, which has no servermap class table
+            servermap = {}
+            function servermap.addQuestGridTrigger(questName, rectList, handler)
                 TEST.gridQuest = questName
                 TEST.gridRect = (rectList[1][1] == 3) and (rectList[1][2] == 4)
                 TEST.gridHandler = type(handler) == 'function'

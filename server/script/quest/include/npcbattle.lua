@@ -58,7 +58,7 @@ function npcbattle.turnHostile(args)
         local monsterList, x, y = ...
         local uidList = {}
         for _, monster in ipairs(monsterList) do
-            table.insert(uidList, addMonster(monster, x, y, false))
+            table.insert(uidList, servermap.addMonster(monster, x, y, false))
         end
         return uidList
     ]])

@@ -2,10 +2,10 @@
 --
 -- same shape as runQuestThread: pause() inside the thread to delay the rest of it, and
 -- closeThread(key) cancels the pause and the thread with it
-function runMapThread(func)
+function servermap.runMapThread(func)
     assertType(func, 'function')
 
-    local key = rollKey()
+    local key = servermap.rollKey()
     runThread(key, func)
     return key
 end
@@ -116,18 +116,18 @@ local function addGridTriggerRecord(record, ...)
 end
 
 -- everyone on this map, installed by the map script
-function addGridTrigger(...)
+function servermap.addGridTrigger(...)
     return addGridTriggerRecord({type = SYS_EPDEF}, ...)
 end
 
 -- everyone on this map, installed by quest questName, see setupMapGridTrigger() in quest.lua
-function addQuestGridTrigger(questName, ...)
+function servermap.addQuestGridTrigger(questName, ...)
     assertType(questName, 'string')
     return addGridTriggerRecord({type = SYS_EPDEF, quest = questName}, ...)
 end
 
 -- one player, installed by quest questName, a quest names its triggers, see _RSVD_NAME_setUIDGridTrigger()
-function addUIDGridTrigger(uid, questName, ...)
+function servermap.addUIDGridTrigger(uid, questName, ...)
     assertType(uid, 'integer')
     assertType(questName, 'string')
     return addGridTriggerRecord({type = SYS_EPUID, uid = uid, quest = questName}, ...)
@@ -142,7 +142,7 @@ function _RSVD_NAME_setUIDGridTrigger(uid, questName, name, version, questUID, .
     assertType(questUID, 'integer', 'nil')
 
     local oldTriggerId = ((_RSVD_NAME_EPUID_namedGridTriggers[uid] or {})[questName] or {})[name]
-    local gridTriggerId = addUIDGridTrigger(uid, questName, ...)
+    local gridTriggerId = servermap.addUIDGridTrigger(uid, questName, ...)
 
     local record = _RSVD_NAME_gridTriggers[gridTriggerId]
     record.name = name
@@ -159,7 +159,7 @@ function _RSVD_NAME_setUIDGridTrigger(uid, questName, name, version, questUID, .
 
     _RSVD_NAME_EPUID_namedGridTriggers[uid][questName][name] = gridTriggerId
     if oldTriggerId then
-        deleteGridTrigger(oldTriggerId)
+        servermap.deleteGridTrigger(oldTriggerId)
     end
     return gridTriggerId
 end
@@ -174,12 +174,12 @@ function _RSVD_NAME_deleteUIDGridTrigger(uid, questName, name, version)
 
     local gridTriggerId = ((_RSVD_NAME_EPUID_namedGridTriggers[uid] or {})[questName] or {})[name]
     if gridTriggerId and ((version == nil) or (_RSVD_NAME_gridTriggers[gridTriggerId].version == version)) then
-        deleteGridTrigger(gridTriggerId)
+        servermap.deleteGridTrigger(gridTriggerId)
     end
 end
 
 -- remove a trigger of any kind, by the id its add function returned
-function deleteGridTrigger(gridTriggerId)
+function servermap.deleteGridTrigger(gridTriggerId)
     assertType(gridTriggerId, 'integer')
     _RSVD_NAME_removeGridTriggerId(gridTriggerId)
 
@@ -205,7 +205,7 @@ function deleteGridTrigger(gridTriggerId)
 end
 
 -- {type, uid, quest, name, version} of a trigger, see the add functions, nil if there is no such trigger
-function getGridTriggerInfo(gridTriggerId)
+function servermap.getGridTriggerInfo(gridTriggerId)
     assertType(gridTriggerId, 'integer')
 
     local record = _RSVD_NAME_gridTriggers[gridTriggerId]
@@ -215,12 +215,12 @@ function getGridTriggerInfo(gridTriggerId)
 end
 
 -- every gridTriggerId covering (x, y), in install order, straight from the C++ side
-function getGridTriggerIDList(x, y)
+function servermap.getGridTriggerIDList(x, y)
     return _RSVD_NAME_getGridTriggerIDList(x, y)
 end
 
-function hasGridTrigger(x, y)
-    return #getGridTriggerIDList(x, y) > 0
+function servermap.hasGridTrigger(x, y)
+    return #servermap.getGridTriggerIDList(x, y) > 0
 end
 
 -- called from ServerMap::dispatchGridSwitch when a player lands on a triggered grid
@@ -235,7 +235,7 @@ end
 --
 -- no trigger applies to the player, i.e. only other players' SYS_EPUID ones are on the grid: it sends the player on as a grid without triggers does
 function _RSVD_NAME_runGridTrigger(uid, x, y)
-    local idList = getGridTriggerIDList(x, y)
+    local idList = servermap.getGridTriggerIDList(x, y)
 
     local uidQuests = {}
     for _, gridTriggerId in ipairs(idList) do
@@ -260,7 +260,7 @@ function _RSVD_NAME_runGridTrigger(uid, x, y)
     end
 
     if #runList == 0 then
-        uidGridMapSwitch(uid, x, y)
+        servermap.uidGridMapSwitch(uid, x, y)
         return
     end
 
@@ -275,11 +275,11 @@ function _RSVD_NAME_runGridTrigger(uid, x, y)
                 end
 
             elseif (record.type == SYS_EPUID) and (result == true) then
-                deleteGridTrigger(gridTriggerId)
+                servermap.deleteGridTrigger(gridTriggerId)
 
                 -- the quest drops a notice whose version isn't its last write of the name, a replace made meanwhile wins
                 if record.version and record.questUID then
-                    runMapThread(function()
+                    servermap.runMapThread(function()
                         uidRemoteCall(record.questUID, uid, record.name, record.version, [[ _RSVD_NAME_retireQuestGridTrigger(...) ]])
                     end)
                 end
@@ -360,7 +360,7 @@ local function parseSafeZoneArgs(argList)
     local shapeList = nil
 
     if argList.n == 0 then
-        local mapW, mapH = getMapSize()
+        local mapW, mapH = servermap.getMapSize()
         shapeList = {{x = 0, y = 0, w = mapW, h = mapH}}
 
     elseif argList.n == 1 then
@@ -407,7 +407,7 @@ end
 -- name -> safeZoneId
 local _RSVD_NAME_safeZones = {}
 
-function addSafeZone(name, ...)
+function servermap.addSafeZone(name, ...)
     assertType(name, 'string')
     if _RSVD_NAME_safeZones[name] then
         fatalPrintf('Safe zone already exists: %s', name)
@@ -415,7 +415,7 @@ function addSafeZone(name, ...)
     _RSVD_NAME_safeZones[name] = _RSVD_NAME_allocateSafeZoneId(parseSafeZoneArgs(table.pack(...)))
 end
 
-function updateSafeZone(name, ...)
+function servermap.updateSafeZone(name, ...)
     assertType(name, 'string')
     local safeZoneId = _RSVD_NAME_safeZones[name]
     if not safeZoneId then
@@ -424,7 +424,7 @@ function updateSafeZone(name, ...)
     assert(_RSVD_NAME_updateSafeZoneId(safeZoneId, parseSafeZoneArgs(table.pack(...))), 'safe zone lost in map: ' .. name)
 end
 
-function deleteSafeZone(name)
+function servermap.deleteSafeZone(name)
     assertType(name, 'string')
     local safeZoneId = _RSVD_NAME_safeZones[name]
     if safeZoneId then
@@ -433,7 +433,7 @@ function deleteSafeZone(name)
     end
 end
 
-function hasSafeZone(name)
+function servermap.hasSafeZone(name)
     assertType(name, 'string')
     return _RSVD_NAME_safeZones[name] ~= nil
 end

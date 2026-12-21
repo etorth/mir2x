@@ -133,7 +133,7 @@ function getNPCharUID(mapName, npcName)
     local npcUID = uidRemoteCall(mapUID, npcName,
     [[
         local npcName = ...
-        return getNPCharUID(npcName)
+        return servermap.getNPCharUID(npcName)
     ]])
 
     assertType(npcUID, 'integer', 'nil')
@@ -1423,7 +1423,7 @@ function setupInstanceNPCBehavior(mapUID, npcName, uid, arg1, arg2)
     local npcUID = uidRemoteCall(mapUID, npcName,
     [[
         local npcName = ...
-        return getNPCharUID(npcName)
+        return servermap.getNPCharUID(npcName)
     ]])
 
     assertType(npcUID, 'integer', 'nil')
@@ -1563,7 +1563,7 @@ end
 -- installs it; installed again by its name it replaces the trigger, on another map it moves there
 --
 -- the grid stops sending the player through on its own, the installed code decides, it calls
--- uidGridMapSwitch(uid, x, y) to send the player on to wherever the grid leads
+-- servermap.uidGridMapSwitch(uid, x, y) to send the player on to wherever the grid leads
 -- returning exactly true retires the trigger, it's gone from the world and from the context
 --
 --     setupMapUIDGridTrigger{uid = uid, name = 'door', map = '半兽洞穴2层_D002', x = 225, y = 175,
@@ -1574,7 +1574,7 @@ end
 --         local questName = ...
 --         return function(uid, x, y)
 --             if server.player.hasItem(uid, '不死牌', 1) then
---                 uidGridMapSwitch(uid, x, y)
+--                 servermap.uidGridMapSwitch(uid, x, y)
 --                 return false
 --             end
 --             server.player.postString(uid, '不知道为什么，门被反锁了，无法进入……')
@@ -1690,7 +1690,7 @@ function setupMapGridTrigger(mapName, ...)
     args[args.n + 1] =
     [[
         local questName, rectList, code = ...
-        return addQuestGridTrigger(questName, rectList, load(code)(select(4, ...)))
+        return servermap.addQuestGridTrigger(questName, rectList, load(code)(select(4, ...)))
     ]]
 
     return assertType(uidRemoteCall(mapUID, getQuestName(), rectList, config.code, table.unpack(args, 1, args.n + 1)), 'integer')
@@ -1702,7 +1702,7 @@ function clearMapGridTrigger(mapName, triggerId)
 
     local mapUID = quest.loadBaseMap(mapName)
     if mapUID then
-        uidRemoteCall(mapUID, triggerId, [[ deleteGridTrigger(...) ]])
+        uidRemoteCall(mapUID, triggerId, [[ servermap.deleteGridTrigger(...) ]])
     end
 end
 

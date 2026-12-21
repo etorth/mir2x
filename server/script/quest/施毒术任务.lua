@@ -79,7 +79,7 @@ local function enterTrial(uid)
         local spawnList, x, y = ...
         for _, entry in ipairs(spawnList) do
             for _ = 1, entry[2] do
-                addMonster(entry[1], x, y, false)
+                servermap.addMonster(entry[1], x, y, false)
             end
         end
     ]])

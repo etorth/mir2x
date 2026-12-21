@@ -83,7 +83,7 @@ local function stockMap(mapUID, spawnList)
             local x, y, entryList = ...
             for _, entry in ipairs(entryList) do
                 for _ = 1, entry[2] do
-                    addMonster(entry[1], x, y, false)
+                    servermap.addMonster(entry[1], x, y, false)
                 end
             end
         ]])
@@ -151,8 +151,8 @@ local function enterTrial(uid)
         {
             [SYS_LABEL] = '考场',
             [SYS_ENTER] = function(uid, value)
-                local firstLeft = uidRemoteCall(firstUID, [=[ return getMonsterCount() ]=])
-                local secondLeft = uidRemoteCall(npchar.getMapUID(), [=[ return getMonsterCount() ]=])
+                local firstLeft = uidRemoteCall(firstUID, [=[ return servermap.getMonsterCount() ]=])
+                local secondLeft = uidRemoteCall(npchar.getMapUID(), [=[ return servermap.getMonsterCount() ]=])
 
                 -- @mugong_firewind_test_fail
                 if (firstLeft < firstTotal) or (secondLeft < secondTotal) then

@@ -67,7 +67,7 @@ local function enterTrial(uid)
         local spawnList, x, y = ...
         for _, entry in ipairs(spawnList) do
             for _ = 1, entry[2] do
-                addMonster(entry[1], x, y, false)
+                servermap.addMonster(entry[1], x, y, false)
             end
         end
     ]])
@@ -109,7 +109,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     end
 
     -- checkmonmap 02_006 2
-    if uidRemoteCall(mapUID, [[ return getMonsterCount() ]]) < 2 then
+    if uidRemoteCall(mapUID, [[ return servermap.getMonsterCount() ]]) < 2 then
         return
     end
 
@@ -123,7 +123,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
         local spawnList, x, y = ...
         for _, entry in ipairs(spawnList) do
             for _ = 1, entry[2] do
-                addMonster(entry[1], x, y, false)
+                servermap.addMonster(entry[1], x, y, false)
             end
         end
     ]])

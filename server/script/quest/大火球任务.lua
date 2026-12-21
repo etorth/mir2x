@@ -77,7 +77,7 @@ local function enterTrial(uid)
         local count, x, y = ...
         for _ = 1, count do
             local mondrop = require('quest.include.mondrop')
-            local uid = addMonster('火焰沃玛61', x, y, false)
+            local uid = servermap.addMonster('火焰沃玛61', x, y, false)
 
             -- give all default
             -- makes the monster drop nothing
@@ -101,7 +101,7 @@ local function enterTrial(uid)
         {
             [SYS_LABEL] = '训练场',
             [SYS_ENTER] = function(uid, value)
-                if uidRemoteCall(npchar.getMapUID(), [=[ return getMonsterCount() ]=]) > 0 then
+                if uidRemoteCall(npchar.getMapUID(), [=[ return servermap.getMonsterCount() ]=]) > 0 then
                     dialog.post(uid, questPath, '请将这里所有的怪物都处理了吧！',
                     dialog.link(SYS_EXIT, '结束'))
                     return

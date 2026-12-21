@@ -693,7 +693,7 @@ function getNPCharUID(mapName, npcName)
     local npcUID = uidRemoteCall(mapUID, npcName,
     [[
         local npcName = ...
-        return getNPCharUID(npcName)
+        return servermap.getNPCharUID(npcName)
     ]])
 
     assertType(npcUID, 'integer', 'nil')

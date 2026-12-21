@@ -1,14 +1,14 @@
-addSafeZone(SYS_SAFEZONE, {{x = 459, y = 261, r = 30}, {x = 439, y = 304, r = 30}}) -- town points in StartPoint.txt
+servermap.addSafeZone(SYS_SAFEZONE, {{x = 459, y = 261, r = 30}, {x = 439, y = 304, r = 30}}) -- town points in StartPoint.txt
 
-addGuard('大刀卫士', 426, 283, DIR_DOWNLEFT)
-addGuard('大刀卫士', 413, 272, DIR_DOWNRIGHT)
-addGuard('大刀卫士', 431, 240, DIR_UPLEFT)
-addGuard('大刀卫士', 427, 244, DIR_UPLEFT)
-addGuard('大刀卫士', 462, 241, DIR_UPRIGHT)
-addGuard('大刀卫士', 455, 232, DIR_UPRIGHT)
-addGuard('大刀卫士', 441, 325, DIR_DOWN)
-addGuard('大刀卫士', 451, 316, DIR_DOWNLEFT)
-addGuard('大刀卫士', 427, 320, DIR_DOWNRIGHT)
+servermap.addGuard('大刀卫士', 426, 283, DIR_DOWNLEFT)
+servermap.addGuard('大刀卫士', 413, 272, DIR_DOWNRIGHT)
+servermap.addGuard('大刀卫士', 431, 240, DIR_UPLEFT)
+servermap.addGuard('大刀卫士', 427, 244, DIR_UPLEFT)
+servermap.addGuard('大刀卫士', 462, 241, DIR_UPRIGHT)
+servermap.addGuard('大刀卫士', 455, 232, DIR_UPRIGHT)
+servermap.addGuard('大刀卫士', 441, 325, DIR_DOWN)
+servermap.addGuard('大刀卫士', 451, 316, DIR_DOWNLEFT)
+servermap.addGuard('大刀卫士', 427, 320, DIR_DOWNRIGHT)
 
 local addmon = require('map.addmonster')
 local addMonCo = addmon.monGener( -- 边境城市_01

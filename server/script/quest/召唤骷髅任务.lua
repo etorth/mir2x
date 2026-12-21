@@ -201,7 +201,7 @@ local function setupTalkers(uid, yardUID)
                     [=[
                         local name, count, x, y = ...
                         for _ = 1, count do
-                            addMonster(name, x, y, false)
+                            servermap.addMonster(name, x, y, false)
                         end
                     ]=])
                 end
@@ -356,7 +356,7 @@ local function enterYard(uid)
     end))
 
     -- map 1_013, anywhere on it
-    local x, y = uidRemoteCall(yardUID, [[ return getRandLoc() ]])
+    local x, y = uidRemoteCall(yardUID, [[ return servermap.getRandLoc() ]])
     server.player.spaceMove(uid, yardUID, x, y)
     setQuestState{uid = uid, state = 'quest_in_yard'}
 end
@@ -496,7 +496,7 @@ setQuestFSMTable(
         uidRemoteCall(duelUID, duelX, duelY,
         [[
             local x, y = ...
-            addMonster('变异骷髅', x, y, false)
+            servermap.addMonster('变异骷髅', x, y, false)
         ]])
 
         server.player.spaceMove(uid, duelUID, startX, startY)
@@ -519,7 +519,7 @@ setQuestFSMTable(
 
         local yardUID = getQuestRuntimeVar(uid, 'yardMapUID')
         if yardUID then
-            local x, y = uidRemoteCall(yardUID, [[ return getRandLoc() ]])
+            local x, y = uidRemoteCall(yardUID, [[ return servermap.getRandLoc() ]])
             server.player.spaceMove(uid, yardUID, x, y)
 
             -- it has one thing left to say, and only that

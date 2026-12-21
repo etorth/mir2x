@@ -1,9 +1,9 @@
-addSafeZone(SYS_SAFEZONE, 457, 77, 30) -- town point in StartPoint.txt
+servermap.addSafeZone(SYS_SAFEZONE, 457, 77, 30) -- town point in StartPoint.txt
 
-addGuard('沙漠战士', 451, 54, DIR_DOWNLEFT)
-addGuard('沙漠战士', 457, 60, DIR_DOWNLEFT)
-addGuard('沙漠战士', 462, 48, DIR_UPRIGHT)
-addGuard('沙漠战士', 456, 46, DIR_UPRIGHT)
+servermap.addGuard('沙漠战士', 451, 54, DIR_DOWNLEFT)
+servermap.addGuard('沙漠战士', 457, 60, DIR_DOWNLEFT)
+servermap.addGuard('沙漠战士', 462, 48, DIR_UPRIGHT)
+servermap.addGuard('沙漠战士', 456, 46, DIR_UPRIGHT)
 
 local addmon = require('map.addmonster')
 local addMonCo = addmon.monGener( -- 绿洲_4

@@ -133,7 +133,7 @@ local function stockRoom(mapUID, spawn)
         local x, y, entryList = ...
         for _, entry in ipairs(entryList) do
             for _ = 1, entry[2] do
-                addMonster(entry[1], x, y, false)
+                servermap.addMonster(entry[1], x, y, false)
             end
         end
     ]])
@@ -164,7 +164,7 @@ local function linkRooms(uid, fromUID, toUID, x, y, stone, needLine, clearLine)
         return function(uid, gridX, gridY)
             -- checkmonmap on the room behind you, the ward is not repaired until it is
             -- empty and the next gate will not open on a half-finished one
-            if getMonsterCount() > 0 then
+            if servermap.getMonsterCount() > 0 then
                 server.player.postString(uid, clearLine)
                 return false
             end
@@ -256,7 +256,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
     end
 
     -- checkmonmap 1_019 1
-    if uidRemoteCall(lastUID, [[ return getMonsterCount() ]]) > 0 then
+    if uidRemoteCall(lastUID, [[ return servermap.getMonsterCount() ]]) > 0 then
         server.player.postString(uid, '(这里还没有彻底净化<t wrap="0">···</t>)')
         return
     end

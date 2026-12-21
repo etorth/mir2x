@@ -31,7 +31,7 @@ local function setupSealedRoom(uid, discoverState)
         return function(uid, x, y)
             if server.player.hasItem(uid, '角笛', 1) then
                 server.player.postString(uid, '你举起角笛，封住洞口的魔法应声散开了！')
-                uidGridMapSwitch(uid, x, y)
+                servermap.uidGridMapSwitch(uid, x, y)
                 return false
             end
 

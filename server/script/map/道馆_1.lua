@@ -1,13 +1,13 @@
-addSafeZone(SYS_SAFEZONE, {{x = 423, y = 102, r = 30}, {x = 405, y = 124, r = 30}}) -- town points in StartPoint.txt
+servermap.addSafeZone(SYS_SAFEZONE, {{x = 423, y = 102, r = 30}, {x = 405, y = 124, r = 30}}) -- town points in StartPoint.txt
 
-addGuard('大刀卫士', 371, 160, DIR_DOWNLEFT)
-addGuard('大刀卫士', 375, 164, DIR_DOWNLEFT)
-addGuard('大刀卫士', 368, 112, DIR_UPLEFT)
-addGuard('大刀卫士', 372, 108, DIR_UPLEFT)
-addGuard('大刀卫士', 414, 166, DIR_DOWNRIGHT)
-addGuard('大刀卫士', 417, 163, DIR_DOWNRIGHT)
-addGuard('大刀卫士', 411, 115, DIR_DOWNLEFT)
-addGuard('大刀卫士', 414, 118, DIR_DOWNLEFT)
+servermap.addGuard('大刀卫士', 371, 160, DIR_DOWNLEFT)
+servermap.addGuard('大刀卫士', 375, 164, DIR_DOWNLEFT)
+servermap.addGuard('大刀卫士', 368, 112, DIR_UPLEFT)
+servermap.addGuard('大刀卫士', 372, 108, DIR_UPLEFT)
+servermap.addGuard('大刀卫士', 414, 166, DIR_DOWNRIGHT)
+servermap.addGuard('大刀卫士', 417, 163, DIR_DOWNRIGHT)
+servermap.addGuard('大刀卫士', 411, 115, DIR_DOWNLEFT)
+servermap.addGuard('大刀卫士', 414, 118, DIR_DOWNLEFT)
 
 local addmon = require('map.addmonster')
 local addMonCo = addmon.monGener( -- 道馆_1

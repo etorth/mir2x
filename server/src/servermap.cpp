@@ -85,29 +85,29 @@ static std::vector<std::array<int, 3>> parseCircleList(const sol::table &circleL
 ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
     : ServerObject::LuaThreadRunner(serverMapPtr)
 {
-    createClassTable("servermap", "serverobject");
+    auto classTable = createClassTable("servermap", "serverobject");
 
-    bindFunction("rollKey", [this]() -> uint64_t
+    bindFunction(classTable, "rollKey", [this]() -> uint64_t
     {
         return getServerMap()->m_threadKey++;
     });
 
-    bindFunction("getMapID", [this]() -> int
+    bindFunction(classTable, "getMapID", [this]() -> int
     {
         return to_d(getServerMap()->ID());
     });
 
-    bindFunction("getMapName", [this]() -> std::string
+    bindFunction(classTable, "getMapName", [this]() -> std::string
     {
         return std::string(to_cstr(DBCOM_MAPRECORD(getServerMap()->ID()).name));
     });
 
-    bindFunction("getMapSize", [this]()
+    bindFunction(classTable, "getMapSize", [this]()
     {
         return sol::as_returns(std::vector<size_t>{getServerMap()->mapBin()->w(), getServerMap()->mapBin()->h()});
     });
 
-    bindFunction("getCanThroughGridCount", [this, gridCount = to_d(-1)]() mutable -> int
+    bindFunction(classTable, "getCanThroughGridCount", [this, gridCount = to_d(-1)]() mutable -> int
     {
         if(gridCount >= 0){
             return gridCount;
@@ -124,7 +124,7 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
         return gridCount;
     });
 
-    bindFunction("getRandLoc", [this]()
+    bindFunction(classTable, "getRandLoc", [this]()
     {
         std::array<int, 2> loc;
         while(true){
@@ -140,7 +140,7 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
         return sol::as_returns(loc);
     });
 
-    bindFunction("countGLoc", [this](sol::variadic_args args)
+    bindFunction(classTable, "countGLoc", [this](sol::variadic_args args)
     {
         const std::vector<sol::object> argList(args.begin(), args.end());
         const auto [useFullMap, regionX, regionY, regionW, regionH] = [&argList, this]() -> std::tuple<bool, int, int, int, int>
@@ -199,7 +199,7 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
         return count;
     });
 
-    bindFunction("randGLoc", [this](sol::variadic_args args)
+    bindFunction(classTable, "randGLoc", [this](sol::variadic_args args)
     {
         const std::vector<sol::object> argList(args.begin(), args.end());
         const auto [useFullMap, regionX, regionY, regionW, regionH] = [&argList, this]() -> std::tuple<bool, int, int, int, int>
@@ -273,7 +273,7 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
         }
     });
 
-    bindFunction("getNPCharUID", [this](std::string npcName, sol::this_state s) -> sol::object
+    bindFunction(classTable, "getNPCharUID", [this](std::string npcName, sol::this_state s) -> sol::object
     {
         if(auto p = getServerMap()->m_npcList.find(npcName); (p != getServerMap()->m_npcList.end()) && p->second){
             return luaf::buildLuaObj(sol::state_view(s), static_cast<lua_Integer>(p->second));
@@ -281,7 +281,7 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
         return sol::lua_nil;
     });
 
-    bindFunction("getMonsterCount", [this](sol::variadic_args args) -> int
+    bindFunction(classTable, "getMonsterCount", [this](sol::variadic_args args) -> int
     {
         const std::vector<sol::object> argList(args.begin(), args.end());
         switch(argList.size()){
@@ -316,7 +316,7 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
     //
     // nothing drops: this is a script resetting an arena, not the players killing anything, and
     // the loot would just be litter
-    bindFunction("clearMonster", [this]() -> int
+    bindFunction(classTable, "clearMonster", [this]() -> int
     {
         std::vector<uint64_t> uidList;
         for(int x = 0; static_cast<size_t>(x) < getServerMap()->mapBin()->w(); ++x){
@@ -341,7 +341,7 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
         return to_d(uidList.size());
     });
 
-    bindFunction("addMonster", [this](sol::object monInfo, sol::variadic_args args) -> uint64_t
+    bindFunction(classTable, "addMonster", [this](sol::object monInfo, sol::variadic_args args) -> uint64_t
     {
         const auto fnGetMonsterUID = [](const CharObject *monPtr) -> uint64_t
         {
@@ -427,7 +427,7 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
         return fnGetMonsterUID(nullptr);
     });
 
-    bindFunction("addGuard", [this](sol::object monInfo, int x, int y, int direction) -> uint64_t
+    bindFunction(classTable, "addGuard", [this](sol::object monInfo, int x, int y, int direction) -> uint64_t
     {
         // we don't need uid of added guard
         // this is a function, not a coroutine like addMonster
@@ -503,7 +503,7 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
         getServerMap()->removeSafeZoneId(safeZoneID);
     });
 
-    bindFunction("isSafeGrid", [this](int x, int y) -> bool
+    bindFunction(classTable, "isSafeGrid", [this](int x, int y) -> bool
     {
         return getServerMap()->isSafeGrid(x, y);
     });
@@ -517,14 +517,14 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
         return sol::as_table(std::move(idList));
     });
 
-    bindFunction("hasGridSwitchDest", [this](int x, int y) -> bool
+    bindFunction(classTable, "hasGridSwitchDest", [this](int x, int y) -> bool
     {
         return getServerMap()->mapBin()->validC(x, y) && getServerMap()->getGrid(x, y).mapUID;
     });
 
     // send a player through the destination configured for a grid, this is what the
     // automatic switch would have done
-    bindFunction("uidGridMapSwitch", [this](uint64_t uid, int x, int y) -> bool
+    bindFunction(classTable, "uidGridMapSwitch", [this](uint64_t uid, int x, int y) -> bool
     {
         if(!(uidf::isPlayer(uid) && getServerMap()->mapBin()->validC(x, y) && getServerMap()->getGrid(x, y).mapUID)){
             return false;
@@ -542,7 +542,7 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
     });
 
     // send a player anywhere, for a gate that does not follow switchList
-    bindFunction("uidMapSwitch", [this](uint64_t uid, std::string mapName, int x, int y) -> bool
+    bindFunction(classTable, "uidMapSwitch", [this](uint64_t uid, std::string mapName, int x, int y) -> bool
     {
         const auto mapID = DBCOM_MAPID(mapName.c_str());
         if(!(uidf::isPlayer(uid) && mapID)){

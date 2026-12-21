@@ -1,4 +1,4 @@
-addSafeZone(SYS_SAFEZONE) -- SAFE in Mapinfo.txt
+servermap.addSafeZone(SYS_SAFEZONE) -- SAFE in Mapinfo.txt
 
 function main()
     while true do

@@ -1,3 +1,3 @@
 function main()
-    addMonster('半兽勇士')
+    servermap.addMonster('半兽勇士')
 end

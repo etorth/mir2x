@@ -77,7 +77,7 @@ local function stockMap(mapUID, spawnList)
             local x, y, entryList = ...
             for _, entry in ipairs(entryList) do
                 for _ = 1, entry[2] do
-                    addMonster(entry[1], x, y, false)
+                    servermap.addMonster(entry[1], x, y, false)
                 end
             end
         ]])

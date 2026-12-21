@@ -57,7 +57,7 @@ local function enterTrial(uid)
     [[
         local count, x, y = ...
         for _ = 1, count do
-            addMonster('半兽人', x, y, false)
+            servermap.addMonster('半兽人', x, y, false)
         end
     ]])
 
@@ -78,7 +78,7 @@ local function enterTrial(uid)
         {
             [SYS_LABEL] = '考场',
             [SYS_ENTER] = function(uid, value)
-                if uidRemoteCall(npchar.getMapUID(), [=[ return getMonsterCount() ]=]) > 0 then
+                if uidRemoteCall(npchar.getMapUID(), [=[ return servermap.getMonsterCount() ]=]) > 0 then
                     dialog.post(uid, questPath, '你还没有完全制服半兽人嘛。剩下的时间不多了<t wrap="0">···</t>显示你的威力嘛。',
                     dialog.link(SYS_EXIT, '结束'))
                     return

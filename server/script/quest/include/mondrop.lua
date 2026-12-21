@@ -160,7 +160,7 @@ local function runDrop(playerUID, drop, fromState)
         if #drop.moveTo == 1 then
             local mapUID = quest.loadBaseMap(drop.moveTo[1])
             if mapUID then
-                local x, y = uidRemoteCall(mapUID, [[ return getRandLoc() ]])
+                local x, y = uidRemoteCall(mapUID, [[ return servermap.getRandLoc() ]])
                 server.player.spaceMove(playerUID, drop.moveTo[1], x, y)
             end
         else

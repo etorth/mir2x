@@ -68,7 +68,7 @@ addQuestTrigger(SYS_ON_KILL, function(uid, monsterUID)
         [[
             local x, y = ...
             for _ = 1, 2 do
-                addMonster('半兽人', x, y, false)
+                servermap.addMonster('半兽人', x, y, false)
             end
         ]])
     end
@@ -170,9 +170,9 @@ setQuestFSMTable(
         uidRemoteCall(mapUID, trialX, trialY,
         [[
             local x, y = ...
-            addMonster('半兽战士', x, y, false)
+            servermap.addMonster('半兽战士', x, y, false)
             for _ = 1, 3 do
-                addMonster('半兽人', x, y, false)
+                servermap.addMonster('半兽人', x, y, false)
             end
         ]])
 

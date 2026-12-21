@@ -51,7 +51,7 @@ local function spawnOn(mapUID, name, count)
     [[
         local name, count, x, y = ...
         for _ = 1, count do
-            local monsterUID = addMonster(name, x, y, false)
+            local monsterUID = servermap.addMonster(name, x, y, false)
             -- MonItems/火焰沃玛62.txt drops the book and nothing else
             if name == '火焰沃玛' and monsterUID ~= 0 then
                 require('quest.include.mondrop').setDieDrop(monsterUID,

@@ -143,7 +143,7 @@ local function stockFork(mapUID, fork, filler)
             local name, count, x, y = ...
             local uidList = {}
             for _ = 1, count do
-                table.insert(uidList, addMonster(name, x, y, false))
+                table.insert(uidList, servermap.addMonster(name, x, y, false))
             end
             return uidList
         ]])
@@ -159,7 +159,7 @@ local function stockFork(mapUID, fork, filler)
             local x, y, entryList = ...
             for _, entry in ipairs(entryList) do
                 for _ = 1, entry[2] do
-                    addMonster(entry[1], x, y, false)
+                    servermap.addMonster(entry[1], x, y, false)
                 end
             end
         ]])
@@ -210,7 +210,7 @@ local function restockForks(uid)
     for index, fork in ipairs(forks) do
         local mapUID = forkUID(uid, index)
         if mapUID then
-            uidRemoteCall(mapUID, [[ clearMonster() ]])
+            uidRemoteCall(mapUID, [[ servermap.clearMonster() ]])
             setQuestRuntimeVar(uid, 'forkBlockers' .. index, stockFork(mapUID, fork, fork.refill or fork.filler))
         end
     end

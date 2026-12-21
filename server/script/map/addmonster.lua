@@ -33,14 +33,14 @@ function addmon.monGener(monGenList)
             for j, locInfo in pairs(genList.loc) do
                 locInfo.uidList = {}
                 locInfo.lastUpdateTime = -1000 * locInfo.time -- hack for init
-                locInfo.gridCount = countGLoc(locInfo.x, locInfo.y, locInfo.w, locInfo.h)
+                locInfo.gridCount = servermap.countGLoc(locInfo.x, locInfo.y, locInfo.w, locInfo.h)
 
                 if locInfo.gridCount < 0 or locInfo.gridCount > locInfo.w * locInfo.h then
                     fatalPrintf('invalid grid count: count = %d, x = %d, y = %d, w = %d, h = %d', locInfo.gridCount, locInfo.x, locInfo.y, locInfo.w, locInfo.h)
                 end
 
                 if locInfo.gridCount == 0 then
-                    addLog(LOGTYPE_WARNING, 'region has no valid grid: map = %s, x = %d, y = %d, w = %d, h = %d', getMapName(), locInfo.x, locInfo.y, locInfo.w, locInfo.h)
+                    addLog(LOGTYPE_WARNING, 'region has no valid grid: map = %s, x = %d, y = %d, w = %d, h = %d', servermap.getMapName(), locInfo.x, locInfo.y, locInfo.w, locInfo.h)
                     table.insert(badRectKeyList, j)
                 end
             end
@@ -55,7 +55,7 @@ function addmon.monGener(monGenList)
             end
 
             if locCount == 0 then
-                addLog(LOGTYPE_WARNING, 'skip monster %s on map %s because there is no valid gen location', genList.name, getMapName())
+                addLog(LOGTYPE_WARNING, 'skip monster %s on map %s because there is no valid gen location', genList.name, servermap.getMapName())
                 table.insert(badNameKeyList, i)
             end
         end
@@ -99,9 +99,9 @@ function addmon.monGener(monGenList)
                         -- randGLoc() shall always succeeds
 
                         while tryCount > 0 do
-                            local addX, addY = randGLoc(locInfo.x, locInfo.y, locInfo.w, locInfo.h)
+                            local addX, addY = servermap.randGLoc(locInfo.x, locInfo.y, locInfo.w, locInfo.h)
                             if addX ~= nil and addY ~= nil then
-                                local uid = addMonster(genList.name, addX, addY, true)
+                                local uid = servermap.addMonster(genList.name, addX, addY, true)
 
                                 if uid ~= 0 then
                                     table.insert(locInfo.uidList, uid)
@@ -111,7 +111,7 @@ function addmon.monGener(monGenList)
                                 -- otherwise this falls into dead loop with option: --disable-monster-spawn
                                 tryCount = tryCount - 1
                             else
-                                addLog(LOGTYPE_WARNING, 'randGLoc() failed: map = %s, x = %d, y = %d, w = %d, h = %d', getMapName(), locInfo.x, locInfo.y, locInfo.w, locInfo.h)
+                                addLog(LOGTYPE_WARNING, 'randGLoc() failed: map = %s, x = %d, y = %d, w = %d, h = %d', servermap.getMapName(), locInfo.x, locInfo.y, locInfo.w, locInfo.h)
                             end
                         end
                         locInfo.lastUpdateTime = currTime

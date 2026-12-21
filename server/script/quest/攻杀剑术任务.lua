@@ -69,7 +69,7 @@ local function enterTrial(uid)
         [[
             local monster, count, x, y = ...
             for _ = 1, count do
-                addMonster(monster, x, y, false)
+                servermap.addMonster(monster, x, y, false)
             end
         ]])
     end
@@ -90,7 +90,7 @@ local function enterTrial(uid)
             [SYS_LABEL] = '训练场',
             [SYS_ENTER] = function(uid, args)
                 -- no argument means every monster on this map, and this map is the copy
-                if uidRemoteCall(npchar.getMapUID(), [=[ return getMonsterCount() ]=]) > 0 then
+                if uidRemoteCall(npchar.getMapUID(), [=[ return servermap.getMonsterCount() ]=]) > 0 then
                     dialog.post(uid, questPath, '请将里面所有的骷髅都处理掉。',
                     dialog.link(SYS_EXIT, '结束'))
                     return
