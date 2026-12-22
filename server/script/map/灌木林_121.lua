@@ -1,5 +1,5 @@
 local addmon = require('map.addmonster')
-local addMonCo = addmon.monGener( -- 未命名地图_124
+local addMonCo = addmon.monGener( -- 灌木林_121
 {
     {
         name = '夜行鬼09',
