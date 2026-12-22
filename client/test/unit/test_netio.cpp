@@ -22,19 +22,15 @@ namespace
 
 TEST_CASE("Connection refusal reports an error once")
 {
-    // take a free port then release it, nothing may stay bound on it
-    // macOS drops a SYN to a bound but not listening socket without a RST, the connect hangs instead of being refused
     asio::io_context io;
-    asio::ip::tcp::acceptor freePort(io);
-    freePort.open(asio::ip::tcp::v4());
-    freePort.bind({asio::ip::address_v4::loopback(), 0});
-    const auto port = freePort.local_endpoint().port();
-    freePort.close();
+    asio::ip::tcp::acceptor reservedPort(io);
+    reservedPort.open(asio::ip::tcp::v4());
+    reservedPort.bind({asio::ip::address_v4::loopback(), 0});
 
     NetIO net;
     int errors = 0;
     std::error_code error;
-    net.start("127.0.0.1", std::to_string(port),
+    net.start("127.0.0.1", std::to_string(reservedPort.local_endpoint().port()),
             []{ FAIL("Unexpected connection"); },
             [&](std::error_code ec){ ++errors; error = ec; },
             [](uint8_t, const uint8_t *, size_t, uint64_t){ FAIL("Unexpected message"); });

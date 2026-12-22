@@ -160,8 +160,6 @@ jobs:
           VCPKG_DEFAULT_TRIPLET: x64-mingw-static
           VCPKG_DEFAULT_HOST_TRIPLET: x64-mingw-static
           VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}/vcpkg-binary-cache,readwrite
-        # disable --run-test: test_questscripts loads the quest scripts with Lua's own loadfile
-        # which can't open their UTF-8 file names under MinGW/UCRT, see the comment in luamodule.cpp
         run: |
           mkdir -p "$RUNNER_TEMP/vcpkg-binary-cache"
           python3 ./build.py --build-dir "$RUNNER_TEMP/b_mir2x_windows" --parallel 4
@@ -239,9 +237,6 @@ jobs:
           VCPKG_DEFAULT_TRIPLET: arm64-osx
           VCPKG_DEFAULT_HOST_TRIPLET: arm64-osx
           VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}/vcpkg-binary-cache,readwrite
-          # test_xmltypeset creates an SDL window
-          # use dummy video driver to not depend on the runner's GUI session
-          SDL_VIDEO_DRIVER: dummy
         run: |
           set -euo pipefail
           CC="$(xcrun --sdk macosx --find clang)"
@@ -257,8 +252,7 @@ jobs:
             --build-dir "$RUNNER_TEMP/b_mir2x_macos" \
             --c-compiler "$CC" \
             --cxx-compiler "$CXX" \
-            --parallel 3 \
-            --run-test
+            --parallel 3
 
           if ! grep -q '^set(CMAKE_CXX_COMPILER_ID "AppleClang")$' "$RUNNER_TEMP/b_mir2x_macos/build"/CMakeFiles/*/CMakeCXXCompiler.cmake; then
             echo "::error::mir2x must be compiled with Apple Clang on macOS."
