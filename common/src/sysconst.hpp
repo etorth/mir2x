@@ -99,6 +99,10 @@ constexpr int SYS_MAXDROPITEM     = 10;
 constexpr int SYS_MAXTEAMMEMBER   = 100;
 constexpr int SYS_MAXDROPITEMGRID = 81;
 
+constexpr char SYS_DEFMAPNAME[] = "道馆_1";
+constexpr int  SYS_DEFMAPX      = 400;
+constexpr int  SYS_DEFMAPY      = 120;
+
 constexpr int SYS_MINSPEED =  20;
 constexpr int SYS_DEFSPEED = 100;
 constexpr int SYS_MAXSPEED = 500;
@@ -155,7 +159,9 @@ constexpr uint32_t SYS_MONSEFFBASE(int lookID)
 constexpr uint32_t SYS_U32NIL = 0XFFFFFFFF;
 constexpr uint64_t SYS_U64NIL = 0XFFFFFFFFFFFFFFFFULL;
 
-constexpr uint32_t SYS_MAXDBID = 0XFFFFFF00;
+constexpr uint32_t SYS_MAXDBID_GM = 0X000000FF;
+constexpr uint32_t SYS_MAXDBID    = 0X7FFFFF00;
+
 constexpr uint32_t SYS_CHATDBID_SYSTEM = SYS_MAXDBID + 1;
 constexpr uint32_t SYS_CHATDBID_GROUP  = SYS_MAXDBID + 2;
 constexpr uint32_t SYS_CHATDBID_AI     = SYS_MAXDBID + 3;

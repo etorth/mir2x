@@ -331,10 +331,15 @@ void Server::createDBConnection()
         sqlite3_result_int(context, job >= 0 && job <= INT_MAX && jobf::jobValid(to_d(job)));
     });
 
-    g_dbPod->createFunction("SYS_PLY_VIEWR", 0, true, +[](sqlite3_context *context, int, sqlite3_value **)
-    {
-        sqlite3_result_int(context, SYS_PLY_VIEWR);
-    });
+    g_dbPod->createFunction("SYS_PLY_VIEWR" , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_PLY_VIEWR              )); });
+    g_dbPod->createFunction("SYS_MAXDBID"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_MAXDBID                )); });
+    g_dbPod->createFunction("SYS_MAXDBID_GM", 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_MAXDBID_GM             )); });
+    g_dbPod->createFunction("JOB_WARRIOR"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(JOB_WARRIOR                )); });
+    g_dbPod->createFunction("JOB_TAOIST"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(JOB_TAOIST                 )); });
+    g_dbPod->createFunction("JOB_WIZARD"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(JOB_WIZARD                 )); });
+    g_dbPod->createFunction("SYS_DEFMAP"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(DBCOM_MAPID(SYS_DEFMAPNAME))); });
+    g_dbPod->createFunction("SYS_DEFMAPX"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_DEFMAPX                )); });
+    g_dbPod->createFunction("SYS_DEFMAPY"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_DEFMAPY                )); });
 
     g_dbPod->createFunction("checkAuctionCategory", 2, true, +[](sqlite3_context *context, int argCount, sqlite3_value **argList)
     {

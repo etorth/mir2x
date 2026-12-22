@@ -247,7 +247,7 @@ bool uidf::validUID(uint64_t uid)
 
 bool uidf::isGM(uint64_t uid)
 {
-    return (uidf::getUIDType(uid) == UID_PLY) && (uidf::getPlayerDBID(uid) <= 10);
+    return (uidf::getUIDType(uid) == UID_PLY) && (uidf::getPlayerDBID(uid) <= SYS_MAXDBID_GM);
 }
 
 bool uidf::isServiceCore(uint64_t uid)

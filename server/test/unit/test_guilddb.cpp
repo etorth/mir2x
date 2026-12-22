@@ -60,8 +60,13 @@ namespace
             g_dbPod->exec("pragma foreign_keys = on");
 
             // the real schema, with stubs of the functions Server::createDBConnection() registers for it
-            g_dbPod->createFunction("jobValid"     , 1, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
-            g_dbPod->createFunction("SYS_PLY_VIEWR", 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
+            g_dbPod->createFunction("jobValid"      , 1, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
+            g_dbPod->createFunction("SYS_PLY_VIEWR" , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
+            g_dbPod->createFunction("SYS_MAXDBID_GM", 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, to_d(SYS_MAXDBID_GM)); });
+            g_dbPod->createFunction("JOB_TAOIST"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
+            g_dbPod->createFunction("SYS_DEFMAP"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
+            g_dbPod->createFunction("SYS_DEFMAPX"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 0); });
+            g_dbPod->createFunction("SYS_DEFMAPY"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 0); });
 
             constexpr static unsigned char sqlCmd[]
             {

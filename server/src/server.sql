@@ -31,6 +31,10 @@ create table tbl_char(
     foreign key (fld_account) references tbl_account(fld_account) on delete cascade
 ) strict;
 
+insert into tbl_char(fld_dbid, fld_account, fld_name, fld_gender, fld_job, fld_map, fld_mapx, fld_mapy)
+values
+    (SYS_MAXDBID_GM(), 'admin', 'GameManager', 1, JOB_TAOIST(), SYS_DEFMAP(), SYS_DEFMAPX(), SYS_DEFMAPY());
+
 create table tbl_charvarlist(
     fld_dbid           integer not null,
     fld_var            text    not null,

@@ -90,6 +90,11 @@ namespace
         {
             sqlite3_result_int(context, SYS_PLY_VIEWR);
         });
+        g_dbPod->createFunction("SYS_MAXDBID_GM", 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, to_d(SYS_MAXDBID_GM)); });
+        g_dbPod->createFunction("JOB_TAOIST"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, to_d(JOB_TAOIST    )); });
+        g_dbPod->createFunction("SYS_DEFMAP"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
+        g_dbPod->createFunction("SYS_DEFMAPX"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 0); });
+        g_dbPod->createFunction("SYS_DEFMAPY"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 0); });
 
         static constexpr unsigned char schema[]
         {
@@ -101,11 +106,11 @@ namespace
 
         g_dbPod->exec(R"###( insert into tbl_account(fld_account, fld_password) )###"
                       R"###( values                                             )###"
-                      R"###(     ('offline', 'test')                            )###");
+                      R"###(     ('online', 'test'), ('offline', 'test')        )###");
 
         for(const auto &[dbid, account]: std::initializer_list<std::pair<int, const char *>>
         {
-            {1, "admin"},
+            {1, "online"},
             {2, "offline"},
         }){
             g_dbPod->exec(R"###( insert into tbl_char(fld_dbid, fld_account, fld_name, fld_gender, fld_job, fld_map, fld_mapx, fld_mapy, fld_gold) )###"
