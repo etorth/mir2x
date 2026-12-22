@@ -20,7 +20,7 @@ Build the project using the supported out-of-tree configuration:
 
 Test executables are excluded from the normal build. Append `--run-test` to the
 `build.py` command above to build all test executables and run the CMake `check`
-target, which invokes CTest.
+target, which invokes CTest. `--parallel=N` also runs CTest with N parallel jobs.
 
 Rerun all cases, or select one suite:
 

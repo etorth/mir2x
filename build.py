@@ -173,7 +173,7 @@ def parse_args():
     parser.add_argument(
         "--parallel",
         type=positive_int,
-        help="Number of parallel jobs for vcpkg port builds and mir2x target builds.",
+        help="Number of parallel jobs for vcpkg port builds, mir2x target builds and the ctest run of --run-test.",
     )
     parser.add_argument(
         "--ccache",
@@ -531,7 +531,11 @@ def main():
         if args.no_install:
             log("Warning: --run-test with --no-install; tests that need installed resources (e.g. client/res) may fail")
         log("Building and running tests (check target)")
-        run([*build_base_args, "--target", "check"], env=configure_env)
+        test_env = configure_env.copy()
+        if args.parallel:
+            # ctest in the check target reads it, the build jobs above don't apply to ctest
+            test_env["CTEST_PARALLEL_LEVEL"] = str(args.parallel)
+        run([*build_base_args, "--target", "check"], env=test_env)
 
 
 if __name__ == "__main__":
