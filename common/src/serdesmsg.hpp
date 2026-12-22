@@ -58,11 +58,11 @@ struct SDObserverNetPackage
 struct SDInitQuest
 {
     uint32_t questID = 0;
-    std::string fullScriptName {};
+    std::string scriptName {};
 
     template<typename Archive> void serialize(Archive & ar)
     {
-        ar(questID, fullScriptName);
+        ar(questID, scriptName);
     }
 };
 
@@ -123,7 +123,9 @@ struct SDInitNPChar
 {
     uint16_t lookID = 0;
     std::string npcName {};
-    std::string fullScriptName {};
+
+    std::string scriptName {};
+    std::string scriptCode {}; // runs when scriptName is empty, from servermap.addNPChar()
 
     uint64_t mapUID = 0;
 
@@ -136,7 +138,7 @@ struct SDInitNPChar
 
     template<typename Archive> void serialize(Archive & ar)
     {
-        ar(lookID, npcName, fullScriptName, mapUID, x, y, strictLoc, gfxDir);
+        ar(lookID, npcName, scriptName, scriptCode, mapUID, x, y, strictLoc, gfxDir);
     }
 };
 

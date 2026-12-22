@@ -129,7 +129,7 @@ Quest::LuaThreadRunner::LuaThreadRunner(Quest *quest)
 
 Quest::Quest(const SDInitQuest &initQuest)
     : ServerObject(uidf::getQuestUID(initQuest.questID))
-    , m_scriptName(initQuest.fullScriptName)
+    , m_scriptName(initQuest.scriptName)
 {
     dbCreateQuestTable(getQuestDBName());
 }

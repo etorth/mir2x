@@ -42,6 +42,7 @@ class NPChar final: public CharObject
     private:
         const std::string m_npcName;
         const std::string m_initScriptName;
+        const std::string m_initScriptCode;
 
     private:
         std::set<uint32_t> m_npcSell;

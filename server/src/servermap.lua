@@ -10,6 +10,48 @@ function servermap.runMapThread(func)
     return key
 end
 
+-- spawn an NPC on this map at runtime, as an NPC script file of script/npc does at map start:
+--
+--     local npcUID = servermap.addNPChar{name='署箭_1', look=48, x=22, y=11, dir=0, code=[[ ... ]]}
+--
+-- name is his key on this map, getNPCharUID(name) finds him, players see it up to the first '_'
+-- a name already on the map raises. code runs in his own lua VM, as the script file would, and
+-- can require() the npc includes; without code he starts with no behavior, for the caller to
+-- install, i.e. by quest.setupInstanceNPCBehavior()
+--
+-- returns his uid, nil if he can't be spawned: no ground at (x, y) with strictLoc, NPC spawn
+-- disabled, or the map closing. there is no removal, he stays till the map closes
+function servermap.addNPChar(args)
+    assertType(args, 'table')
+    assertType(args.name, 'string')
+    assertType(args.look, 'integer')
+    assertType(args.x, 'integer')
+    assertType(args.y, 'integer')
+    assertType(args.dir, 'integer', 'nil')
+    assertType(args.strictLoc, 'boolean', 'nil')
+    assertType(args.code, 'string', 'nil')
+
+    assert(args.name ~= '', 'NPC name is empty')
+    assert(args.look >= 0 and args.look < 65536, 'NPC look out of range')
+
+    local dir = argDefault(args.dir, 0)
+    assert(dir >= 0 and dir < 8, 'NPC dir out of range')
+
+    -- a syntax error raises here, in the caller, not in the NPC actor
+    if args.code then
+        local _, err = load(args.code, args.name, 't')
+        if err then
+            fatalPrintf('Invalid code of NPC %s: %s', args.name, err)
+        end
+    end
+
+    local uid, err = _RSVD_NAME_callFuncCoop('addNPChar', args.name, args.look, args.x, args.y, dir, argDefault(args.strictLoc, false), args.code or '')
+    if err then
+        fatalPrintf('Failed to add NPC %s: %s', args.name, err)
+    end
+    return uid
+end
+
 -- grid triggers
 --
 -- a grid listed in the map record's switchList normally sends a player straight to the

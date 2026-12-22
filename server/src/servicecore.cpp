@@ -192,7 +192,7 @@ corof::awaitable<> ServiceCore::onActivate()
             if(auto questPtr = new Quest(SDInitQuest
             {
                 .questID = questID++,
-                .fullScriptName = scriptPath + "/" + fileName,
+                .scriptName = scriptPath + "/" + fileName,
             })){
                 questPtr->activate();
             }

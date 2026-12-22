@@ -190,6 +190,23 @@ namespace
             return true
         end
 
+        -- the addNPChar coop: TEST.npcCalls logs every spawn request, a taken name is a script bug, x < 0 can't be spawned
+        TEST.npcs, TEST.npcCalls = {}, {}
+        local lastNPCUID = 9000
+
+        _G['_RSVD_NAME_addNPChar' .. SYS_COOP] = function(name, look, x, y, dir, strictLoc, code, onDone)
+            table.insert(TEST.npcCalls, {name = name, look = look, x = x, y = y, dir = dir, strictLoc = strictLoc, code = code})
+            if TEST.npcs[name] then
+                onDone(nil, 'taken')
+            elseif x < 0 then
+                onDone()
+            else
+                lastNPCUID = lastNPCUID + 1
+                TEST.npcs[name] = lastNPCUID
+                onDone(lastNPCUID)
+            end
+        end
+
         -- a handler that records its name when it runs
         function TEST.handler(name, result)
             return function(uid, x, y)
@@ -348,6 +365,39 @@ namespace
         )###");
 
         require(f.check("TEST.same(TEST.zoneCalls, {'remove2', 'add11'}) and servermap.hasSafeZone('grid') and not servermap.hasSafeZone('none')"), "delete doesn't drop the name once, or a deleted name can't be added again");
+    }
+
+    void testAddNPChar()
+    {
+        MapFixture f;
+        f.run(R"###(
+            TEST.plain = servermap.addNPChar{name = '署箭_1', look = 48, x = 22, y = 11}
+            TEST.full  = servermap.addNPChar{name = '署箭_2', look = 48, x = 23, y = 11, dir = 3, strictLoc = true, code = 'local x = 1'}
+            TEST.none  = servermap.addNPChar{name = '署箭_3', look = 48, x = -1, y = 11}
+        )###");
+
+        require(f.check("TEST.plain == 9001 and TEST.full == 9002 and TEST.none == nil"), "the spawned uid doesn't come back, or a failed spawn doesn't give nil");
+        require(f.check(R"###(
+            (TEST.npcCalls[1].dir == 0) and (TEST.npcCalls[1].strictLoc == false) and (TEST.npcCalls[1].code == '')
+                and (TEST.npcCalls[2].dir == 3) and (TEST.npcCalls[2].strictLoc == true) and (TEST.npcCalls[2].code == 'local x = 1')
+        )###"), "dir, strictLoc and code don't default to 0, false and no code, or given ones don't reach the map");
+
+        require(f.check("not pcall(servermap.addNPChar, {name = '署箭_1', look = 48, x = 22, y = 11})"), "a taken name doesn't raise");
+
+        f.run("TEST.npcCalls = {}");
+        for(const char *call:
+        {
+            "{look = 48, x = 1, y = 1}",                                 // no name
+            "{name = '', look = 48, x = 1, y = 1}",                      // empty name
+            "{name = 'a', x = 1, y = 1}",                                // no look
+            "{name = 'a', look = 65536, x = 1, y = 1}",                  // look out of range
+            "{name = 'a', look = 48, y = 1}",                            // no x
+            "{name = 'a', look = 48, x = 1, y = 1, dir = 8}",            // dir out of range
+            "{name = 'a', look = 48, x = 1, y = 1, code = 'local ='}",   // syntax error
+        }){
+            require(f.check(std::string("not pcall(servermap.addNPChar, ") + call + ")"), call);
+        }
+        require(f.check("#TEST.npcCalls == 0"), "a rejected call reaches the map");
     }
 
     void testDoor()
@@ -650,4 +700,9 @@ TEST_CASE_METHOD(ServerTestEnvironment, "Retire Notice", "[unit][gridtrigger]")
 TEST_CASE_METHOD(ServerTestEnvironment, "Safe Zone", "[unit][gridtrigger][safezone]")
 {
     testSafeZone();
+}
+
+TEST_CASE_METHOD(ServerTestEnvironment, "Add NPC", "[unit][gridtrigger][addnpchar]")
+{
+    testAddNPChar();
 }

@@ -281,6 +281,82 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
         return sol::lua_nil;
     });
 
+    // servermap.addNPChar() of servermap.lua checks the arguments
+    // gives the uid, nothing if the NPC can't be spawned, or nil and an error for a script bug
+    bindCoop("_RSVD_NAME_addNPChar", [thisptr = this](this auto, LuaCoopResumer onDone, std::string npcName, int lookID, int x, int y, int gfxDir, bool strictLoc, std::string scriptCode) -> corof::awaitable<>
+    {
+        const auto mapPtr = thisptr->getServerMap();
+        if(mapPtr->m_npcList.contains(npcName)){
+            onDone(sol::lua_nil, std::string("NPC name is taken on this map"));
+            co_return;
+        }
+
+        if(mapPtr->m_closing){
+            onDone();
+            co_return;
+        }
+
+        const SDInitNPChar sdINPC
+        {
+            .lookID = check_cast<uint16_t>(lookID),
+            .npcName = npcName,
+            .scriptCode = std::move(scriptCode),
+
+            .mapUID = mapPtr->UID(),
+            .x = x,
+            .y = y,
+
+            .strictLoc = strictLoc,
+            .gfxDir = gfxDir,
+        };
+
+        if(!uidf::peerIndex(mapPtr->UID())){
+            if(const auto npcPtr = mapPtr->m_addCO->addCO(sdINPC)){
+                mapPtr->m_npcList.emplace(npcName, npcPtr->UID());
+                onDone(npcPtr->UID());
+            }
+            else{
+                onDone();
+            }
+            co_return;
+        }
+
+        // NPCs need the database and live on the master server, see loadNPChar()
+        // the name is taken before the wait so another call can't take it meanwhile, getNPCharUID() skips the 0
+        mapPtr->m_npcList.emplace(npcName, 0);
+
+        bool closed = false;
+        onDone.pushOnClose([&closed](){ closed = true; });
+
+        const auto mpk = co_await mapPtr->m_actorPod->send(uidf::getServiceCoreUID(), {AM_ADDCO, cerealf::serialize<SDInitCharObject>(sdINPC)});
+        if(!closed){
+            onDone.popOnClose();
+        }
+
+        auto npcUID = (mpk.type() == AM_UID) ? mpk.template conv<AMUID>().uid : 0;
+        if(npcUID && mapPtr->m_closing){
+            // the map started closing during the wait and may have sent its NPCs off already
+            co_await mapPtr->m_actorPod->send(npcUID, AM_FORCEOFF);
+            npcUID = 0;
+        }
+
+        if(npcUID){
+            mapPtr->m_npcList[npcName] = npcUID;
+        }
+        else{
+            mapPtr->m_npcList.erase(npcName);
+        }
+
+        if(!closed){
+            if(npcUID){
+                onDone(npcUID);
+            }
+            else{
+                onDone();
+            }
+        }
+    });
+
     bindFunction(classTable, "getMonsterCount", [this](sol::variadic_args args) -> int
     {
         const std::vector<sol::object> argList(args.begin(), args.end());
@@ -1775,7 +1851,7 @@ corof::awaitable<> ServerMap::loadNPChar()
         if(std::regex_match(fileName.begin(), fileName.end(), result, regExpr)){
             SDInitNPChar sdINPC
             {
-                .fullScriptName = scriptPath + "/" + fileName,
+                .scriptName = scriptPath + "/" + fileName,
                 .mapUID = UID(),
             };
 

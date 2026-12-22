@@ -395,15 +395,25 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
     };
     pfrCheck(execRawString(to_rawcstr(luaScript)));
 
-    pfrCheck(execFile(getNPChar()->m_initScriptName.c_str(), scriptfs::readFile(getNPChar()->m_initScriptName.c_str())));
-    pfrCheck(execRawString(R"###(
-        -- sanity check
-        -- print warning message for NPCs that have not script installed
+    if(getNPChar()->m_initScriptName.empty()){
+        // spawned by servermap.addNPChar(), no script file
+        // without code the spawner installs the behavior, e.g. by quest.setupInstanceNPCBehavior(), no warning for that
+        if(!getNPChar()->m_initScriptCode.empty()){
+            const auto chunkName = str_printf("servermap.addNPChar:%s.%s", to_cstr(DBCOM_MAPRECORD(getNPChar()->mapID()).name), getNPChar()->getNPCName().c_str());
+            pfrCheck(execFile(chunkName.c_str(), getNPChar()->m_initScriptCode));
+        }
+    }
+    else{
+        pfrCheck(execFile(getNPChar()->m_initScriptName.c_str(), scriptfs::readFile(getNPChar()->m_initScriptName.c_str())));
+        pfrCheck(execRawString(R"###(
+            -- sanity check
+            -- print warning message for NPCs that have not script installed
 
-        if not npchar.hasEventHandler() then
-            addLog(LOGTYPE_WARNING, 'No event handler installed: %s', npchar.getNPCFullName())
-        end
-    )###"));
+            if not npchar.hasEventHandler() then
+                addLog(LOGTYPE_WARNING, 'No event handler installed: %s', npchar.getNPCFullName())
+            end
+        )###"));
+    }
 }
 
 NPChar::NPChar(const SDInitNPChar &sdINPC)
@@ -417,7 +427,8 @@ NPChar::NPChar(const SDInitNPChar &sdINPC)
           sdINPC.gfxDir + DIR_BEGIN, // NPC gfx dir, may not be the 8-dir, but should be in DIR_BEGIN + [0, 8)
       }
     , m_npcName(sdINPC.npcName)
-    , m_initScriptName(sdINPC.fullScriptName)
+    , m_initScriptName(sdINPC.scriptName)
+    , m_initScriptCode(sdINPC.scriptCode)
 {}
 
 uint64_t NPChar::rollXMLSeqID(uint64_t uid)

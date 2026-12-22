@@ -167,6 +167,21 @@ return monsterUID
 `altName` only changes the name shown, drops and `monster=` go by the record
 name. See `quest_kill_taoist` of `堕落道士任务.lua`.
 
+## NPCs spawned at runtime
+
+`servermap.addNPChar{}` spawns an NPC, as a file of `script/npc` does at map
+start, and returns his uid, nil if he can't be spawned. The name is his key on
+the map, `getNPCharUID()` and `quest.setupInstanceNPCBehavior()` find him by it;
+a name already on the map raises. `code` runs in his own Lua VM, as the script
+file would; without it he has no behavior till the quest installs one:
+
+```lua
+-- in a remote call to the map copy
+local npcUID = servermap.addNPChar{name='署箭_1', look=48, x=22, y=11, dir=0, strictLoc=false}
+```
+
+There is no removal, he stays till the map closes: spawn into a map copy.
+
 ## Values that don't survive a restart
 
 Map copy uids and thread keys start over after a restart. Keep them with
