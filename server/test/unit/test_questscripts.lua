@@ -507,6 +507,37 @@ do
 end
 
 do
+    local f = fixture('脚本调试工具人')
+    f:enter('SYS_ENTER')
+    f.handlers['物品展示商人'].npc_done_test(11)
+    assert(f.state == 'SYS_DONE')
+
+    local env = f.env
+    env.load = function(code) return load(code, nil, 't', env) end
+    env.getMapUID = function() return 42 end
+    env.loadBaseMap = env.getMapUID
+    env.getQuestScriptHash = function() return 'test' end
+    env.dbGetQuestField = function() return {SYS_QSTFSM = {f.state}} end
+    env._RSVD_NAME_criticalSection = function() end
+    assert(loadfile(root .. '/server/src/quest.lua', 't', env))()
+    assert(loadfile(root .. '/server/src/servermap.lua', 't', env))()
+
+    local hits = 0
+    env._RSVD_NAME_allocateGridTriggerId = function(rects)
+        assert(f.remoteUID == 42 and rects[1].x == 400 and rects[1].y == 121)
+        return 1
+    end
+    env._RSVD_NAME_getGridTriggerIDList = function() return {1} end
+    env.api.player.postString = function(uid, fmt, ...)
+        assert(uid == 11 and string.format(fmt, ...):find('400:121', 1, true))
+        hits = hits + 1
+    end
+    f.registration.npc_test_map_trigger(11)
+    env._RSVD_NAME_runGridTrigger(11, 400, 121)
+    assert(hits == 1 and f.state == 'SYS_DONE')
+end
+
+do
     local env = setmetatable({
         SYS_ON_BEGIN = 0, SYS_ON_END = 0, SYS_DONE = 'done', SYS_QSTFSM = 'main',
         getUID = function() return 11 end,

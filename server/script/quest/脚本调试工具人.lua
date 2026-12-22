@@ -139,10 +139,13 @@ uidRemoteCall(quest.getNPCharUID('道馆_1', '物品展示商人'), getUID(), qu
             },
             dialog.link(SYS_EXIT, '退出'))
 
-            uidRemoteCall(questUID, uid,
+            -- The grid test belongs to this map
+            -- not to the possibly completed script test.
+
+            uidRemoteCall(questUID, uid, npchar.getMapUID(),
             [=[
-                local playerUID = ...
-                quest.setupMapUIDGridTrigger{uid = playerUID, name = 'mapTriggerTest', map = '道馆_1', x = 400, y = 121,
+                local playerUID, mapUID = ...
+                quest.setupInstanceUIDGridTrigger{uid = playerUID, name = 'mapTriggerTest', mapUID = mapUID, x = 400, y = 121,
                 argstr = [==[
                     return quest.getQuestName()
                 ]==],
