@@ -83,6 +83,9 @@ class ActorPod final
     private:
         uint32_t m_channID = 0;
 
+    private:
+        bool m_attached = false;
+
     public:
         explicit ActorPod(ServerObject *);
 

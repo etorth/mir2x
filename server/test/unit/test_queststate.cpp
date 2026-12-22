@@ -469,10 +469,9 @@ namespace
     struct QuestFixture
     {
         TestServerObject so;
+        ActorPod pod{&so}; // never attached to an actor pool, this test doesn't have one
 
-        // the pod is never attached to an actor pool, and ~ActorPod() detaches from g_actorPool, which this test doesn't have
-        // so the pod is left alive on purpose
-        ServerLuaCoroutineRunner runner{new ActorPod(&so)};
+        ServerLuaCoroutineRunner runner{&pod};
 
         // driver threads stand for remote calls from players or NPCs, each one gets a fresh key
         uint64_t driverKey = 300;

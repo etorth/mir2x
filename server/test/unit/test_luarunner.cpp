@@ -119,10 +119,9 @@ namespace
     struct RunnerFixture
     {
         TestServerObject so;
+        ActorPod pod{&so}; // never attached to an actor pool, this test doesn't have one
 
-        // the pod is never attached to an actor pool, and ~ActorPod() detaches from g_actorPool, which this test doesn't have
-        // so the pod is left alive on purpose
-        ManualTimerRunner runner{new ActorPod(&so)};
+        ManualTimerRunner runner{&pod};
 
         RunnerFixture()
         {

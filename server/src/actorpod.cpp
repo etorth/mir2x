@@ -55,6 +55,11 @@ ActorPod::~ActorPod()
     // we can't check it here...
     // in ActorPod it shouldn't be aware who is calling itself
 
+    // a pod never attached has nothing to detach, unit tests use pods without an actor pool
+    if(!m_attached){
+        return;
+    }
+
     try{
         g_actorPool->detach(this, nullptr);
     }
@@ -192,6 +197,7 @@ std::optional<uint64_t> ActorPod::doPost(const std::pair<uint64_t, uint64_t> &ad
 void ActorPod::attach()
 {
     g_actorPool->attach(this);
+    m_attached = true;
 }
 
 void ActorPod::detach(std::function<void()> fnAtExit) const
