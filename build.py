@@ -45,6 +45,12 @@ MSYSTEM_TRIPLETS = {
 }
 MSYSTEM_32BIT = {"MINGW32", "CLANG32"}
 
+SANITIZER_CMAKE_OPTIONS = {
+    "address": "MIR2X_ENABLE_ASAN",
+    "thread": "MIR2X_ENABLE_TSAN",
+    "undefined": "MIR2X_ENABLE_USAN",
+}
+
 
 def run(args, *, env=None):
     subprocess.run(args, check=True, env=env)
@@ -158,6 +164,11 @@ def parse_args():
         "--build-type",
         default="Release",
         help="CMAKE_BUILD_TYPE.",
+    )
+    parser.add_argument(
+        "--sanitizer",
+        choices=SANITIZER_CMAKE_OPTIONS,
+        help="Enable one sanitizer for Debug builds. If omitted, disable all sanitizers.",
     )
     parser.add_argument(
         "--parallel",
@@ -425,6 +436,7 @@ def main():
     if args.parallel:
         configure_env["VCPKG_MAX_CONCURRENCY"] = str(args.parallel)
         log(f"Using parallel jobs: {args.parallel}")
+    log(f"Using sanitizer: {args.sanitizer or 'none'}")
     log(f"Using ccache: {'enabled' if args.ccache else 'disabled'}")
     if args.verbose:
         log("Using verbose output")
@@ -450,6 +462,9 @@ def main():
         f"-DMIR2X_USE_CCACHE={'ON' if args.ccache else 'OFF'}",
         f"-DMIR2X_ASSETS_VERSION={MIR2X_ASSETS_VERSION}",
     ])
+    for sanitizer, cmake_option in SANITIZER_CMAKE_OPTIONS.items():
+        enabled = "ON" if args.sanitizer == sanitizer else "OFF"
+        cmake_configure_args.append(f"-D{cmake_option}={enabled}")
     if vcpkg_host_triplet:
         cmake_configure_args.append(f"-DVCPKG_HOST_TRIPLET={vcpkg_host_triplet}")
     if use_chainload_toolchain:
