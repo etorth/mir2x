@@ -163,12 +163,40 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         return "占领沙巴克行会的名字";
     });
 
-    bindFunction(classTable, "addMonster", [this](std::string monsterName)
+    bindCoop("_RSVD_NAME_addMonster", [thisptr = this](this auto, LuaCoopResumer onDone, std::string monsterName, int x, int y, std::string altName) -> corof::awaitable<>
     {
         const auto monsterID = DBCOM_MONSTERID(monsterName.c_str());
+        fflassert(monsterID, monsterName);
 
-        fflassert(monsterID);
-        getNPChar()->postAddMonster(monsterID).resume();
+        bool closed = false;
+        onDone.pushOnClose([&closed](){ closed = true; });
+
+        const auto monsterUID = co_await thisptr->getNPChar()->postAddMonster(monsterID, x, y, std::move(altName));
+        if(closed){
+            co_return;
+        }
+
+        onDone.popOnClose();
+        if(monsterUID){
+            onDone(monsterUID);
+        }
+        else{
+            onDone();
+        }
+    });
+
+    bindFunction(classTable, "setHidden", [this](bool hidden)
+    {
+        // a quest NPC on a base map is shared by all players, it only hides in an instance copy
+        if(hidden && uidf::isBaseMap(getNPChar()->mapUID())){
+            throw fflpanic("NPC {} can not hide on base map", to_cstr(getNPChar()->getNPCName()));
+        }
+        getNPChar()->setHidden(hidden);
+    });
+
+    bindFunction(classTable, "isHidden", [this]() -> bool
+    {
+        return getNPChar()->hidden();
     });
 
     bindFunction(classTable, "dbSetGKey", [this](std::string key, sol::object obj)
@@ -524,26 +552,27 @@ void NPChar::postXMLLayout(uint64_t uid, std::string path, std::string xmlString
     }));
 }
 
-corof::awaitable<> NPChar::postAddMonster(uint32_t monsterID)
+corof::awaitable<uint64_t> NPChar::postAddMonster(uint32_t monsterID, int x, int y, std::string altName)
 {
     SDInitCharObject sdICO = SDInitMonster
     {
         .monsterID = monsterID,
         .mapUID = mapUID(),
-        .x = X(),
-        .y = Y() + 1,
+        .x = x,
+        .y = y,
         .strictLoc = false,
         .direction = DIR_BEGIN,
+        .altName = std::move(altName),
     };
 
     switch(const auto rmpk = co_await m_actorPod->send(uidf::getPeerCoreUID(uidf::peerIndex(mapUID())), {AM_ADDCO, cerealf::serialize(sdICO)}); rmpk.type()){
         case AM_UID:
             {
-                break;
+                co_return rmpk.conv<AMUID>().uid;
             }
         default:
             {
-                break;
+                co_return 0;
             }
     }
 }
@@ -551,9 +580,9 @@ corof::awaitable<> NPChar::postAddMonster(uint32_t monsterID)
 corof::awaitable<> NPChar::onActorMsg(const ActorMsgPack &mpk)
 {
     switch(mpk.type()){
-        case AM_QUERYNPCNAME:
+        case AM_QUERYCONAME:
             {
-                return on_AM_QUERYNPCNAME(mpk);
+                return on_AM_QUERYCONAME(mpk);
             }
         case AM_FORCEOFF:
             {

@@ -10,9 +10,9 @@ local function harness(name)
     env._G = env
     -- class tables of the lua runners, every one resolves to env, which mocks all objects
     for _, c in ipairs({'serverobject', 'charobject', 'battleobject', 'player', 'npchar', 'quest', 'servermap', 'serverluaobject'}) do env[c] = setmetatable({}, {__index = env}) end
-    for _, key in ipairs({'SYS_ENTER', 'SYS_DONE', 'SYS_EXIT', 'SYS_LUANIL', 'SYS_CHECKACTIVE', 'SYS_EPUID', 'SYS_EPQST', 'SYS_LABEL', 'SYS_HIDE', 'SYS_ON_APPEAR', 'SYS_ON_OFFLINE', 'SYS_ON_KILL'}) do env[key] = key end
+    for _, key in ipairs({'SYS_ENTER', 'SYS_DONE', 'SYS_EXIT', 'SYS_LUANIL', 'SYS_CHECKACTIVE', 'SYS_EPUID', 'SYS_EPQST', 'SYS_LABEL', 'SYS_HIDE', 'SYS_ON_APPEAR', 'SYS_ON_ONLINE', 'SYS_ON_OFFLINE', 'SYS_ON_DIE', 'SYS_ON_KILL'}) do env[key] = key end
     env.SYS_QSTFSM = 'main'
-    local h = {env=env, name=name, fsms={}, state={}, handlers={}, behavior={}, inventory={}, flags={}, qflags={}, descriptions={}, gold=0, level=30, job='战士', drops={}}
+    local h = {env=env, name=name, fsms={}, state={}, handlers={}, behavior={}, inventory={}, flags={}, qflags={}, descriptions={}, gold=0, level=30, job='战士', drops={}, runtime={}, triggers={}}
     local context
     local function code(text, ...)
         return assert(load(text, 'embedded:' .. name, 't', env))(...)
@@ -64,7 +64,12 @@ local function harness(name)
     env.setupMapGridTrigger = function() end
     env.setupInstanceUIDGridTrigger = function() end
     env.addTrigger = function() end
-    env.addQuestTrigger = function() end
+    env.addQuestTrigger = function(k, f) h.triggers[k] = f end
+    env.getQuestRuntimeVar = function(_, k) return h.runtime[k] end
+    env.setQuestRuntimeVar = function(_, k, v) h.runtime[k] = v end
+    env.loadInstanceMap = function() return 'copy' end
+    env.closeInstanceMap = function(...) h.closed = table.pack(...) end
+    env.setupInstanceNPCBehavior = function(mapUID, npc, uid, argstr, text) env.setupNPCQuestBehavior(mapUID, npc, uid, argstr, text) end
     env.clearNPCQuestBehavior = function() end
     env.isNightTime = function() return h.night end
     env.runEventHandler = function(uid, _, key) h.current[key](uid) end
@@ -93,7 +98,8 @@ local function harness(name)
         return true
     end
     p.removeUpToItem=function(_,item,n) local taken=math.min(h.inventory[item] or 0,n); h.inventory[item]=(h.inventory[item] or 0)-taken; return taken end
-    p.spaceMove=function(_,...) h.move=table.pack(...) end
+    p.spaceMove=function(_,...) h.move=table.pack(...); return true end
+    p.postString=function(_,text) h.posted=text end
     env.api.quest.setState=function(_,a) return env.setQuestState(a) end
     env.api.quest.getState=function(_,a) return h.state[a.fsm or 'main'] end
     assert(loadfile(root..name..'.lua', 't', env))()
@@ -315,6 +321,52 @@ h.enter('quest_return_token')
 h.inventory['不死牌']=1
 h.click('比奇城城主_1','npc_hand_token')
 check(h.gold==20000 and h.inventory['白虎剑']==1 and h.inventory['战神油']==2,'fallen final rewards')
+-- the NPC that becomes the monster: talk on the base map, into a copy, he hides and his monster takes his name
+local function transformHarness(name)
+    local h=harness(name)
+    h.playerMap=nil
+    h.env.uidf={isBaseMap=function(m) return m~='copy' end}
+    h.env.getMapUID=function() return h.playerMap end
+    h.env.getMap=function() return h.playerMap end
+    h.env.dbcom={getMapName=function(m) return m end}
+    h.env.getNPCharUID=function(a,b) return b and (a..'/'..b) or ('copy/'..a) end
+    h.env.addMonster=function(arg) h.spawned=arg; return 9001 end
+    h.env.setHidden=function(hidden) h.hidden=hidden end
+    return h
+end
+
+h=transformHarness('堕落道士任务'); h.enter('quest_final_fight'); h.playerMap=h.env.lairMap
+h.click('署箭_1','SYS_ENTER',nil,h.env.lairMap)
+check(not linked(h,'npc_break_seal'),'no charm, no way into the lair')
+h.inventory['毁灭护身符']=1
+h.click('署箭_1','SYS_ENTER',nil,h.env.lairMap)
+check(linked(h,'npc_break_seal'),'the charm breaks the seal')
+h.click('署箭_1','npc_break_seal',nil,h.env.lairMap)
+check(h.state.main=='quest_in_lair' and h.move[1]=='copy' and h.move[2]==1 and h.move[3]==1,'into the copy, on the same spot')
+h.click('署箭_1','npc_transform',nil,'copy')
+check(h.state.main=='quest_kill_taoist' and h.hidden==true,'he hides in the copy')
+check(h.spawned[1]=='尸王' and h.spawned.altName=='署箭' and h.spawned.x==1 and h.spawned.y==1,'his monster takes his place and name')
+check(h.drops[#h.drops].uid==9001 and h.drops[#h.drops].monster==nil and h.drops[#h.drops].setState=='quest_return_token','only that spawn drops the token')
+h.triggers.SYS_ON_DIE(1)
+check(h.state.main=='quest_final_fight' and h.closed[1]=='copy' and h.closed[2]==h.env.lairMap and h.runtime.lairMapUID==nil,'a lost fight closes the copy and goes back')
+h.click('署箭_1','npc_break_seal',nil,h.env.lairMap); h.click('署箭_1','npc_transform',nil,'copy'); h.closed=nil
+h.env.setQuestState{uid=1, from='quest_kill_taoist', state='quest_return_token'}
+check(h.state.main=='quest_return_token' and h.closed[1]=='copy','the death of his monster takes the player out of the copy')
+h=transformHarness('堕落道士任务'); h.enter('quest_kill_taoist')
+check(h.spawned==nil and #h.drops==0,'a replay after restart has no copy to fight in')
+h=transformHarness('堕落道士任务'); h.enter('quest_final_fight'); h.playerMap='比奇县_0'; h.inventory['毁灭护身符']=1
+h.click('署箭_1','npc_break_seal',nil,h.env.lairMap)
+check(h.state.main=='quest_final_fight' and h.move==nil,'only from the lair itself')
+
+h=transformHarness('沃玛教主任务'); h.enter('quest_fight_priest'); h.playerMap=h.env.priestMap
+h.click('牛老道_1','npc_challenge',nil,h.env.priestMap)
+check(h.state.main=='quest_in_hall' and h.move[1]=='copy','the challenge goes into the copy')
+h.click('牛老道_1','npc_transform',nil,'copy')
+check(h.state.main=='quest_kill_priest' and h.hidden==true and h.spawned[1]=='沃玛勇士' and h.spawned.altName=='牛老道','牛老道 turns in the copy')
+check(h.drops[#h.drops].uid==9001 and h.drops[#h.drops].setState=='quest_smash_orb','only that spawn drops the orb')
+h.env.setQuestState{uid=1, from='quest_kill_priest', state='quest_smash_orb'}
+check(h.closed[1]=='copy' and h.closed[2]==h.env.priestMap,'the death of his monster takes the player out of the copy')
+
 h=harness('堕落道士任务'); h.enter('quest_collect_bones')
 check(h.drops[1].counterMode.threshold==3 and h.drops[2].counterMode.threshold==3,'separate deterministic bone counters')
 check(h.drops[1].counterMode.completed==5 and h.drops[2].counterMode.completed==5,'source bone completion counter5')

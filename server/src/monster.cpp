@@ -539,6 +539,10 @@ corof::awaitable<> Monster::onActorMsg(const ActorMsgPack &rstMPK)
             {
                 return on_AM_QUERYCORECORD(rstMPK);
             }
+        case AM_QUERYCONAME:
+            {
+                return on_AM_QUERYCONAME(rstMPK);
+            }
         case AM_BADACTORPOD:
             {
                 return on_AM_BADACTORPOD(rstMPK);
@@ -587,6 +591,7 @@ void Monster::reportCO(uint64_t toUID)
     AMCORecord amCOR;
     std::memset(&amCOR, 0, sizeof(amCOR));
 
+    amCOR.flags = actionFlags();
     amCOR.UID = UID();
     amCOR.mapUID = mapUID();
     amCOR.action = makeActionStand();

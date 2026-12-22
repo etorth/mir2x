@@ -139,6 +139,9 @@ class ServerMap final: public ServerObject
         std::unordered_map<std::string, uint64_t> m_npcList;
 
     private:
+        std::unordered_set<uint64_t> m_hiddenCOList;
+
+    private:
         uint64_t m_groundSeq = 1; // allocates groundSeq for each firewall and each ground item drop batch
         std::vector<MapGrid> m_gridList;
 
@@ -483,6 +486,7 @@ class ServerMap final: public ServerObject
         corof::awaitable<> on_AM_TRYMOVE             (const ActorMsgPack &);
         corof::awaitable<> on_AM_TRYLEAVE            (const ActorMsgPack &);
         corof::awaitable<> on_AM_FIXGRIDMISMATCH     (const ActorMsgPack &);
+        corof::awaitable<> on_AM_COHIDDEN            (const ActorMsgPack &);
         corof::awaitable<> on_AM_PATHFIND            (const ActorMsgPack &);
         corof::awaitable<> on_AM_OBSERVERNETPACKAGE  (const ActorMsgPack &);
         corof::awaitable<> on_AM_BADACTORPOD         (const ActorMsgPack &);

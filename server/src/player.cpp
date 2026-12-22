@@ -1032,7 +1032,7 @@ corof::awaitable<> Player::operateNet(uint8_t nType, const uint8_t *pData, size_
         _support_cm(CM_QUERYBASEMAPUID           );
         _support_cm(CM_QUERYGOLD                 );
         _support_cm(CM_QUERYPLAYERNAME           );
-        _support_cm(CM_QUERYNPCNAME              );
+        _support_cm(CM_QUERYCONAME               );
         _support_cm(CM_QUERYPLAYERWLDESP         );
         _support_cm(CM_QUERYCHATPEERLIST         );
         _support_cm(CM_QUERYCHATMESSAGE          );
@@ -1146,7 +1146,7 @@ void Player::reportStand()
             }
 
             const auto &cmA = m_cmActionQueue.front();
-            return str_printf("handling %s (%d, %d) -> (%d, %d), direction %d, interrupt %d, %zu queued", actionName(cmA.action), cmA.action.x, cmA.action.y, cmA.action.aimX, cmA.action.aimY, cmA.action.direction, to_d(cmA.interrupt), m_cmActionQueue.size());
+            return str_printf("handling %s (%d, %d) -> (%d, %d), direction %d, interrupt %d, %zu queued", actionName(cmA.action), cmA.action.x, cmA.action.y, cmA.action.aimX, cmA.action.aimY, cmA.action.direction, to_d(cmA.flags & ACTF_INTERRUPT), m_cmActionQueue.size());
         }();
 
         const auto lastHop = [now, this]() -> std::string
@@ -1222,7 +1222,7 @@ void Player::traceRefusedMove(int dstX, int dstY, bool interrupt, const char *re
     g_server->addLog(LOGTYPE_WARNING, "Player %llu move (%d, %d) -> (%d, %d) refused by %s%s", to_llu(UID()), X(), Y(), dstX, dstY, refuser, gridList.empty() ? ", nothing on its grids in the player's list" : gridList.c_str());
 }
 
-void Player::reportAction(uint64_t uid, uint64_t actionMapUID, const ActionNode &action, uint64_t masterUID, bool interrupt)
+void Player::reportAction(uint64_t uid, uint64_t actionMapUID, const ActionNode &action, uint64_t masterUID, uint8_t flags)
 {
     fflassert(uid);
 
@@ -1232,7 +1232,7 @@ void Player::reportAction(uint64_t uid, uint64_t actionMapUID, const ActionNode 
     // player can forward CO's action that not on same map
     // this is used for CO map switch, client use it to remove left neighbors
 
-    smA.interrupt = interrupt;
+    smA.flags = flags;
     smA.pbc = m_pullbackCount;
     smA.UID = uid;
     smA.masterUID = masterUID;
@@ -1739,7 +1739,7 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
         // dropped silently, refusing it sends one more pullback, which can arrive after the client moved on
         if(cmA.pbc != m_pullbackCount){
             if(g_serverArgParser->sharedConfig().tracePlayerPullback){
-                g_server->addLog(LOGTYPE_INFO, "Player %llu drops %s (%d, %d) -> (%d, %d), interrupt %d, sent before pullback %llu", to_llu(UID()), actionName(cmA.action), cmA.action.x, cmA.action.y, cmA.action.aimX, cmA.action.aimY, to_d(cmA.interrupt), to_llu(m_pullbackCount));
+                g_server->addLog(LOGTYPE_INFO, "Player %llu drops %s (%d, %d) -> (%d, %d), interrupt %d, sent before pullback %llu", to_llu(UID()), actionName(cmA.action), cmA.action.x, cmA.action.y, cmA.action.aimX, cmA.action.aimY, to_d(cmA.flags & ACTF_INTERRUPT), to_llu(m_pullbackCount));
             }
             return false;
         }
@@ -1764,7 +1764,7 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
     // an interrupt is followed by a turn walk of one grid, or a stand, spell or spin kick where it stopped
     // anything else is a client bug or a cheat, refused before the player is moved
 
-    if(cmA.interrupt){
+    if(cmA.flags & ACTF_INTERRUPT){
         switch(cmA.action.type){
             case ACTION_MOVE:
                 {
@@ -1797,13 +1797,13 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
     const auto lastHopSg = stdf::guard([&cmA, &lastHop, this]() noexcept
     {
         // a turn walk refused or dropped is charged the whole hop again, and the hop can't be interrupted again
-        if(cmA.interrupt && cmA.action.type == ACTION_MOVE && lastHop.has_value() && m_lastHop == lastHop){
+        if((cmA.flags & ACTF_INTERRUPT) && cmA.action.type == ACTION_MOVE && lastHop.has_value() && m_lastHop == lastHop){
             m_nextMoveTime = std::max<uint64_t>(m_nextMoveTime, lastHop.value().startTime + lastHop.value().time);
             m_lastHop.reset();
         }
     });
 
-    if(cmA.interrupt){
+    if(cmA.flags & ACTF_INTERRUPT){
         const auto reachTime = lastHopReachTime(cmA.action.x, cmA.action.y);
         if(!reachTime.has_value()){
             reportStand();
@@ -1910,7 +1910,7 @@ corof::awaitable<> Player::onCMActionStand(CMAction stCMA)
 
                     // others see the turn, the client already shows it
                     // interrupt: stopped its last hop here, onCMAction() took this grid already
-                    dispatchAction(makeActionStand(), stCMA.interrupt);
+                    dispatchAction(makeActionStand(), stCMA.flags & ACTF_INTERRUPT);
                     break;
                 }
             case 1:
@@ -1975,7 +1975,7 @@ corof::awaitable<> Player::onCMActionMove(CMAction stCMA)
     // the server is still at the hop end, moves from there straight to the walk's end
     // refused, onCMAction() charges the whole hop again
 
-    if(stCMA.interrupt){
+    if(stCMA.flags & ACTF_INTERRUPT){
         if(!m_lastHop.has_value() || m_lastHop.value().mapUID != mapUID() || m_lastHop.value().endX != X() || m_lastHop.value().endY != Y()){
             reportStand();
         }
@@ -2244,7 +2244,7 @@ corof::awaitable<> Player::onCMActionAttack(CMAction stCMA)
 corof::awaitable<> Player::onCMActionSpinKick(CMAction cmA)
 {
     fflassert(cmA.action.type == ACTION_SPINKICK);
-    dispatchAction(cmA.action, cmA.interrupt);
+    dispatchAction(cmA.action, cmA.flags & ACTF_INTERRUPT);
     return {};
 }
 
@@ -2265,7 +2265,7 @@ corof::awaitable<> Player::onCMActionSpell(CMAction cmA)
         m_direction = cmA.action.direction;
     }
 
-    dispatchAction(cmA.action, cmA.interrupt);
+    dispatchAction(cmA.action, cmA.flags & ACTF_INTERRUPT);
     const auto node = getCombatNode(m_sdItemStorage.wear, m_sdLearnedMagicList, job(), level());
 
     switch(magicID){

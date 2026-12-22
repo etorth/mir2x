@@ -113,6 +113,31 @@ class CharObject: public ServerObject
             return 0;
         }
 
+    private:
+        bool m_hidden = false;
+
+    public:
+        bool hidden() const
+        {
+            return m_hidden;
+        }
+
+    protected:
+        // visual only, players can't see a hidden CO
+        // it keeps running as usual, otherwise a hidden CO doesn't send its actions and net packages to observers
+        void setHidden(bool);
+
+    protected:
+        virtual bool hasAltName() const
+        {
+            return false;
+        }
+
+        uint8_t actionFlags(bool interrupt = false) const
+        {
+            return (interrupt ? ACTF_INTERRUPT : 0) | (hasAltName() ? ACTF_ALTNAME : 0);
+        }
+
     protected:
         virtual void dispatchAction(          const ActionNode &, bool = false); // interrupt: a player stopped its last hop short at the action's x/y
         virtual void dispatchAction(uint64_t, const ActionNode &);

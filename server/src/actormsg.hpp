@@ -97,7 +97,7 @@ enum ActorMsgPackType: int
     AM_QUERYCORECORD,
     AM_QUERYCOCOUNT,
     AM_QUERYPLAYERNAME,
-    AM_QUERYNPCNAME,
+    AM_QUERYCONAME,
     AM_QUERYPLAYERWLDESP,
     AM_COCOUNT,
     AM_PEERCONFIG,
@@ -115,6 +115,7 @@ enum ActorMsgPackType: int
     AM_NOTIFYDEAD,
     AM_OFFLINE,
     AM_CODISAPPEAR,
+    AM_COHIDDEN,
     AM_PICKUP,
     AM_PICKUPITEMLIST,
     AM_REMOVEGROUNDITEM,
@@ -261,7 +262,7 @@ inline const char *mpkName(int type)
         _add_mpk_type_case(AM_QUERYCORECORD)
         _add_mpk_type_case(AM_QUERYCOCOUNT)
         _add_mpk_type_case(AM_QUERYPLAYERNAME)
-        _add_mpk_type_case(AM_QUERYNPCNAME)
+        _add_mpk_type_case(AM_QUERYCONAME)
         _add_mpk_type_case(AM_QUERYPLAYERWLDESP)
         _add_mpk_type_case(AM_COCOUNT)
         _add_mpk_type_case(AM_PEERCONFIG)
@@ -279,6 +280,7 @@ inline const char *mpkName(int type)
         _add_mpk_type_case(AM_NOTIFYDEAD)
         _add_mpk_type_case(AM_OFFLINE)
         _add_mpk_type_case(AM_CODISAPPEAR)
+        _add_mpk_type_case(AM_COHIDDEN)
         _add_mpk_type_case(AM_PICKUP)
         _add_mpk_type_case(AM_PICKUPITEMLIST)
         _add_mpk_type_case(AM_REMOVEGROUNDITEM)
@@ -417,6 +419,7 @@ struct AMAllowLeave
 
 struct AMLeaveOK
 {
+    uint8_t flags;
     uint64_t masterUID;
     uint64_t mapUID;
     int viewRange;
@@ -486,6 +489,7 @@ struct AMAllowSpaceMove
 
 struct AMSpaceMoveOK
 {
+    uint8_t flags;
     uint64_t uid;
     uint64_t masterUID;
     uint64_t mapUID;
@@ -528,7 +532,7 @@ struct AMMoveOK
     uint64_t mapUID;
 
     int viewRange;
-    bool interrupt;
+    uint8_t flags;
     ActionNode action;
 };
 
@@ -566,6 +570,7 @@ struct AMAllowJump
 
 struct AMJumpOK
 {
+    uint8_t flags;
     uint64_t uid;
     uint64_t masterUID;
     uint64_t mapUID;
@@ -601,7 +606,7 @@ struct AMAction
     uint64_t mapUID;
 
     int viewRange;
-    bool interrupt;
+    uint8_t flags;
     ActionNode action;
 };
 
@@ -633,6 +638,7 @@ struct AMAllowMapSwitch
 
 struct AMMapSwitchOK
 {
+    uint8_t flags;
     uint64_t masterUID;
     int viewRange;
     ActionNode action;
@@ -834,6 +840,15 @@ struct AMStallSold
     uint32_t sellerDBID;
 };
 
+// CO -> its map, hidden: observers drop the CO, the map stops forwarding its actions and net packages
+// shown: the map forwards again, the CO then broadcasts a stand so observers create it again
+struct AMCOHidden
+{
+    int X;
+    int Y;
+    bool hidden;
+};
+
 struct AMCODisappear
 {
     uint64_t UID;
@@ -858,6 +873,7 @@ struct AMRemoveGroundItem
 
 struct AMCORecord
 {
+    uint8_t flags;
     uint64_t UID;
     uint64_t mapUID;
     ActionNode action;

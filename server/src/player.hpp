@@ -337,7 +337,7 @@ class Player final: public BattleObject
         corof::awaitable<> net_CM_QUERYBASEMAPUID           (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_QUERYGOLD                 (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_QUERYPLAYERNAME           (uint8_t, const uint8_t *, size_t, uint64_t);
-        corof::awaitable<> net_CM_QUERYNPCNAME              (uint8_t, const uint8_t *, size_t, uint64_t);
+        corof::awaitable<> net_CM_QUERYCONAME               (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_QUERYPLAYERWLDESP         (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_QUERYCHATPEERLIST         (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_QUERYCHATMESSAGE          (uint8_t, const uint8_t *, size_t, uint64_t);
@@ -422,7 +422,7 @@ class Player final: public BattleObject
         void reportSecuredItemList();
 
     protected:
-        void reportAction(uint64_t, uint64_t, const ActionNode &, uint64_t = 0, bool = false); // uid, map uid, action, master uid, interrupt
+        void reportAction(uint64_t, uint64_t, const ActionNode &, uint64_t = 0, uint8_t = 0); // uid, map uid, action, master uid, flags
 
     protected:
         corof::awaitable<bool> followTeamLeader();

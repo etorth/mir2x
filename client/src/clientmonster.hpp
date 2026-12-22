@@ -33,6 +33,16 @@ class ClientMonster: public CreatureMovable
     private:
         const uint64_t m_masterUID; // 0 if no master
 
+    private:
+        // spawn display name
+        // server marks a spawn having one by ACTF_ALTNAME
+        //
+        // nullopt   : record name
+        //     empty : query pending
+        // non-empty : the display name
+        //
+        std::optional<std::string> m_altName {};
+
     public:
         ClientMonster(uint64_t uid, uint64_t masterUID, ProcessRun *proc, const ActionNode &action)
             : ClientMonster(uid, masterUID, proc)
@@ -106,6 +116,13 @@ class ClientMonster: public CreatureMovable
         {
             return m_masterUID;
         }
+
+    public:
+        std::string getName() const override;
+
+    public:
+        void markAltName();
+        void setAltName(std::string);
 
     public:
         uint32_t getSeffID(int) const;

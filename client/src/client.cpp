@@ -396,7 +396,7 @@ void Client::onServerMessage(uint8_t headCode, const uint8_t *buf, size_t bufSiz
         _INSTALL_SM_HANDLER(ProcessRun, SM_MISS)
         _INSTALL_SM_HANDLER(ProcessRun, SM_NEXTSTRIKE)
         _INSTALL_SM_HANDLER(ProcessRun, SM_NOTIFYDEAD)
-        _INSTALL_SM_HANDLER(ProcessRun, SM_NPCNAME)
+        _INSTALL_SM_HANDLER(ProcessRun, SM_CONAME)
         _INSTALL_SM_HANDLER(ProcessRun, SM_NPCSELL)
         _INSTALL_SM_HANDLER(ProcessRun, SM_NPCXMLLAYOUT)
         _INSTALL_SM_HANDLER(ProcessRun, SM_NPCERROR)

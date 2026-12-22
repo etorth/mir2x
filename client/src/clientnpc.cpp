@@ -164,8 +164,7 @@ void ClientNPC::drawFrame(int viewX, int viewY, int focusMask, int frame, bool)
 
     if(showName(focusMask)){
         if(!m_nameQueried){
-            m_nameBoard.clear();
-            g_client->send({CM_QUERYNPCNAME, CMQueryNPCName{.uid = UID()}});
+            g_client->send({CM_QUERYCONAME, CMQueryCOName{.uid = UID()}});
             m_nameQueried = true;
         }
         drawName(x() * SYS_MAPGRIDXP - viewX + SYS_MAPGRIDXP / 2, y() * SYS_MAPGRIDYP - viewY + SYS_MAPGRIDYP / 2 + 8);

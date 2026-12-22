@@ -36,6 +36,8 @@ corof::awaitable<> Player::net_CM_ACTION(uint8_t, const uint8_t *pBuf, size_t, u
 
     CMAction cmA;
     std::memcpy(&cmA, pBuf, sizeof(cmA));
+
+    cmA.flags &= ACTF_INTERRUPT; // other flags are server-only
     m_cmActionQueue.push_back(cmA);
 
     if(m_cmActionQueue.size() > 1){
@@ -492,11 +494,11 @@ corof::awaitable<> Player::net_CM_QUERYUIDBUFF(uint8_t, const uint8_t *buf, size
     return {};
 }
 
-corof::awaitable<> Player::net_CM_QUERYNPCNAME(uint8_t, const uint8_t *buf, size_t, uint64_t)
+corof::awaitable<> Player::net_CM_QUERYCONAME(uint8_t, const uint8_t *buf, size_t, uint64_t)
 {
-    const auto cmQNN = ClientMsg::conv<CMQueryNPCName>(buf);
-    if(uidf::isNPChar(cmQNN.uid)){
-        m_actorPod->post(cmQNN.uid, AM_QUERYNPCNAME);
+    const auto cmQCON = ClientMsg::conv<CMQueryCOName>(buf);
+    if(uidf::isNPChar(cmQCON.uid) || uidf::isMonster(cmQCON.uid)){
+        m_actorPod->post(cmQCON.uid, AM_QUERYCONAME);
     }
     return {};
 }

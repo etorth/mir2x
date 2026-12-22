@@ -7,13 +7,15 @@
 -- you corner him three times: in the 连接通路, in the ruined mine, and finally in his lair
 -- behind a 困魔咒 that only a charm made of 僧侣僵尸骨 and 雷电僵尸骨 can break
 --
--- 署箭 never fights you himself, he sets his latest creation on you and slips away. legacy
--- despawned him and spawned a monster in his place; mir2x NPCs cannot despawn yet, so
--- npcbattle.turnHostile leaves him standing but takes his voice away until the quest gives it
--- back, see quest/include/npcbattle.lua
+-- 署箭 never fights you himself, he sets his latest creation on you and slips away. those
+-- summons use npcbattle.turnHostile, which leaves him standing but takes his voice away until
+-- the quest gives it back, see quest/include/npcbattle.lua
 --
 -- the final stand is at 废矿矿山地下2层_D404_002 rather than the legacy 毒蛇山谷 mine, because
--- that is where the second 署箭 NPC actually stands in this repo
+-- that is where the second 署箭 NPC actually stands in this repo. legacy fought it out in the
+-- single-occupancy room D422_002 behind the 困魔咒, with a 署箭 monster spawned on entry, see
+-- Na_RoomSnakeSujun.txt. here the charm takes you into your own copy of the lair, where 署箭
+-- hides himself and a 尸王 carrying his name takes his place. there is no 署箭 monster record
 
 _G.minQuestLevel = 16
 _G.prequestName  = '被盗灵魂任务'
@@ -23,11 +25,104 @@ _G.tunnelX    = 13
 _G.tunnelY    = 10
 
 _G.lairMap    = '废矿矿山地下2层_D404_002'
+_G.lairNPC    = '署箭_1'
 _G.lairX      = 22
 _G.lairY      = 11
 
+-- what he turns into, the copy shows it under his name
+_G.lairMonster = '尸王'
+_G.lairAltName = '署箭'
+
 local mondrop   = require('quest.include.mondrop')
 local npcbattle = require('quest.include.npcbattle')
+
+-- the copy goes away with the player in it, who is put back where the charm was used
+local function closeLair(uid)
+    local mapUID = quest.getQuestRuntimeVar(uid, 'lairMapUID')
+    local exitX  = quest.getQuestRuntimeVar(uid, 'lairExitX')
+    local exitY  = quest.getQuestRuntimeVar(uid, 'lairExitY')
+
+    quest.setQuestRuntimeVar(uid, 'lairMapUID', nil)
+    quest.setQuestRuntimeVar(uid, 'lairExitX', nil)
+    quest.setQuestRuntimeVar(uid, 'lairExitY', nil)
+
+    if mapUID then
+        quest.closeInstanceMap(mapUID, lairMap, exitX, exitY)
+    end
+end
+
+-- 署箭_1 on the base map is shared by everyone there, he can only drop the act in a copy
+local function enterLair(uid)
+    closeLair(uid)
+
+    local onLair, x, y = uidRemoteCall(uid, lairMap,
+    [[
+        local mapName = ...
+        local x, y = player.getMapLoc()
+        return uidf.isBaseMap(player.getMapUID()) and (dbcom.getMapName(player.getMap()) == mapName), x, y
+    ]])
+
+    if not onLair then
+        quest.setQuestState{uid=uid, state='quest_final_fight'}
+        return
+    end
+
+    local mapUID = quest.loadInstanceMap(lairMap)
+    if not mapUID then
+        api.player.postString(uid, '困魔咒纹丝不动，过一会儿再来吧。')
+        quest.setQuestState{uid=uid, state='quest_final_fight'}
+        return
+    end
+
+    quest.setQuestRuntimeVar(uid, 'lairMapUID', mapUID)
+    quest.setQuestRuntimeVar(uid, 'lairExitX', x)
+    quest.setQuestRuntimeVar(uid, 'lairExitY', y)
+
+    -- Na_RoomSnakeSujun_9, the legacy text is cut off mid-line, only the whole sentences are kept
+    quest.setupInstanceNPCBehavior(mapUID, lairNPC, uid,
+    [[
+        return getUID(), quest.getQuestName()
+    ]],
+    [[
+        local questUID, questName = ...
+        local questPath = {SYS_EPUID, questName}
+        local dialog = require('include.dialog')
+
+        return
+        {
+            [SYS_LABEL] = '了结署箭',
+            [SYS_ENTER] = function(uid, args)
+                dialog.post(uid, questPath,
+                {
+                    '呼呼呼，虽然我也不知道怎么通过困魔咒，但你还是来晚了。',
+                    '为了祝贺我即升级为世界霸主，我将把你作为第一份祭礼。',
+                    '让你见识一下我的力量。',
+                },
+                dialog.link('npc_transform', '来吧！', {close = true}))
+            end,
+
+            npc_transform = function(uid, args)
+                api.quest.setState(questUID, {uid=uid, from='quest_in_lair', state='quest_kill_taoist'})
+            end,
+        }
+    ]])
+
+    -- the same spot in the copy, right in front of him
+    if not api.player.spaceMove(uid, mapUID, x, y) then
+        quest.setQuestState{uid=uid, state='quest_final_fight'}
+        return
+    end
+
+    quest.setQuestState{uid=uid, state='quest_in_lair'}
+end
+
+local function abandonLair(uid)
+    quest.setQuestState{uid=uid, from={'quest_in_lair', 'quest_kill_taoist'}, state='quest_final_fight'}
+end
+
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonLair)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonLair)
+quest.addQuestTrigger(SYS_ON_DIE, abandonLair)
 
 quest.setQuestFSMTable(
 {
@@ -1037,7 +1132,9 @@ quest.setQuestFSMTable(
     end,
 
     -- the charm opens the lair, and this time he has nothing left to hide behind
+    -- also where a lost fight comes back to, see abandonLair()
     quest_final_fight = function(uid, args)
+        closeLair(uid)
         quest.setQuestDesp{uid=uid, '带着毁灭护身符去废矿矿山地下2层，了结署箭。'}
 
         quest.setupNPCQuestBehavior('道馆_1', '书堂玄震_1', uid,
@@ -1086,7 +1183,7 @@ quest.setQuestFSMTable(
             }
         ]])
 
-        quest.setupNPCQuestBehavior(lairMap, '署箭_1', uid,
+        quest.setupNPCQuestBehavior(lairMap, lairNPC, uid,
         [[
             return getUID(), quest.getQuestName()
         ]],
@@ -1113,35 +1210,71 @@ quest.setQuestFSMTable(
                     {
                         '哦？看来你还是蛮有余力啊！',
                         '你这不要脸的家伙！又来找我了啊！',
-                        '和像你这样磨磨唧唧的家伙没什么可讲的！你就和它比试一下吧！',
                     },
-                    dialog.link(SYS_EXIT, '结束'))
+                    {
+                        dialog.link('npc_break_seal', '（举起毁灭护身符，破解困魔咒）', {close = true}),
+                        dialog.link(SYS_EXIT, '结束'),
+                    })
+                end,
 
-                    api.quest.setState(questUID, {uid=uid, from='quest_final_fight', state='quest_kill_taoist'})
+                npc_break_seal = function(uid, args)
+                    if not api.player.hasItem(uid, '毁灭护身符', 1) then
+                        return
+                    end
+                    api.quest.setState(questUID, {uid=uid, from='quest_final_fight', state='quest_enter_lair'})
                 end,
             }
         ]])
     end,
 
-    -- his last creations, and the 不死牌 comes off the corpse
-    quest_kill_taoist = function(uid, args)
-        quest.setQuestDesp{uid=uid, '署箭放出了他最后的怪物，打倒它们夺回不死牌！'}
+    quest_enter_lair = function(uid, args)
+        enterLair(uid)
+    end,
 
-        npcbattle.turnHostile
-        {
-            map     = lairMap,
-            npc     = '署箭_1',
-            uid     = uid,
-            monster = {'尸王', '雷电僵尸', '僧侣僵尸'},
-            x       = lairX,
-            y       = lairY,
-            say     = '署箭把毕生所学尽数放出，再也不肯开口了！',
-        }
+    quest_in_lair = function(uid, args)
+        quest.setQuestDesp{uid=uid, '破解了困魔咒，在署箭的巢穴里和他做个了断。'}
+    end,
+
+    -- he hides himself and his undying body takes his place, the 不死牌 comes off its corpse
+    quest_kill_taoist = function(uid, args)
+        -- a restart takes the copy away, its replay at login finds nothing and SYS_ON_ONLINE sends the quest back
+        local mapUID = quest.getQuestRuntimeVar(uid, 'lairMapUID')
+        if not mapUID then
+            return
+        end
+
+        local npcUID = uidRemoteCall(mapUID, lairNPC,
+        [[
+            local npcName = ...
+            return servermap.getNPCharUID(npcName)
+        ]])
+
+        -- the monster uid only means something in this server run, it's never saved
+        local monsterUID = npcUID and uidRemoteCall(npcUID, lairMonster, lairAltName,
+        [[
+            local monsterName, altName = ...
+            local x, y = npchar.getMapLoc()
+            local monsterUID = npchar.addMonster{monsterName, x = x, y = y, altName = altName}
+
+            if monsterUID then
+                npchar.setHidden(true)
+            end
+            return monsterUID
+        ]])
+
+        if not monsterUID then
+            api.player.postString(uid, '署箭的身形晃了晃，又恢复了原样。')
+            quest.setQuestState{uid=uid, from='quest_kill_taoist', state='quest_final_fight'}
+            return
+        end
+
+        quest.setQuestDesp{uid=uid, '署箭化身为不老不死的怪物，打倒他夺回不死牌！'}
+        api.player.postString(uid, '署箭把毕生所学尽数灌进自己的躯体，化作了一具不老不死的怪物！')
 
         mondrop.addDropTrigger(uid,
         {
             {
-                monster  = '尸王',
+                uid      = monsterUID,
                 need     = '毁灭护身符',
                 take     = '毁灭护身符',
                 give     = {{'不死牌', 1}, {'金币', 12000}},
@@ -1153,6 +1286,11 @@ quest.setQuestFSMTable(
 
     -- carry it back to the 衙门 one last time
     quest_return_token = function(uid, args)
+        -- mapmove d422 169 188, out of the room he died in
+        closeLair(uid)
+
+        -- he is gone for this player, the 署箭 others still see has nothing to say to them
+        quest.clearNPCQuestBehavior(lairMap, lairNPC, uid)
         quest.setQuestDesp{uid=uid, '夺回了不死牌，回比奇省内城交给比奇城城主。'}
 
         quest.setupNPCQuestBehavior('比奇县_0', '比奇城城主_1', uid,

@@ -204,7 +204,7 @@ class Hero: public CreatureMovable
         }
 
     public:
-        std::string getName() const
+        std::string getName() const override
         {
             if(m_name.empty() && !m_nameQueried){
                 queryName();
@@ -226,7 +226,7 @@ class Hero: public CreatureMovable
         void jumpLoc(int, int, int);
 
     public:
-        // the player interrupted its hop at (x, y) and turned, a move from there with SMAction::interrupt, the server moved it from the hop end
+        // the player interrupted its hop at (x, y) and turned, a move from there with ACTF_INTERRUPT, the server moved it from the hop end
         // walks on to the move's end from where it's drawn
         // false if this client shows it too far away, i.e. a hop behind, then it's played as usual
         bool interruptAt(const ActionNode &);

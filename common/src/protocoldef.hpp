@@ -143,6 +143,12 @@ enum NPCErrorType: int
     NPCE_STALLSELLING,
 };
 
+enum ActionFlagType: uint8_t
+{
+    ACTF_INTERRUPT = 1 << 0,
+    ACTF_ALTNAME   = 1 << 1, // monster has a per-spawn display name
+};
+
 enum JobType: int
 {
     JOB_WARRIOR = 1 << 0,

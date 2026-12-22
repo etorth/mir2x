@@ -114,7 +114,7 @@ enum SMType: uint8_t
     SM_CODISAPPEAR,
     SM_REVIVE,
     SM_VIEWRANGE,
-    SM_NPCNAME,
+    SM_CONAME,
     SM_STALL,
     SM_STALLERROR,
     SM_PLAYERSTALL,
@@ -202,7 +202,7 @@ struct SMOnlineError
 
 struct SMAction
 {
-    uint8_t interrupt;
+    uint8_t flags;
     uint64_t pbc; // pullback count
 
     uint64_t UID;
@@ -214,6 +214,7 @@ struct SMAction
 
 struct SMCORecord
 {
+    uint8_t flags;
     uint64_t UID;
     uint64_t mapUID;
 
@@ -602,7 +603,7 @@ namespace
         _RSVD_register_servermsg(SM_TEXT,                   3                                  );
         _RSVD_register_servermsg(SM_PARTEXT,                3                                  );
         _RSVD_register_servermsg(SM_PLAYERNAME,             3                                  );
-        _RSVD_register_servermsg(SM_NPCNAME,                3                                  );
+        _RSVD_register_servermsg(SM_CONAME,                 3                                  );
         _RSVD_register_servermsg(SM_PLAYERTEAMLEADER,       1, sizeof(SMPlayerTeamLeader)      );
         _RSVD_register_servermsg(SM_BUILDVERSION,           1, sizeof(SMBuildVersion)          );
         _RSVD_register_servermsg(SM_INVENTORY,              3                                  );

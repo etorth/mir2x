@@ -418,6 +418,28 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
                         }
                         break;
                     }
+                case 4:
+                    {
+                        // the last one is the name players see, the monster record name is still used by drops and triggers
+                        if(true
+                                && argList[0].is<int        >()
+                                && argList[1].is<int        >()
+                                && argList[2].is<bool       >()
+                                && argList[3].is<std::string>()){
+
+                            return fnGetMonsterUID(getServerMap()->m_addCO->addCO(SDInitMonster
+                            {
+                                .monsterID = monID,
+                                .mapUID = getServerMap()->UID(),
+                                .x = argList[0].as<int>(),
+                                .y = argList[1].as<int>(),
+                                .strictLoc = argList[2].as<bool>(),
+                                .direction = DIR_BEGIN,
+                                .altName = argList[3].as<std::string>(),
+                            }));
+                        }
+                        break;
+                    }
                 default:
                     {
                         break;
@@ -703,6 +725,10 @@ corof::awaitable<> ServerMap::onActorMsg(const ActorMsgPack &rstMPK)
         case AM_FIXGRIDMISMATCH:
             {
                 return on_AM_FIXGRIDMISMATCH(rstMPK);
+            }
+        case AM_COHIDDEN:
+            {
+                return on_AM_COHIDDEN(rstMPK);
             }
         case AM_PATHFIND:
             {
@@ -1131,6 +1157,10 @@ void ServerMap::forwardObserverAction(const AMAction &amA, int x, int y)
         return;
     }
 
+    if(m_hiddenCOList.contains(amA.UID)){
+        return;
+    }
+
     for(const auto observerUID: getGrid(x, y).observerList){
         if(observerUID != amA.UID){
             m_actorPod->post(observerUID, {AM_ACTION, amA});
@@ -1161,6 +1191,10 @@ void ServerMap::forwardObserverAction(const AMAction &amA, int srcX, int srcY, i
 {
     // forward a move/jump/spacemove to the union of observers of the source and destination grids
     // src-only observers lose sight of the actor and remove it, dst observers gain or keep sight of it
+
+    if(m_hiddenCOList.contains(amA.UID)){
+        return;
+    }
 
     std::unordered_set<uint64_t> postedUIDList;
     const auto fnForwardGrid = [&amA, &postedUIDList, this](int x, int y)

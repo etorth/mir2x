@@ -143,6 +143,7 @@ struct SDInitNPChar
 struct SDInitMonster
 {
     uint32_t monsterID = 0;
+    std::string altName {};
 
     uint64_t mapUID = 0;
     int x = 0;
@@ -155,7 +156,7 @@ struct SDInitMonster
 
     template<typename Archive> void serialize(Archive & ar)
     {
-        ar(monsterID, mapUID, x, y, strictLoc, direction, masterUID);
+        ar(monsterID, altName, mapUID, x, y, strictLoc, direction, masterUID);
     }
 };
 
@@ -716,7 +717,7 @@ struct SDPlayerName
     }
 };
 
-struct SDNPCName
+struct SDCOName
 {
     uint64_t uid = 0;
     std::string name;

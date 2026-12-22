@@ -293,7 +293,7 @@ class ProcessRun: public Process
         _support_sm(SM_CODISAPPEAR);
         _support_sm(SM_REVIVE);
         _support_sm(SM_VIEWRANGE);
-        _support_sm(SM_NPCNAME);
+        _support_sm(SM_CONAME);
         _support_sm(SM_NPCSELL);
         _support_sm(SM_NPCXMLLAYOUT);
         _support_sm(SM_NPCERROR);

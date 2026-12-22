@@ -151,7 +151,7 @@ class BattleObject: public CharObject
                 bool,           // allowHalfMove
                 bool,           // removeMonster: force monster on (x, y) go to somewhere else to make room
                 std::optional<std::tuple<int, int>> = std::nullopt); // interrupt: grid a player interrupted its last hop at, caller checks it
-                                                                     // (x, y) can be any grid, only it is checked, broadcast as a move from the interrupt grid with AMAction::interrupt
+                                                                     // (x, y) can be any grid, only it is checked, broadcast as a move from the interrupt grid with ACTF_INTERRUPT
 
         // not a move: the server's grid is behind its client's, it takes (x, y) where the client already has it
         // e.g. a player stopped its last hop short at (x, y), or its client is one hop off

@@ -143,6 +143,30 @@ the drop and gives nothing, a drop with `setState` switches first, from that
 state, then takes and gives. A logout removes the drops of the player, the
 replay of the state at the next login adds them again.
 
+A drop with `uid=`, the uid `addMonster` returned or a list of them, is only
+for these spawns, `monster=` can then be left out. A monster uid starts over
+after a restart too, keep it in the state that spawned it, never saved.
+
+## An NPC turning into a monster
+
+`npchar.setHidden(true)` takes the NPC off every client of the map, his Lua
+threads and dialogs stay as they are; `setHidden(false)` shows him again, there
+is no restore of its own. Hiding works on a map copy only, a base map raises:
+the NPC of a base map is everyone's. The monster taking his place shows his name:
+
+```lua
+-- in a remote call to the NPC of the copy
+local x, y = npchar.getMapLoc()
+local monsterUID = npchar.addMonster{'尸王', x = x, y = y, altName = '署箭'}
+if monsterUID then
+    npchar.setHidden(true)
+end
+return monsterUID
+```
+
+`altName` only changes the name shown, drops and `monster=` go by the record
+name. See `quest_kill_taoist` of `堕落道士任务.lua`.
+
 ## Values that don't survive a restart
 
 Map copy uids and thread keys start over after a restart. Keep them with

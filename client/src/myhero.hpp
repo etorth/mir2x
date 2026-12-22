@@ -227,7 +227,7 @@ class MyHero: public Hero
         bool canStopAt(int, int) const;
 
         // stops the current motion for the pending interrupt and queues its action from where the hero stops
-        // true if it stopped its own hop short of the end, see CMAction::interrupt
+        // true if it stopped its own hop short of the end, see ACTF_INTERRUPT
         bool applyInterrupt();
 
     public:
@@ -240,7 +240,7 @@ class MyHero: public Hero
         bool emplaceInterrupt(std::function<ActionNode(int, int)>);
 
     public:
-        // interrupt: x/y is where it stopped its last hop short, see CMAction::interrupt
+        // interrupt: x/y is where it stopped its last hop short, see ACTF_INTERRUPT
         void reportAction(bool, const ActionNode &);
 
         void setPullbackCount(uint64_t pullbackCount)

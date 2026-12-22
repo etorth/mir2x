@@ -61,6 +61,19 @@ local function asNameList(arg)
     return arg
 end
 
+local function asMonsterUIDList(arg)
+    assertType(arg, 'integer', 'table')
+    if math.type(arg) == 'integer' then
+        arg = {arg}
+    end
+
+    for _, v in ipairs(arg) do
+        assertType(v, 'integer')
+        assert(uidf.isMonster(v), 'Monster drop refers to non-monster uid')
+    end
+    return arg
+end
+
 -- returns true when the drop fired, so a monster carrying more than one drop only ever
 -- hands over the first one that is live
 local function onMap(playerUID, mapList)
@@ -78,7 +91,11 @@ local function onMap(playerUID, mapList)
 end
 
 -- fromState is the state that installed the drop, see addDropTrigger()
-local function runDrop(playerUID, drop, fromState)
+local function runDrop(playerUID, drop, fromState, monsterUID)
+    if drop.uidSet and not drop.uidSet[monsterUID] then
+        return false
+    end
+
     -- legacy keyed its MonDie hooks on the map the monster died on, see Envir/MapQuest.txt
     if not onMap(playerUID, drop.map) then
         return false
@@ -174,7 +191,9 @@ end
 --
 --     {
 --         {
---             monster  = '千年毒蛇',          -- name, or list of names
+--             monster  = '千年毒蛇',         -- name, or list of names, optional if uid is given
+--             uid      = monsterUID,         -- optional, uid or list of uids, only these spawns
+--                                            -- uid is for the current server run, don't save it in database
 --             map      = '沃玛神殿_D022',      -- optional, only on these maps
 --             kills    = 10,                 -- optional, roughly how many kills it takes
 --             counterMode = {threshold = 10, initial = 3},
@@ -230,7 +249,44 @@ local function buildDropListByMonster(dropList)
             fatalPrintf('Monster drop takes kills or chance, not both')
         end
 
-        local monsterNameList = asNameList(drop.monster)
+        local monsterUIDList = drop.uid and asMonsterUIDList(drop.uid) or nil
+        local monsterNameList = (function()
+            if drop.monster ~= nil then
+                return asNameList(drop.monster)
+            end
+
+            if not monsterUIDList then
+                fatalPrintf('Monster drop takes monster, uid, or both')
+            end
+
+            local nameList = {}
+            local nameSet = {}
+
+            for _, monsterUID in ipairs(monsterUIDList) do
+                local monsterName = dbcom.getMonsterName(uidf.getMonsterID(monsterUID))
+                if not nameSet[monsterName] then
+                    nameSet[monsterName] = true
+                    table.insert(nameList, monsterName)
+                end
+            end
+            return nameList
+        end)()
+
+        local uidSet = nil
+        if monsterUIDList then
+            local monsterIDSet = {}
+            for _, monsterName in ipairs(monsterNameList) do
+                monsterIDSet[dbcom.getMonsterID(monsterName) or 0] = true
+            end
+
+            uidSet = {}
+            for _, monsterUID in ipairs(monsterUIDList) do
+                if not monsterIDSet[uidf.getMonsterID(monsterUID)] then
+                    fatalPrintf('Monster drop uid %d is not a %s', monsterUID, table.concat(monsterNameList, ', '))
+                end
+                uidSet[monsterUID] = true
+            end
+        end
 
         local parsed =
         {
@@ -246,6 +302,7 @@ local function buildDropListByMonster(dropList)
             moveTo   = drop.moveTo,
             setState = drop.setState,
             counterMode = drop.counterMode,
+            uidSet   = uidSet,
 
             -- keyed on the monsters so the count survives a restart, legacy used one
             -- counter per monster script
@@ -327,7 +384,7 @@ end
 -- called from the player's own VM once a kill matches, must stay reachable through the module
 -- table since it runs from a remote-call code string with no upvalue access, but it is not part
 -- of mondrop's supported interface, callers should only use addDropTrigger/deleteDropTrigger
-function mondrop._runDropOnKill(playerUID, callID, monsterID)
+function mondrop._runDropOnKill(playerUID, callID, monsterID, monsterUID)
     local call = _RSVD_NAME_activeDropCalls[callID]
     if not call then
         return
@@ -344,7 +401,7 @@ function mondrop._runDropOnKill(playerUID, callID, monsterID)
     end
 
     for _, drop in ipairs(call.dropListByMonster[monsterID] or {}) do
-        if runDrop(playerUID, drop, call.state) then
+        if runDrop(playerUID, drop, call.state, monsterUID) then
             _RSVD_NAME_activeDropCalls[callID] = nil
             if call.timerKey then
                 closeThread(call.timerKey)
@@ -407,10 +464,10 @@ function mondrop.addDropTrigger(uid, dropList, opts)
         return player.addTrigger(SYS_ON_KILL, function(monsterUID)
             local monsterID = uidf.getMonsterID(monsterUID)
             if monsterIDSet[monsterID] then
-                uidRemoteCall(questUID, getUID(), callID, monsterID,
+                uidRemoteCall(questUID, getUID(), callID, monsterID, monsterUID,
                 [=[
-                    local playerUID, callID, monsterID = ...
-                    require('quest.include.mondrop')._runDropOnKill(playerUID, callID, monsterID)
+                    local playerUID, callID, monsterID, monsterUID = ...
+                    require('quest.include.mondrop')._runDropOnKill(playerUID, callID, monsterID, monsterUID)
                 ]=])
             end
         end)

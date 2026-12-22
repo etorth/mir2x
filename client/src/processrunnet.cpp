@@ -156,6 +156,18 @@ void ProcessRun::on_SM_ACTION(const uint8_t *bufPtr, size_t)
     std::memcpy(&smA, bufPtr, sizeof(smA));
     getMyHero()->setPullbackCount(smA.pbc);
 
+    // the monster may get created by this action
+    // make sure to check after handling it
+
+    const auto markAltName = stdf::guard([&smA, this]()
+    {
+        if(smA.flags & ACTF_ALTNAME){
+            if(auto monPtr = dynamic_cast<ClientMonster *>(findUID(smA.UID, false))){
+                monPtr->markAltName();
+            }
+        }
+    });
+
     if(smA.mapUID != mapUID()){
         if(smA.UID != getMyHero()->UID()){
             m_coList.erase(smA.UID);
@@ -196,7 +208,7 @@ void ProcessRun::on_SM_ACTION(const uint8_t *bufPtr, size_t)
         // a turn walk goes on to aimX/aimY from where it's drawn, drawn too far away it catches up as usual
         // a stand, spell or spin kick stops the hop where it's drawn, then it's parsed as usual, which walks to x/y first if that's another grid
 
-        if(smA.interrupt){
+        if(smA.flags & ACTF_INTERRUPT){
             if(auto hero = dynamic_cast<Hero *>(coPtr)){
                 if(smA.action.type == ACTION_MOVE){
                     if(hero->interruptAt(smA.action)){
@@ -302,6 +314,15 @@ void ProcessRun::on_SM_CORECORD(const uint8_t *bufPtr, size_t)
     if(smCOR.mapUID != mapUID()){
         return;
     }
+
+    const auto markAltName = stdf::guard([&smCOR, this]()
+    {
+        if(smCOR.flags & ACTF_ALTNAME){
+            if(auto monPtr = dynamic_cast<ClientMonster *>(findUID(smCOR.UID, false))){
+                monPtr->markAltName();
+            }
+        }
+    });
 
     if(auto p = m_coList.find(smCOR.UID); p != m_coList.end()){
         p->second->parseAction(smCOR.action);
@@ -795,11 +816,16 @@ void ProcessRun::on_SM_PLAYERTEAMLEADER(const uint8_t *buf, size_t bufSize)
     }
 }
 
-void ProcessRun::on_SM_NPCNAME(const uint8_t *buf, size_t bufSize)
+void ProcessRun::on_SM_CONAME(const uint8_t *buf, size_t bufSize)
 {
-    const auto sdNN = cerealf::deserialize<SDNPCName>(buf, bufSize);
-    if(auto npcPtr = dynamic_cast<ClientNPC *>(findUID(sdNN.uid))){
-        npcPtr->setName(sdNN.name);
+    auto sdCON = cerealf::deserialize<SDCOName>(buf, bufSize);
+    if(auto coPtr = findUID(sdCON.uid, false)){
+        if(auto npcPtr = dynamic_cast<ClientNPC *>(coPtr)){
+            npcPtr->setName(std::move(sdCON.name));
+        }
+        else if(auto monPtr = dynamic_cast<ClientMonster *>(coPtr)){
+            monPtr->setAltName(std::move(sdCON.name));
+        }
     }
 }
 

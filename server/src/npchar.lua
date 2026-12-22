@@ -684,6 +684,36 @@ function npchar.runEventHandler(uid, ...)
     _RSVD_NAME_npc_main(uid, pathStr, event, value)
 end
 
+-- spawn a monster on the map of this NPC, returns the monster uid, or nil if failed
+-- players see altName instead of the monster record name if altName is given
+-- drops and kill triggers still go by the record name
+--
+--     npchar.addMonster('尸王')                                              -- next to this NPC
+--     npchar.addMonster{'尸王', altName = '署箭', x = npcX, y = npcY}         -- x and y go together
+--
+-- the uid is only valid in the current server run, don't save it in database
+function npchar.addMonster(arg)
+    local monster, x, y, altName
+    if type(arg) == 'table' then
+        monster, x, y, altName = arg[1], arg.x, arg.y, arg.altName
+    else
+        monster = arg
+    end
+
+    assertType(monster, 'string')
+    assertType(x, 'integer', 'nil')
+    assertType(y, 'integer', 'nil')
+    assertType(altName, 'string', 'nil')
+
+    if x == nil and y == nil then
+        local npcX, npcY = npchar.getMapLoc()
+        x, y = npcX, npcY + 1
+    end
+
+    assert(x ~= nil and y ~= nil, 'x and y should be given together')
+    return _RSVD_NAME_callFuncCoop('addMonster', monster, x, y, altName or '')
+end
+
 function npchar.getNPCharUID(mapName, npcName)
     local mapUID = assertType(npchar.loadBaseMap(mapName), 'integer', 'nil')
     if not mapUID then

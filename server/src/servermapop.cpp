@@ -122,6 +122,7 @@ corof::awaitable<> ServerMap::on_AM_TRYSPACEMOVE(const ActorMsgPack &mpk)
                 amA.masterUID = amSMOK.masterUID;
                 amA.mapUID = amSMOK.mapUID;
                 amA.viewRange = amSMOK.viewRange;
+                amA.flags = amSMOK.flags;
                 amA.action = amSMOK.action;
 
                 moveGridUID({fromUID, amSMOK.viewRange}, amTSM.X, amTSM.Y, nDstX, nDstY);
@@ -206,6 +207,7 @@ corof::awaitable<> ServerMap::on_AM_TRYJUMP(const ActorMsgPack &mpk)
                 amA.masterUID = amJOK.masterUID;
                 amA.mapUID = amJOK.mapUID;
                 amA.viewRange = amJOK.viewRange;
+                amA.flags = amJOK.flags;
                 amA.action = amJOK.action;
 
                 moveGridUID({fromUID, amJOK.viewRange}, amTJ.X, amTJ.Y, amTJ.EndX, amTJ.EndY);
@@ -423,7 +425,7 @@ corof::awaitable<> ServerMap::on_AM_TRYMOVE(const ActorMsgPack &rstMPK)
                 amA.masterUID = amMOK.masterUID;
                 amA.mapUID = amMOK.mapUID;
                 amA.viewRange = amMOK.viewRange;
-                amA.interrupt = amMOK.interrupt;
+                amA.flags = amMOK.flags;
                 amA.action = amMOK.action;
 
                 // the object comfirm to move
@@ -582,6 +584,20 @@ corof::awaitable<> ServerMap::on_AM_CLOSEMAP(const ActorMsgPack &mpk)
     deactivate();
 }
 
+corof::awaitable<> ServerMap::on_AM_COHIDDEN(const ActorMsgPack &mpk)
+{
+    const auto amCOH = mpk.conv<AMCOHidden>();
+    if(amCOH.hidden){
+        if(m_hiddenCOList.insert(mpk.from()).second){
+            notifyCODisappear(mpk.from(), amCOH.X, amCOH.Y);
+        }
+    }
+    else{
+        m_hiddenCOList.erase(mpk.from());
+    }
+    return {};
+}
+
 corof::awaitable<> ServerMap::on_AM_TRYLEAVE(const ActorMsgPack &mpk)
 {
     const auto fromUID = mpk.from();
@@ -605,6 +621,7 @@ corof::awaitable<> ServerMap::on_AM_TRYLEAVE(const ActorMsgPack &mpk)
     amA.masterUID = amLOK.masterUID;
     amA.mapUID = amLOK.mapUID; // new map CO that switched into
     amA.viewRange = amLOK.viewRange;
+    amA.flags = amLOK.flags;
     amA.action = amLOK.action;
 
     if(!removeGridUID({fromUID, amLOK.viewRange}, amTL.X, amTL.Y)){
@@ -615,6 +632,7 @@ corof::awaitable<> ServerMap::on_AM_TRYLEAVE(const ActorMsgPack &mpk)
     // then all old neighbors can remove it from their inview list
 
     forwardObserverAction(amA, amTL.X, amTL.Y);
+    m_hiddenCOList.erase(fromUID);
     m_actorPod->post({fromUID, rmpk.seqID()}, AM_FINISHLEAVE);
 }
 
@@ -648,6 +666,7 @@ corof::awaitable<> ServerMap::on_AM_TRYMAPSWITCH(const ActorMsgPack &mpk)
                 amA.masterUID = amMSOK.masterUID;
                 amA.mapUID = UID();
                 amA.viewRange = amMSOK.viewRange;
+                amA.flags = amMSOK.flags;
                 amA.action = amMSOK.action;
 
                 // didn't check map switch here
@@ -770,6 +789,10 @@ corof::awaitable<> ServerMap::on_AM_OBSERVERNETPACKAGE(const ActorMsgPack &mpk)
         return {};
     }
 
+    if(m_hiddenCOList.contains(sdONP.uid)){
+        return {};
+    }
+
     const auto sdBuf = cerealf::serialize(sdONP.package);
     for(const auto observerUID: getGrid(sdONP.x, sdONP.y).observerList){
         if((observerUID != sdONP.uid) && uidf::isPlayer(observerUID)){
@@ -782,6 +805,8 @@ corof::awaitable<> ServerMap::on_AM_OBSERVERNETPACKAGE(const ActorMsgPack &mpk)
 corof::awaitable<> ServerMap::on_AM_DEADFADEOUT(const ActorMsgPack &mpk)
 {
     const auto amDFO = mpk.conv<AMDeadFadeOut>();
+    m_hiddenCOList.erase(amDFO.UID);
+
     if(mapBin()->validC(amDFO.X, amDFO.Y)){
         removeGridUID({amDFO.UID, amDFO.viewRange}, amDFO.X, amDFO.Y);
         for(const auto observerUID: getGrid(amDFO.X, amDFO.Y).observerList){
@@ -929,6 +954,7 @@ corof::awaitable<> ServerMap::on_AM_OFFLINE(const ActorMsgPack &rstMPK)
     // this may fail
     // because player may get offline at try move
     removeGridUID({amO.UID, amO.viewRange}, amO.X, amO.Y);
+    m_hiddenCOList.erase(amO.UID);
 
     doCircle(amO.X, amO.Y, 10, [amO, this](int nX, int nY) -> bool
     {

@@ -8,19 +8,112 @@
 -- the quest is chasing it back: 王大人 -> 无名商人, who will only trade it for the 地狱神钟
 -- hidden behind the 石堆 mechanism in 沃玛神殿1层
 --
--- 牛老道 poses as a 道馆 priest to take the 灵魂明珠 off you, then drops the act. legacy
--- despawned him and spawned the monster; mir2x NPCs cannot despawn yet, so
--- npcbattle.turnHostile silences him instead, see quest/include/npcbattle.lua
+-- 牛老道 poses as a 道馆 priest to take the 灵魂明珠 off you, then drops the act. his 弟兄们
+-- come first through npcbattle.turnHostile, which silences him while they fight, see
+-- quest/include/npcbattle.lua. legacy then cleared D023_002, spawned a 牛老道 monster there and
+-- moved you in (@UMKING_UDO3). here you follow him into your own copy of the hall, where he
+-- hides himself and a 沃玛勇士 carrying his name takes his place
 
 _G.minQuestLevel = 20
 
 _G.hermitMap  = '无名老人隐居地_1_009'
 _G.priestMap  = '沃玛神殿师徒关_D023_001'
+_G.priestNPC  = '牛老道_1'
 _G.priestX    = 17
 _G.priestY    = 21
 
+-- what he turns into, the copy shows it under his name
+_G.priestMonster = '沃玛勇士'
+_G.priestAltName = '牛老道'
+
 local mondrop   = require('quest.include.mondrop')
 local npcbattle = require('quest.include.npcbattle')
+
+-- the copy goes away with the player in it, who is put back where the challenge was made
+local function closeHall(uid)
+    local mapUID = quest.getQuestRuntimeVar(uid, 'hallMapUID')
+    local exitX  = quest.getQuestRuntimeVar(uid, 'hallExitX')
+    local exitY  = quest.getQuestRuntimeVar(uid, 'hallExitY')
+
+    quest.setQuestRuntimeVar(uid, 'hallMapUID', nil)
+    quest.setQuestRuntimeVar(uid, 'hallExitX', nil)
+    quest.setQuestRuntimeVar(uid, 'hallExitY', nil)
+
+    if mapUID then
+        quest.closeInstanceMap(mapUID, priestMap, exitX, exitY)
+    end
+end
+
+-- 牛老道_1 on the base map is shared by everyone there, he can only drop the act in a copy
+local function enterHall(uid)
+    closeHall(uid)
+
+    local onHall, x, y = uidRemoteCall(uid, priestMap,
+    [[
+        local mapName = ...
+        local x, y = player.getMapLoc()
+        return uidf.isBaseMap(player.getMapUID()) and (dbcom.getMapName(player.getMap()) == mapName), x, y
+    ]])
+
+    if not onHall then
+        quest.setQuestState{uid=uid, state='quest_fight_priest'}
+        return
+    end
+
+    local mapUID = quest.loadInstanceMap(priestMap)
+    if not mapUID then
+        api.player.postString(uid, '牛老道冷笑一声，没有理你。过一会儿再来吧。')
+        quest.setQuestState{uid=uid, state='quest_fight_priest'}
+        return
+    end
+
+    quest.setQuestRuntimeVar(uid, 'hallMapUID', mapUID)
+    quest.setQuestRuntimeVar(uid, 'hallExitX', x)
+    quest.setQuestRuntimeVar(uid, 'hallExitY', y)
+
+    quest.setupInstanceNPCBehavior(mapUID, priestNPC, uid,
+    [[
+        return getUID(), quest.getQuestName()
+    ]],
+    [[
+        local questUID, questName = ...
+        local questPath = {SYS_EPUID, questName}
+        local dialog = require('include.dialog')
+
+        return
+        {
+            [SYS_LABEL] = '和牛老道理论',
+            [SYS_ENTER] = function(uid, args)
+                dialog.post(uid, questPath,
+                {
+                    '呵呵呵<t wrap="0">···</t>被我的力量吓跑的你又回来了啊！',
+                    '嘿<t wrap="0">···</t>让你见识一下超越人类的我的厉害！！',
+                },
+                dialog.link('npc_transform', '来吧！', {close = true}))
+            end,
+
+            npc_transform = function(uid, args)
+                api.quest.setState(questUID, {uid=uid, from='quest_in_hall', state='quest_kill_priest'})
+            end,
+        }
+    ]])
+
+    -- the same spot in the copy, right in front of him
+    if not api.player.spaceMove(uid, mapUID, x, y) then
+        quest.setQuestState{uid=uid, state='quest_fight_priest'}
+        return
+    end
+
+    quest.setQuestState{uid=uid, state='quest_in_hall'}
+end
+
+local function abandonHall(uid)
+    quest.setQuestState{uid=uid, from={'quest_in_hall', 'quest_kill_priest'}, state='quest_fight_priest'}
+end
+
+quest.addQuestTrigger(SYS_ON_ONLINE, abandonHall)
+quest.addQuestTrigger(SYS_ON_OFFLINE, abandonHall)
+quest.addQuestTrigger(SYS_ON_DIE, abandonHall)
 
 quest.setQuestFSMTable(
 {
@@ -1015,10 +1108,12 @@ quest.setQuestFSMTable(
     end,
 
     -- then he admits what he is
+    -- also where a lost fight comes back to, see abandonHall()
     quest_fight_priest = function(uid, args)
+        closeHall(uid)
         quest.setQuestDesp{uid=uid, '打退了牛老道的手下，再去和他理论。'}
 
-        quest.setupNPCQuestBehavior(priestMap, '牛老道_1', uid,
+        quest.setupNPCQuestBehavior(priestMap, priestNPC, uid,
         [[
             return getUID(), quest.getQuestName()
         ]],
@@ -1041,42 +1136,64 @@ quest.setQuestFSMTable(
 
                 npc_ask_human = function(uid, args)
                     dialog.post(uid, questPath, '呵呵呵<t wrap="0">···</t>也曾经是过人<t wrap="0">···</t>但在伟大的沃玛神赐予我新的不死之躯和强大力量之后，现在<t wrap="0">···</t>我已经成为了超越人类的存在！！',
-                    dialog.link('npc_challenge', '说什么大话啊！我一定要亲手除掉你这个混蛋！'))
+                    dialog.link('npc_challenge', '说什么大话啊！我一定要亲手除掉你这个混蛋！', {close = true}))
                 end,
 
                 npc_challenge = function(uid, args)
-                    dialog.post(uid, questPath,
-                    {
-                        '呵呵呵<t wrap="0">···</t>被我的力量吓跑的你又回来了啊！',
-                        '嘿<t wrap="0">···</t>让你见识一下超越人类的我的厉害！！',
-                    },
-                    dialog.link(SYS_EXIT, '结束'))
-
-                    api.quest.setState(questUID, {uid=uid, from='quest_fight_priest', state='quest_kill_priest'})
+                    api.quest.setState(questUID, {uid=uid, from='quest_fight_priest', state='quest_enter_hall'})
                 end,
             }
         ]])
     end,
 
+    quest_enter_hall = function(uid, args)
+        enterHall(uid)
+    end,
+
+    quest_in_hall = function(uid, args)
+        quest.setQuestDesp{uid=uid, '牛老道就在眼前，和他做个了断。'}
+    end,
+
     -- 牛老道 himself, and the hammer that made the orb
     quest_kill_priest = function(uid, args)
-        quest.setQuestDesp{uid=uid, '牛老道现出了原形，打倒他夺回灵魂明珠。'}
+        -- a restart takes the copy away, its replay at login finds nothing and SYS_ON_ONLINE sends the quest back
+        local mapUID = quest.getQuestRuntimeVar(uid, 'hallMapUID')
+        if not mapUID then
+            return
+        end
 
-        npcbattle.turnHostile
-        {
-            map     = priestMap,
-            npc     = '牛老道_1',
-            uid     = uid,
-            monster = '沃玛勇士',
-            x       = priestX,
-            y       = priestY,
-            say     = '牛老道的皮囊裂了开来，里面是一头不死的沃玛怪物！',
-        }
+        local npcUID = uidRemoteCall(mapUID, priestNPC,
+        [[
+            local npcName = ...
+            return servermap.getNPCharUID(npcName)
+        ]])
+
+        -- the monster uid only means something in this server run, it's never saved
+        local monsterUID = npcUID and uidRemoteCall(npcUID, priestMonster, priestAltName,
+        [[
+            local monsterName, altName = ...
+            local x, y = npchar.getMapLoc()
+            local monsterUID = npchar.addMonster{monsterName, x = x, y = y, altName = altName}
+
+            if monsterUID then
+                npchar.setHidden(true)
+            end
+            return monsterUID
+        ]])
+
+        if not monsterUID then
+            api.player.postString(uid, '牛老道的身形晃了晃，又恢复了原样。')
+            quest.setQuestState{uid=uid, from='quest_kill_priest', state='quest_fight_priest'}
+            return
+        end
+
+        quest.setQuestDesp{uid=uid, '牛老道现出了原形，打倒他夺回灵魂明珠。'}
+        api.player.postString(uid, '牛老道的皮囊裂了开来，里面是一头不死的沃玛怪物！')
 
         mondrop.addDropTrigger(uid,
         {
             {
-                monster  = '沃玛勇士',
+                uid      = monsterUID,
                 give     = {{'灵魂明珠', 1}, {'沃玛神铁锤', 1}},
                 setState = 'quest_smash_orb',
                 say      = '（灵魂明珠回来了，还有一柄沉重的古锤）',
@@ -1086,6 +1203,10 @@ quest.setQuestFSMTable(
 
     -- the old man can finally do what he has waited decades for
     quest_smash_orb = function(uid, args)
+        closeHall(uid)
+
+        -- he is gone for this player, the 牛老道 others still see has nothing to say to them
+        quest.clearNPCQuestBehavior(priestMap, priestNPC, uid)
         quest.setQuestDesp{uid=uid, '夺回了灵魂明珠，还找到了沃玛神铁锤，把它们一起带给无名老人。'}
 
         quest.setupNPCQuestBehavior(hermitMap, '无名老人_1', uid,

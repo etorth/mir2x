@@ -22,7 +22,7 @@
 #include "serdesmsg.hpp"
 #include "actionnode.hpp"
 #include "gui/overheadboard/overheadboard.hpp"
-#include "labelboard.hpp"
+#include "textboard.hpp"
 #include "motionnode.hpp"
 #include "protocoldef.hpp"
 #include "attachmagic.hpp"
@@ -54,7 +54,7 @@ class ClientCreature
         double m_lastUpdateTime = 0.0;
 
     protected:
-        LabelBoard m_nameBoard;
+        TextBoard m_nameBoard;
         OverHeadBoard m_overHeadBoard;
 
     protected:
@@ -73,6 +73,11 @@ class ClientCreature
         {
             return uidf::getUIDType(UID());
         }
+
+    public:
+        // name shown by m_nameBoard
+        // empty (when query is pending) shows nothing
+        virtual std::string getName() const = 0;
 
     public:
         static SDL_Color focusColor(int focusChan, uint8_t alpha = 0XFF)

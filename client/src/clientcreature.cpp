@@ -4,6 +4,7 @@
 #include <SDL3/SDL.h>
 
 #include "log.hpp"
+#include "strf.hpp"
 #include "mathf.hpp"
 #include "motion.hpp"
 #include "fflerror.hpp"
@@ -17,10 +18,12 @@
 #include "soundeffectdb.hpp"
 #include "clientcreature.hpp"
 #include "clientmonster.hpp"
+#include "clientargparser.hpp"
 
 extern Log *g_mir2xLog;
 extern SDLDevice *g_sdlDevice;
 extern SoundEffectDB *g_seffDB;
+extern ClientArgParser *g_clientArgParser;
 
 std::tuple<int, int> ClientCreature::hitOffset() const
 {
@@ -186,7 +189,16 @@ ClientCreature::ClientCreature(uint64_t uid, ProcessRun *runProc)
     , m_processRun(runProc)
     , m_lastActive(0)
     , m_lastQuerySelf(0)
-    , m_nameBoard{{.label=u8"ClientCreature"}}
+    , m_nameBoard
+      {{
+          .textFunc = [this]() -> std::string
+          {
+              if(g_clientArgParser->drawUID){
+                  return str_printf("%s(%llu)", getName().c_str(), to_llu(UID()));
+              }
+              return getName();
+          },
+      }}
     , m_overHeadBoard{{.runProc=runProc, .creature=this}}
 {
     fflassert(m_UID);

@@ -69,7 +69,9 @@ corof::awaitable<> NPChar::on_AM_ACTION(const ActorMsgPack &mpk)
             {
                 if(addedInView > 0){
                     dispatchAction(amA.UID, makeActionStand());
-                    m_luaRunner->spawn(amA.UID, str_printf("_RSVD_NAME_trigger(SYS_ON_APPEAR, %llu)", to_llu(amA.UID)));
+                    if(!hidden()){
+                        m_luaRunner->spawn(amA.UID, str_printf("_RSVD_NAME_trigger(SYS_ON_APPEAR, %llu)", to_llu(amA.UID)));
+                    }
                 }
                 else if(addedInView < 0){
                     onInViewCODisappear(amA.UID);
@@ -160,10 +162,10 @@ corof::awaitable<> NPChar::on_AM_OBSERVE(const ActorMsgPack &mpk)
     return {};
 }
 
-corof::awaitable<> NPChar::on_AM_QUERYNPCNAME(const ActorMsgPack &mpk)
+corof::awaitable<> NPChar::on_AM_QUERYCONAME(const ActorMsgPack &mpk)
 {
     if(uidf::isPlayer(mpk.from())){
-        forwardNetPackage(mpk.from(), SM_NPCNAME, cerealf::serialize(SDNPCName
+        forwardNetPackage(mpk.from(), SM_CONAME, cerealf::serialize(SDCOName
         {
             .uid = UID(),
             .name = m_npcName.substr(0, m_npcName.find('_')),

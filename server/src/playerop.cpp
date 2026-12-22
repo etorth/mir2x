@@ -204,7 +204,7 @@ corof::awaitable<> Player::on_AM_ACTION(const ActorMsgPack &mpk)
     }
 
     // always need to notify client for CO gets added/moved/removed
-    reportAction(amA.UID, amA.mapUID, amA.action, amA.masterUID, amA.interrupt);
+    reportAction(amA.UID, amA.mapUID, amA.action, amA.masterUID, amA.flags);
 
     // send removal after the final action, which could otherwise recreate the CO on the client.
     if(addedInView < 0){
@@ -628,6 +628,7 @@ corof::awaitable<> Player::on_AM_CORECORD(const ActorMsgPack &mpk)
     SMCORecord smCOR;
     std::memset(&smCOR, 0, sizeof(smCOR));
 
+    smCOR.flags = amCOR.flags;
     smCOR.UID = amCOR.UID;
     smCOR.mapUID = amCOR.mapUID;
     smCOR.action = amCOR.action;

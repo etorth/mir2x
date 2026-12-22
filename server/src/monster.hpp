@@ -62,6 +62,9 @@ class Monster: public BattleObject
         uint64_t m_masterUID;
 
     protected:
+        std::string m_altName;
+
+    protected:
         AStarCache m_astarCache;
 
     protected:
@@ -148,6 +151,7 @@ class Monster: public BattleObject
         corof::awaitable<> on_AM_OBSERVE         (const ActorMsgPack &);
         corof::awaitable<> on_AM_QUERYUIDBUFF    (const ActorMsgPack &);
         corof::awaitable<> on_AM_QUERYCORECORD   (const ActorMsgPack &);
+        corof::awaitable<> on_AM_QUERYCONAME     (const ActorMsgPack &);
         corof::awaitable<> on_AM_QUERYLOCATION   (const ActorMsgPack &);
         corof::awaitable<> on_AM_QUERYNAMECOLOR  (const ActorMsgPack &);
         corof::awaitable<> on_AM_QUERYFRIENDTYPE (const ActorMsgPack &);
@@ -225,6 +229,18 @@ class Monster: public BattleObject
         std::u8string_view monsterName() const
         {
             return getMR().name;
+        }
+
+    public:
+        void setAltName(std::string altName)
+        {
+            m_altName = std::move(altName);
+        }
+
+    protected:
+        bool hasAltName() const override
+        {
+            return !m_altName.empty();
         }
 
     public:

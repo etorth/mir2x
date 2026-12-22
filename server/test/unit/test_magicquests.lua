@@ -186,6 +186,18 @@ do
     assert(h.items['奖励'] == 1, 'legacy behavior unchanged')
 end
 do
+    local h = harness('刺杀剑术任务')
+    h.state = 'active'
+    local id = h.env.dbcom.getMonsterID('测试')
+    -- two spawns of one monster record, only the uid of the second is given
+    h.env.uidf.getMonsterID = function(uid) return uid // 1000 end
+    local call = h.module.addDropTrigger(1, {{uid = id * 1000 + 2, give = '奖励'}})
+    h.module._runDropOnKill(1, call, id, id * 1000 + 1)
+    assert(not h.items['奖励'], 'another spawn of the same monster drops nothing')
+    h.module._runDropOnKill(1, call, id, id * 1000 + 2)
+    assert(h.items['奖励'] == 1, 'only the given spawn drops')
+end
+do
     local h = harness('野蛮冲撞任务')
     local captured
     h.module.addDropTrigger = function(_, list) captured = list end

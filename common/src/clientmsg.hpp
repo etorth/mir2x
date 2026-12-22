@@ -28,7 +28,7 @@ enum CMType: uint8_t
     CM_SETMAGICKEY,
     CM_SETRUNTIMECONFIG,
     CM_QUERYCORECORD,
-    CM_QUERYNPCNAME,
+    CM_QUERYCONAME,
     CM_REQUESTADDHEALTH,
     CM_REQUESTADDEXP,
     CM_REQUESTDIE,
@@ -145,7 +145,7 @@ struct CMDeleteChar
 
 struct CMAction
 {
-    uint8_t interrupt; // stopped its last hop short at action.x/y, a walk turns from there, anything else stays there, see Player::onCMAction()
+    uint8_t flags;
     uint64_t pbc; // pullback count
 
     uint64_t UID;
@@ -211,7 +211,7 @@ struct CMQueryPlayerName
     uint64_t uid;
 };
 
-struct CMQueryNPCName
+struct CMQueryCOName
 {
     uint64_t uid;
 };
@@ -567,7 +567,7 @@ namespace
         _RSVD_register_clientmsg(CM_ACTION,                     1, sizeof(CMAction)                    );
         _RSVD_register_clientmsg(CM_SETMAGICKEY,                1, sizeof(CMSetMagicKey)               );
         _RSVD_register_clientmsg(CM_QUERYCORECORD,              1, sizeof(CMQueryCORecord)             );
-        _RSVD_register_clientmsg(CM_QUERYNPCNAME,               1, sizeof(CMQueryNPCName)              );
+        _RSVD_register_clientmsg(CM_QUERYCONAME,                1, sizeof(CMQueryCOName)               );
         _RSVD_register_clientmsg(CM_REQUESTADDHEALTH,           1, sizeof(CMRequestAddHealth)          );
         _RSVD_register_clientmsg(CM_REQUESTADDEXP,              1, sizeof(CMRequestAddExp)             );
         _RSVD_register_clientmsg(CM_REQUESTDIE,                 0                                      );

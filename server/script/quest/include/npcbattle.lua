@@ -1,11 +1,11 @@
--- a quest NPC that drops the act and turns hostile
+-- a quest NPC that sets monsters on the player and stays where it is
 --
--- legacy made the NPC vanish and spawned a monster where it stood. mir2x NPCs cannot despawn
--- yet, so the NPC keeps standing there but stops talking: its per-player handler is removed,
--- and since these quest NPCs carry no default handler a click falls through to npchar.lua's
--- 我听不懂你在说什么。
+-- the NPC stops talking: its per-player handler is removed, and since these quest NPCs carry
+-- no default handler a click falls through to npchar.lua's 我听不懂你在说什么。
 --
--- TODO despawn the NPC for real once that is supported, then this is only the spawn
+-- this is for summons on a shared base map. an NPC that becomes the monster itself does that
+-- in an instance copy instead: npchar.setHidden(true) plus npchar.addMonster{name, altName =
+-- ...} on the NPC, see quest_kill_taoist in 堕落道士任务.lua
 
 local npcbattle = {}
 

@@ -25,11 +25,17 @@ class ClientNPC: public ClientCreature
 {
     private:
         bool m_nameQueried = false;
+        std::string m_name;
 
     public:
-        void setName(const std::string &name)
+        void setName(std::string name)
         {
-            m_nameBoard.setText(u8"%s", name.c_str());
+            m_name = std::move(name);
+        }
+
+        std::string getName() const override
+        {
+            return m_name;
         }
 
     public:

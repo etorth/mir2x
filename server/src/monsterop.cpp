@@ -48,6 +48,18 @@ corof::awaitable<> Monster::on_AM_QUERYCORECORD(const ActorMsgPack &rstMPK)
     return {};
 }
 
+corof::awaitable<> Monster::on_AM_QUERYCONAME(const ActorMsgPack &mpk)
+{
+    if(uidf::isPlayer(mpk.from())){
+        forwardNetPackage(mpk.from(), SM_CONAME, cerealf::serialize(SDCOName
+        {
+            .uid = UID(),
+            .name = m_altName,
+        }));
+    }
+    return {};
+}
+
 corof::awaitable<> Monster::on_AM_QUERYUIDBUFF(const ActorMsgPack &mpk)
 {
     forwardNetPackage(mpk.from(), SM_BUFFIDLIST, cerealf::serialize(SDBuffIDList

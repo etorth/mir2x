@@ -322,7 +322,7 @@ void CharObject::dispatchAction(const ActionNode &action, bool interrupt)
     amA.masterUID = masterUID();
     amA.mapUID = mapUID();
     amA.viewRange = viewRange();
-    amA.interrupt = interrupt;
+    amA.flags = actionFlags(interrupt);
     amA.action = action;
 
     if(auto boPtr = dynamic_cast<BattleObject *>(this)){
@@ -335,6 +335,10 @@ void CharObject::dispatchAction(const ActionNode &action, bool interrupt)
 void CharObject::dispatchObserverNetPackage(uint8_t type, const void *buf, size_t bufLen)
 {
     fflassert(hasActorPod());
+    if(hidden()){
+        return;
+    }
+
     const auto data = static_cast<const uint8_t *>(buf);
 
     m_actorPod->post(mapUID(), {AM_OBSERVERNETPACKAGE, cerealf::serialize(SDObserverNetPackage
@@ -355,6 +359,10 @@ void CharObject::dispatchObserverNetPackage(uint8_t type, const void *buf, size_
 void CharObject::dispatchAction(uint64_t uid, const ActionNode &action)
 {
     fflassert(hasActorPod());
+    if(hidden()){
+        return;
+    }
+
     AMAction amA;
     std::memset(&amA, 0, sizeof(amA));
 
@@ -362,6 +370,30 @@ void CharObject::dispatchAction(uint64_t uid, const ActionNode &action)
     amA.masterUID = masterUID();
     amA.mapUID = mapUID();
     amA.viewRange = viewRange();
+    amA.flags = actionFlags();
     amA.action = action;
     m_actorPod->post(uid, {AM_ACTION, amA});
+}
+
+void CharObject::setHidden(bool hidden)
+{
+    fflassert(hasActorPod());
+    if(m_hidden == hidden){
+        return;
+    }
+
+    m_hidden = hidden;
+
+    AMCOHidden amCOH;
+    std::memset(&amCOH, 0, sizeof(amCOH));
+
+    amCOH.X = X();
+    amCOH.Y = Y();
+    amCOH.hidden = hidden;
+    m_actorPod->post(mapUID(), {AM_COHIDDEN, amCOH});
+
+    // the map takes AM_COHIDDEN first, then forwards this stand to observers
+    if(!hidden){
+        dispatchAction(makeActionStand());
+    }
 }

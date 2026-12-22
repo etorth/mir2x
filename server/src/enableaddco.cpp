@@ -285,6 +285,7 @@ Monster *EnableAddCO::addMonster(SDInitMonster sdIM)
         return nullptr;
     }
 
+    auto altName = std::move(sdIM.altName);
     auto monsterPtr = [sdIM = std::move(sdIM)]() -> Monster *
     {
         switch(sdIM.monsterID){
@@ -537,6 +538,7 @@ Monster *EnableAddCO::addMonster(SDInitMonster sdIM)
         }
     }();
 
+    monsterPtr->setAltName(std::move(altName)); // set before activate() because of ActionSpawn
     monsterPtr->activate();
     return monsterPtr;
 }

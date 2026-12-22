@@ -10,6 +10,7 @@
 #include "mathf.hpp"
 #include "fflerror.hpp"
 #include "progusedb.hpp"
+#include "client.hpp"
 #include "processrun.hpp"
 #include "protocoldef.hpp"
 #include "pngtexoffdb.hpp"
@@ -50,6 +51,7 @@
 #include "clienttree.hpp"
 
 extern Log *g_mir2xLog;
+extern Client *g_client;
 extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
 extern PNGTexOffDB *g_monsterDB;
@@ -79,17 +81,37 @@ ClientMonster::ClientMonster(uint64_t uid, uint64_t masterUID, ProcessRun *proc)
 {
     fflassert(uidf::isMonster(uid), uidf::getUIDString(uid));
     fflassert(getMR());
+}
 
-    std::u8string name{monsterName()};
-    while(!name.empty() && std::isdigit(static_cast<unsigned char>(name.back()))){
-        name.pop_back();
+std::string ClientMonster::getName() const
+{
+    return m_altName.value_or([this]
+    {
+        std::string recordName{to_cstr(monsterName())};
+        while(!recordName.empty() && std::isdigit(static_cast<unsigned char>(recordName.back()))){
+            recordName.pop_back();
+        }
+        return recordName;
+    }());
+}
+
+void ClientMonster::markAltName()
+{
+    if(m_altName.has_value()){
+        return;
     }
 
-    if(g_clientArgParser->drawUID){
-        m_nameBoard.setText(u8"%s(%llu)", to_cstr(name), to_llu(UID()));
+    m_altName.emplace();
+    g_client->send({CM_QUERYCONAME, CMQueryCOName{.uid = UID()}});
+}
+
+void ClientMonster::setAltName(std::string name)
+{
+    if(name.empty()){
+        m_altName.reset();
     }
     else{
-        m_nameBoard.setText(u8"%s", to_cstr(name));
+        m_altName = std::move(name);
     }
 }
 
