@@ -705,26 +705,15 @@ struct SDDirectTradeResult
     }
 };
 
-struct SDPlayerName
-{
-    uint64_t uid = 0;
-    std::string name {};
-    uint32_t nameColor {};
-
-    template<typename Archive> void serialize(Archive & ar)
-    {
-        ar(uid, name, nameColor);
-    }
-};
-
 struct SDCOName
 {
     uint64_t uid = 0;
     std::string name;
+    std::optional<uint32_t> nameColor {}; // players only
 
     template<typename Archive> void serialize(Archive &ar)
     {
-        ar(uid, name);
+        ar(uid, name, nameColor);
     }
 };
 

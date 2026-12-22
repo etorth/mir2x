@@ -26,9 +26,8 @@ class Hero: public CreatureMovable
         bool    m_onHorse;
 
     protected:
-        mutable bool m_nameQueried = false;
-        std::string  m_name;
-        uint32_t     m_nameColor;
+        std::string m_name;
+        uint32_t    m_nameColor;
 
     protected:
         bool m_gender;
@@ -44,14 +43,12 @@ class Hero: public CreatureMovable
 
     protected:
         bool m_stallSelling = false;
-        mutable bool m_stallNameQueried = false;
-        std::string  m_stallName;
+        std::string m_stallName;
 
     protected:
-        mutable bool m_guildQueried = false;
-        uint32_t     m_guildID = 0;
-        std::string  m_guildName;
-        std::string  m_guildTitle;
+        uint32_t    m_guildID = 0;
+        std::string m_guildName;
+        std::string m_guildTitle;
 
     protected:
         std::unordered_set<uint32_t> m_swingMagicList;
@@ -82,7 +79,7 @@ class Hero: public CreatureMovable
         }
 
     public:
-        void drawFrame(int, int, int, int, bool) override;
+        void drawFrame(int, int, int, int, bool) const override;
 
     public:
         bool processOverHeadEvent(const SDL_Event &, bool, int, int);
@@ -206,17 +203,10 @@ class Hero: public CreatureMovable
     public:
         std::string getName() const override
         {
-            if(m_name.empty() && !m_nameQueried){
-                queryName();
-                m_nameQueried = true;
-            }
             return m_name;
         }
 
         uint32_t getNameColor() const;
-
-    private:
-        void queryName() const;
 
     public:
         const SDItem &getWLItem(int) const;
@@ -284,7 +274,11 @@ class Hero: public CreatureMovable
             if(m_stallSelling != selling){
                 m_stallSelling = selling;
                 m_stallName.clear();
-                m_stallNameQueried = false;
+
+                // my hero's stall comes by SM_STALL
+                if(m_stallSelling && !isMyHero()){
+                    queryStall();
+                }
             }
         }
 
@@ -295,10 +289,6 @@ class Hero: public CreatureMovable
 
         const std::string &getStallName() const
         {
-            if(m_stallSelling && m_stallName.empty() && !m_stallNameQueried){
-                queryStall();
-                m_stallNameQueried = true;
-            }
             return m_stallName;
         }
 
@@ -308,7 +298,6 @@ class Hero: public CreatureMovable
     public:
         void setGuild(uint32_t guildID, std::string guildName, std::string guildTitle)
         {
-            m_guildQueried = true;
             m_guildID    = guildID;
             m_guildName  = std::move(guildName);
             m_guildTitle = std::move(guildTitle);
@@ -316,24 +305,18 @@ class Hero: public CreatureMovable
 
         uint32_t getGuildID() const
         {
-            checkQueryGuild();
             return m_guildID;
         }
 
         const std::string &getGuildName() const
         {
-            checkQueryGuild();
             return m_guildName;
         }
 
         const std::string &getGuildTitle() const
         {
-            checkQueryGuild();
             return m_guildTitle;
         }
-
-    private:
-        void checkQueryGuild() const;
 
     public:
         bool isMyHero() const;

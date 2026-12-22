@@ -5,9 +5,7 @@
 #include "clientnpc.hpp"
 #include "pngtexoffdb.hpp"
 #include "clientargparser.hpp"
-#include "client.hpp"
 
-extern Client *g_client;
 extern SDLDevice *g_sdlDevice;
 extern PNGTexOffDB *g_standNPCDB;
 extern ClientArgParser *g_clientArgParser;
@@ -100,7 +98,7 @@ NPCFrameGfxSeq ClientNPC::getFrameGfxSeq(int motion, int direction) const
     }
 }
 
-void ClientNPC::drawFrame(int viewX, int viewY, int focusMask, int frame, bool)
+void ClientNPC::drawFrame(int viewX, int viewY, int focusMask, int frame, bool) const
 {
     const auto gfxSeq = getFrameGfxSeq(currMotion()->type, currMotion()->direction);
     const auto   bodyIDOpt = gfxSeq.gfxID(this, frame, false);
@@ -163,10 +161,6 @@ void ClientNPC::drawFrame(int viewX, int viewY, int focusMask, int frame, bool)
     }
 
     if(showName(focusMask)){
-        if(!m_nameQueried){
-            g_client->send({CM_QUERYCONAME, CMQueryCOName{.uid = UID()}});
-            m_nameQueried = true;
-        }
         drawName(x() * SYS_MAPGRIDXP - viewX + SYS_MAPGRIDXP / 2, y() * SYS_MAPGRIDYP - viewY + SYS_MAPGRIDYP / 2 + 8);
     }
 }

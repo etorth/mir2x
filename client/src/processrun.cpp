@@ -3363,6 +3363,29 @@ void ProcessRun::queryPlayerWLDesp(uint64_t uid) const
     g_client->send({CM_QUERYPLAYERWLDESP, cmQPWLD});
 }
 
+void ProcessRun::queryPlayerGuild(uint32_t dbid) const
+{
+    fflassert(dbid);
+    g_client->send({CM_QUERYPLAYERGUILD, CMQueryPlayerGuild{.dbid = dbid}});
+}
+
+void ProcessRun::queryCOName(uint64_t uid) const
+{
+    switch(uidf::getUIDType(uid)){
+        case UID_PLY:
+        case UID_NPC:
+        case UID_MON:
+            {
+                g_client->send({CM_QUERYCONAME, CMQueryCOName{.uid = uid}});
+                break;
+            }
+        default:
+            {
+                throw fflpanic("invalid uid: {}, type: {}", uid, uidf::getUIDTypeCStr(uid));
+            }
+    }
+}
+
 void ProcessRun::requestBuy(uint64_t npcUID, uint32_t itemID, uint32_t seqID, size_t count)
 {
     fflassert(uidf::getUIDType(npcUID) == UID_NPC);

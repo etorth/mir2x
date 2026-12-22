@@ -88,7 +88,7 @@ class ClientMonster: public CreatureMovable
         bool update(double) override;
 
     public:
-        void drawFrame(int, int, int, int, bool) override;
+        void drawFrame(int, int, int, int, bool) const override;
 
     public:
         uint32_t monsterID() const

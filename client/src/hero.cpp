@@ -2,7 +2,6 @@
 #include "log.hpp"
 #include "hero.hpp"
 #include "pathf.hpp"
-#include "client.hpp"
 #include "dbcomid.hpp"
 #include "mathf.hpp"
 #include "sysconst.hpp"
@@ -16,7 +15,6 @@
 #include "clientargparser.hpp"
 
 extern Log *g_mir2xLog;
-extern Client *g_client;
 extern SDLDevice *g_sdlDevice;
 extern ProgUseDB *g_progUseDB;
 extern PNGTexOffDB *g_heroDB;
@@ -97,7 +95,7 @@ std::optional<uint32_t> Hero::gfxHorseKey(int motion, int direction, bool shadow
     return PNGTexOffDB::creatureKey(mr.lookID - LID_BEGIN, monMotion - MOTION_MON_BEGIN, direction - DIR_BEGIN, shadow);
 }
 
-void Hero::drawFrame(int viewX, int viewY, int focusMask, int frame, bool)
+void Hero::drawFrame(int viewX, int viewY, int focusMask, int frame, bool) const
 {
     const auto [shiftX, shiftY] = getShift(frame);
     const auto startX = m_currMotion->x * SYS_MAPGRIDXP + shiftX - viewX;
@@ -1841,11 +1839,6 @@ void Hero::toggleSwingMagic(uint32_t magicID, std::optional<bool> enable)
 
 uint32_t Hero::getNameColor() const
 {
-    if(m_name.empty() && !m_nameQueried){
-        queryName();
-        m_nameQueried = true;
-    }
-
     // a red name stays red during guild war
     if(colorf::maskRGB(m_nameColor) != colorf::RED){
         if(const auto color = m_processRun->getGuildWarNameColor(getGuildID())){
@@ -1855,31 +1848,9 @@ uint32_t Hero::getNameColor() const
     return m_nameColor;
 }
 
-void Hero::queryName() const
-{
-    CMQueryPlayerName cmQPN;
-    std::memset(&cmQPN, 0, sizeof(cmQPN));
-
-    cmQPN.uid = UID();
-    g_client->send({CM_QUERYPLAYERNAME, cmQPN});
-}
-
 void Hero::queryStall() const
 {
     m_processRun->requestQueryStall(dbid());
-}
-
-void Hero::checkQueryGuild() const
-{
-    if(!m_guildQueried){
-        m_guildQueried = true;
-
-        CMQueryPlayerGuild cmQPG;
-        std::memset(&cmQPG, 0, sizeof(cmQPG));
-
-        cmQPG.dbid = dbid();
-        g_client->send({CM_QUERYPLAYERGUILD, cmQPG});
-    }
 }
 
 bool Hero::isMyHero() const

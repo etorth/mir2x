@@ -96,7 +96,6 @@ enum ActorMsgPackType: int
     AM_QUERYUIDBUFF,
     AM_QUERYCORECORD,
     AM_QUERYCOCOUNT,
-    AM_QUERYPLAYERNAME,
     AM_QUERYCONAME,
     AM_QUERYPLAYERWLDESP,
     AM_COCOUNT,
@@ -261,7 +260,6 @@ inline const char *mpkName(int type)
         _add_mpk_type_case(AM_QUERYUIDBUFF)
         _add_mpk_type_case(AM_QUERYCORECORD)
         _add_mpk_type_case(AM_QUERYCOCOUNT)
-        _add_mpk_type_case(AM_QUERYPLAYERNAME)
         _add_mpk_type_case(AM_QUERYCONAME)
         _add_mpk_type_case(AM_QUERYPLAYERWLDESP)
         _add_mpk_type_case(AM_COCOUNT)

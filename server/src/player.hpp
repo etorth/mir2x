@@ -294,7 +294,7 @@ class Player final: public BattleObject
         corof::awaitable<> on_AM_QUERYREDNAME       (const ActorMsgPack &);
         corof::awaitable<> on_AM_REMOVEGROUNDITEM   (const ActorMsgPack &);
         corof::awaitable<> on_AM_QUERYUIDBUFF       (const ActorMsgPack &);
-        corof::awaitable<> on_AM_QUERYPLAYERNAME    (const ActorMsgPack &);
+        corof::awaitable<> on_AM_QUERYCONAME        (const ActorMsgPack &);
         corof::awaitable<> on_AM_QUERYPLAYERWLDESP  (const ActorMsgPack &);
         corof::awaitable<> on_AM_REMOTECALL         (const ActorMsgPack &);
         corof::awaitable<> on_AM_REQUESTJOINTEAM    (const ActorMsgPack &);
@@ -336,7 +336,6 @@ class Player final: public BattleObject
         corof::awaitable<> net_CM_QUERYCORECORD             (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_QUERYBASEMAPUID           (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_QUERYGOLD                 (uint8_t, const uint8_t *, size_t, uint64_t);
-        corof::awaitable<> net_CM_QUERYPLAYERNAME           (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_QUERYCONAME               (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_QUERYPLAYERWLDESP         (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_QUERYCHATPEERLIST         (uint8_t, const uint8_t *, size_t, uint64_t);

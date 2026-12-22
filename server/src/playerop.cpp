@@ -562,14 +562,16 @@ corof::awaitable<> Player::on_AM_QUERYUIDBUFF(const ActorMsgPack &mpk)
     return {};
 }
 
-corof::awaitable<> Player::on_AM_QUERYPLAYERNAME(const ActorMsgPack &mpk)
+corof::awaitable<> Player::on_AM_QUERYCONAME(const ActorMsgPack &mpk)
 {
-    forwardNetPackage(mpk.from(), SM_PLAYERNAME, cerealf::serialize(SDPlayerName
-    {
-        .uid = UID(),
-        .name = name(),
-        .nameColor = nameColor(),
-    }));
+    if(uidf::isPlayer(mpk.from())){
+        forwardNetPackage(mpk.from(), SM_CONAME, cerealf::serialize(SDCOName
+        {
+            .uid = UID(),
+            .name = name(),
+            .nameColor = nameColor(),
+        }));
+    }
     return {};
 }
 

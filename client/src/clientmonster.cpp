@@ -10,7 +10,6 @@
 #include "mathf.hpp"
 #include "fflerror.hpp"
 #include "progusedb.hpp"
-#include "client.hpp"
 #include "processrun.hpp"
 #include "protocoldef.hpp"
 #include "pngtexoffdb.hpp"
@@ -51,7 +50,6 @@
 #include "clienttree.hpp"
 
 extern Log *g_mir2xLog;
-extern Client *g_client;
 extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
 extern PNGTexOffDB *g_monsterDB;
@@ -102,7 +100,7 @@ void ClientMonster::markAltName()
     }
 
     m_altName.emplace();
-    g_client->send({CM_QUERYCONAME, CMQueryCOName{.uid = UID()}});
+    m_processRun->queryCOName(UID());
 }
 
 void ClientMonster::setAltName(std::string name)
@@ -264,7 +262,7 @@ bool ClientMonster::update(double fUpdateTime)
     }
 }
 
-void ClientMonster::drawFrame(int viewX, int viewY, int focusMask, int frame, bool frameOnly)
+void ClientMonster::drawFrame(int viewX, int viewY, int focusMask, int frame, bool frameOnly) const
 {
     const auto gfxSeq = getFrameGfxSeq(m_currMotion->type, m_currMotion->direction);
     const auto   bodyIDOpt = gfxSeq.gfxID(this, frame, false);

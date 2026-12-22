@@ -59,6 +59,7 @@ void ProcessRun::on_SM_STARTGAMESCENE(const uint8_t *buf, size_t bufSize)
     getMyHero()->setViewRange(sdSGS.viewRange);
     getMyHero()->setName(to_cstr(sdSGS.name), sdSGS.nameColor);
     getMyHero()->setWLDesp(std::move(sdSGS.desp));
+    queryPlayerGuild(getMyHeroDBID());
 
     centerMyHero();
     getMyHero()->pullGold();
@@ -299,6 +300,7 @@ void ProcessRun::on_SM_ACTION(const uint8_t *bufPtr, size_t)
         case UID_NPC:
             {
                 m_coList[smA.UID].reset(new ClientNPC(smA.UID, this, smA.action));
+                queryCOName(smA.UID);
                 return;
             }
         default:
@@ -367,6 +369,8 @@ void ProcessRun::on_SM_CORECORD(const uint8_t *bufPtr, size_t)
                 m_coList[smCOR.UID].reset(heroPtr);
                 queryUIDBuff(smCOR.UID);
                 queryPlayerWLDesp(smCOR.UID);
+                queryCOName(smCOR.UID);
+                queryPlayerGuild(uidf::getPlayerDBID(smCOR.UID));
                 break;
             }
         default:
@@ -798,16 +802,6 @@ void ProcessRun::on_SM_PLAYERWLDESP(const uint8_t *buf, size_t bufSize)
     }
 }
 
-void ProcessRun::on_SM_PLAYERNAME(const uint8_t *buf, size_t bufSize)
-{
-    const auto sdPN = cerealf::deserialize<SDPlayerName>(buf, bufSize);
-    if(uidf::isPlayer(sdPN.uid)){
-        if(auto playerPtr = dynamic_cast<Hero *>(findUID(sdPN.uid)); playerPtr){
-            playerPtr->setName(sdPN.name.c_str(), sdPN.nameColor);
-        }
-    }
-}
-
 void ProcessRun::on_SM_PLAYERTEAMLEADER(const uint8_t *buf, size_t bufSize)
 {
     const auto smPTL = ServerMsg::conv<SMPlayerTeamLeader>(buf, bufSize);
@@ -820,7 +814,11 @@ void ProcessRun::on_SM_CONAME(const uint8_t *buf, size_t bufSize)
 {
     auto sdCON = cerealf::deserialize<SDCOName>(buf, bufSize);
     if(auto coPtr = findUID(sdCON.uid, false)){
-        if(auto npcPtr = dynamic_cast<ClientNPC *>(coPtr)){
+        if(auto heroPtr = dynamic_cast<Hero *>(coPtr)){
+            fflassert(sdCON.nameColor.has_value(), uidf::getUIDString(sdCON.uid));
+            heroPtr->setName(sdCON.name.c_str(), sdCON.nameColor.value());
+        }
+        else if(auto npcPtr = dynamic_cast<ClientNPC *>(coPtr)){
             npcPtr->setName(std::move(sdCON.name));
         }
         else if(auto monPtr = dynamic_cast<ClientMonster *>(coPtr)){

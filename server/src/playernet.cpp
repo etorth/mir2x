@@ -497,25 +497,16 @@ corof::awaitable<> Player::net_CM_QUERYUIDBUFF(uint8_t, const uint8_t *buf, size
 corof::awaitable<> Player::net_CM_QUERYCONAME(uint8_t, const uint8_t *buf, size_t, uint64_t)
 {
     const auto cmQCON = ClientMsg::conv<CMQueryCOName>(buf);
-    if(uidf::isNPChar(cmQCON.uid) || uidf::isMonster(cmQCON.uid)){
-        m_actorPod->post(cmQCON.uid, AM_QUERYCONAME);
-    }
-    return {};
-}
-
-corof::awaitable<> Player::net_CM_QUERYPLAYERNAME(uint8_t, const uint8_t *buf, size_t, uint64_t)
-{
-    const auto cmQPN = ClientMsg::conv<CMQueryPlayerName>(buf);
-    if(cmQPN.uid == UID()){
-        postNetMessage(SM_PLAYERNAME, cerealf::serialize(SDPlayerName
+    if(cmQCON.uid == UID()){
+        postNetMessage(SM_CONAME, cerealf::serialize(SDCOName
         {
             .uid = UID(),
             .name = name(),
             .nameColor = nameColor(),
         }));
     }
-    else if(uidf::isPlayer(cmQPN.uid)){
-        m_actorPod->post(cmQPN.uid, AM_QUERYPLAYERNAME);
+    else if(uidf::isPlayer(cmQCON.uid) || uidf::isNPChar(cmQCON.uid) || uidf::isMonster(cmQCON.uid)){
+        m_actorPod->post(cmQCON.uid, AM_QUERYCONAME);
     }
     return {};
 }

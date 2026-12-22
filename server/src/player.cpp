@@ -902,9 +902,9 @@ corof::awaitable<> Player::onActorMsg(const ActorMsgPack &mpk)
             {
                 return on_AM_CODISAPPEAR(mpk);
             }
-        case AM_QUERYPLAYERNAME:
+        case AM_QUERYCONAME:
             {
-                return on_AM_QUERYPLAYERNAME(mpk);
+                return on_AM_QUERYCONAME(mpk);
             }
         case AM_QUERYPLAYERWLDESP:
             {
@@ -1031,7 +1031,6 @@ corof::awaitable<> Player::operateNet(uint8_t nType, const uint8_t *pData, size_
         _support_cm(CM_QUERYCORECORD             );
         _support_cm(CM_QUERYBASEMAPUID           );
         _support_cm(CM_QUERYGOLD                 );
-        _support_cm(CM_QUERYPLAYERNAME           );
         _support_cm(CM_QUERYCONAME               );
         _support_cm(CM_QUERYPLAYERWLDESP         );
         _support_cm(CM_QUERYCHATPEERLIST         );
@@ -3375,7 +3374,7 @@ void Player::setTeamLeader(uint64_t teamLeader)
 
 void Player::reportName()
 {
-    dispatchNetPackage(true, SM_PLAYERNAME, cerealf::serialize(SDPlayerName
+    dispatchNetPackage(true, SM_CONAME, cerealf::serialize(SDCOName
     {
         .uid = UID(),
         .name = name(),

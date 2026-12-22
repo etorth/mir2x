@@ -58,7 +58,7 @@ std::optional<std::tuple<uint32_t, int>> MotionEffect::gfxSeqFrame() const
     return {};
 }
 
-void MotionEffect::drawShift(int shiftX, int shiftY, uint32_t modColor)
+void MotionEffect::drawShift(int shiftX, int shiftY, uint32_t modColor) const
 {
     // m_motion is always valid in this function
     // because we call it by currMotion: CO::m_currMotion->effect->drawShift()

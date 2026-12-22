@@ -172,13 +172,13 @@ class ClientCreature
 
     public:
         virtual bool update(double) = 0;
-        virtual void drawFrame(int, int, int, int, bool) = 0;
+        virtual void drawFrame(int, int, int, int, bool) const = 0;
 
     protected:
         void drawName(int, int) const;
 
     public:
-        virtual void draw(int viewX, int viewY, int focusMask)
+        virtual void draw(int viewX, int viewY, int focusMask) const
         {
             drawFrame(viewX, viewY, focusMask, m_currMotion->frame, false);
         }

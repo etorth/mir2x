@@ -306,7 +306,6 @@ class ProcessRun: public Process
         _support_sm(SM_NEXTSTRIKE);
         _support_sm(SM_CASTMAGIC);
         _support_sm(SM_NOTIFYDEAD);
-        _support_sm(SM_PLAYERNAME);
         _support_sm(SM_PLAYERTEAMLEADER);
         _support_sm(SM_STRIKEGRID);
         _support_sm(SM_PICKUPERROR);
@@ -502,6 +501,8 @@ class ProcessRun: public Process
     public:
         void queryUIDBuff(uint64_t) const;
         void queryPlayerWLDesp(uint64_t) const;
+        void queryPlayerGuild(uint32_t) const;
+        void queryCOName(uint64_t) const;
         void queryInvOp(int, uint32_t, uint32_t) const;
 
     public:

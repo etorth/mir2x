@@ -67,7 +67,7 @@ class MotionEffect
         }
 
     public:
-        virtual void drawShift(int, int, uint32_t);
+        virtual void drawShift(int, int, uint32_t) const;
 
     public:
         virtual void update(double) = 0;

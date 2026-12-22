@@ -62,7 +62,6 @@ enum SMType: uint8_t
     SM_SELLITEMLIST,
     SM_TEXT,
     SM_PARTEXT,
-    SM_PLAYERNAME,
     SM_BUILDVERSION,
     SM_INVENTORY,
     SM_BELT,
@@ -602,7 +601,6 @@ namespace
         _RSVD_register_servermsg(SM_SELLITEMLIST,           3                                  );
         _RSVD_register_servermsg(SM_TEXT,                   3                                  );
         _RSVD_register_servermsg(SM_PARTEXT,                3                                  );
-        _RSVD_register_servermsg(SM_PLAYERNAME,             3                                  );
         _RSVD_register_servermsg(SM_CONAME,                 3                                  );
         _RSVD_register_servermsg(SM_PLAYERTEAMLEADER,       1, sizeof(SMPlayerTeamLeader)      );
         _RSVD_register_servermsg(SM_BUILDVERSION,           1, sizeof(SMBuildVersion)          );

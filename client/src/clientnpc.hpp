@@ -24,7 +24,6 @@ struct NPCFrameGfxSeq final
 class ClientNPC: public ClientCreature
 {
     private:
-        bool m_nameQueried = false;
         std::string m_name;
 
     public:
@@ -48,7 +47,7 @@ class ClientNPC: public ClientCreature
         }
 
     public:
-        void drawFrame(int, int, int, int, bool) override;
+        void drawFrame(int, int, int, int, bool) const override;
 
     public:
         NPCFrameGfxSeq getFrameGfxSeq(int, int) const;

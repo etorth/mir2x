@@ -408,7 +408,6 @@ void Client::onServerMessage(uint8_t headCode, const uint8_t *buf, size_t bufSiz
         _INSTALL_SM_HANDLER(ProcessRun, SM_PICKUPERROR)
         _INSTALL_SM_HANDLER(ProcessRun, SM_PING)
         _INSTALL_SM_HANDLER(ProcessRun, SM_PLAYERCONFIG)
-        _INSTALL_SM_HANDLER(ProcessRun, SM_PLAYERNAME)
         _INSTALL_SM_HANDLER(ProcessRun, SM_PLAYERTEAMLEADER)
         _INSTALL_SM_HANDLER(ProcessRun, SM_PLAYERSAY)
         _INSTALL_SM_HANDLER(ProcessRun, SM_PLAYERBROADCAST)
