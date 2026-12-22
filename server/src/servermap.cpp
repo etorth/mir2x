@@ -430,12 +430,14 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
                             return fnGetMonsterUID(getServerMap()->m_addCO->addCO(SDInitMonster
                             {
                                 .monsterID = monID,
+                                .altName = argList[3].as<std::string>(),
+
                                 .mapUID = getServerMap()->UID(),
                                 .x = argList[0].as<int>(),
                                 .y = argList[1].as<int>(),
+
                                 .strictLoc = argList[2].as<bool>(),
                                 .direction = DIR_BEGIN,
-                                .altName = argList[3].as<std::string>(),
                             }));
                         }
                         break;

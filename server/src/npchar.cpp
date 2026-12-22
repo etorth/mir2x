@@ -557,12 +557,14 @@ corof::awaitable<uint64_t> NPChar::postAddMonster(uint32_t monsterID, int x, int
     SDInitCharObject sdICO = SDInitMonster
     {
         .monsterID = monsterID,
+        .altName = std::move(altName),
+
         .mapUID = mapUID(),
         .x = x,
         .y = y,
+
         .strictLoc = false,
         .direction = DIR_BEGIN,
-        .altName = std::move(altName),
     };
 
     switch(const auto rmpk = co_await m_actorPod->send(uidf::getPeerCoreUID(uidf::peerIndex(mapUID())), {AM_ADDCO, cerealf::serialize(sdICO)}); rmpk.type()){
