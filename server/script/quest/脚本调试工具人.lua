@@ -49,18 +49,11 @@ uidRemoteCall(quest.getNPCharUID('道馆_1', '物品展示商人'), getUID(), qu
             dialog.post(uid, questPath,
             {
                 '你好？',
-                '我可以帮你测试脚本功能。',
+                '我可以帮你测试任务脚本功能。',
             },
             {
                 dialog.link('npc_test_script', '测试脚本'),
-                dialog.link('npc_test_deliver_iterms', '测试邮寄'),
                 dialog.link('npc_test_map_trigger', '测试地图网格触发'),
-                dialog.link('npc_test_switch_map', '测试地图切换', {close = true, args = [=[{'比奇县_0',390,400}]=]}),
-                dialog.link('npc_test_random_move', '狂奔', {close = true}),
-                dialog.link('npc_test_add_view_range', '增加视野'),
-                dialog.link('npc_test_sub_view_range', '减少视野'),
-                dialog.link('npc_test_horse', '测试坐骑'),
-                npchar.getNPCMapLocXML("event", {id="npc_test_switch_map", close="1"}),
                 dialog.link(SYS_EXIT, '退出'),
             })
         end,
@@ -73,60 +66,6 @@ uidRemoteCall(quest.getNPCharUID('道馆_1', '物品展示商人'), getUID(), qu
                 quest.setQuestState{uid=playerUID, from={SYS_LUANIL, SYS_DONE}, state=SYS_ENTER, exitfunc=function()
                     quest.runNPCEventHandler(quest.getNPCharUID('道馆_1', '物品展示商人'), playerUID, {SYS_EPUID, questName}, SYS_ENTER)
                 end}
-            ]=])
-        end,
-
-        npc_test_switch_map = function(uid, value)
-            uidRemoteCall(uid, value,
-            [=[
-                local dstStr = ...
-                player.spaceMove(load('return' .. dstStr)())
-            ]=])
-
-            api.player.addItem(uid, '制魔宝玉')
-        end,
-
-        npc_test_random_move = function(uid, value)
-            local i = 1
-            while i < 10000 do
-                local done, firstRes = pcall(uidRemoteCall, uid, [=[ return player.randomMove() ]=])
-                if done then
-                    if firstRes ~= nil then
-                        i = i + 1
-                        pause(200)
-                    end
-                else
-                    addLog(LOGTYPE_WARNING, 'randomMove(%d) failed: %s', uid, firstRes)
-                    break
-                end
-            end
-        end,
-
-        npc_test_add_view_range = function(uid, value)
-            local viewRange = uidRemoteCall(uid, [=[ return player.addViewRange(1) ]=])
-            api.player.postString(uid, '当前视野：%d', viewRange)
-        end,
-
-        npc_test_sub_view_range = function(uid, value)
-            local viewRange = uidRemoteCall(uid, [=[ return player.addViewRange(-1) ]=])
-            api.player.postString(uid, '当前视野：%d', viewRange)
-        end,
-
-        npc_test_horse = function(uid, value)
-            -- cycles 褐色马, 白马, 黑马
-            local horse = uidRemoteCall(uid,
-            [=[
-                local horse = player.getHorse() % 3 + 1
-                player.setHorse(horse)
-                return horse
-            ]=])
-            api.player.postString(uid, '你获得了坐骑：%s，按ALT+M上马或下马', ({'褐色马', '白马', '黑马'})[horse])
-        end,
-
-        npc_test_deliver_iterms = function(uid, value)
-            uidRemoteCall(uid,
-            [=[
-                player.deliverItem(dbcom.getItemID('金币'), 1000)
             ]=])
         end,
 
