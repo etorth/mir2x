@@ -15,9 +15,7 @@
 #include "npchar.hpp"
 #include "serverargparser.hpp"
 
-extern MapBinDB *g_mapBinDB;
 extern Server *g_server;
-extern ServerArgParser *g_serverArgParser;
 
 PeerCore::PeerCore()
     : ServerObject(uidsf::getPeerCoreUID())
@@ -25,7 +23,7 @@ PeerCore::PeerCore()
 
 std::pair<bool, bool> PeerCore::loadMap(uint64_t mapUID)
 {
-    if(!g_mapBinDB->retrieve(uidf::getMapID(mapUID))){
+    if(!g_server->mapBinDB->retrieve(uidf::getMapID(mapUID))){
         return {false, false};
     }
 

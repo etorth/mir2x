@@ -8,8 +8,9 @@
 #include "raiitimer.hpp"
 #include "chatdb.hpp"
 #include "deliverydb.hpp"
+#include "server.hpp"
 
-extern DBPod *g_dbPod;
+extern Server *g_server;
 
 DBDelivery dbCreateDeliveryInTransaction(uint32_t recipientDBID, std::vector<SDItem> itemList, std::string title)
 {
@@ -24,7 +25,7 @@ DBDelivery dbCreateDeliveryInTransaction(uint32_t recipientDBID, std::vector<SDI
     for(int i = 0; i < 16; ++i){
         record = mathf::randstr(SYS_DELIVERYRECORDSIZE);
 
-        auto query = g_dbPod->createQuery(
+        auto query = g_server->dbPod->createQuery(
             u8R"###( insert into tbl_delivery(fld_record, fld_dbid, fld_timestamp, fld_payload) )###"
             u8R"###( values                                                                     )###"
             u8R"###(     (?, %llu, %llu, ?)                                                     )###"
@@ -66,7 +67,7 @@ DBDelivery dbCreateDeliveryInTransaction(uint32_t recipientDBID, std::vector<SDI
     const auto messageBuf = cerealf::serialize(xmlString);
     const auto [messageID, messageTimestamp] = dbSaveChatMessage(fromCPID, toCPID, messageBuf, std::nullopt);
     {
-        auto query = g_dbPod->createQuery(
+        auto query = g_server->dbPod->createQuery(
             u8R"###( update tbl_delivery set fld_messageid = %llu where fld_record = ? returning fld_record )###",
             to_llu(messageID));
 
@@ -97,7 +98,7 @@ DBDelivery dbCreateDeliveryInTransaction(uint32_t recipientDBID, std::vector<SDI
 
 DBDelivery dbCreateDelivery(uint32_t recipientDBID, std::vector<SDItem> itemList, std::string title)
 {
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     auto delivery = dbCreateDeliveryInTransaction(recipientDBID, std::move(itemList), std::move(title));
     transaction.commit();
     return delivery;

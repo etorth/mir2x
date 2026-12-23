@@ -3,19 +3,18 @@
 #include "actorpool.hpp"
 #include "server.hpp"
 
-extern ActorPool *g_actorPool;
 extern Server *g_server;
 
 Receiver::Receiver()
     : m_uid(uidf::buildReceiverUID())
 {
-    g_actorPool->attach(this);
+    g_server->actorPool->attach(this);
 }
 
 Receiver::~Receiver()
 {
     try{
-        g_actorPool->detach(this);
+        g_server->actorPool->detach(this);
     }
     catch(...){
         g_server->propagateException();

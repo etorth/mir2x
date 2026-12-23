@@ -10,9 +10,7 @@
 #include "serverargparser.hpp"
 #include "serverconfig.hpp"
 
-extern PeerConfig *g_peerConfig;
-extern ServerArgParser *g_serverArgParser;
-extern ServerConfigHolder *g_serverConfigHolder;
+extern Server *g_server;
 
 struct InnDropItemConfig final
 {
@@ -92,8 +90,8 @@ std::vector<SDItem> getMonsterDropItemList(uint32_t monsterID)
     std::vector<SDItem> itemList;
     const auto [dropRate, goldRate] = []() -> std::tuple<double, double>
     {
-        if(g_serverArgParser->slave){
-            const auto sdPC = g_peerConfig->getConfig();
+        if(g_server->argParser->slave){
+            const auto sdPC = g_server->peerConfig->getConfig();
             return
             {
                 sdPC.dropRate,
@@ -101,7 +99,7 @@ std::vector<SDItem> getMonsterDropItemList(uint32_t monsterID)
             };
         }
         else{
-            const auto confg = g_serverConfigHolder->get();
+            const auto confg = g_server->configHolder->get();
             return
             {
                 confg.dropRate,

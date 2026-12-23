@@ -2,8 +2,10 @@
 #include "servermsg.hpp"
 #include "serverargparser.hpp"
 #include "serverzumataurus.hpp"
+#include "server.hpp"
 
-extern ServerArgParser *g_serverArgParser;
+extern Server *g_server;
+
 corof::awaitable<> ServerZumaTaurus::runAICoro()
 {
     const auto hellFireDC = DBCOM_MAGICID(u8"祖玛教主_地狱火");
@@ -198,7 +200,7 @@ corof::awaitable<bool> ServerZumaTaurus::attackUID(uint64_t targetUID, int dcTyp
                             {
                                 if(castMapID == mapID()){
                                     m_actorPod->post(mapUID(), {AM_STRIKEFIXEDLOCDAMAGE, amSFLD});
-                                    if(g_serverArgParser->sharedConfig().showStrikeGrid){
+                                    if(g_server->argParser->sharedConfig().showStrikeGrid){
                                         SMStrikeGrid smSG;
                                         std::memset(&smSG, 0, sizeof(smSG));
 

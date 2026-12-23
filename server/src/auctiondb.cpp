@@ -9,8 +9,9 @@
 #include "golddb.hpp"
 #include "inventorydb.hpp"
 #include "raiitimer.hpp"
+#include "server.hpp"
 
-extern DBPod *g_dbPod;
+extern Server *g_server;
 
 SDAuctionItemList dbQueryAuctionItemList(int category)
 {
@@ -18,7 +19,7 @@ SDAuctionItemList dbQueryAuctionItemList(int category)
     fflassert(category <  AUCTIONCAT_END  , category);
 
     auto now = hres_tstamp::epoch();
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
         u8R"###( select                                                                                                 )###"
         u8R"###(     tbl_auctionitem.*,                                                                                 )###"
         u8R"###(     tbl_char.fld_dbid   as fld_sellerdbid,                                                             )###"
@@ -86,12 +87,12 @@ bool dbRegisterAuctionItem(uint32_t sellerDBID, const SDItem &item, const std::s
 
     fflassert(parserf::valid_price(price), price);
 
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     if(!dbRemoveInventoryItem(sellerDBID, item)){
         return false;
     }
 
-    auto insertQuery = g_dbPod->createQuery(
+    auto insertQuery = g_server->dbPod->createQuery(
             u8R"###( insert into tbl_auctionitem(fld_seller, fld_note, fld_itemid, fld_seqid, fld_count, fld_duration, fld_maxduration, fld_extattrlist, fld_price, fld_expiretime) )###"
             u8R"###( values                                                                                                                                                         )###"
             u8R"###(     (%llu, ?, %llu, %llu, %llu, %llu, %llu, ?, %llu, %lld)                                                                                                     )###",
@@ -122,10 +123,10 @@ std::expected<DBAuctionBuyResult, int> dbBuyAuctionItem(uint32_t buyerDBID, uint
             && auctionID > 0
             && auctionID <= to_u64(INT64_MAX)){
 
-        auto transaction = g_dbPod->createTransaction();
+        auto transaction = g_server->dbPod->createTransaction();
         const auto now = hres_tstamp::epoch();
 
-        auto deleteQuery = g_dbPod->createQuery(
+        auto deleteQuery = g_server->dbPod->createQuery(
             u8R"###( delete from tbl_auctionitem                                                                      )###"
             u8R"###( where                                                                                            )###"
             u8R"###(     fld_id = %llu and fld_expiretime > %llu                                                      )###"
@@ -198,8 +199,8 @@ std::expected<DBAuctionUnregisterResult, int> dbUnregisterAuctionItem(uint32_t s
             && auctionID > 0
             && auctionID <= to_u64(INT64_MAX)){
 
-        auto transaction = g_dbPod->createTransaction();
-        auto deleteQuery = g_dbPod->createQuery(
+        auto transaction = g_server->dbPod->createTransaction();
+        auto deleteQuery = g_server->dbPod->createQuery(
             u8R"###( delete from tbl_auctionitem                                                     )###"
             u8R"###( where                                                                           )###"
             u8R"###(     fld_id = %llu and fld_seller = %llu                                         )###"

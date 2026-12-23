@@ -5,15 +5,17 @@
 #include "sysconst.hpp"
 #include "golddb.hpp"
 #include "inventorydb.hpp"
+#include "server.hpp"
 
-extern DBPod *g_dbPod;
+extern Server *g_server;
+
 SDInventory dbLoadInventory(uint32_t dbid)
 {
     fflassert(dbid > 0);
     fflassert(dbid <= SYS_MAXDBID, dbid);
 
     SDInventory inventory;
-    auto query = g_dbPod->createQuery("select * from tbl_inventory where fld_dbid = %llu", to_llu(dbid));
+    auto query = g_server->dbPod->createQuery("select * from tbl_inventory where fld_dbid = %llu", to_llu(dbid));
     while(query.executeStep()){
         inventory.add(SDItem::fromQuery(query), true);
     }
@@ -25,7 +27,7 @@ void dbStoreInventory(uint32_t dbid, const SDInventory &inventory)
     fflassert(dbid > 0);
     fflassert(dbid <= SYS_MAXDBID, dbid);
 
-    g_dbPod->exec("delete from tbl_inventory where fld_dbid = %llu", to_llu(dbid));
+    g_server->dbPod->exec("delete from tbl_inventory where fld_dbid = %llu", to_llu(dbid));
     for(const auto &item: inventory.getItemList()){
         dbUpdateInventoryItem(dbid, item);
     }
@@ -37,7 +39,7 @@ void dbUpdateInventoryItem(uint32_t dbid, const SDItem &item)
     fflassert(dbid <= SYS_MAXDBID, dbid);
     fflassert(item);
 
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
             u8R"###( replace into tbl_inventory(fld_dbid, fld_itemid, fld_seqid, fld_count, fld_duration, fld_maxduration, fld_extattrlist) )###"
             u8R"###( values                                                                                                                 )###"
             u8R"###(     (%llu, %llu, %llu, %llu, %llu, %llu, ?)                                                                            )###",
@@ -68,7 +70,7 @@ bool dbRemoveInventoryItem(uint32_t dbid, uint32_t itemID, uint32_t seqID)
         throw fflpanic("invalid arguments: itemID {}, seqID {}", itemID, seqID);
     }
 
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
             u8R"###( delete from tbl_inventory                                      )###"
             u8R"###( where                                                          )###"
             u8R"###(     fld_dbid = %llu and fld_itemid = %llu and fld_seqid = %llu )###"
@@ -100,7 +102,7 @@ std::optional<SDItemGrant> dbGrantItemList(uint32_t dbid, const std::vector<SDIt
 
     // stage the inventory separately
     // a rejected or failed batch changes neither player memory nor persisted items
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     const auto oldGold = dbLoadGold(dbid);
     if(!oldGold.has_value()){
         return std::nullopt;

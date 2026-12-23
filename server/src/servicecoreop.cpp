@@ -13,9 +13,7 @@
 #include "deliverydb.hpp"
 #include "actorpool.hpp"
 
-extern MapBinDB *g_mapBinDB;
 extern Server *g_server;
-extern ActorPool *g_actorPool;
 
 // ServiceCore accepts net packages from *many* sessions and based on it to create
 // the player object for a one to one map
@@ -282,7 +280,7 @@ corof::awaitable<> ServiceCore::on_AM_PLAYERLOGOUT(const ActorMsgPack &mpk)
     // player actor has been detached, but mailbox may not be erased yet
     // need to wait until it's gone, otherwise CM_ONLINE fails to add the same player UID again
 
-    while(g_actorPool->checkUIDExist(amPL.uid)){
+    while(g_server->actorPool->checkUIDExist(amPL.uid)){
         co_await asyncWait(10);
     }
 

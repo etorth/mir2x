@@ -12,11 +12,10 @@
 #include "peerconfig.hpp"
 
 extern Server *g_server;
-extern PeerConfig *g_peerConfig;
 
 corof::awaitable<> PeerCore::on_AM_PEERCONFIG(const ActorMsgPack &mpk)
 {
-    g_peerConfig->setConfig(mpk.deserialize<SDPeerConfig>());
+    g_server->peerConfig->setConfig(mpk.deserialize<SDPeerConfig>());
     return {};
 }
 

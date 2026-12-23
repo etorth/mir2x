@@ -20,8 +20,6 @@
 #include "serverconfig.hpp"
 
 extern Server *g_server;
-extern ServerArgParser *g_serverArgParser;
-extern ServerConfigHolder *g_serverConfigHolder;
 
 // KEEP IN MIND:
 // at ANY time only one thread can access one actor message handler
@@ -430,7 +428,7 @@ bool ActorPool::postLocalMessage(uint64_t uid, ActorMsgPack msg)
 
     {
         logScopedProfiler("uidQPush");
-        if(!g_serverArgParser->disableRandomPushPending){
+        if(!g_server->argParser->disableRandomPushPending){
             const auto bucketCount = to_d(m_bucketList.size());
             for(int i = 0; i < bucketCount; ++i){
                 if(m_bucketList.at((bucketId + i) % bucketCount).uidQPending.try_push(uid)){
@@ -796,7 +794,7 @@ namespace _details
 void ActorPool::launch()
 {
     m_actorNetDriver->closeAcceptor();
-    if(g_serverArgParser->slave){
+    if(g_server->argParser->slave){
         m_peerCore = std::make_unique<PeerCore>();
         m_peerCore->activate();
         g_server->loadMapBinDB();
@@ -825,7 +823,7 @@ void ActorPool::launchPool()
     // one bucket has one dedicated thread
     // it will consume all pending messages and can steal jobs if not busy
 
-    const auto logicalFPS = g_serverArgParser->sharedConfig().logicalFPS;
+    const auto logicalFPS = g_server->argParser->sharedConfig().logicalFPS;
 
     g_server->addLog(LOGTYPE_INFO, "Logical FPS: %d", logicalFPS);
     g_server->addLog(LOGTYPE_INFO, "Launch actor pool with %zu thread", m_bucketList.size());
@@ -857,7 +855,7 @@ void ActorPool::launchPool()
                             lastUpdateTime = currTime;
                         }
 
-                        if(g_serverArgParser->actorPoolThreadSteal > 0){
+                        if(g_server->argParser->actorPoolThreadSteal > 0){
                             logScopedProfiler("uidQPopFast");
 
                             for(size_t i = 0; i < m_bucketList.size() * 32; ++i){
@@ -865,7 +863,7 @@ void ActorPool::launchPool()
                                 const auto pickAllPending = (currBucketId == static_cast<size_t>(bucketId));
 
                                 if(pickAllPending) m_bucketList[currBucketId].uidQPending.try_pop(uidList, 0);
-                                else               m_bucketList[currBucketId].uidQPending.try_pop(uidList, g_serverArgParser->actorPoolThreadSteal);
+                                else               m_bucketList[currBucketId].uidQPending.try_pop(uidList, g_server->argParser->actorPoolThreadSteal);
 
                                 if(!uidList.empty()){
                                     break;
@@ -923,7 +921,7 @@ void ActorPool::launchBalance()
     m_peerCore = std::make_unique<ServiceCore>();
     m_peerCore->activate();
 
-    const auto clientPort = g_serverConfigHolder->get().clientPort;
+    const auto clientPort = g_server->configHolder->get().clientPort;
 
     launchNet(clientPort);
     g_server->addLog(LOGTYPE_INFO, "Master server listens players on port %d", clientPort);

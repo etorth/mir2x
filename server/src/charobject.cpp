@@ -16,7 +16,6 @@
 #include "actormsgpack.hpp"
 #include "protocoldef.hpp"
 
-extern MapBinDB *g_mapBinDB;
 extern Server *g_server;
 
 CharObject::LuaThreadRunner::LuaThreadRunner(CharObject *charObjectPtr)
@@ -57,7 +56,7 @@ CharObject::CharObject(
         int      direction)
     : ServerObject(uid)
     , m_mapUID(argMapUID)
-    , m_mapBinPtr(g_mapBinDB->retrieve(mapID()))
+    , m_mapBinPtr(g_server->mapBinDB->retrieve(mapID()))
     , m_X(mapX)
     , m_Y(mapY)
     , m_direction(direction)

@@ -20,12 +20,10 @@
 #include "serverconfig.hpp"
 #include "auctiondb.hpp"
 
-extern DBPod *g_dbPod;
 extern Server *g_server;
-extern ServerConfigHolder *g_serverConfigHolder;
 
 NPChar::AESHelper::AESHelper(const NPChar *npc, uint64_t uid)
-    : aesf::AES(g_serverConfigHolder->get().password.c_str(), reinterpret_cast<uintptr_t>(to_cvptr(npc)) ^ ~uid, npc->getXMLSeqID(uid).value_or(0)) // if nullopt then use wrong decode key (0) than throw
+    : aesf::AES(g_server->configHolder->get().password.c_str(), reinterpret_cast<uintptr_t>(to_cvptr(npc)) ^ ~uid, npc->getXMLSeqID(uid).value_or(0)) // if nullopt then use wrong decode key (0) than throw
 {}
 
 std::string NPChar::AESHelper::encode(const char *s)
@@ -202,15 +200,15 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
     bindFunction(classTable, "dbSetGKey", [this](std::string key, sol::object obj)
     {
         const auto npcDBName = str_printf("tbl_global_npcdb_%s_%s", to_cstr(DBCOM_MAPRECORD(getNPChar()->mapID()).name), getNPChar()->getNPCName().c_str());
-        if(!g_dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", npcDBName.c_str()).executeStep()){
-            g_dbPod->exec(
+        if(!g_server->dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", npcDBName.c_str()).executeStep()){
+            g_server->dbPod->exec(
                     u8R"###( create table %s(                         )###"
                     u8R"###(     fld_key   text not null primary key, )###"
                     u8R"###(     fld_value blob not null              )###"
                     u8R"###( );                                       )###", npcDBName.c_str());
         }
 
-        auto query = g_dbPod->createQuery(u8R"###(replace into %s(fld_key, fld_value) values('%s', ?))###", npcDBName.c_str(), key.c_str());
+        auto query = g_server->dbPod->createQuery(u8R"###(replace into %s(fld_key, fld_value) values('%s', ?))###", npcDBName.c_str(), key.c_str());
         query.bindBlob(1, cerealf::serialize(luaf::buildLuaVar(obj)));
         query.exec();
     });
@@ -221,11 +219,11 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         const auto npcDBName = str_printf("tbl_global_npcdb_%s_%s", to_cstr(DBCOM_MAPRECORD(getNPChar()->mapID()).name), getNPChar()->getNPCName().c_str());
 
         sol::state_view sv(s);
-        if(!g_dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", npcDBName.c_str()).executeStep()){
+        if(!g_server->dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", npcDBName.c_str()).executeStep()){
             return sol::lua_nil;
         }
 
-        auto queryStatement = g_dbPod->createQuery(u8R"###(select fld_value from %s where fld_key='%s')###", npcDBName.c_str(), key.c_str());
+        auto queryStatement = g_server->dbPod->createQuery(u8R"###(select fld_value from %s where fld_key='%s')###", npcDBName.c_str(), key.c_str());
         if(!queryStatement.executeStep()){
             return sol::lua_nil;
         }
@@ -237,8 +235,8 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         const auto dbid = uidf::getPlayerDBID(uid);
         const auto npcDBName = str_printf("tbl_npcdb_%s_%s", to_cstr(DBCOM_MAPRECORD(getNPChar()->mapID()).name), getNPChar()->getNPCName().c_str());
 
-        if(!g_dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", npcDBName.c_str()).executeStep()){
-            g_dbPod->exec(
+        if(!g_server->dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", npcDBName.c_str()).executeStep()){
+            g_server->dbPod->exec(
                 u8R"###( create table %s(                                                           )###"
                 u8R"###(     fld_dbid integer not null primary key,                                 )###"
                 u8R"###(     foreign key (fld_dbid) references tbl_char(fld_dbid) on delete cascade )###"
@@ -247,7 +245,7 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
 
         const auto colType = [&npcDBName, &key]() -> std::string
         {
-            auto queryTableInfo= g_dbPod->createQuery(u8R"###(pragma table_info(%s))###", npcDBName.c_str());
+            auto queryTableInfo= g_server->dbPod->createQuery(u8R"###(pragma table_info(%s))###", npcDBName.c_str());
             while(queryTableInfo.executeStep()){
                 if(queryTableInfo.getColumn("name").getText() == key){
                     return queryTableInfo.getColumn("type").getText();
@@ -273,20 +271,20 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         }();
 
         if(colType.empty()){
-            g_dbPod->exec(u8R"###(alter table %s add column %s %s)###", npcDBName.c_str(), key.c_str(), objType.c_str());
+            g_server->dbPod->exec(u8R"###(alter table %s add column %s %s)###", npcDBName.c_str(), key.c_str(), objType.c_str());
         }
         else if(colType != objType){
             throw fflpanic("column {}:{} type mismatch, expected {}, get type {}", npcDBName, key, colType, objType);
         }
 
         if(objType == "INTEGER"){
-            g_dbPod->exec(u8R"###(insert into %s(fld_dbid, %s) values(%llu, %d) on conflict(fld_dbid) do update set %s=%d)###", npcDBName.c_str(), key.c_str(), to_llu(dbid), obj.as<int>(), key.c_str(), obj.as<int>());
+            g_server->dbPod->exec(u8R"###(insert into %s(fld_dbid, %s) values(%llu, %d) on conflict(fld_dbid) do update set %s=%d)###", npcDBName.c_str(), key.c_str(), to_llu(dbid), obj.as<int>(), key.c_str(), obj.as<int>());
         }
         else if(objType == "REAL"){
-            g_dbPod->exec(u8R"###(insert into %s(fld_dbid, %s) values(%llu, %f) on conflict(fld_dbid) do update set %s=%f)###", npcDBName.c_str(), key.c_str(), to_llu(dbid), obj.as<double>(), key.c_str(), obj.as<double>());
+            g_server->dbPod->exec(u8R"###(insert into %s(fld_dbid, %s) values(%llu, %f) on conflict(fld_dbid) do update set %s=%f)###", npcDBName.c_str(), key.c_str(), to_llu(dbid), obj.as<double>(), key.c_str(), obj.as<double>());
         }
         else{
-            g_dbPod->exec(u8R"###(insert into %s(fld_dbid, %s) values(%llu, '%s') on conflict(fld_dbid) do update set %s='%s')###", npcDBName.c_str(), key.c_str(), to_llu(dbid), obj.as<std::string>().c_str(), key.c_str(), obj.as<std::string>().c_str());
+            g_server->dbPod->exec(u8R"###(insert into %s(fld_dbid, %s) values(%llu, '%s') on conflict(fld_dbid) do update set %s='%s')###", npcDBName.c_str(), key.c_str(), to_llu(dbid), obj.as<std::string>().c_str(), key.c_str(), obj.as<std::string>().c_str());
         }
     });
 
@@ -297,11 +295,11 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         const auto npcDBName = str_printf("tbl_npcdb_%s_%s", to_cstr(DBCOM_MAPRECORD(getNPChar()->mapID()).name), getNPChar()->getNPCName().c_str());
 
         sol::state_view sv(s);
-        if(!g_dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", npcDBName.c_str()).executeStep()){
+        if(!g_server->dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", npcDBName.c_str()).executeStep()){
             return sol::lua_nil;
         }
 
-        auto queryStatement = g_dbPod->createQuery(u8R"###(select %s from %s where fld_dbid=%llu)###", key.c_str(), npcDBName.c_str(), to_llu(dbid));
+        auto queryStatement = g_server->dbPod->createQuery(u8R"###(select %s from %s where fld_dbid=%llu)###", key.c_str(), npcDBName.c_str(), to_llu(dbid));
         if(!queryStatement.executeStep()){
             return sol::lua_nil;
         }

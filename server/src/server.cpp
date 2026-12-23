@@ -24,6 +24,7 @@
 #include "fflerror.hpp"
 #include "serdesmsg.hpp"
 #include "actorpool.hpp"
+#include "peerconfig.hpp"
 #include "syncdriver.hpp"
 #include "server.hpp"
 #include "dispatcher.hpp"
@@ -36,18 +37,15 @@
 #include "zsdbassetreader.hpp"
 #endif
 
-extern Log *g_mir2xLog;
-extern DBPod *g_dbPod;
-extern MapBinDB *g_mapBinDB;
-extern ActorPool *g_actorPool;
 extern Server *g_server;
-extern ServerArgParser *g_serverArgParser;
-extern ServerConfigHolder *g_serverConfigHolder;
+
+Server::Server() = default;
+Server::~Server() = default;
 
 bool Server::hasGUI()
 {
 #ifdef MIR2X_BUILD_SERVER_GUI
-    return !g_serverArgParser->slave;
+    return !g_server->argParser->slave;
 #else
     return false;
 #endif
@@ -85,14 +83,14 @@ void Server::addFatal(const char *format, ...)
     }
 
     for(size_t i = 0; i + 1 < multiLine.size(); ++i){
-        g_mir2xLog->addLog(LOGTYPE_FATAL, "%s", multiLine.at(i).c_str());
+        log->addLog(LOGTYPE_FATAL, "%s", multiLine.at(i).c_str());
         if(!hasGUI()){
             std::cerr << multiLine.at(i) << std::endl;
         }
     }
 
     std::cerr << multiLine.back() << std::endl;
-    g_mir2xLog->addFatal("%s", multiLine.back().c_str());
+    log->addFatal("%s", multiLine.back().c_str());
 }
 
 void Server::addLog(const Log::LogTypeLoc &typeLoc, const char *format, ...)
@@ -122,7 +120,7 @@ void Server::addLog(const Log::LogTypeLoc &typeLoc, const char *format, ...)
     }
 
     for(const auto &line: multiLine){
-        g_mir2xLog->addLog(typeLoc, "%s", line.c_str());
+        log->addLog(typeLoc, "%s", line.c_str());
         if(!hasGUI()){
             std::cout << line << std::endl;
         }
@@ -153,7 +151,7 @@ void Server::addCWLogString(uint32_t cwID, int logType, const char *prompt, cons
 
 bool Server::hasDatabase() const
 {
-    return g_dbPod->createQuery(u8R"###(select name from sqlite_master where type='table')###").executeStep();
+    return dbPod->createQuery(u8R"###(select name from sqlite_master where type='table')###").executeStep();
 }
 
 bool Server::hasCharacter(const char *charName) const
@@ -161,7 +159,7 @@ bool Server::hasCharacter(const char *charName) const
     if(!str_haschar(charName)){
         throw fflpanic("invalid char name: {}", to_cstr(charName));
     }
-    return g_dbPod->createQuery(u8R"###(select fld_dbid from tbl_char where fld_name = '%s')###", charName).executeStep();
+    return dbPod->createQuery(u8R"###(select fld_dbid from tbl_char where fld_name = '%s')###", charName).executeStep();
 }
 
 int Server::createAccount(const char *id, const char *password)
@@ -174,11 +172,11 @@ int Server::createAccount(const char *id, const char *password)
         throw fflpanic("no available database");
     }
 
-    if(g_dbPod->createQuery(u8R"###(select fld_account from tbl_account where fld_account ='%s')###", id).executeStep()){
+    if(dbPod->createQuery(u8R"###(select fld_account from tbl_account where fld_account ='%s')###", id).executeStep()){
         return CRTACCERR_ACCOUNTEXIST;
     }
 
-    g_dbPod->exec(u8R"###(insert into tbl_account(fld_account, fld_password) values ('%s', '%s'))###", id, password);
+    dbPod->exec(u8R"###(insert into tbl_account(fld_account, fld_password) values ('%s', '%s'))###", id, password);
     return CRTACCERR_NONE;
 }
 
@@ -193,11 +191,11 @@ bool Server::createAccountCharacter(const char *id, const char *charName, bool g
         return false;
     }
 
-    if(!g_dbPod->createQuery(u8R"###(select fld_account from tbl_account where fld_account ='%s')###", id).executeStep()){
+    if(!dbPod->createQuery(u8R"###(select fld_account from tbl_account where fld_account ='%s')###", id).executeStep()){
         return false;
     }
 
-    if(g_dbPod->createQuery(u8R"###(select fld_dbid from tbl_char where fld_account ='%s')###", id).executeStep()){
+    if(dbPod->createQuery(u8R"###(select fld_dbid from tbl_char where fld_account ='%s')###", id).executeStep()){
         return false;
     }
 
@@ -214,9 +212,9 @@ bool Server::createAccountCharacter(const char *id, const char *charName, bool g
         throw fflpanic("invalid job {}", job);
     }();
 
-    const auto dbid = [id, charName, gender, job, mapID, mapx, mapy]() -> uint32_t
+    const auto dbid = [this, id, charName, gender, job, mapID, mapx, mapy]() -> uint32_t
     {
-        auto queryInsert = g_dbPod->createQuery
+        auto queryInsert = dbPod->createQuery
         (
             u8R"###( insert into tbl_char(fld_account, fld_name, fld_gender, fld_job, fld_map, fld_mapx, fld_mapy, fld_hair, fld_haircolor) )###"
             u8R"###( values                                                                                                                 )###"
@@ -294,8 +292,8 @@ void Server::createDefaultDatabase()
     };
 
     {
-        auto dbTrans = g_dbPod->createTransaction();
-        g_dbPod->exec("%s", to_rawcstr(sqlCmd));
+        auto dbTrans = dbPod->createTransaction();
+        dbPod->exec("%s", to_rawcstr(sqlCmd));
         dbTrans.commit();
     }
 
@@ -318,9 +316,9 @@ void Server::createDefaultDatabase()
 
 void Server::createDBConnection()
 {
-    const char *dbName = g_serverArgParser->masterConfig().dbPath.c_str();
-    g_dbPod->launch(dbName);
-    g_dbPod->createFunction("jobValid", 1, true, +[](sqlite3_context *context, int argCount, sqlite3_value **argList)
+    const char *dbName = argParser->masterConfig().dbPath.c_str();
+    dbPod->launch(dbName);
+    dbPod->createFunction("jobValid", 1, true, +[](sqlite3_context *context, int argCount, sqlite3_value **argList)
     {
         if(argCount != 1 || sqlite3_value_type(argList[0]) != SQLITE_INTEGER){
             sqlite3_result_int(context, 0);
@@ -331,17 +329,17 @@ void Server::createDBConnection()
         sqlite3_result_int(context, job >= 0 && job <= INT_MAX && jobf::jobValid(to_d(job)));
     });
 
-    g_dbPod->createFunction("SYS_PLY_VIEWR" , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_PLY_VIEWR              )); });
-    g_dbPod->createFunction("SYS_MAXDBID"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_MAXDBID                )); });
-    g_dbPod->createFunction("SYS_MAXDBID_GM", 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_MAXDBID_GM             )); });
-    g_dbPod->createFunction("JOB_WARRIOR"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(JOB_WARRIOR                )); });
-    g_dbPod->createFunction("JOB_TAOIST"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(JOB_TAOIST                 )); });
-    g_dbPod->createFunction("JOB_WIZARD"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(JOB_WIZARD                 )); });
-    g_dbPod->createFunction("SYS_DEFMAP"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(DBCOM_MAPID(SYS_DEFMAPNAME))); });
-    g_dbPod->createFunction("SYS_DEFMAPX"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_DEFMAPX                )); });
-    g_dbPod->createFunction("SYS_DEFMAPY"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_DEFMAPY                )); });
+    dbPod->createFunction("SYS_PLY_VIEWR" , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_PLY_VIEWR              )); });
+    dbPod->createFunction("SYS_MAXDBID"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_MAXDBID                )); });
+    dbPod->createFunction("SYS_MAXDBID_GM", 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_MAXDBID_GM             )); });
+    dbPod->createFunction("JOB_WARRIOR"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(JOB_WARRIOR                )); });
+    dbPod->createFunction("JOB_TAOIST"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(JOB_TAOIST                 )); });
+    dbPod->createFunction("JOB_WIZARD"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(JOB_WIZARD                 )); });
+    dbPod->createFunction("SYS_DEFMAP"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(DBCOM_MAPID(SYS_DEFMAPNAME))); });
+    dbPod->createFunction("SYS_DEFMAPX"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_DEFMAPX                )); });
+    dbPod->createFunction("SYS_DEFMAPY"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **) { sqlite3_result_int(context, to_d(SYS_DEFMAPY                )); });
 
-    g_dbPod->createFunction("checkAuctionCategory", 2, true, +[](sqlite3_context *context, int argCount, sqlite3_value **argList)
+    dbPod->createFunction("checkAuctionCategory", 2, true, +[](sqlite3_context *context, int argCount, sqlite3_value **argList)
     {
         if(true
                 && argCount == 2
@@ -402,19 +400,19 @@ void Server::createDBConnection()
         createDefaultDatabase();
     }
 
-    g_dbPod->exec("PRAGMA foreign_keys = ON");
+    dbPod->exec("PRAGMA foreign_keys = ON");
     addLog(LOGTYPE_INFO, "Connect to database %s successfully", dbName);
 }
 
 void Server::loadMapBinDB()
 {
-    const auto mapPath = []() -> std::string
+    const auto mapPath = [this]() -> std::string
     {
-        if(g_serverArgParser->slave){
+        if(argParser->slave){
             return "map/mapbin.zsdb";
         }
         else{
-            return g_serverConfigHolder->get().mapPath;
+            return configHolder->get().mapPath;
         }
     }();
 
@@ -424,7 +422,7 @@ void Server::loadMapBinDB()
     using MapBinReader = ZSDBFileReader;
 #endif
 
-    if(!g_mapBinDB->load(std::make_unique<MapBinReader>(mapPath.c_str()))){
+    if(!mapBinDB->load(std::make_unique<MapBinReader>(mapPath.c_str()))){
         throw fflpanic("Failed to load mapbindb");
     }
 }
@@ -450,9 +448,12 @@ int Server::mainLoop()
 
 void Server::launch()
 {
+    m_hrtimer.reset();
+    m_launchTime = std::time(nullptr);
+
     createDBConnection();
     loadMapBinDB();
-    g_actorPool->launch();
+    actorPool->launch();
 }
 
 void Server::propagateException() noexcept

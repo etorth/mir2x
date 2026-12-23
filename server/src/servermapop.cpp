@@ -16,7 +16,6 @@
 #include "serverargparser.hpp"
 
 extern Server *g_server;
-extern ServerArgParser *g_serverArgParser;
 
 corof::awaitable<> ServerMap::on_AM_BADACTORPOD(const ActorMsgPack &)
 {
@@ -311,7 +310,7 @@ corof::awaitable<> ServerMap::on_AM_TRYMOVE(const ActorMsgPack &rstMPK)
     // the player logs what its own list has, see Player::traceRefusedMove()
     const auto fnTraceRefused = [&amTM, nStepSize, this]()
     {
-        if(!uidf::isPlayer(amTM.UID) || !g_serverArgParser->sharedConfig().tracePlayerPullback){
+        if(!uidf::isPlayer(amTM.UID) || !g_server->argParser->sharedConfig().tracePlayerPullback){
             return;
         }
 

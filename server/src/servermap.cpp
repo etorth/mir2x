@@ -23,10 +23,7 @@
 #include "serverargparser.hpp"
 #include "serverconfig.hpp"
 
-extern MapBinDB *g_mapBinDB;
 extern Server *g_server;
-extern ServerArgParser *g_serverArgParser;
-extern ServerConfigHolder *g_serverConfigHolder;
 
 static std::vector<std::array<int, 4>> parseRectList(const sol::table &rectList)
 {
@@ -667,10 +664,10 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
     };
     pfrCheck(execRawString(to_rawcstr(luaScript)));
 
-    if(!g_serverArgParser->sharedConfig().disableMapScript){
+    if(!g_server->argParser->sharedConfig().disableMapScript){
         const auto scriptName = [this]() -> std::string
         {
-            const auto configScriptPath = g_serverArgParser->slave ? std::string{} : g_serverConfigHolder->get().scriptPath;
+            const auto configScriptPath = g_server->argParser->slave ? std::string{} : g_server->configHolder->get().scriptPath;
             const auto scriptPath = configScriptPath.empty() ? std::string("script/map") : (configScriptPath + "/map");
 
             const auto scriptName = str_printf("%s/%s.lua", scriptPath.c_str(), to_cstr(DBCOM_MAPRECORD(getServerMap()->ID()).name));
@@ -728,7 +725,7 @@ ServerMap::ServerMap(uint64_t argMapUID)
     : ServerObject(argMapUID)
     , m_mapBin([argMapUID]()
       {
-          if(auto p = g_mapBinDB->retrieve(uidf::getMapID(argMapUID))){
+          if(auto p = g_server->mapBinDB->retrieve(uidf::getMapID(argMapUID))){
               return p;
           }
           throw fflpanic("failed to load map: mapID {}, name {}", uidf::getMapID(argMapUID), to_cstr(DBCOM_MAPRECORD(uidf::getMapID(argMapUID)).name));
@@ -1818,18 +1815,18 @@ corof::awaitable<> ServerMap::onActivate()
     co_await loadNPChar();
 
     m_luaRunner = std::make_unique<ServerMap::LuaThreadRunner>(this);
-    if(!g_serverArgParser->sharedConfig().disableMapScript){
+    if(!g_server->argParser->sharedConfig().disableMapScript){
         m_luaRunner->spawn(m_mainScriptThreadKey, "return main()");
     }
 }
 
 corof::awaitable<> ServerMap::loadNPChar()
 {
-    if(g_serverArgParser->sharedConfig().disableNPCSpawn){
+    if(g_server->argParser->sharedConfig().disableNPCSpawn){
         co_return;
     }
 
-    const auto cfgScriptPath = g_serverArgParser->slave ? std::string{}: g_serverConfigHolder->get().scriptPath;
+    const auto cfgScriptPath = g_server->argParser->slave ? std::string{}: g_server->configHolder->get().scriptPath;
     const auto scriptPath = cfgScriptPath.empty() ? std::string("script/npc") : (cfgScriptPath + "/npc");
 
     // npc script file has format:

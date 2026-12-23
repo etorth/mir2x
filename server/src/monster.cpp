@@ -22,7 +22,6 @@
 #include "serverargparser.hpp"
 
 extern Server *g_server;
-extern ServerArgParser *g_serverArgParser;
 
 std::optional<pathf::PathNode> Monster::AStarCache::retrieve(uint32_t mapID, int srcX, int srcY, int dstX, int dstY)
 {
@@ -1266,7 +1265,7 @@ corof::awaitable<bool> Monster::asyncIdleWait(uint64_t tick)
 {
     fflassert(tick > 0);
 
-    if(g_serverArgParser->sharedConfig().disableMonsterIdleWait){
+    if(g_server->argParser->sharedConfig().disableMonsterIdleWait){
         co_return co_await asyncWait(tick);
     }
 

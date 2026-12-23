@@ -12,9 +12,7 @@
 #include "servicecore.hpp"
 #include "actorpool.hpp"
 
-extern DBPod *g_dbPod;
 extern Server *g_server;
-extern ActorPool *g_actorPool;
 
 corof::awaitable<> ServiceCore::net_CM_LOGIN(uint32_t channID, uint8_t, const uint8_t *buf, size_t, uint64_t respID)
 {
@@ -32,7 +30,7 @@ corof::awaitable<> ServiceCore::net_CM_LOGIN(uint32_t channID, uint8_t, const ui
     // don't check id/password by idstrf here
     // this allows some test account to be simple, like (test, 123456)
 
-    auto queryAccount = g_dbPod->createQuery("select fld_account from tbl_account where fld_account = ? and fld_password = ?");
+    auto queryAccount = g_server->dbPod->createQuery("select fld_account from tbl_account where fld_account = ? and fld_password = ?");
     queryAccount.bind(1, cmL.id.as_cstr());
     queryAccount.bind(2, cmL.password.as_cstr());
 
@@ -79,7 +77,7 @@ corof::awaitable<> ServiceCore::net_CM_QUERYCHAR(uint32_t channID, uint8_t, cons
         return {};
     }
 
-    auto queryChar = g_dbPod->createQuery("select * from tbl_char where fld_account = ?");
+    auto queryChar = g_server->dbPod->createQuery("select * from tbl_char where fld_account = ?");
     queryChar.bind(1, session->account);
 
     if(!queryChar.executeStep()){
@@ -121,7 +119,7 @@ corof::awaitable<> ServiceCore::net_CM_ONLINE(uint32_t channID, uint8_t, const u
 
     const auto dbid = [&session]() -> uint32_t
     {
-        auto queryDBID = g_dbPod->createQuery("select fld_dbid from tbl_char where fld_account = ?");
+        auto queryDBID = g_server->dbPod->createQuery("select fld_dbid from tbl_char where fld_account = ?");
         queryDBID.bind(1, session->account);
 
         if(queryDBID.executeStep()){
@@ -136,7 +134,7 @@ corof::awaitable<> ServiceCore::net_CM_ONLINE(uint32_t channID, uint8_t, const u
     }
 
     const auto playerUID = uidf::getPlayerUID(dbid);
-    if(g_actorPool->checkUIDExist(playerUID)){
+    if(g_server->actorPool->checkUIDExist(playerUID)){
         // player actor is hosted by 离线挂机, rebind it to this channel
         // mark online before co_await, another CM_ONLINE during the co_await gets ONLINEERR_MULTIONLINE
         m_sessionList[channID].dbid = dbid;
@@ -157,7 +155,7 @@ corof::awaitable<> ServiceCore::net_CM_ONLINE(uint32_t channID, uint8_t, const u
                 co_return;
             }
 
-            if(!g_actorPool->checkUIDExist(playerUID)){
+            if(!g_server->actorPool->checkUIDExist(playerUID)){
                 p->second.dbid = 0; // spawn a new actor as normal online
                 break;
             }
@@ -165,7 +163,7 @@ corof::awaitable<> ServiceCore::net_CM_ONLINE(uint32_t channID, uint8_t, const u
         }
     }
 
-    auto queryChar = g_dbPod->createQuery("select * from tbl_char where fld_dbid = %llu", to_llu(dbid));
+    auto queryChar = g_server->dbPod->createQuery("select * from tbl_char where fld_dbid = %llu", to_llu(dbid));
     if(!queryChar.executeStep()){
         fnOnlineError(ONLINEERR_NOCHAR);
         co_return;
@@ -241,7 +239,7 @@ corof::awaitable<> ServiceCore::net_CM_CREATEACCOUNT(uint32_t channID, uint8_t, 
         return {};
     }
 
-    auto queryAccount = g_dbPod->createQuery(u8R"###( select fld_account from tbl_account where fld_account = ? )###");
+    auto queryAccount = g_server->dbPod->createQuery(u8R"###( select fld_account from tbl_account where fld_account = ? )###");
     queryAccount.bind(1, id);
 
     if(queryAccount.executeStep()){
@@ -249,7 +247,7 @@ corof::awaitable<> ServiceCore::net_CM_CREATEACCOUNT(uint32_t channID, uint8_t, 
         return {};
     }
 
-    auto queryInsert = g_dbPod->createQuery(u8R"###( insert into tbl_account(fld_account, fld_password) values (?, ?) )###");
+    auto queryInsert = g_server->dbPod->createQuery(u8R"###( insert into tbl_account(fld_account, fld_password) values (?, ?) )###");
     queryInsert.bind(1, id);
     queryInsert.bind(2, password);
     queryInsert.exec();
@@ -288,7 +286,7 @@ corof::awaitable<> ServiceCore::net_CM_CHANGEPASSWORD(uint32_t channID, uint8_t,
         return {};
     }
 
-    auto query = g_dbPod->createQuery(u8R"###( update tbl_account set fld_password = ? where fld_account = ? and fld_password = ? returning * )###");
+    auto query = g_server->dbPod->createQuery(u8R"###( update tbl_account set fld_password = ? where fld_account = ? and fld_password = ? returning * )###");
     query.bind(1, passwordNew);
     query.bind(2, id);
     query.bind(3, password);
@@ -319,7 +317,7 @@ corof::awaitable<> ServiceCore::net_CM_DELETECHAR(uint32_t channID, uint8_t, con
         return {};
     }
 
-    auto queryAccount = g_dbPod->createQuery(u8R"###( select fld_account from tbl_account where fld_account = ? and fld_password = ? )###");
+    auto queryAccount = g_server->dbPod->createQuery(u8R"###( select fld_account from tbl_account where fld_account = ? and fld_password = ? )###");
     queryAccount.bind(1, session->account);
     queryAccount.bind(2, cmDC.password.as_cstr());
 
@@ -330,7 +328,7 @@ corof::awaitable<> ServiceCore::net_CM_DELETECHAR(uint32_t channID, uint8_t, con
 
     const auto dbid = [&session]() -> uint32_t
     {
-        auto queryDBID = g_dbPod->createQuery(u8R"###( select fld_dbid from tbl_char where fld_account = ? )###");
+        auto queryDBID = g_server->dbPod->createQuery(u8R"###( select fld_dbid from tbl_char where fld_account = ? )###");
         queryDBID.bind(1, session->account);
 
         if(queryDBID.executeStep()){
@@ -345,14 +343,14 @@ corof::awaitable<> ServiceCore::net_CM_DELETECHAR(uint32_t channID, uint8_t, con
     }
 
     // a hosted (离线挂机) or logging-out actor still holds this char and keeps writing rows of it
-    if(g_actorPool->checkUIDExist(uidf::getPlayerUID(dbid))){
+    if(g_server->actorPool->checkUIDExist(uidf::getPlayerUID(dbid))){
         fnDeleteCharError(DELCHARERR_HOSTED);
         return {};
     }
 
     // all rows of this char go by foreign key cascade
     try{
-        g_dbPod->exec(u8R"###( delete from tbl_char where fld_dbid = %llu )###", to_llu(dbid));
+        g_server->dbPod->exec(u8R"###( delete from tbl_char where fld_dbid = %llu )###", to_llu(dbid));
     }
     catch(const std::exception &e){
         g_server->addLog(LOGTYPE_WARNING, "Delete char failed: %s", e.what());
@@ -402,7 +400,7 @@ corof::awaitable<> ServiceCore::net_CM_CREATECHAR(uint32_t channID, uint8_t, con
         return {};
     }
 
-    auto queryExist = g_dbPod->createQuery(u8R"###(select fld_account from tbl_char where fld_account = ? or fld_name = ?)###");
+    auto queryExist = g_server->dbPod->createQuery(u8R"###(select fld_account from tbl_char where fld_account = ? or fld_name = ?)###");
     queryExist.bind(1, session->account);
     queryExist.bind(2, name);
 
@@ -419,10 +417,10 @@ corof::awaitable<> ServiceCore::net_CM_CREATECHAR(uint32_t channID, uint8_t, con
 
     std::string dbError;
     try{
-        auto dbTrans = g_dbPod->createTransaction();
+        auto dbTrans = g_server->dbPod->createTransaction();
         const auto dbid = [&session, &cmCC, &name]() -> uint64_t
         {
-            auto queryInsert = g_dbPod->createQuery
+            auto queryInsert = g_server->dbPod->createQuery
             (
                 u8R"###( insert into tbl_char(fld_account, fld_name, fld_gender, fld_job, fld_map, fld_mapx, fld_mapy) )###"
                 u8R"###( values                                                                                        )###"

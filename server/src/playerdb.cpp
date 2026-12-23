@@ -13,13 +13,12 @@
 #include "dbcomid.hpp"
 #include "sysconst.hpp"
 
-extern DBPod *g_dbPod;
 extern Server *g_server;
 
 luaf::luaVar Player::dbGetVar(const std::string &var)
 {
     fflassert(str_haschar(var));
-    auto query = g_dbPod->createQuery("select fld_value from tbl_charvarlist where fld_dbid = %llu and fld_var = '%s' and fld_value is not null", to_llu(dbid()), var.c_str());
+    auto query = g_server->dbPod->createQuery("select fld_value from tbl_charvarlist where fld_dbid = %llu and fld_var = '%s' and fld_value is not null", to_llu(dbid()), var.c_str());
 
     if(query.executeStep()){
         return cerealf::deserialize<luaf::luaVar>(query.getColumn(0).getString());
@@ -33,10 +32,10 @@ void Player::dbSetVar(const std::string &var, luaf::luaVar value)
 {
     fflassert(str_haschar(var));
     if(std::get_if<luaf::luaNil>(&value)){
-        g_dbPod->exec("delete from tbl_charvarlist where fld_dbid = %llu and fld_var = '%s'", to_llu(dbid()), var.c_str());
+        g_server->dbPod->exec("delete from tbl_charvarlist where fld_dbid = %llu and fld_var = '%s'", to_llu(dbid()), var.c_str());
     }
     else{
-        auto query = g_dbPod->createQuery(
+        auto query = g_server->dbPod->createQuery(
             u8R"###( insert into tbl_charvarlist(fld_dbid, fld_var, fld_value) )###"
             u8R"###( values                                                    )###"
             u8R"###(     (%llu, '%s', ?)                                       )###"
@@ -57,7 +56,7 @@ void Player::dbSetVar(const std::string &var, luaf::luaVar value)
 std::pair<bool, luaf::luaVar> Player::dbHasVar(const std::string &var)
 {
     fflassert(str_haschar(var));
-    auto query = g_dbPod->createQuery("select fld_value from tbl_charvarlist where fld_dbid = %llu and fld_var = '%s' and fld_value is not null", to_llu(dbid()), var.c_str());
+    auto query = g_server->dbPod->createQuery("select fld_value from tbl_charvarlist where fld_dbid = %llu and fld_var = '%s' and fld_value is not null", to_llu(dbid()), var.c_str());
 
     if(query.executeStep()){
         return std::make_pair(true, cerealf::deserialize<luaf::luaVar>(query.getColumn(0).getString()));
@@ -70,39 +69,39 @@ std::pair<bool, luaf::luaVar> Player::dbHasVar(const std::string &var)
 void Player::dbRemoveVar(const std::string &var)
 {
     fflassert(str_haschar(var));
-    g_dbPod->exec("delete from tbl_charvarlist where fld_dbid = %llu and fld_var = '%s'", to_llu(dbid()), var.c_str());
+    g_server->dbPod->exec("delete from tbl_charvarlist where fld_dbid = %llu and fld_var = '%s'", to_llu(dbid()), var.c_str());
 }
 
 void Player::dbUpdateExp()
 {
-    g_dbPod->exec(u8R"###( update tbl_char set fld_exp = %llu where fld_dbid = %llu )###", to_llu(exp()), to_llu(dbid()));
+    g_server->dbPod->exec(u8R"###( update tbl_char set fld_exp = %llu where fld_dbid = %llu )###", to_llu(exp()), to_llu(dbid()));
 }
 
 void Player::dbUpdatePKPoint()
 {
-    g_dbPod->exec(u8R"###( update tbl_char set fld_pkpoint = %llu where fld_dbid = %llu )###", to_llu(pkPoint()), to_llu(dbid()));
+    g_server->dbPod->exec(u8R"###( update tbl_char set fld_pkpoint = %llu where fld_dbid = %llu )###", to_llu(pkPoint()), to_llu(dbid()));
 }
 
 void Player::dbUpdateViewRange()
 {
-    g_dbPod->exec(u8R"###( update tbl_char set fld_viewr = %d where fld_dbid = %llu )###", viewRange(), to_llu(dbid()));
+    g_server->dbPod->exec(u8R"###( update tbl_char set fld_viewr = %d where fld_dbid = %llu )###", viewRange(), to_llu(dbid()));
 }
 
 void Player::dbUpdateHorse()
 {
-    g_dbPod->exec(u8R"###( update tbl_char set fld_horse = %d where fld_dbid = %llu )###", m_horse, to_llu(dbid()));
+    g_server->dbPod->exec(u8R"###( update tbl_char set fld_horse = %d where fld_dbid = %llu )###", m_horse, to_llu(dbid()));
 }
 
 void Player::dbUpdateMapGLoc()
 {
     if(uidf::isBaseMap(mapUID())){
-        g_dbPod->exec(u8R"###( update tbl_char set fld_map = %d, fld_mapx = %d, fld_mapy = %d where fld_dbid = %llu )###", to_d(mapID()), X(), Y(), to_llu(dbid()));
+        g_server->dbPod->exec(u8R"###( update tbl_char set fld_map = %d, fld_mapx = %d, fld_mapy = %d where fld_dbid = %llu )###", to_d(mapID()), X(), Y(), to_llu(dbid()));
     }
 }
 
 void Player::dbUpdateHealth()
 {
-    g_dbPod->exec(u8R"###( update tbl_char set fld_hp = %d, fld_mp = %d where fld_dbid = %llu )###", m_sdHealth.hp, m_sdHealth.mp, to_llu(dbid()));
+    g_server->dbPod->exec(u8R"###( update tbl_char set fld_hp = %d, fld_mp = %d where fld_dbid = %llu )###", m_sdHealth.hp, m_sdHealth.mp, to_llu(dbid()));
 }
 
 void Player::dbSecureItem(uint32_t itemID, uint32_t seqID)
@@ -110,7 +109,7 @@ void Player::dbSecureItem(uint32_t itemID, uint32_t seqID)
     const auto item = findInventoryItem(itemID, seqID);
     fflassert(item);
 
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
             u8R"###( replace into tbl_secureditemlist(fld_dbid, fld_itemid, fld_seqid, fld_count, fld_duration, fld_maxduration, fld_extattrlist) )###"
             u8R"###( values                                                                                                                       )###"
             u8R"###(     (%llu, %llu, %llu, %llu, %llu, %llu, ?)                                                                                  )###",
@@ -131,7 +130,7 @@ SDItem Player::dbRetrieveSecuredItem(uint32_t itemID, uint32_t seqID)
     fflassert(DBCOM_ITEMRECORD(itemID));
     fflassert(seqID > 0);
 
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
             u8R"###( delete from tbl_secureditemlist where fld_dbid = %llu and fld_itemid = %llu and fld_seqid = %llu returning * )###",
 
             to_llu(dbid()),
@@ -155,7 +154,7 @@ std::vector<SDItem> Player::dbLoadSecuredItemList() const
     // |<-----primary key----->|
 
     std::vector<SDItem> itemList;
-    auto query = g_dbPod->createQuery("select * from tbl_secureditemlist where fld_dbid = %llu", to_llu(dbid()));
+    auto query = g_server->dbPod->createQuery("select * from tbl_secureditemlist where fld_dbid = %llu", to_llu(dbid()));
 
     while(query.executeStep()){
         itemList.push_back(SDItem::fromQuery(query));
@@ -172,7 +171,7 @@ void Player::dbLoadPlayerConfig()
 
     m_sdPlayerConfig.magicKeyList.clear();
 
-    auto query = g_dbPod->createQuery("select * from tbl_playerconfig where fld_dbid = %llu", to_llu(dbid()));
+    auto query = g_server->dbPod->createQuery("select * from tbl_playerconfig where fld_dbid = %llu", to_llu(dbid()));
 
     if(query.executeStep()){
         if(const std::string buf = query.getColumn("fld_magickeylist"); !buf.empty()){
@@ -199,7 +198,7 @@ void Player::dbUpdateMagicKey(uint32_t magicID, char key)
     }
 
     const auto keyBuf = cerealf::serialize(m_sdPlayerConfig.magicKeyList);
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
             u8R"###( insert into tbl_playerconfig(fld_dbid, fld_magickeylist) )###"
             u8R"###( values                                                   )###"
             u8R"###(     (%llu, ?)                                            )###"
@@ -216,7 +215,7 @@ void Player::dbUpdateMagicKey(uint32_t magicID, char key)
 void Player::dbUpdateRuntimeConfig()
 {
     const auto configBuf = cerealf::serialize(m_sdPlayerConfig.runtimeConfig);
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
             u8R"###( insert into tbl_playerconfig(fld_dbid, fld_runtimeconfig) )###"
             u8R"###( values                                                    )###"
             u8R"###(     (%llu, ?)                                             )###"
@@ -239,7 +238,7 @@ void Player::dbLoadBelt()
     // |<----primary key---->|
 
     m_sdItemStorage.belt.clear();
-    auto query = g_dbPod->createQuery("select * from tbl_belt where fld_dbid = %llu", to_llu(dbid()));
+    auto query = g_server->dbPod->createQuery("select * from tbl_belt where fld_dbid = %llu", to_llu(dbid()));
 
     while(query.executeStep()){
         const auto index = check_cast<size_t, unsigned>(query.getColumn("fld_belt"));
@@ -280,7 +279,7 @@ void Player::dbUpdateBeltItem(size_t slot, const SDItem &item)
         throw fflpanic("invalid item type to belt slot");
     }
 
-    g_dbPod->exec(
+    g_server->dbPod->exec(
             u8R"###( replace into tbl_belt(fld_dbid, fld_belt, fld_itemid, fld_count) )###"
             u8R"###( values                                                           )###"
             u8R"###(     (%llu, %llu, %llu, %llu)                                     )###",
@@ -296,7 +295,7 @@ void Player::dbRemoveBeltItem(size_t slot)
     if(slot >= 6){
         throw fflpanic("invalid belt slot: {}", slot);
     }
-    g_dbPod->exec("delete from tbl_belt where fld_dbid = %llu and fld_belt = %zu", to_llu(dbid()), slot);
+    g_server->dbPod->exec("delete from tbl_belt where fld_dbid = %llu and fld_belt = %zu", to_llu(dbid()), slot);
 }
 
 void Player::dbLoadWear()
@@ -308,7 +307,7 @@ void Player::dbLoadWear()
     // |<----primary key---->|
 
     m_sdItemStorage.wear.clear();
-    auto query = g_dbPod->createQuery("select *, 0 as fld_seqid from tbl_wear where fld_dbid = %llu", to_llu(dbid()));
+    auto query = g_server->dbPod->createQuery("select *, 0 as fld_seqid from tbl_wear where fld_dbid = %llu", to_llu(dbid()));
 
     while(query.executeStep()){
         const auto wltype = check_cast<int, unsigned>(query.getColumn("fld_wear"));
@@ -336,7 +335,7 @@ void Player::dbUpdateWearItem(int wltype, const SDItem &item)
     // only save itemID and wltype
     // drop the seqID when saving to database
 
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
             u8R"###( replace into tbl_wear(fld_dbid, fld_wear, fld_itemid, fld_count, fld_duration, fld_maxduration, fld_extattrlist) )###"
             u8R"###( values                                                                                                           )###"
             u8R"###(     (%llu, %llu, %llu, %llu, %llu, %llu, ?)                                                                      )###",
@@ -357,7 +356,7 @@ void Player::dbRemoveWearItem(int wltype)
     if(!(wltype >= WLG_BEGIN && wltype < WLG_END)){
         throw fflpanic("bad wltype: {}", wltype);
     }
-    g_dbPod->exec("delete from tbl_wear where fld_dbid = %llu and fld_wear = %llu", to_llu(dbid()), to_llu(wltype));
+    g_server->dbPod->exec("delete from tbl_wear where fld_dbid = %llu and fld_wear = %llu", to_llu(dbid()), to_llu(wltype));
 }
 
 void Player::dbLearnMagic(uint32_t magicID)
@@ -369,7 +368,7 @@ void Player::dbLearnMagic(uint32_t magicID)
     // |<-----primary key------>|
 
     fflassert(DBCOM_MAGICRECORD(magicID));
-    g_dbPod->exec(
+    g_server->dbPod->exec(
             u8R"###( insert into tbl_learnedmagiclist(fld_dbid, fld_magicid) )###"
             u8R"###( values                                                  )###"
             u8R"###(     (%llu, %llu)                                        )###",
@@ -382,7 +381,7 @@ void Player::dbAddMagicExp(uint32_t magicID, size_t exp)
 {
     fflassert(DBCOM_MAGICRECORD(magicID));
     if(exp > 0){
-        g_dbPod->exec("update tbl_learnedmagiclist set fld_exp = fld_exp + %llu where fld_dbid = %llu and fld_magicid = %llu", to_llu(exp), to_llu(dbid()), to_llu(magicID));
+        g_server->dbPod->exec("update tbl_learnedmagiclist set fld_exp = fld_exp + %llu where fld_dbid = %llu and fld_magicid = %llu", to_llu(exp), to_llu(dbid()), to_llu(magicID));
     }
 }
 
@@ -395,7 +394,7 @@ void Player::dbLoadLearnedMagic()
     // |<----primary key----->|
 
     m_sdLearnedMagicList.clear();
-    auto query = g_dbPod->createQuery("select * from tbl_learnedmagiclist where fld_dbid = %llu", to_llu(dbid()));
+    auto query = g_server->dbPod->createQuery("select * from tbl_learnedmagiclist where fld_dbid = %llu", to_llu(dbid()));
 
     while(query.executeStep()){
         m_sdLearnedMagicList.magicList.push_back(SDLearnedMagic
@@ -417,7 +416,7 @@ void Player::dbLoadFriendList()
     // |<--primary key-->|
 
     m_sdFriendList.clear();
-    auto queryPlayer = g_dbPod->createQuery("select * from tbl_char where fld_dbid in (select fld_friend from tbl_friend where fld_dbid = %llu)", to_llu(dbid()));
+    auto queryPlayer = g_server->dbPod->createQuery("select * from tbl_char where fld_dbid in (select fld_friend from tbl_friend where fld_dbid = %llu)", to_llu(dbid()));
 
     while(queryPlayer.executeStep()){
         m_sdFriendList.push_back(SDChatPeer
@@ -446,7 +445,7 @@ std::expected<std::vector<SDItem>, int> Player::dbClaimDelivery(const std::strin
 
     std::string payload;
     {
-        auto query = g_dbPod->createQuery(
+        auto query = g_server->dbPod->createQuery(
             u8R"###( update tbl_delivery                                         )###"
             u8R"###(     set fld_claimed = 1, fld_claimtime = %llu               )###"
             u8R"###( where                                                       )###"
@@ -463,7 +462,7 @@ std::expected<std::vector<SDItem>, int> Player::dbClaimDelivery(const std::strin
     }
 
     if(payload.empty()){
-        auto query = g_dbPod->createQuery(u8R"###( select fld_claimed from tbl_delivery where fld_record = ? and fld_dbid = %llu )###", to_llu(dbid()));
+        auto query = g_server->dbPod->createQuery(u8R"###( select fld_claimed from tbl_delivery where fld_record = ? and fld_dbid = %llu )###", to_llu(dbid()));
         query.bind(1, record);
 
         if(query.executeStep() && query.getColumn("fld_claimed").getInt() != 0){
@@ -477,12 +476,12 @@ std::expected<std::vector<SDItem>, int> Player::dbClaimDelivery(const std::strin
 
 bool Player::dbHasPlayer(uint32_t argDBID)
 {
-    return g_dbPod->createQuery("select fld_dbid from tbl_char where fld_dbid = %llu", to_llu(argDBID)).executeStep();
+    return g_server->dbPod->createQuery("select fld_dbid from tbl_char where fld_dbid = %llu", to_llu(argDBID)).executeStep();
 }
 
 SDRuntimeConfig Player::dbGetRuntimeConfig(uint32_t argDBID)
 {
-    auto query = g_dbPod->createQuery("select * from tbl_playerconfig where fld_dbid = %llu", to_llu(argDBID));
+    auto query = g_server->dbPod->createQuery("select * from tbl_playerconfig where fld_dbid = %llu", to_llu(argDBID));
     if(query.executeStep()){
         if(const std::string buf = query.getColumn("fld_runtimeconfig"); !buf.empty()){
             return cerealf::deserialize<SDRuntimeConfig>(buf);
@@ -493,7 +492,7 @@ SDRuntimeConfig Player::dbGetRuntimeConfig(uint32_t argDBID)
 
 std::string Player::dbGetPlayerName(uint32_t argDBID)
 {
-    auto query = g_dbPod->createQuery("select fld_name from tbl_char where fld_dbid = %llu", to_llu(argDBID));
+    auto query = g_server->dbPod->createQuery("select fld_name from tbl_char where fld_dbid = %llu", to_llu(argDBID));
     if(query.executeStep()){
         return query.getColumn("fld_name");
     }
@@ -502,17 +501,17 @@ std::string Player::dbGetPlayerName(uint32_t argDBID)
 
 bool Player::dbIsFriend(uint32_t argDBID, uint32_t argFriendDBID)
 {
-    return g_dbPod->createQuery("select fld_dbid from tbl_friend where fld_dbid = %llu and fld_friend = %llu", to_llu(argDBID), to_llu(argFriendDBID)).executeStep();
+    return g_server->dbPod->createQuery("select fld_dbid from tbl_friend where fld_dbid = %llu and fld_friend = %llu", to_llu(argDBID), to_llu(argFriendDBID)).executeStep();
 }
 
 bool Player::dbIsBlocked(uint32_t argDBID, uint32_t argBlockedDBID)
 {
-    return g_dbPod->createQuery("select fld_dbid from tbl_blacklist where fld_dbid = %llu and fld_blocked = %llu", to_llu(argDBID), to_llu(argBlockedDBID)).executeStep();
+    return g_server->dbPod->createQuery("select fld_dbid from tbl_blacklist where fld_dbid = %llu and fld_blocked = %llu", to_llu(argDBID), to_llu(argBlockedDBID)).executeStep();
 }
 
 int Player::dbAddFriend(uint32_t argDBID, uint32_t argFriendDBID)
 {
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
         u8R"###( insert or ignore into tbl_friend(fld_dbid, fld_friend) )###"
         u8R"###( values                                                 )###"
         u8R"###(     (%llu, %llu)                                       )###"
@@ -533,11 +532,11 @@ int Player::dbAddFriend(uint32_t argDBID, uint32_t argFriendDBID)
 int Player::dbBlockPlayer(uint32_t argDBID, uint32_t argPlayerDBID)
 {
     int result = BP_NONE;
-    auto dbTrans = g_dbPod->createTransaction();
+    auto dbTrans = g_server->dbPod->createTransaction();
 
-    g_dbPod->exec("delete from tbl_friend where fld_dbid = %llu and fld_friend = %llu", to_llu(argDBID), to_llu(argPlayerDBID));
+    g_server->dbPod->exec("delete from tbl_friend where fld_dbid = %llu and fld_friend = %llu", to_llu(argDBID), to_llu(argPlayerDBID));
     {
-        auto query = g_dbPod->createQuery(
+        auto query = g_server->dbPod->createQuery(
             u8R"###( insert or ignore into tbl_blacklist(fld_dbid, fld_blocked) )###"
             u8R"###( values                                                     )###"
             u8R"###(     (%llu, %llu)                                           )###"

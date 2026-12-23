@@ -6,7 +6,6 @@
 #include "serverluamodule.hpp"
 #include "serverluaobject.hpp"
 
-extern ActorPool *g_actorPool;
 extern Server *g_server;
 
 CommandLuaModule::CommandLuaModule(uint32_t cwid)
@@ -17,7 +16,7 @@ CommandLuaModule::CommandLuaModule(uint32_t cwid)
     {
         std::vector<sol::object> resList;
         try{
-            if(!g_actorPool->running()){
+            if(!g_server->actorPool->running()){
                 throw fflpanic("actor pool is not running");
             }
 
@@ -27,7 +26,7 @@ CommandLuaModule::CommandLuaModule(uint32_t cwid)
                 sloCreated = true;
             }
 
-            if(!g_actorPool->checkUIDValid(uidf::getServerLuaObjectUID(CWID()))){
+            if(!g_server->actorPool->checkUIDValid(uidf::getServerLuaObjectUID(CWID()))){
                 throw fflpanic("no SLO bind to current command window: {}", CWID());
             }
 

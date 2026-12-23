@@ -8,15 +8,13 @@
 #include "serverpeer.hpp"
 #include "asiof.hpp"
 
-extern ActorPool *g_actorPool;
 extern Server *g_server;
-extern ServerArgParser *g_serverArgParser;
 static thread_local bool t_actorNetThreadFlag = false; // use bool since only has 1 net thread
 
 ActorNetDriver::ActorNetDriver()
     : m_peerIndex([]() -> std::optional<size_t>
       {
-          if(g_serverArgParser->slave){
+          if(g_server->argParser->slave){
               return std::nullopt;
           }
           else{
@@ -25,9 +23,9 @@ ActorNetDriver::ActorNetDriver()
       }())
     , m_context(std::make_unique<asio::io_context>(1))
 {
-    launch(g_serverArgParser->peerPort.first);
-    if(g_serverArgParser->slave){
-        asyncConnect(0, g_serverArgParser->slaveConfig().masterIP, g_serverArgParser->slaveConfig().masterPort.first, [this]()
+    launch(g_server->argParser->peerPort.first);
+    if(g_server->argParser->slave){
+        asyncConnect(0, g_server->argParser->slaveConfig().masterIP, g_server->argParser->slaveConfig().masterPort.first, [this]()
         {
             postMaster(ActorMsgBuf(AM_SYS_SLAVEPEERPORT, cerealf::serialize(SDSysSlavePeerPort
             {
@@ -59,7 +57,7 @@ void ActorNetDriver::launch(asio::ip::port_type port)
 {
     fflassert(!isNetThread());
     try{
-        m_acceptor = std::make_unique<asio::ip::tcp::acceptor>(*m_context, asio::ip::tcp::endpoint(asiof::makeAddress(g_serverArgParser->bindAddress, "--bind-address"), port));
+        m_acceptor = std::make_unique<asio::ip::tcp::acceptor>(*m_context, asio::ip::tcp::endpoint(asiof::makeAddress(g_server->argParser->bindAddress, "--bind-address"), port));
     }
     catch(const std::system_error &e){
         if(e.code() == std::errc::address_in_use){
@@ -76,7 +74,7 @@ void ActorNetDriver::launch(asio::ip::port_type port)
         throw fflpanic("failed to create acceptor: unknown error");
     }
 
-    g_server->addLog(LOGTYPE_INFO, "%s server listens on port %llu", g_serverArgParser->runMode(true), to_llu(m_acceptor->local_endpoint().port()));
+    g_server->addLog(LOGTYPE_INFO, "%s server listens on port %llu", g_server->argParser->runMode(true), to_llu(m_acceptor->local_endpoint().port()));
     asio::co_spawn(*m_context, listener(), [](std::exception_ptr e)
     {
         if(e){
@@ -107,7 +105,7 @@ asio::awaitable<void> ActorNetDriver::listener()
             }
         }
 
-        if(g_serverArgParser->slave){
+        if(g_server->argParser->slave){
             asio::co_spawn(*m_context, readPeerIndex(std::move(sock)), [](std::exception_ptr e)
             {
                 if(e){
@@ -142,7 +140,7 @@ asio::awaitable<void> ActorNetDriver::listener()
             postPeer(m_peerSlotList.size() - 1, ActorMsgBuf(AM_SYS_PEERINDEX, cerealf::serialize(SDSysPeerIndex
             {
                  .index = m_peerSlotList.size() - 1,
-                 .masterConfig = cerealf::serialize(g_serverArgParser->sharedConfig()),
+                 .masterConfig = cerealf::serialize(g_server->argParser->sharedConfig()),
             })));
         }
     }
@@ -236,7 +234,7 @@ void ActorNetDriver::close(uint32_t channID)
     logProfiler();
     fflassert(to_uz(channID) > 0);
     fflassert(to_uz(channID) < m_peerSlotList.size());
-    fflassert(g_actorPool->isActorThread());
+    fflassert(g_server->actorPool->isActorThread());
 
     // if actor thread would initialize a shutdown to a channel
     // it should call this function to schedule a shutdown event via m_context->post()
@@ -288,7 +286,7 @@ size_t ActorNetDriver::peerCount() const
 {
     size_t result = 0;
     for(size_t i = 1; i < m_peerSlotList.size(); ++i){
-        if(m_peerSlotList[i] || (g_serverArgParser->slave && (i == m_peerIndex.value()))){
+        if(m_peerSlotList[i] || (g_server->argParser->slave && (i == m_peerIndex.value()))){
             result++;
         }
     }
@@ -298,7 +296,7 @@ size_t ActorNetDriver::peerCount() const
 void ActorNetDriver::onRemoteMessage(size_t fromPeerIndex, uint64_t uid, ActorMsgPack mpk)
 {
     if(uid){
-        g_actorPool->postLocalMessage(uid, std::move(mpk));
+        g_server->actorPool->postLocalMessage(uid, std::move(mpk));
         return;
     }
 
@@ -311,7 +309,7 @@ void ActorNetDriver::onRemoteMessage(size_t fromPeerIndex, uint64_t uid, ActorMs
                 }
 
                 m_peerIndex = sdPI.index;
-                g_serverArgParser->setSharedConfig(cerealf::deserialize<ServerArgParser::MasterSharedConfig>(sdPI.masterConfig));
+                g_server->argParser->setSharedConfig(cerealf::deserialize<ServerArgParser::MasterSharedConfig>(sdPI.masterConfig));
 
                 g_server->addLog(LOGTYPE_INFO, "Assign peer index %zu", m_peerIndex.value());
                 return;
@@ -377,7 +375,7 @@ void ActorNetDriver::onRemoteMessage(size_t fromPeerIndex, uint64_t uid, ActorMs
             }
         case AM_SYS_LAUNCH:
             {
-                g_actorPool->launch();
+                g_server->actorPool->launch();
                 postMaster(AM_SYS_LAUNCHED);
                 return;
             }
@@ -387,7 +385,7 @@ void ActorNetDriver::onRemoteMessage(size_t fromPeerIndex, uint64_t uid, ActorMs
                 m_launchedCount++;
 
                 if(m_launchedCount >= peerCount()){
-                    g_actorPool->launchBalance();
+                    g_server->actorPool->launchBalance();
                 }
                 return;
             }

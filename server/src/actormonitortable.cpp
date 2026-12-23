@@ -8,9 +8,10 @@
 #include "actorpool.hpp"
 #include "podmonitorwindow.hpp"
 #include "actormonitortable.hpp"
+#include "server.hpp"
 
-extern ActorPool *g_actorPool;
 extern PodMonitorWindow *g_podMonitorWindow;
+extern Server *g_server;
 
 std::string ActorMonitorTable::getGridData(int nRow, int nCol) const
 {
@@ -38,7 +39,7 @@ std::string ActorMonitorTable::getGridData(int nRow, int nCol) const
             }
         case 2: // GROUP
             {
-                return std::to_string(g_actorPool->getBucketID(monitor.uid));
+                return std::to_string(g_server->actorPool->getBucketID(monitor.uid));
             }
         case 3: // LIVE
             {
@@ -108,7 +109,7 @@ void ActorMonitorTable::setupColWidth()
 
 void ActorMonitorTable::updateTable()
 {
-    m_actorMonitorList = g_actorPool->getActorMonitor();
+    m_actorMonitorList = g_server->actorPool->getActorMonitor();
     m_monitorDrawHelper = getActorMonitorDrawHelper(m_actorMonitorList);
 
     setupLayout();
@@ -141,7 +142,7 @@ void ActorMonitorTable::sortTable()
         switch(sortByCol()){
             case 0 : return fnArgedCompare(lhs.uid, rhs.uid);
             case 1 : return fnArgedCompare(uidf::getUIDType(lhs.uid), uidf::getUIDType(rhs.uid));
-            case 2 : return fnArgedCompare(g_actorPool->getBucketID(lhs.uid), g_actorPool->getBucketID(rhs.uid));
+            case 2 : return fnArgedCompare(g_server->actorPool->getBucketID(lhs.uid), g_server->actorPool->getBucketID(rhs.uid));
             case 3 : return fnArgedCompare(lhs.liveTick, rhs.liveTick);
             case 4 : return fnArgedCompare(lhs.busyTick, rhs.busyTick);
             case 5 : return fnArgedCompare(lhs.messageDone, rhs.messageDone);

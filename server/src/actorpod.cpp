@@ -15,8 +15,6 @@
 #include "serverargparser.hpp"
 
 extern Server *g_server;
-extern ActorPool *g_actorPool;
-extern ServerArgParser *g_serverArgParser;
 
 ActorPod::ActorPod(ServerObject *serverObject)
     : m_UID(serverObject->UID())
@@ -61,7 +59,7 @@ ActorPod::~ActorPod()
     }
 
     try{
-        g_actorPool->detach(this, nullptr);
+        g_server->actorPool->detach(this, nullptr);
     }
     catch(...){
         g_server->propagateException();
@@ -70,7 +68,7 @@ ActorPod::~ActorPod()
 
 void ActorPod::innHandler(const ActorMsgPack &mpk)
 {
-    if(g_serverArgParser->sharedConfig().traceActorMessage){
+    if(g_server->argParser->sharedConfig().traceActorMessage){
         g_server->addLog(LOGTYPE_TRACE, "%s <- %s", to_cstr(uidf::getUIDString(UID())), to_cstr(mpk.str(UID())));
     }
 
@@ -136,7 +134,7 @@ void ActorPod::innHandler(const ActorMsgPack &mpk)
 
 uint64_t ActorPod::rollSeqID()
 {
-    if(g_serverArgParser->sharedConfig().enableUniqueActorMessageID){
+    if(g_server->argParser->sharedConfig().enableUniqueActorMessageID){
         static std::atomic<uint64_t> s_nextSeqID {1}; // shared by all ActorPod
         return s_nextSeqID.fetch_add(1);
     }
@@ -153,14 +151,14 @@ std::pair<uint64_t, uint64_t> ActorPod::doCreateWaitToken(uint64_t tick, std::fu
     fflassert(empOK.second);
     return
     {
-        g_actorPool->requestTimeout({UID(), seqID}, tick),
+        g_server->actorPool->requestTimeout({UID(), seqID}, tick),
         seqID,
     };
 }
 
 void ActorPod::cancelWaitToken(const std::pair<uint64_t, uint64_t> &token)
 {
-    g_actorPool->cancelTimeout(token.first);
+    g_server->actorPool->cancelTimeout(token.first);
 }
 
 std::optional<uint64_t> ActorPod::doPost(const std::pair<uint64_t, uint64_t> &addr, ActorMsgBuf mbuf, bool waitResp)
@@ -181,12 +179,12 @@ std::optional<uint64_t> ActorPod::doPost(const std::pair<uint64_t, uint64_t> &ad
     }
 
     const auto seqID = waitResp ? rollSeqID() : UINT64_C(0);
-    if(g_serverArgParser->sharedConfig().traceActorMessage){
+    if(g_server->argParser->sharedConfig().traceActorMessage){
         g_server->addLog(LOGTYPE_TRACE, "%s -> %s", to_cstr(uidf::getUIDString(UID())), to_cstr(ActorMsgPack(mbuf, UID(), seqID, respID).str(uid)));
     }
 
     m_podMonitor.amProcMonitorList[mbuf.type()].sendCount++;
-    if(g_actorPool->postMessage(uid, {mbuf, UID(), seqID, respID})){
+    if(g_server->actorPool->postMessage(uid, {mbuf, UID(), seqID, respID})){
         return seqID;
     }
     else{
@@ -196,7 +194,7 @@ std::optional<uint64_t> ActorPod::doPost(const std::pair<uint64_t, uint64_t> &ad
 
 void ActorPod::attach()
 {
-    g_actorPool->attach(this);
+    g_server->actorPool->attach(this);
     m_attached = true;
 }
 
@@ -218,7 +216,7 @@ void ActorPod::detach(std::function<void()> fnAtExit) const
     // it's worse to call it out of its message handler
     // when detach returns we can't guarantee if the actor is till handling message
     //
-    g_actorPool->detach(this, std::move(fnAtExit));
+    g_server->actorPool->detach(this, std::move(fnAtExit));
 }
 
 bool ActorPod::checkUIDValid(uint64_t uid)
@@ -226,7 +224,7 @@ bool ActorPod::checkUIDValid(uint64_t uid)
     if(!uid){
         throw fflpanic("invalid zero UID");
     }
-    return g_actorPool->checkUIDValid(uid);
+    return g_server->actorPool->checkUIDValid(uid);
 }
 
 void ActorPod::PrintMonitor() const
@@ -244,13 +242,13 @@ void ActorPod::PrintMonitor() const
 void ActorPod::postNet(uint32_t channID, uint8_t headCode, const void *buf, size_t bufSize, uint64_t respID)
 {
     fflassert(channID);
-    g_actorPool->m_netDriver->post(channID, headCode, buf, bufSize, respID);
+    g_server->actorPool->m_netDriver->post(channID, headCode, buf, bufSize, respID);
 }
 
 void ActorPod::postNet(uint8_t headCode, const void *buf, size_t bufSize, uint64_t respID)
 {
     fflassert(m_channID);
-    g_actorPool->m_netDriver->post(m_channID, headCode, buf, bufSize, respID);
+    g_server->actorPool->m_netDriver->post(m_channID, headCode, buf, bufSize, respID);
 }
 
 bool ActorPod::bindNet(uint32_t channID)
@@ -258,7 +256,7 @@ bool ActorPod::bindNet(uint32_t channID)
     fflassert(!m_channID, m_channID);
 
     // channel can be closed before binding, then nothing to bind
-    if(g_actorPool->m_netDriver->bindPlayer(channID, UID())){
+    if(g_server->actorPool->m_netDriver->bindPlayer(channID, UID())){
         m_channID = channID;
         return true;
     }
@@ -268,7 +266,7 @@ bool ActorPod::bindNet(uint32_t channID)
 void ActorPod::unbindNet()
 {
     if(m_channID){
-        g_actorPool->m_netDriver->unbindPlayer(m_channID, UID());
+        g_server->actorPool->m_netDriver->unbindPlayer(m_channID, UID());
         m_channID = 0;
     }
 }
@@ -276,7 +274,7 @@ void ActorPod::unbindNet()
 void ActorPod::closeNet()
 {
     if(m_channID){
-        g_actorPool->m_netDriver->close(m_channID);
+        g_server->actorPool->m_netDriver->close(m_channID);
         m_channID = 0;
     }
 }

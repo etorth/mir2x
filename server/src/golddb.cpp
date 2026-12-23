@@ -3,15 +3,16 @@
 #include "fflerror.hpp"
 #include "sysconst.hpp"
 #include "golddb.hpp"
+#include "server.hpp"
 
-extern DBPod *g_dbPod;
+extern Server *g_server;
 
 std::optional<size_t> dbLoadGold(uint32_t dbid)
 {
     fflassert(dbid > 0);
     fflassert(dbid <= SYS_MAXDBID, dbid);
 
-    auto query = g_dbPod->createQuery("select fld_gold from tbl_char where fld_dbid = %llu", to_llu(dbid));
+    auto query = g_server->dbPod->createQuery("select fld_gold from tbl_char where fld_dbid = %llu", to_llu(dbid));
     if(!query.executeStep()){
         return {};
     }
@@ -31,7 +32,7 @@ void dbUpdateGold(uint32_t dbid, size_t gold)
     fflassert(dbid <= SYS_MAXDBID, dbid);
     fflassert(to_u64(gold) <= SYS_MAXGOLD, gold);
 
-    g_dbPod->exec(
+    g_server->dbPod->exec(
             "update tbl_char set fld_gold = %llu where fld_dbid = %llu",
             to_llu(gold),
             to_llu(dbid));
@@ -44,7 +45,7 @@ std::optional<size_t> dbRemoveGold(uint32_t dbid, size_t gold)
     fflassert(gold > 0);
     fflassert(to_u64(gold) <= SYS_MAXGOLD, gold);
 
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
             u8R"###( update tbl_char                          )###"
             u8R"###( set                                      )###"
             u8R"###(     fld_gold = fld_gold - %llu           )###"

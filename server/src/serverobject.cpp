@@ -10,10 +10,7 @@
 #include "uidsf.hpp"
 #include "mapbindb.hpp"
 
-extern ActorPool *g_actorPool;
 extern Server *g_server;
-extern ServerArgParser *g_serverArgParser;
-extern MapBinDB *g_mapBinDB;
 
 bool ServerObject::validMapGLoc(uint32_t mapID, int x, int y)
 {
@@ -21,7 +18,7 @@ bool ServerObject::validMapGLoc(uint32_t mapID, int x, int y)
         return false;
     }
 
-    if(const auto bin = g_mapBinDB->retrieve(mapID)){
+    if(const auto bin = g_server->mapBinDB->retrieve(mapID)){
         return bin->validC(x, y) && bin->cell(x, y).land.canThrough();
     }
     return false;
@@ -192,7 +189,7 @@ ServerObject::ServerObject(uint64_t uid)
           return uid;
       }())
 {
-    if(g_serverArgParser->sharedConfig().traceActorMessageCount){
+    if(g_server->argParser->sharedConfig().traceActorMessageCount){
         defer([this, lastCheckTick = to_u32(0)]() mutable -> bool
         {
             if(const auto currTick = g_server->getCurrTick(); lastCheckTick + 1000 < currTick){

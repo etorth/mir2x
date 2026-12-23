@@ -14,32 +14,20 @@
 #include "totype.hpp"
 #include "uidf.hpp"
 
-class PeerConfig;
-class ActorPool;
-class DBPod;
-class MapBinDB;
 class ScriptWindow;
 class ProfilerWindow;
 class MainWindow;
 class ServerPasswordWindow;
 class ServerConfigureWindow;
-class ServerConfigHolder;
 class PodMonitorWindow;
 class ActorMonitorWindow;
 
-ServerArgParser       *g_serverArgParser = nullptr;
-PeerConfig            *g_peerConfig = nullptr;
-Log                   *g_mir2xLog = nullptr;
-ActorPool             *g_actorPool = nullptr;
-DBPod                 *g_dbPod = nullptr;
-MapBinDB              *g_mapBinDB = nullptr;
 ScriptWindow          *g_scriptWindow = nullptr;
 ProfilerWindow        *g_profilerWindow = nullptr;
 MainWindow            *g_mainWindow = nullptr;
 Server                *g_server = nullptr;
 ServerPasswordWindow  *g_serverPasswordWindow = nullptr;
 ServerConfigureWindow *g_serverConfigureWindow = nullptr;
-ServerConfigHolder    *g_serverConfigHolder = nullptr;
 PodMonitorWindow      *g_podMonitorWindow = nullptr;
 ActorMonitorWindow    *g_actorMonitorWindow = nullptr;
 
@@ -608,40 +596,32 @@ namespace
         char arg2[32] = "--master-ip=127.0.0.1";
         char *argv[4]{arg0, arg1, arg2, nullptr};
         std::unique_ptr<argf::parser> parser;
-        std::unique_ptr<ServerArgParser> serverArgs;
         std::ostringstream logBannerDiscard;
-        std::unique_ptr<Log> log;
-        std::unique_ptr<Server> server;
+        Server server;
 
         struct ResetGlobals
         {
             ~ResetGlobals()
             {
                 g_server = nullptr;
-                g_mir2xLog = nullptr;
-                g_serverArgParser = nullptr;
             }
         } resetGlobals;
 
         ServerTestEnvironment()
         {
             parser = std::make_unique<argf::parser>(3, argv);
-            serverArgs = std::make_unique<ServerArgParser>(*parser);
-            serverArgs->setSharedConfig(ServerArgParser::MasterSharedConfig
+            server.argParser = std::make_unique<ServerArgParser>(*parser);
+            server.argParser->setSharedConfig(ServerArgParser::MasterSharedConfig
             {
                 .logicalFPS = 1,
                 .summonCount = 1,
             });
-            g_serverArgParser = serverArgs.get();
 
             {
                 CoutBufferRestore redirect(std::cout, logBannerDiscard.rdbuf());
-                log = std::make_unique<Log>("mir2x-gridtrigger-test");
+                server.log = std::make_unique<Log>("mir2x-gridtrigger-test");
             }
-            g_mir2xLog = log.get();
-
-            server = std::make_unique<Server>();
-            g_server = server.get();
+            g_server = &server;
         }
     };
 }

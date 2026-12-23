@@ -16,12 +16,7 @@
 #include "serverobject.hpp"
 #include "serverconfig.hpp"
 
-extern DBPod *g_dbPod;
-extern MapBinDB *g_mapBinDB;
-extern ActorPool *g_actorPool;
 extern Server *g_server;
-extern ServerArgParser *g_serverArgParser;
-extern ServerConfigHolder *g_serverConfigHolder;
 
 ServerLuaModule::ServerLuaModule()
     : LuaModule()
@@ -35,17 +30,17 @@ ServerLuaModule::ServerLuaModule()
             R"###(     disableNPCSpawn     = %s,    )###"
             R"###( })                               )###",
 
-            to_boolcstr(g_serverArgParser->sharedConfig().disableMapScript   ),
-            to_boolcstr(g_serverArgParser->sharedConfig().disablePetSpawn    ),
-            to_boolcstr(g_serverArgParser->sharedConfig().disableGuardSpawn  ),
-            to_boolcstr(g_serverArgParser->sharedConfig().disableMonsterSpawn),
-            to_boolcstr(g_serverArgParser->sharedConfig().disableNPCSpawn    )));
+            to_boolcstr(g_server->argParser->sharedConfig().disableMapScript   ),
+            to_boolcstr(g_server->argParser->sharedConfig().disablePetSpawn    ),
+            to_boolcstr(g_server->argParser->sharedConfig().disableGuardSpawn  ),
+            to_boolcstr(g_server->argParser->sharedConfig().disableMonsterSpawn),
+            to_boolcstr(g_server->argParser->sharedConfig().disableNPCSpawn    )));
 
     // require() reads a module through scriptfs, on Android the scripts are assets inside the APK and Lua's own searcher only finds files
     // a.b.c is <script path>/a/b/c.lua, loaded with the chunk name "@<path>" so errors show the path
     bindFunction("_RSVD_NAME_readScriptModule", [scriptPath = []() -> std::string
     {
-        if(const auto cfgScriptPath = g_serverArgParser->slave ? std::string{} : g_serverConfigHolder->get().scriptPath; cfgScriptPath.empty()){
+        if(const auto cfgScriptPath = g_server->argParser->slave ? std::string{} : g_server->configHolder->get().scriptPath; cfgScriptPath.empty()){
             return "script";
         }
         else{
@@ -95,7 +90,7 @@ ServerLuaModule::ServerLuaModule()
 
     bindFunction("uidAlive", [](uint64_t uid)
     {
-        return g_actorPool->checkUIDValid(uid);
+        return g_server->actorPool->checkUIDValid(uid);
     });
 
     bindFunction("getServiceCoreUID", []() -> uint64_t
@@ -119,7 +114,7 @@ ServerLuaModule::ServerLuaModule()
         };
 
         if(const auto mapID = DBCOM_MAPID(mapName.c_str())){
-            if(const auto dataCPtr = g_mapBinDB->retrieve(mapID)){
+            if(const auto dataCPtr = g_server->mapBinDB->retrieve(mapID)){
                 return sol::as_returns(fnGetRandGLoc(dataCPtr));
             }
             else{
@@ -139,19 +134,19 @@ ServerLuaModule::ServerLuaModule()
     bindFunction("hasDatabase", [](std::string dbName) -> bool
     {
         fflassert(!dbName.empty());
-        return g_dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", to_cstr(dbName)).executeStep();
+        return g_server->dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", to_cstr(dbName)).executeStep();
     });
 
     bindFunction("dbExecString", [](std::string cmd)
     {
         fflassert(!cmd.empty());
-        g_dbPod->exec("%s", to_cstr(cmd));
+        g_server->dbPod->exec("%s", to_cstr(cmd));
     });
 
     bindFunction("dbQueryString", [](std::string query, sol::this_state s)
     {
         fflassert(!query.empty());
-        auto queryStatement = g_dbPod->createQuery(to_cstr(query));
+        auto queryStatement = g_server->dbPod->createQuery(to_cstr(query));
 
         sol::state_view sv(s);
         sol::table queryResult(sv.lua_state(), sol::create);

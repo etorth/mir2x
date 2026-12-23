@@ -10,8 +10,9 @@
 #include "fflerror.hpp"
 #include "raiitimer.hpp"
 #include "chatdb.hpp"
+#include "server.hpp"
 
-extern DBPod *g_dbPod;
+extern Server *g_server;
 
 namespace
 {
@@ -36,7 +37,7 @@ namespace
 
     bool isChatGroupMember(uint32_t playerDBID, uint32_t groupID)
     {
-        return g_dbPod->createQuery(
+        return g_server->dbPod->createQuery(
             u8R"###( select 1 from tbl_chatgroupmember where fld_group = %llu and fld_member = %llu )###",
             to_llu(groupID),
             to_llu(playerDBID)).executeStep();
@@ -46,7 +47,7 @@ namespace
 std::tuple<uint64_t, uint64_t> dbSaveChatMessage(const SDChatPeerID &fromCPID, const SDChatPeerID &toCPID, const std::string_view &message, std::optional<uint64_t> refID)
 {
     const auto timestamp = hres_tstamp::localtime();
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
         u8R"###( insert into tbl_chatmessage(fld_timestamp, fld_refer, fld_from, fld_to, fld_message) )###"
         u8R"###( values                                                                               )###"
         u8R"###(     (%llu, %s, %llu, %llu, ?)                                                        )###"
@@ -71,7 +72,7 @@ std::optional<SDChatPeer> dbLoadChatPeer(uint64_t argCPID)
 {
     const SDChatPeerID sdCPID(argCPID);
     if(sdCPID.group()){
-        if(auto query = g_dbPod->createQuery("select * from tbl_chatgroup where fld_id = %llu", to_llu(sdCPID.id())); query.executeStep()){
+        if(auto query = g_server->dbPod->createQuery("select * from tbl_chatgroup where fld_id = %llu", to_llu(sdCPID.id())); query.executeStep()){
             return SDChatPeer
             {
                 .id = query.getColumn("fld_id"),
@@ -89,7 +90,7 @@ std::optional<SDChatPeer> dbLoadChatPeer(uint64_t argCPID)
     }
 
     if(sdCPID.player()){
-        if(auto query = g_dbPod->createQuery("select * from tbl_char where fld_dbid = %llu", to_llu(sdCPID.id())); query.executeStep()){
+        if(auto query = g_server->dbPod->createQuery("select * from tbl_char where fld_dbid = %llu", to_llu(sdCPID.id())); query.executeStep()){
             return SDChatPeer
             {
                 .id = query.getColumn("fld_dbid"),
@@ -136,7 +137,7 @@ std::optional<SDChatPeer> dbLoadChatPeer(uint64_t argCPID)
 
 std::optional<SDChatMessage> dbQueryChatMessage(uint64_t argMsgID)
 {
-    if(auto query = g_dbPod->createQuery("select * from tbl_chatmessage where fld_id = %llu", to_llu(argMsgID)); query.executeStep()){
+    if(auto query = g_server->dbPod->createQuery("select * from tbl_chatmessage where fld_id = %llu", to_llu(argMsgID)); query.executeStep()){
         return loadChatMessage(query);
     }
     return std::nullopt;
@@ -145,7 +146,7 @@ std::optional<SDChatMessage> dbQueryChatMessage(uint64_t argMsgID)
 std::vector<uint32_t> dbLoadChatGroupMemberList(uint32_t chatGroup)
 {
     std::vector<uint32_t> result;
-    auto query = g_dbPod->createQuery("select * from tbl_chatgroupmember where fld_group = %llu", to_llu(chatGroup));
+    auto query = g_server->dbPod->createQuery("select * from tbl_chatgroupmember where fld_group = %llu", to_llu(chatGroup));
 
     while(query.executeStep()){
         result.push_back(to_u32(query.getColumn("fld_member").getInt64()));
@@ -156,7 +157,7 @@ std::vector<uint32_t> dbLoadChatGroupMemberList(uint32_t chatGroup)
 SDChatPeerList dbLoadChatGroupList(uint32_t memberDBID)
 {
     SDChatPeerList result;
-    auto query = g_dbPod->createQuery("select * from tbl_chatgroup where fld_id in (select fld_group from tbl_chatgroupmember where fld_member = %llu)", to_llu(memberDBID));
+    auto query = g_server->dbPod->createQuery("select * from tbl_chatgroup where fld_id in (select fld_group from tbl_chatgroupmember where fld_member = %llu)", to_llu(memberDBID));
 
     while(query.executeStep()){
         result.push_back(SDChatPeer
@@ -184,8 +185,8 @@ SDChatPeerList dbQueryChatPeerList(const std::string &query, bool includePlayer,
     const bool onlyDigits = (query.find_first_not_of("0123456789") == std::string_view::npos);
 
     if(includePlayer){
-        auto queryChar = onlyDigits ? g_dbPod->createQuery("select * from tbl_char where fld_dbid = %s or instr(fld_name, ?) > 0", query.c_str())
-                                    : g_dbPod->createQuery("select * from tbl_char where                  instr(fld_name, ?) > 0");
+        auto queryChar = onlyDigits ? g_server->dbPod->createQuery("select * from tbl_char where fld_dbid = %s or instr(fld_name, ?) > 0", query.c_str())
+                                    : g_server->dbPod->createQuery("select * from tbl_char where                  instr(fld_name, ?) > 0");
         queryChar.bind(1, query);
 
         while(queryChar.executeStep()){
@@ -205,8 +206,8 @@ SDChatPeerList dbQueryChatPeerList(const std::string &query, bool includePlayer,
     }
 
     if(includeGroup){
-        auto queryGroup = onlyDigits ? g_dbPod->createQuery("select * from tbl_chatgroup where fld_id = %s or instr(fld_name, ?) > 0", query.c_str())
-                                     : g_dbPod->createQuery("select * from tbl_chatgroup where                instr(fld_name, ?) > 0");
+        auto queryGroup = onlyDigits ? g_server->dbPod->createQuery("select * from tbl_chatgroup where fld_id = %s or instr(fld_name, ?) > 0", query.c_str())
+                                     : g_server->dbPod->createQuery("select * from tbl_chatgroup where                instr(fld_name, ?) > 0");
         queryGroup.bind(1, query);
 
         while(queryGroup.executeStep()){
@@ -287,7 +288,7 @@ SDChatMessageList dbRetrieveLatestChatMessage(uint32_t playerDBID, const std::sp
     }
 
     SDChatMessageList result;
-    auto query = g_dbPod->createQuery(str_join(queries, " union ").c_str());
+    auto query = g_server->dbPod->createQuery(str_join(queries, " union ").c_str());
 
     while(query.executeStep()){
         result.push_back(loadChatMessage(query));
@@ -301,7 +302,7 @@ SDChatPeer dbCreateChatGroup(uint32_t creatorDBID, const char *name, const std::
     fflassert(!dbidList.empty());
 
     const auto tstamp = hres_tstamp::localtime();
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
             u8R"###( insert into tbl_chatgroup(fld_creator, fld_createtime, fld_name) )###"
             u8R"###( values                                                           )###"
             u8R"###(     (%llu, %llu, ?)                                              )###"
@@ -354,7 +355,7 @@ SDChatPeer dbCreateChatGroup(uint32_t creatorDBID, const char *name, const std::
         fnAppendStr(creatorDBID);
     }
 
-    auto addMemberQuery = g_dbPod->createQuery(
+    auto addMemberQuery = g_server->dbPod->createQuery(
             u8R"###( insert into tbl_chatgroupmember(fld_group, fld_member, fld_permission, fld_jointime) )###"
             u8R"###( values                                                                               )###"
             u8R"###(     %s;                                                                              )###",

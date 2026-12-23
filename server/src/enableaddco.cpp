@@ -37,8 +37,6 @@
 #include "serverminotaurguardian.hpp"
 
 extern Server *g_server;
-extern MapBinDB *g_mapBinDB;
-extern ServerArgParser *g_serverArgParser;
 
 EnableAddCO::EnableAddCO(ActorPod *argPod)
     : m_actorPod(argPod)
@@ -150,7 +148,7 @@ bool EnableAddCO::adjustMapGLoc(uint32_t mapID, int &x, int &y, bool strictLoc)
 
 std::optional<std::pair<int, int>> EnableAddCO::getMapGLoc(uint32_t mapID, int x, int y, std::optional<int> checkOpt) const
 {
-    const auto mapBin = g_mapBinDB->retrieve(mapID);
+    const auto mapBin = g_server->mapBinDB->retrieve(mapID);
     if(!mapBin){
         return std::nullopt;
     }
@@ -208,7 +206,7 @@ CharObject *EnableAddCO::addCO(SDInitCharObject sdICO)
 
 ServerGuard *EnableAddCO::addGuard(SDInitGuard sdIG)
 {
-    if(g_serverArgParser->sharedConfig().disableGuardSpawn){
+    if(g_server->argParser->sharedConfig().disableGuardSpawn){
         return nullptr;
     }
 
@@ -244,7 +242,7 @@ Player *EnableAddCO::addPlayer(SDInitPlayer sdIP)
 
 NPChar *EnableAddCO::addNPChar(SDInitNPChar sdINPC)
 {
-    if(g_serverArgParser->sharedConfig().disableNPCSpawn){
+    if(g_server->argParser->sharedConfig().disableNPCSpawn){
         return nullptr;
     }
 
@@ -271,12 +269,12 @@ Monster *EnableAddCO::addMonster(SDInitMonster sdIM)
     }
 
     if(uidf::getUIDType(sdIM.masterUID) == UID_PLY){
-        if(g_serverArgParser->sharedConfig().disablePetSpawn){
+        if(g_server->argParser->sharedConfig().disablePetSpawn){
             return nullptr;
         }
     }
     else{
-        if(g_serverArgParser->sharedConfig().disableMonsterSpawn){
+        if(g_server->argParser->sharedConfig().disableMonsterSpawn){
             return nullptr;
         }
     }

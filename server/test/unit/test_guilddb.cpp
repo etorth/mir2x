@@ -1,41 +1,29 @@
 #include <catch2/catch_test_macros.hpp>
+#include <memory>
 #include <string>
 #include <vector>
 #include <algorithm>
 #include "dbpod.hpp"
+#include "server.hpp"
 #include "totype.hpp"
 #include "sysconst.hpp"
 #include "protocoldef.hpp"
 #include "guilddb.hpp"
 
-class ServerArgParser;
-class PeerConfig;
-class Log;
-class ActorPool;
-class MapBinDB;
 class ScriptWindow;
 class ProfilerWindow;
 class MainWindow;
-class Server;
 class ServerPasswordWindow;
 class ServerConfigureWindow;
-class ServerConfigHolder;
 class PodMonitorWindow;
 class ActorMonitorWindow;
 
-ServerArgParser       *g_serverArgParser = nullptr;
-PeerConfig            *g_peerConfig = nullptr;
-Log                   *g_mir2xLog = nullptr;
-ActorPool             *g_actorPool = nullptr;
-DBPod                 *g_dbPod = nullptr;
-MapBinDB              *g_mapBinDB = nullptr;
 ScriptWindow          *g_scriptWindow = nullptr;
 ProfilerWindow        *g_profilerWindow = nullptr;
 MainWindow            *g_mainWindow = nullptr;
 Server                *g_server = nullptr;
 ServerPasswordWindow  *g_serverPasswordWindow = nullptr;
 ServerConfigureWindow *g_serverConfigureWindow = nullptr;
-ServerConfigHolder    *g_serverConfigHolder = nullptr;
 PodMonitorWindow      *g_podMonitorWindow = nullptr;
 ActorMonitorWindow    *g_actorMonitorWindow = nullptr;
 
@@ -43,48 +31,49 @@ namespace
 {
     struct DatabaseTestEnvironment
     {
-        DBPod database;
+        Server server;
 
         struct ResetGlobal
         {
             ~ResetGlobal()
             {
-                g_dbPod = nullptr;
+                g_server = nullptr;
             }
         } resetGlobal;
 
         DatabaseTestEnvironment()
         {
-            g_dbPod = &database;
-            g_dbPod->launch(":memory:");
-            g_dbPod->exec("pragma foreign_keys = on");
+            server.dbPod = std::make_unique<DBPod>();
+            g_server = &server;
+            g_server->dbPod->launch(":memory:");
+            g_server->dbPod->exec("pragma foreign_keys = on");
 
             // the real schema, with stubs of the functions Server::createDBConnection() registers for it
-            g_dbPod->createFunction("jobValid"      , 1, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
-            g_dbPod->createFunction("SYS_PLY_VIEWR" , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
-            g_dbPod->createFunction("SYS_MAXDBID_GM", 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, to_d(SYS_MAXDBID_GM)); });
-            g_dbPod->createFunction("JOB_TAOIST"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
-            g_dbPod->createFunction("SYS_DEFMAP"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
-            g_dbPod->createFunction("SYS_DEFMAPX"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 0); });
-            g_dbPod->createFunction("SYS_DEFMAPY"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 0); });
+            g_server->dbPod->createFunction("jobValid"      , 1, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
+            g_server->dbPod->createFunction("SYS_PLY_VIEWR" , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
+            g_server->dbPod->createFunction("SYS_MAXDBID_GM", 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, to_d(SYS_MAXDBID_GM)); });
+            g_server->dbPod->createFunction("JOB_TAOIST"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
+            g_server->dbPod->createFunction("SYS_DEFMAP"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
+            g_server->dbPod->createFunction("SYS_DEFMAPX"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 0); });
+            g_server->dbPod->createFunction("SYS_DEFMAPY"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 0); });
 
             constexpr static unsigned char sqlCmd[]
             {
                 #embed "../../src/server.sql" suffix(,)
                 '\0'
             };
-            g_dbPod->exec("%s", to_rawcstr(sqlCmd));
+            g_server->dbPod->exec("%s", to_rawcstr(sqlCmd));
 
             for(int dbid = 1; dbid <= 5; ++dbid){
-                g_dbPod->exec("insert into tbl_account(fld_account, fld_password) values ('id_%d', 'pwd')", dbid);
-                g_dbPod->exec("insert into tbl_char(fld_dbid, fld_account, fld_name, fld_gender, fld_job, fld_map, fld_mapx, fld_mapy) values (%d, 'id_%d', 'char_%d', 0, 1, 0, 0, 0)", dbid, dbid, dbid);
+                g_server->dbPod->exec("insert into tbl_account(fld_account, fld_password) values ('id_%d', 'pwd')", dbid);
+                g_server->dbPod->exec("insert into tbl_char(fld_dbid, fld_account, fld_name, fld_gender, fld_job, fld_map, fld_mapx, fld_mapy) values (%d, 'id_%d', 'char_%d', 0, 1, 0, 0, 0)", dbid, dbid, dbid);
             }
         }
     };
 
     int countRows(const char *table)
     {
-        auto query = g_dbPod->createQuery("select count(*) from %s", table);
+        auto query = g_server->dbPod->createQuery("select count(*) from %s", table);
         REQUIRE(query.executeStep());
         return query.getColumn(0).getInt();
     }
@@ -214,7 +203,7 @@ TEST_CASE_METHOD(DatabaseTestEnvironment, "Transfer Leader", "[unit][guilddb]")
 
     // a second leader is refused by the database itself
     REQUIRE(addMember(2, 3) == GUILDERR_NONE);
-    CHECK_THROWS(g_dbPod->exec("update tbl_guildmember set fld_rank = %d where fld_dbid = 3", to_d(GUILDRANK_LEADER)));
+    CHECK_THROWS(g_server->dbPod->exec("update tbl_guildmember set fld_rank = %d where fld_dbid = 3", to_d(GUILDRANK_LEADER)));
 }
 
 TEST_CASE_METHOD(DatabaseTestEnvironment, "Disband", "[unit][guilddb]")
@@ -248,14 +237,14 @@ TEST_CASE_METHOD(DatabaseTestEnvironment, "Delete Leader Char", "[unit][guilddb]
     REQUIRE(addMember(1, 2) == GUILDERR_NONE);
     createGuild(3, u8"另一个");
 
-    g_dbPod->exec("delete from tbl_char where fld_dbid = 1");
+    g_server->dbPod->exec("delete from tbl_char where fld_dbid = 1");
     CHECK(dbLoadGuildID(2) == 0);
     CHECK(dbLoadGuildID(3) != 0);
     CHECK(countRows("tbl_guild") == 1);
 
     // deleting a member's char keeps the guild
     REQUIRE(addMember(3, 4) == GUILDERR_NONE);
-    g_dbPod->exec("delete from tbl_char where fld_dbid = 4");
+    g_server->dbPod->exec("delete from tbl_char where fld_dbid = 4");
     CHECK(dbLoadGuildID(3) != 0);
     CHECK(countRows("tbl_guildmember") == 1);
 }

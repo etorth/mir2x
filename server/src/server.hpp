@@ -3,6 +3,7 @@
 #include <mutex>
 #include <queue>
 #include <atomic>
+#include <memory>
 #include <string>
 #include <vector>
 #include <variant>
@@ -27,8 +28,15 @@ enum AwakeGUIType: int
     AWAKEGUI_EXIT   = 3,
 };
 
+class DBPod;
+class MapBinDB;
+class ActorPool;
+class PeerConfig;
 class ServiceCore;
 class ServerObject;
+class ServerArgParser;
+class ServerConfigHolder;
+
 class Server final
 {
     public:
@@ -64,7 +72,8 @@ class Server final
         // wall clock when the server came up, which is all the in-game clock needs as an
         // origin. elapsed time comes off m_hrtimer instead so that adjusting the system
         // clock can not move the game's day and night around
-        const std::time_t m_launchTime = std::time(nullptr);
+        // launch() restarts both, before any actor thread runs
+        std::time_t m_launchTime = std::time(nullptr);
 
     public:
         static bool hasGUI();
@@ -84,8 +93,10 @@ class Server final
         int runGUILoop(); // see mainLoop()
 
     public:
-       /* ctor */  Server() = default;
-       /* dtor */ ~Server() = default;
+        // creates no module, serverMain() and launch() fill the members below, unit tests set only the ones they use
+        // ~Server() must not use g_server, it points to the dying object, or is already null
+       /* ctor */  Server();
+       /* dtor */ ~Server();
 
     public:
        int mainLoop();
@@ -161,4 +172,15 @@ class Server final
 
     public:
         uint64_t sleepExt(uint64_t);
+
+    public:
+        // server modules, declared last to die first, while the members above are alive
+        // log is declared first to outlive the other modules
+        std::unique_ptr<Log> log;
+        std::unique_ptr<ServerArgParser> argParser;
+        std::unique_ptr<ServerConfigHolder> configHolder; // master only
+        std::unique_ptr<PeerConfig> peerConfig;           // slave only
+        std::unique_ptr<MapBinDB> mapBinDB;
+        std::unique_ptr<DBPod> dbPod;                     // master only
+        std::unique_ptr<ActorPool> actorPool;
 };

@@ -1,10 +1,12 @@
 #include <catch2/catch_test_macros.hpp>
+#include <memory>
 #include <climits>
 #include <stdexcept>
 #include <string>
 #include "actormsg.hpp"
 #include "chatdb.hpp"
 #include "dbpod.hpp"
+#include "server.hpp"
 #include "deliverydb.hpp"
 #include "golddb.hpp"
 #include "inventorydb.hpp"
@@ -12,34 +14,20 @@
 #include "sysconst.hpp"
 #include "uidf.hpp"
 
-class ServerArgParser;
-class PeerConfig;
-class Log;
-class ActorPool;
-class MapBinDB;
 class ScriptWindow;
 class ProfilerWindow;
 class MainWindow;
-class Server;
 class ServerPasswordWindow;
 class ServerConfigureWindow;
-class ServerConfigHolder;
 class PodMonitorWindow;
 class ActorMonitorWindow;
 
-ServerArgParser       *g_serverArgParser = nullptr;
-PeerConfig            *g_peerConfig = nullptr;
-Log                   *g_mir2xLog = nullptr;
-ActorPool             *g_actorPool = nullptr;
-DBPod                 *g_dbPod = nullptr;
-MapBinDB              *g_mapBinDB = nullptr;
 ScriptWindow          *g_scriptWindow = nullptr;
 ProfilerWindow        *g_profilerWindow = nullptr;
 MainWindow            *g_mainWindow = nullptr;
 Server                *g_server = nullptr;
 ServerPasswordWindow  *g_serverPasswordWindow = nullptr;
 ServerConfigureWindow *g_serverConfigureWindow = nullptr;
-ServerConfigHolder    *g_serverConfigHolder = nullptr;
 PodMonitorWindow      *g_podMonitorWindow = nullptr;
 ActorMonitorWindow    *g_actorMonitorWindow = nullptr;
 
@@ -72,39 +60,39 @@ namespace
 
     int countRows(const char *table)
     {
-        auto query = g_dbPod->createQuery("select count(*) from %s", table);
+        auto query = g_server->dbPod->createQuery("select count(*) from %s", table);
         require(query.executeStep(), "missing row count");
         return query.getColumn(0).getInt();
     }
 
     void setupDatabase()
     {
-        g_dbPod->launch(":memory:");
-        g_dbPod->exec("pragma foreign_keys = on");
-        g_dbPod->createFunction("jobValid", 1, true, +[](sqlite3_context *context, int, sqlite3_value **argv)
+        g_server->dbPod->launch(":memory:");
+        g_server->dbPod->exec("pragma foreign_keys = on");
+        g_server->dbPod->createFunction("jobValid", 1, true, +[](sqlite3_context *context, int, sqlite3_value **argv)
         {
             const auto job = sqlite3_value_int64(argv[0]);
             sqlite3_result_int(context, job >= 0 && job <= INT_MAX && jobf::jobValid(to_d(job)));
         });
-        g_dbPod->createFunction("SYS_PLY_VIEWR", 0, true, +[](sqlite3_context *context, int, sqlite3_value **)
+        g_server->dbPod->createFunction("SYS_PLY_VIEWR", 0, true, +[](sqlite3_context *context, int, sqlite3_value **)
         {
             sqlite3_result_int(context, SYS_PLY_VIEWR);
         });
-        g_dbPod->createFunction("SYS_MAXDBID_GM", 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, to_d(SYS_MAXDBID_GM)); });
-        g_dbPod->createFunction("JOB_TAOIST"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, to_d(JOB_TAOIST    )); });
-        g_dbPod->createFunction("SYS_DEFMAP"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
-        g_dbPod->createFunction("SYS_DEFMAPX"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 0); });
-        g_dbPod->createFunction("SYS_DEFMAPY"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 0); });
+        g_server->dbPod->createFunction("SYS_MAXDBID_GM", 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, to_d(SYS_MAXDBID_GM)); });
+        g_server->dbPod->createFunction("JOB_TAOIST"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, to_d(JOB_TAOIST    )); });
+        g_server->dbPod->createFunction("SYS_DEFMAP"    , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 1); });
+        g_server->dbPod->createFunction("SYS_DEFMAPX"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 0); });
+        g_server->dbPod->createFunction("SYS_DEFMAPY"   , 0, true, +[](sqlite3_context *context, int, sqlite3_value **){ sqlite3_result_int(context, 0); });
 
         static constexpr unsigned char schema[]
         {
             #embed "../../src/server.sql" suffix(,)
             '\0'
         };
-        g_dbPod->exec("%s", to_rawcstr(schema));
+        g_server->dbPod->exec("%s", to_rawcstr(schema));
 
 
-        g_dbPod->exec(R"###( insert into tbl_account(fld_account, fld_password) )###"
+        g_server->dbPod->exec(R"###( insert into tbl_account(fld_account, fld_password) )###"
                       R"###( values                                             )###"
                       R"###(     ('online', 'test'), ('offline', 'test')        )###");
 
@@ -113,7 +101,7 @@ namespace
             {1, "online"},
             {2, "offline"},
         }){
-            g_dbPod->exec(R"###( insert into tbl_char(fld_dbid, fld_account, fld_name, fld_gender, fld_job, fld_map, fld_mapx, fld_mapy, fld_gold) )###"
+            g_server->dbPod->exec(R"###( insert into tbl_char(fld_dbid, fld_account, fld_name, fld_gender, fld_job, fld_map, fld_mapx, fld_mapy, fld_gold) )###"
                           R"###( values                                                                                                            )###"
                           R"###(     (%d, '%s', 'test%d', 0, %d, 1, 0, 0, 100)                                                                     )###", dbid, account, dbid, JOB_WARRIOR);
         }
@@ -190,7 +178,7 @@ namespace
 
         // Simulate a database error at the last write and ensure no earlier reward survived it.
         dbUpdateGold(1, 137);
-        g_dbPod->exec(
+        g_server->dbPod->exec(
             "create temp trigger fail_grant before update of fld_gold on tbl_char"
             " begin select raise(abort, 'injected grant failure'); end");
         bool failed = false;
@@ -200,7 +188,7 @@ namespace
         catch(const SQLite::Exception &){
             failed = true;
         }
-        g_dbPod->exec("drop trigger fail_grant");
+        g_server->dbPod->exec("drop trigger fail_grant");
         require(failed, "database failure was not propagated");
         require(dbLoadGold(1) == 137, "failed grant changed gold");
         checkInventory(dbLoadInventory(1), beforeReject);
@@ -210,7 +198,7 @@ namespace
         require(delivery.message.seq.has_value(), "fallback message has no database sequence");
         require(countRows("tbl_delivery") == 1 && countRows("tbl_chatmessage") == 1, "fallback mail was not saved");
         require(dbLoadGold(2) == 100 && dbLoadInventory(2).getItemList().empty(), "mail fallback changed inventory");
-        auto query = g_dbPod->createQuery("select fld_dbid, fld_payload, fld_messageid, fld_claimed from tbl_delivery where fld_record = ?");
+        auto query = g_server->dbPod->createQuery("select fld_dbid, fld_payload, fld_messageid, fld_claimed from tbl_delivery where fld_record = ?");
         query.bind(1, delivery.record);
         require(query.executeStep(), "missing delivery record");
         require(query.getColumn("fld_dbid").getInt() == 2, "wrong attachment recipient");
@@ -226,7 +214,7 @@ namespace
         require(message && message->to.id() == 2 && message->to.player(), "fallback message was not addressed to the player");
         require(cerealf::deserialize<std::string>(message->message).find(delivery.record) != std::string::npos, "fallback message has no claim link");
 
-        g_dbPod->exec(
+        g_server->dbPod->exec(
             "create temp trigger fail_delivery before insert on tbl_chatmessage"
             " begin select raise(abort, 'injected delivery failure'); end");
         failed = false;
@@ -236,7 +224,7 @@ namespace
         catch(const SQLite::Exception &){
             failed = true;
         }
-        g_dbPod->exec("drop trigger fail_delivery");
+        g_server->dbPod->exec("drop trigger fail_delivery");
         require(failed, "mail persistence failure was not propagated");
         require(countRows("tbl_delivery") == 1 && countRows("tbl_chatmessage") == 1, "failed mail left an orphaned attachment");
 
@@ -244,19 +232,20 @@ namespace
 
     struct DatabaseTestEnvironment
     {
-        DBPod database;
+        Server server;
 
         struct ResetGlobal
         {
             ~ResetGlobal()
             {
-                g_dbPod = nullptr;
+                g_server = nullptr;
             }
         } resetGlobal;
 
         DatabaseTestEnvironment()
         {
-            g_dbPod = &database;
+            server.dbPod = std::make_unique<DBPod>();
+            g_server = &server;
             setupDatabase();
         }
     };

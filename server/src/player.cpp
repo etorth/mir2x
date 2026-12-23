@@ -24,11 +24,9 @@
 #include "protocoldef.hpp"
 #include "buildconfig.hpp"
 #include "serverargparser.hpp"
+#include "server.hpp"
 
-extern DBPod *g_dbPod;
 extern Server *g_server;
-extern ActorPool *g_actorPool;
-extern ServerArgParser *g_serverArgParser;
 
 Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
     : BattleObject::LuaThreadRunner(playerPtr)
@@ -1136,7 +1134,7 @@ void Player::reportStand()
     // the stand makes the client drop its queued actions and walk to where the server has the player
     // log what the server was handling and who called, to tell why, the CM_ACTION handled is the queue front, empty if it's not from one
 
-    if(g_serverArgParser->sharedConfig().tracePlayerPullback){
+    if(g_server->argParser->sharedConfig().tracePlayerPullback){
         const auto now = hres_tstamp().to_msec();
         const auto cmAction = [this]() -> std::string
         {
@@ -1175,7 +1173,7 @@ void Player::traceRefusedMove(int dstX, int dstY, bool interrupt, const char *re
     // the creatures this player's list has on the move's grids, what its own check sees
     // the map keeps its own grids, it logs them when it refuses, see ServerMap::on_AM_TRYMOVE()
 
-    if(!g_serverArgParser->sharedConfig().tracePlayerPullback){
+    if(!g_server->argParser->sharedConfig().tracePlayerPullback){
         return;
     }
 
@@ -1737,7 +1735,7 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
         // sent before the client got the last pullback, from where it was before, it's on its way back now
         // dropped silently, refusing it sends one more pullback, which can arrive after the client moved on
         if(cmA.pbc != m_pullbackCount){
-            if(g_serverArgParser->sharedConfig().tracePlayerPullback){
+            if(g_server->argParser->sharedConfig().tracePlayerPullback){
                 g_server->addLog(LOGTYPE_INFO, "Player %llu drops %s (%d, %d) -> (%d, %d), interrupt %d, sent before pullback %llu", to_llu(UID()), actionName(cmA.action), cmA.action.x, cmA.action.y, cmA.action.aimX, cmA.action.aimY, to_d(cmA.flags & ACTF_INTERRUPT), to_llu(m_pullbackCount));
             }
             return false;
@@ -1822,7 +1820,7 @@ corof::awaitable<> Player::onCMAction(CMAction cmA)
         m_nextMoveTime = std::min<uint64_t>(m_nextMoveTime, reachTime.value());
     }
 
-    if(!g_serverArgParser->sharedConfig().disableNextMoveTime){
+    if(!g_server->argParser->sharedConfig().disableNextMoveTime){
         if(cmA.action.type == ACTION_MOVE){
             const auto hopTime = SYS_MOTIONTIME(SYS_HOPFRAMES, moveSpeed());
             const auto slack = hopTime * m_hopSlackPercent / 100;
@@ -2584,7 +2582,7 @@ corof::awaitable<> Player::onCMActionSpell(CMAction cmA)
                         {
                             if(castMapID == mapID() && !inSafeZone()){
                                 m_actorPod->post(mapUID(), {AM_STRIKEFIXEDLOCDAMAGE, amSFLD});
-                                if(g_serverArgParser->sharedConfig().showStrikeGrid){
+                                if(g_server->argParser->sharedConfig().showStrikeGrid){
                                     SMStrikeGrid smSG;
                                     std::memset(&smSG, 0, sizeof(smSG));
 
@@ -2757,7 +2755,7 @@ corof::awaitable<> Player::summonSlave(uint32_t monsterID, int x, int y)
     // no co_await between the check and m_summonPending++
     // other casts see the pending ones
 
-    if((g_serverArgParser->sharedConfig().summonCount > 0) && (m_slaveList.size() + m_summonPending >= to_uz(g_serverArgParser->sharedConfig().summonCount))){
+    if((g_server->argParser->sharedConfig().summonCount > 0) && (m_slaveList.size() + m_summonPending >= to_uz(g_server->argParser->sharedConfig().summonCount))){
         postNetMessage(SM_TEXT, u8"召唤数量已达上限");
         co_return;
     }
@@ -3537,7 +3535,7 @@ bool Player::consumeBook(uint32_t itemID)
         return false;
     }
 
-    if(!g_serverArgParser->sharedConfig().disableLearnMagicCheckJob){
+    if(!g_server->argParser->sharedConfig().disableLearnMagicCheckJob){
         bool hasJob = false;
         for(const auto jobstr: jobf::jobName(job())){
             if(to_u8sv(jobstr) == mr.req.job){
@@ -3551,12 +3549,12 @@ bool Player::consumeBook(uint32_t itemID)
         }
     }
 
-    if(to_d(level()) < mr.req.level[0] && !g_serverArgParser->sharedConfig().disableLearnMagicCheckLevel){
+    if(to_d(level()) < mr.req.level[0] && !g_server->argParser->sharedConfig().disableLearnMagicCheckLevel){
         postNetMessage(SM_TEXT, str_printf(u8"无法学习%s，因为你尚未到达%d级", to_cstr(mr.name), mr.req.level[0]));
         return false;
     }
 
-    if(str_haschar(mr.req.prior) && !g_serverArgParser->sharedConfig().disableLearnMagicCheckPrior){
+    if(str_haschar(mr.req.prior) && !g_server->argParser->sharedConfig().disableLearnMagicCheckPrior){
         const auto priorMagicID = DBCOM_MAGICID(mr.req.prior);
         const auto &priorMR = DBCOM_MAGICRECORD(priorMagicID);
 
@@ -3741,7 +3739,7 @@ std::optional<int> Player::claimDelivery(const std::string &record)
     // here keep it as it is for simplicity
 
     // rolls back the claim if the gold doesn't fit, delivery stays unclaimed
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     if(const auto claimedItemList = dbClaimDelivery(record); claimedItemList.has_value()){
         size_t claimedGold = 0;
         for(const auto &item: claimedItemList.value()){
@@ -3928,7 +3926,7 @@ void Player::postGuildInfo()
 {
     auto info = m_guild ? dbLoadGuildInfo(m_guild->guildID) : SDGuildInfo{};
     for(auto &member: info.memberList){
-        member.online = g_actorPool->checkUIDExist(uidf::getPlayerUID(member.dbid));
+        member.online = g_server->actorPool->checkUIDExist(uidf::getPlayerUID(member.dbid));
     }
     postNetMessage(SM_GUILDINFO, cerealf::serialize(info));
 }

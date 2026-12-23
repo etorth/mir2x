@@ -50,15 +50,11 @@ class MainWindow {} {
 
 	auto fnLaunchCallback = [](ServerPasswordWindow *passwordWindow)
         {
-            extern ServerConfigHolder *g_serverConfigHolder;
-            auto config = g_serverConfigHolder->get();
-            config.password = passwordWindow->getPassword();
-            g_serverConfigHolder->set(config);
-
             extern Server *g_server;
-            delete g_server;
+            auto config = g_server->configHolder->get();
+            config.password = passwordWindow->getPassword();
+            g_server->configHolder->set(config);
 
-            g_server = new Server();
             g_server->launch();
 
             m_launchMenu->deactivate();
@@ -10187,8 +10183,8 @@ class MainWindow {} {
         }
     }
 
-    extern ServerArgParser *g_serverArgParser;
-    if(g_serverArgParser->masterConfig().autoLaunch){
+    extern Server *g_server;
+    if(g_server->argParser->masterConfig().autoLaunch){
         m_launchMenu->deactivate();
     }
 }} {}

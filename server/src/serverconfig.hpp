@@ -2,6 +2,9 @@
 #include <mutex>
 #include <string>
 #include <utility>
+#include "server.hpp"
+
+extern Server *g_server;
 
 // the master's config, filled from the command line, see ServerArgParser::MasterOnlyConfig
 // the GUI's configure window can change it while the server runs
@@ -20,7 +23,7 @@ struct ServerConfig
     double goldRate = 0.0;
 };
 
-// g_serverConfigHolder, read from many threads, the configure window writes it
+// g_server->configHolder, read from many threads, the configure window writes it
 class ServerConfigHolder final
 {
     private:

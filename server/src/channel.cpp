@@ -8,7 +8,6 @@
 #include "serverargparser.hpp"
 
 extern Server *g_server;
-extern ServerArgParser *g_serverArgParser;
 
 Channel::Channel(asio::ip::tcp::socket argSocket, uint32_t argChannID, std::mutex &sendLock, std::vector<uint8_t> &sendBuf)
     : m_socket(std::move(argSocket))
@@ -27,7 +26,7 @@ Channel::Channel(asio::ip::tcp::socket argSocket, uint32_t argChannID, std::mute
     , m_nextQLock(sendLock)
     , m_nextSendQ(sendBuf)
 
-    , m_netDelay(to_u64(g_serverArgParser->masterConfig().simulateNetworkDelay), to_u64(g_serverArgParser->masterConfig().simulateNetworkJitter))
+    , m_netDelay(to_u64(g_server->argParser->masterConfig().simulateNetworkDelay), to_u64(g_server->argParser->masterConfig().simulateNetworkJitter))
 {}
 
 asio::awaitable<void> Channel::reader()

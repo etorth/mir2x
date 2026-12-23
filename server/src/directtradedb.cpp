@@ -8,8 +8,10 @@
 #include "golddb.hpp"
 #include "inventorydb.hpp"
 #include "directtradedb.hpp"
+#include "server.hpp"
 
-extern DBPod *g_dbPod;
+extern Server *g_server;
+
 std::expected<std::array<SDDirectTradeResult, 2>, int> dbCommitDirectTrade(const SDDirectTradeOffer &offer0, const SDDirectTradeOffer &offer1)
 {
     if(false
@@ -29,7 +31,7 @@ std::expected<std::array<SDDirectTradeResult, 2>, int> dbCommitDirectTrade(const
     SDDirectTradeResult res0 {.uid = offer0.uid};
     SDDirectTradeResult res1 {.uid = offer1.uid};
 
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     {
         const auto goldOpt0 = dbLoadGold(uidf::getPlayerDBID(offer0.uid));
         const auto goldOpt1 = dbLoadGold(uidf::getPlayerDBID(offer1.uid));

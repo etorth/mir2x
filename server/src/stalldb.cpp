@@ -11,8 +11,9 @@
 #include "stalldb.hpp"
 #include "deliverydb.hpp"
 #include "inventorydb.hpp"
+#include "server.hpp"
 
-extern DBPod *g_dbPod;
+extern Server *g_server;
 
 static bool validDBID(uint32_t dbid)
 {
@@ -22,7 +23,7 @@ static bool validDBID(uint32_t dbid)
 static std::vector<SDStallItem> dbLoadStallItemList(uint32_t dbid)
 {
     std::vector<SDStallItem> itemList;
-    auto query = g_dbPod->createQuery("select * from tbl_stallitem where fld_dbid = %llu order by rowid", to_llu(dbid));
+    auto query = g_server->dbPod->createQuery("select * from tbl_stallitem where fld_dbid = %llu order by rowid", to_llu(dbid));
 
     while(query.executeStep()){
         itemList.push_back(SDStallItem
@@ -37,7 +38,7 @@ static std::vector<SDStallItem> dbLoadStallItemList(uint32_t dbid)
 std::optional<SDStall> dbLoadStall(uint32_t dbid)
 {
     fflassert(validDBID(dbid), dbid);
-    auto query = g_dbPod->createQuery("select fld_name, fld_selling from tbl_stall where fld_dbid = %llu", to_llu(dbid));
+    auto query = g_server->dbPod->createQuery("select fld_name, fld_selling from tbl_stall where fld_dbid = %llu", to_llu(dbid));
 
     if(!query.executeStep()){
         return std::nullopt;
@@ -63,8 +64,8 @@ std::expected<SDStallItem, int> dbAddStallItem(uint32_t dbid, const SDItem &item
         return std::unexpected(STALLERR_BADPRICE);
     }
 
-    auto transaction = g_dbPod->createTransaction();
-    g_dbPod->exec("insert or ignore into tbl_stall(fld_dbid) values (%llu)", to_llu(dbid));
+    auto transaction = g_server->dbPod->createTransaction();
+    g_server->dbPod->exec("insert or ignore into tbl_stall(fld_dbid) values (%llu)", to_llu(dbid));
 
     const auto stall = dbLoadStall(dbid);
     fflassert(stall.has_value());
@@ -88,7 +89,7 @@ std::expected<SDStallItem, int> dbAddStallItem(uint32_t dbid, const SDItem &item
     };
 
     stallItem.item.seqID = stall->allocSeqID(item.itemID);
-    auto insertQuery = g_dbPod->createQuery(
+    auto insertQuery = g_server->dbPod->createQuery(
             u8R"###( insert into tbl_stallitem(fld_dbid, fld_itemid, fld_seqid, fld_count, fld_duration, fld_maxduration, fld_extattrlist, fld_price) )###"
             u8R"###( values                                                                                                                         )###"
             u8R"###(     (%llu, %llu, %llu, %llu, %llu, %llu, ?, %llu)                                                                              )###",
@@ -115,8 +116,8 @@ std::expected<SDItem, int> dbRemoveStallItem(uint32_t dbid, SDInventory &invento
         return std::unexpected(STALLERR_BADITEM);
     }
 
-    auto transaction = g_dbPod->createTransaction();
-    auto deleteQuery = g_dbPod->createQuery(
+    auto transaction = g_server->dbPod->createTransaction();
+    auto deleteQuery = g_server->dbPod->createQuery(
             u8R"###( delete from tbl_stallitem                                                                   )###"
             u8R"###( where                                                                                       )###"
             u8R"###(     fld_dbid = %llu and fld_itemid = %llu and fld_seqid = %llu                              )###"
@@ -149,7 +150,7 @@ bool dbStartStall(uint32_t dbid, const std::string &name, uint32_t mapID, int x,
     fflassert(!name.empty());
     fflassert(name.size() < SYS_STALLNAMESIZE, name);
 
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
             u8R"###( update tbl_stall                                                                )###"
             u8R"###( set                                                                             )###"
             u8R"###(     fld_name = ?, fld_selling = 1, fld_map = %llu, fld_mapx = %d, fld_mapy = %d )###"
@@ -174,7 +175,7 @@ std::vector<SDItem> dbCloseStall(uint32_t dbid, SDInventory &inventory)
     fflassert(validDBID(dbid), dbid);
 
     std::vector<SDItem> updatedItemList;
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
 
     for(auto stallItem: dbLoadStallItemList(dbid)){
         stallItem.item.seqID = 0;
@@ -182,7 +183,7 @@ std::vector<SDItem> dbCloseStall(uint32_t dbid, SDInventory &inventory)
         dbUpdateInventoryItem(dbid, updatedItemList.back());
     }
 
-    g_dbPod->exec("delete from tbl_stall where fld_dbid = %llu", to_llu(dbid));
+    g_server->dbPod->exec("delete from tbl_stall where fld_dbid = %llu", to_llu(dbid));
     transaction.commit();
 
     return updatedItemList;
@@ -206,9 +207,9 @@ std::expected<DBStallBuyResult, int> dbBuyStallItem(uint32_t buyerDBID, SDInvent
         return std::unexpected(STALLERR_BADCOUNT);
     }
 
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     {
-        auto query = g_dbPod->createQuery("select fld_map, fld_mapx, fld_mapy from tbl_stall where fld_dbid = %llu and fld_selling = 1", to_llu(sellerDBID));
+        auto query = g_server->dbPod->createQuery("select fld_map, fld_mapx, fld_mapy from tbl_stall where fld_dbid = %llu and fld_selling = 1", to_llu(sellerDBID));
         if(!query.executeStep()){
             return std::unexpected(STALLERR_NOTSELLING);
         }
@@ -225,7 +226,7 @@ std::expected<DBStallBuyResult, int> dbBuyStallItem(uint32_t buyerDBID, SDInvent
         }
     }
 
-    auto itemQuery = g_dbPod->createQuery("select * from tbl_stallitem where fld_dbid = %llu and fld_itemid = %llu and fld_seqid = %llu", to_llu(sellerDBID), to_llu(itemID), to_llu(seqID));
+    auto itemQuery = g_server->dbPod->createQuery("select * from tbl_stallitem where fld_dbid = %llu and fld_itemid = %llu and fld_seqid = %llu", to_llu(sellerDBID), to_llu(itemID), to_llu(seqID));
     if(!itemQuery.executeStep()){
         return std::unexpected(STALLERR_STALE);
     }
@@ -256,10 +257,10 @@ std::expected<DBStallBuyResult, int> dbBuyStallItem(uint32_t buyerDBID, SDInvent
     }
 
     if(count == item.count){
-        g_dbPod->exec("delete from tbl_stallitem where fld_dbid = %llu and fld_itemid = %llu and fld_seqid = %llu", to_llu(sellerDBID), to_llu(itemID), to_llu(seqID));
+        g_server->dbPod->exec("delete from tbl_stallitem where fld_dbid = %llu and fld_itemid = %llu and fld_seqid = %llu", to_llu(sellerDBID), to_llu(itemID), to_llu(seqID));
     }
     else{
-        g_dbPod->exec("update tbl_stallitem set fld_count = %llu where fld_dbid = %llu and fld_itemid = %llu and fld_seqid = %llu", to_llu(item.count - count), to_llu(sellerDBID), to_llu(itemID), to_llu(seqID));
+        g_server->dbPod->exec("update tbl_stallitem set fld_count = %llu where fld_dbid = %llu and fld_itemid = %llu and fld_seqid = %llu", to_llu(item.count - count), to_llu(sellerDBID), to_llu(itemID), to_llu(seqID));
     }
 
     item.seqID = 0;
@@ -289,7 +290,7 @@ std::expected<DBStallBuyResult, int> dbBuyStallItem(uint32_t buyerDBID, SDInvent
 
     const auto leftCount = [sellerDBID]
     {
-        auto countQuery = g_dbPod->createQuery("select count(*) from tbl_stallitem where fld_dbid = %llu", to_llu(sellerDBID));
+        auto countQuery = g_server->dbPod->createQuery("select count(*) from tbl_stallitem where fld_dbid = %llu", to_llu(sellerDBID));
         if(!countQuery.executeStep()){
             throw fflpanic("failed to count stall items");
         }
@@ -297,7 +298,7 @@ std::expected<DBStallBuyResult, int> dbBuyStallItem(uint32_t buyerDBID, SDInvent
     }();
 
     if(leftCount == 0){
-        g_dbPod->exec("delete from tbl_stall where fld_dbid = %llu", to_llu(sellerDBID));
+        g_server->dbPod->exec("delete from tbl_stall where fld_dbid = %llu", to_llu(sellerDBID));
     }
 
     transaction.commit();

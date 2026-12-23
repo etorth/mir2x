@@ -1,4 +1,7 @@
 #include <ctime>
+#include <memory>
+#include <string>
+#include <iostream>
 #include <asio.hpp>
 #include "log.hpp"
 #include "argf.hpp"
@@ -21,13 +24,9 @@
 #include "serverconfigurewindow.hpp"
 #endif
 
-ServerArgParser          *g_serverArgParser;
-ServerConfigHolder       *g_serverConfigHolder;
-PeerConfig               *g_peerConfig;
-Log                      *g_mir2xLog;
-ActorPool                *g_actorPool;
-DBPod                    *g_dbPod;
-MapBinDB                 *g_mapBinDB;
+// owns all server modules, see Server
+// a raw pointer, not a std::unique_ptr: a global std::unique_ptr would destroy the server at process exit, with its actor
+// threads still running
 Server                   *g_server;
 
 #ifdef MIR2X_BUILD_SERVER_GUI
@@ -40,14 +39,28 @@ PodMonitorWindow         *g_podMonitorWindow;
 ActorMonitorWindow       *g_actorMonitorWindow;
 #endif
 
+static void logMainError(const std::string &s)
+{
+    // use raw log directly
+    // no gui available because we are out of gui event loop
+    if(g_server && g_server->log){
+        g_server->log->addLog(LOGTYPE_WARNING, "%s", s.c_str());
+    }
+    else{
+        std::cerr << s << std::endl;
+    }
+}
+
 int serverMain(int argc, char *argv[])
 {
     std::srand((unsigned int)std::time(nullptr));
     try{
-        argf::parser cmdParser(argc, argv);
-        g_serverArgParser = new ServerArgParser(cmdParser);
+        g_server = new Server();
 
-        if(g_serverArgParser->disableProfiler){
+        argf::parser cmdParser(argc, argv);
+        g_server->argParser = std::make_unique<ServerArgParser>(cmdParser);
+
+        if(g_server->argParser->disableProfiler){
             logDisableProfiler();
         }
 
@@ -60,16 +73,16 @@ int serverMain(int argc, char *argv[])
         });
 
 #ifdef MIR2X_BUILD_SERVER_GUI
-        if(!g_serverArgParser->slave){
+        if(!g_server->argParser->slave){
             // start FLTK multithreading support
             // for more details: https://www.fltk.org/doc-1.4/advanced.html
             Fl::lock();
         }
 #endif
 
-        if(!g_serverArgParser->slave){
-            const auto &masterConfig = g_serverArgParser->masterConfig();
-            g_serverConfigHolder = new ServerConfigHolder(ServerConfig
+        if(!g_server->argParser->slave){
+            const auto &masterConfig = g_server->argParser->masterConfig();
+            g_server->configHolder = std::make_unique<ServerConfigHolder>(ServerConfig
             {
                 .mapPath    = masterConfig.mapPath,
                 .scriptPath = masterConfig.scriptPath,
@@ -77,7 +90,7 @@ int serverMain(int argc, char *argv[])
 
                 .maxPlayerCount = masterConfig.maxPlayerCount,
                 .clientPort     = masterConfig.clientPort.first,
-                .slavePort      = g_serverArgParser->peerPort.first,
+                .slavePort      = g_server->argParser->peerPort.first,
 
                 .experienceRate = masterConfig.experienceRate,
                 .dropRate       = masterConfig.dropRate,
@@ -85,20 +98,19 @@ int serverMain(int argc, char *argv[])
             });
         }
 
-        g_mir2xLog  = new Log("mir2x-server-v0.1", g_serverArgParser->logDir.empty() ? LOG_PATH : g_serverArgParser->logDir.c_str());
-        g_server    = new Server();
-        g_mapBinDB  = new MapBinDB();
-        g_actorPool = new ActorPool(g_serverArgParser->actorPoolThread);
+        g_server->log       = std::make_unique<Log>("mir2x-server-v0.1", g_server->argParser->logDir.empty() ? LOG_PATH : g_server->argParser->logDir.c_str());
+        g_server->mapBinDB  = std::make_unique<MapBinDB>();
+        g_server->actorPool = std::make_unique<ActorPool>(g_server->argParser->actorPoolThread);
 
-        if(g_serverArgParser->slave){
-            g_peerConfig = new PeerConfig();
+        if(g_server->argParser->slave){
+            g_server->peerConfig = std::make_unique<PeerConfig>();
         }
 
-        if(!g_serverArgParser->slave){
-            g_dbPod = new DBPod();
+        if(!g_server->argParser->slave){
+            g_server->dbPod = std::make_unique<DBPod>();
         }
 
-        if(!g_serverArgParser->slave){
+        if(!g_server->argParser->slave){
 #ifdef MIR2X_BUILD_SERVER_GUI
             g_scriptWindow          = new ScriptWindow();
             g_profilerWindow        = new ProfilerWindow();
@@ -108,12 +120,12 @@ int serverMain(int argc, char *argv[])
             g_podMonitorWindow      = new PodMonitorWindow();
             g_actorMonitorWindow    = new ActorMonitorWindow();
 
-            if(g_serverArgParser->masterConfig().textFont >= 0){
-                g_mainWindow->setGUIFont(g_serverArgParser->masterConfig().textFont);
+            if(g_server->argParser->masterConfig().textFont >= 0){
+                g_mainWindow->setGUIFont(g_server->argParser->masterConfig().textFont);
             }
 
             g_mainWindow->showAll();
-            if(g_serverArgParser->masterConfig().autoLaunch){
+            if(g_server->argParser->masterConfig().autoLaunch){
                 g_server->launch();
             }
 #else
@@ -124,12 +136,10 @@ int serverMain(int argc, char *argv[])
         return g_server->mainLoop();
     }
     catch(const std::exception &e){
-        // use raw log directly
-        // no gui available because we are out of gui event loop
-        g_mir2xLog->addLog(LOGTYPE_WARNING, "Exception in main thread: %s", e.what());
+        logMainError(std::string("Exception in main thread: ") + e.what());
     }
     catch(...){
-        g_mir2xLog->addLog(LOGTYPE_WARNING, "Unknown exception caught in main thread");
+        logMainError("Unknown exception caught in main thread");
     }
     return EXIT_FAILURE;
 }

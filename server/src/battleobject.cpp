@@ -20,7 +20,6 @@
 #include "buff.hpp"
 #include "bufflist.hpp"
 
-extern MapBinDB *g_mapBinDB;
 extern Server *g_server;
 
 BattleObject::LuaThreadRunner::LuaThreadRunner(BattleObject *battleObjectPtr)
@@ -589,7 +588,7 @@ corof::awaitable<bool> BattleObject::requestMapSwitch(uint64_t argMapUID, int lo
     const auto amAMS = rmpk.conv<AMAllowMapSwitch>();
 
     m_mapUID = argMapUID;
-    m_mapBinPtr = g_mapBinDB->retrieve(uidf::getMapID(argMapUID));
+    m_mapBinPtr = g_server->mapBinDB->retrieve(uidf::getMapID(argMapUID));
 
     m_safeZone.clear(); // map posts its own list when it takes *this* BO
 

@@ -6,8 +6,9 @@
 #include "raiitimer.hpp"
 #include "sysconst.hpp"
 #include "questdb.hpp"
+#include "server.hpp"
 
-extern DBPod *g_dbPod;
+extern Server *g_server;
 
 namespace
 {
@@ -22,11 +23,11 @@ namespace
 
 void dbCreateQuestTable(const std::string &dbName)
 {
-    if(g_dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", dbName.c_str()).executeStep()){
+    if(g_server->dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", dbName.c_str()).executeStep()){
         return;
     }
 
-    g_dbPod->exec(
+    g_server->dbPod->exec(
         u8R"###( create table %s(                                                            )###"
         u8R"###(     fld_dbid         int unsigned not null,                                 )###"
         u8R"###(     fld_timestamp    int unsigned not null,                                 )###"
@@ -46,7 +47,7 @@ std::optional<luaf::luaVar> dbLoadQuestField(const std::string &dbName, uint32_t
 {
     checkQuestFieldName(fieldName);
 
-    auto query = g_dbPod->createQuery(u8R"###(select %s from %s where fld_dbid=%llu and %s is not null)###", fieldName.c_str(), dbName.c_str(), to_llu(dbid), fieldName.c_str());
+    auto query = g_server->dbPod->createQuery(u8R"###(select %s from %s where fld_dbid=%llu and %s is not null)###", fieldName.c_str(), dbName.c_str(), to_llu(dbid), fieldName.c_str());
     if(!query.executeStep()){
         return std::nullopt;
     }
@@ -72,8 +73,8 @@ void dbUpdateQuestFields(const std::string &dbName, uint32_t dbid, const std::ve
 
     const auto timestamp = hres_tstamp().to_nsec();
     auto query = replace
-        ? g_dbPod->createQuery(u8R"###(replace into %s(fld_dbid, fld_timestamp%s) values (%llu, %llu%s))###", dbName.c_str(), columns.c_str(), to_llu(dbid), to_llu(timestamp), values.c_str())
-        : g_dbPod->createQuery(u8R"###(insert into %s(fld_dbid, fld_timestamp%s) values (%llu, %llu%s) on conflict(fld_dbid) do update set fld_timestamp=excluded.fld_timestamp%s)###", dbName.c_str(), columns.c_str(), to_llu(dbid), to_llu(timestamp), values.c_str(), updates.c_str());
+        ? g_server->dbPod->createQuery(u8R"###(replace into %s(fld_dbid, fld_timestamp%s) values (%llu, %llu%s))###", dbName.c_str(), columns.c_str(), to_llu(dbid), to_llu(timestamp), values.c_str())
+        : g_server->dbPod->createQuery(u8R"###(insert into %s(fld_dbid, fld_timestamp%s) values (%llu, %llu%s) on conflict(fld_dbid) do update set fld_timestamp=excluded.fld_timestamp%s)###", dbName.c_str(), columns.c_str(), to_llu(dbid), to_llu(timestamp), values.c_str(), updates.c_str());
 
     for(int index = 1; const auto &[fieldName, value]: fieldList){
         if(value.has_value()){

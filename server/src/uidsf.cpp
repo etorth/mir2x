@@ -4,18 +4,18 @@
 #include "fflerror.hpp"
 #include "actorpool.hpp"
 #include "serverargparser.hpp"
+#include "server.hpp"
 
-extern ActorPool *g_actorPool;
-extern ServerArgParser *g_serverArgParser;
+extern Server *g_server;
 
 size_t uidsf::peerCount()
 {
-    return g_actorPool->peerCount();
+    return g_server->actorPool->peerCount();
 }
 
 size_t uidsf::peerIndex()
 {
-    return g_actorPool->peerIndex();
+    return g_server->actorPool->peerIndex();
 }
 
 size_t uidsf::pickPeerIndex(int uidType, std::optional<size_t> seedOpt)
@@ -27,7 +27,7 @@ size_t uidsf::pickPeerIndex(int uidType, std::optional<size_t> seedOpt)
                 const size_t seed = seedOpt.value_or(mathf::rand());
 
                 if(peerCount > 0){
-                    if(g_serverArgParser->sharedConfig().lightMasterServer){
+                    if(g_server->argParser->sharedConfig().lightMasterServer){
                         return (seed % peerCount) + 1;
                     }
                     else{

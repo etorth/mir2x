@@ -7,8 +7,9 @@
 #include "raiitimer.hpp"
 #include "protocoldef.hpp"
 #include "guilddb.hpp"
+#include "server.hpp"
 
-extern DBPod *g_dbPod;
+extern Server *g_server;
 
 static bool validDBID(uint32_t dbid)
 {
@@ -40,7 +41,7 @@ static bool guildLabelValid(const std::string &label, size_t sizeLimit)
 
 static void dbInsertGuildMember(uint32_t guildID, uint32_t dbid, int rank)
 {
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
         u8R"###( insert into tbl_guildmember(fld_dbid, fld_guild, fld_rank, fld_title, fld_jointime) )###"
         u8R"###( values                                                                              )###"
         u8R"###(     (%llu, %llu, %d, ?, %llu)                                                       )###",
@@ -56,7 +57,7 @@ static void dbInsertGuildMember(uint32_t guildID, uint32_t dbid, int rank)
 
 static void dbSetGuildRank(uint32_t dbid, int rank)
 {
-    auto query = g_dbPod->createQuery("update tbl_guildmember set fld_rank = %d, fld_title = ? where fld_dbid = %llu", rank, to_llu(dbid));
+    auto query = g_server->dbPod->createQuery("update tbl_guildmember set fld_rank = %d, fld_title = ? where fld_dbid = %llu", rank, to_llu(dbid));
     query.bind(1, defaultGuildTitle(rank));
     fflassert(query.exec() == 1, dbid, rank);
 }
@@ -65,7 +66,7 @@ static void dbSetGuildRank(uint32_t dbid, int rank)
 static std::expected<uint32_t, int> dbLoadLedGuildID(uint32_t dbid)
 {
     fflassert(validDBID(dbid), dbid);
-    auto query = g_dbPod->createQuery("select fld_guild, fld_rank from tbl_guildmember where fld_dbid = %llu", to_llu(dbid));
+    auto query = g_server->dbPod->createQuery("select fld_guild, fld_rank from tbl_guildmember where fld_dbid = %llu", to_llu(dbid));
 
     if(!query.executeStep()){
         return std::unexpected(GUILDERR_NOGUILD);
@@ -103,7 +104,7 @@ bool guildNoticeValid(const std::string &notice)
 std::optional<DBGuildMembership> dbLoadGuildMembership(uint32_t dbid)
 {
     fflassert(validDBID(dbid), dbid);
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
         u8R"###( select                                                                  )###"
         u8R"###(     tbl_guild.fld_id, tbl_guild.fld_name,                               )###"
         u8R"###(     tbl_guildmember.fld_rank, tbl_guildmember.fld_title                 )###"
@@ -131,7 +132,7 @@ std::optional<DBGuildMembership> dbLoadGuildMembership(uint32_t dbid)
 uint32_t dbLoadGuildID(uint32_t dbid)
 {
     fflassert(validDBID(dbid), dbid);
-    auto query = g_dbPod->createQuery("select fld_guild from tbl_guildmember where fld_dbid = %llu", to_llu(dbid));
+    auto query = g_server->dbPod->createQuery("select fld_guild from tbl_guildmember where fld_dbid = %llu", to_llu(dbid));
 
     if(query.executeStep()){
         return check_cast<uint32_t, unsigned>(query.getColumn("fld_guild"));
@@ -143,7 +144,7 @@ SDGuildInfo dbLoadGuildInfo(uint32_t guildID)
 {
     SDGuildInfo info {};
     {
-        auto query = g_dbPod->createQuery("select fld_name, fld_notice from tbl_guild where fld_id = %llu", to_llu(guildID));
+        auto query = g_server->dbPod->createQuery("select fld_name, fld_notice from tbl_guild where fld_id = %llu", to_llu(guildID));
         if(!query.executeStep()){
             return info;
         }
@@ -153,7 +154,7 @@ SDGuildInfo dbLoadGuildInfo(uint32_t guildID)
         info.notice  = query.getColumn("fld_notice").getString();
     }
 
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
         u8R"###( select                                                                          )###"
         u8R"###(     tbl_guildmember.fld_dbid, tbl_guildmember.fld_rank, tbl_guildmember.fld_title, )###"
         u8R"###(     tbl_char.fld_name                                                           )###"
@@ -182,7 +183,7 @@ SDGuildInfo dbLoadGuildInfo(uint32_t guildID)
 std::vector<uint32_t> dbLoadGuildMemberList(uint32_t guildID)
 {
     std::vector<uint32_t> memberList;
-    auto query = g_dbPod->createQuery("select fld_dbid from tbl_guildmember where fld_guild = %llu", to_llu(guildID));
+    auto query = g_server->dbPod->createQuery("select fld_dbid from tbl_guildmember where fld_guild = %llu", to_llu(guildID));
 
     while(query.executeStep()){
         memberList.push_back(check_cast<uint32_t, unsigned>(query.getColumn("fld_dbid")));
@@ -192,7 +193,7 @@ std::vector<uint32_t> dbLoadGuildMemberList(uint32_t guildID)
 
 uint32_t dbFindCharDBID(const std::string &charName)
 {
-    auto query = g_dbPod->createQuery("select fld_dbid from tbl_char where fld_name = ?");
+    auto query = g_server->dbPod->createQuery("select fld_dbid from tbl_char where fld_name = ?");
     query.bind(1, charName);
 
     if(query.executeStep()){
@@ -208,13 +209,13 @@ std::expected<uint32_t, int> dbCreateGuild(uint32_t dbid, const std::string &gui
         return std::unexpected(GUILDERR_BADNAME);
     }
 
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     if(dbLoadGuildID(dbid)){
         return std::unexpected(GUILDERR_INGUILD);
     }
 
     {
-        auto query = g_dbPod->createQuery("select 1 from tbl_guild where fld_name = ?");
+        auto query = g_server->dbPod->createQuery("select 1 from tbl_guild where fld_name = ?");
         query.bind(1, guildName);
 
         if(query.executeStep()){
@@ -222,7 +223,7 @@ std::expected<uint32_t, int> dbCreateGuild(uint32_t dbid, const std::string &gui
         }
     }
 
-    auto insertQuery = g_dbPod->createQuery("insert into tbl_guild(fld_name, fld_createtime) values (?, %llu) returning fld_id", to_llu(hres_tstamp::epoch()));
+    auto insertQuery = g_server->dbPod->createQuery("insert into tbl_guild(fld_name, fld_createtime) values (?, %llu) returning fld_id", to_llu(hres_tstamp::epoch()));
     insertQuery.bind(1, guildName);
 
     fflassert(insertQuery.executeStep());
@@ -230,7 +231,7 @@ std::expected<uint32_t, int> dbCreateGuild(uint32_t dbid, const std::string &gui
     fflassert(!insertQuery.executeStep());
 
     dbInsertGuildMember(guildID, dbid, GUILDRANK_LEADER);
-    g_dbPod->exec("delete from tbl_guildinvite where fld_dbid = %llu", to_llu(dbid));
+    g_server->dbPod->exec("delete from tbl_guildinvite where fld_dbid = %llu", to_llu(dbid));
 
     transaction.commit();
     return guildID;
@@ -242,7 +243,7 @@ int dbInviteGuildMember(uint32_t leaderDBID, uint32_t dbid)
         return GUILDERR_BADTARGET;
     }
 
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     const auto guildID = dbLoadLedGuildID(leaderDBID);
 
     if(!guildID.has_value()){
@@ -253,7 +254,7 @@ int dbInviteGuildMember(uint32_t leaderDBID, uint32_t dbid)
         return GUILDERR_TARGETINGUILD;
     }
 
-    g_dbPod->exec(
+    g_server->dbPod->exec(
         u8R"###( insert or replace into tbl_guildinvite(fld_dbid, fld_guild, fld_inviter, fld_invitetime) )###"
         u8R"###( values                                                                                    )###"
         u8R"###(     (%llu, %llu, %llu, %llu)                                                              )###",
@@ -270,10 +271,10 @@ int dbInviteGuildMember(uint32_t leaderDBID, uint32_t dbid)
 int dbAcceptGuildInvite(uint32_t dbid, uint32_t guildID)
 {
     fflassert(validDBID(dbid), dbid);
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
 
     // a disbanded guild takes its invites down with it
-    if(!g_dbPod->createQuery("select 1 from tbl_guildinvite where fld_dbid = %llu and fld_guild = %llu", to_llu(dbid), to_llu(guildID)).executeStep()){
+    if(!g_server->dbPod->createQuery("select 1 from tbl_guildinvite where fld_dbid = %llu and fld_guild = %llu", to_llu(dbid), to_llu(guildID)).executeStep()){
         return GUILDERR_NOINVITE;
     }
 
@@ -282,7 +283,7 @@ int dbAcceptGuildInvite(uint32_t dbid, uint32_t guildID)
     }
 
     dbInsertGuildMember(guildID, dbid, GUILDRANK_MEMBER);
-    g_dbPod->exec("delete from tbl_guildinvite where fld_dbid = %llu", to_llu(dbid));
+    g_server->dbPod->exec("delete from tbl_guildinvite where fld_dbid = %llu", to_llu(dbid));
 
     transaction.commit();
     return GUILDERR_NONE;
@@ -291,7 +292,7 @@ int dbAcceptGuildInvite(uint32_t dbid, uint32_t guildID)
 std::optional<uint32_t> dbRejectGuildInvite(uint32_t dbid, uint32_t guildID)
 {
     fflassert(validDBID(dbid), dbid);
-    auto query = g_dbPod->createQuery("delete from tbl_guildinvite where fld_dbid = %llu and fld_guild = %llu returning fld_inviter", to_llu(dbid), to_llu(guildID));
+    auto query = g_server->dbPod->createQuery("delete from tbl_guildinvite where fld_dbid = %llu and fld_guild = %llu returning fld_inviter", to_llu(dbid), to_llu(guildID));
 
     if(!query.executeStep()){
         return std::nullopt;
@@ -305,7 +306,7 @@ std::optional<uint32_t> dbRejectGuildInvite(uint32_t dbid, uint32_t guildID)
 int dbLeaveGuild(uint32_t dbid)
 {
     fflassert(validDBID(dbid), dbid);
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
 
     const auto guild = dbLoadGuildMembership(dbid);
     if(!guild.has_value()){
@@ -316,7 +317,7 @@ int dbLeaveGuild(uint32_t dbid)
         return GUILDERR_LEADERLEAVE;
     }
 
-    g_dbPod->exec("delete from tbl_guildmember where fld_dbid = %llu", to_llu(dbid));
+    g_server->dbPod->exec("delete from tbl_guildmember where fld_dbid = %llu", to_llu(dbid));
     transaction.commit();
     return GUILDERR_NONE;
 }
@@ -327,14 +328,14 @@ int dbKickGuildMember(uint32_t leaderDBID, uint32_t dbid)
         return GUILDERR_BADTARGET;
     }
 
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     const auto guildID = dbLoadLedGuildID(leaderDBID);
 
     if(!guildID.has_value()){
         return guildID.error();
     }
 
-    if(g_dbPod->exec("delete from tbl_guildmember where fld_dbid = %llu and fld_guild = %llu", to_llu(dbid), to_llu(guildID.value())) == 0){
+    if(g_server->dbPod->exec("delete from tbl_guildmember where fld_dbid = %llu and fld_guild = %llu", to_llu(dbid), to_llu(guildID.value())) == 0){
         return GUILDERR_NOTMEMBER;
     }
 
@@ -348,7 +349,7 @@ int dbTransferGuildLeader(uint32_t leaderDBID, uint32_t dbid)
         return GUILDERR_BADTARGET;
     }
 
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     const auto guildID = dbLoadLedGuildID(leaderDBID);
 
     if(!guildID.has_value()){
@@ -373,14 +374,14 @@ int dbSetGuildNotice(uint32_t leaderDBID, const std::string &notice)
         return GUILDERR_BADNOTICE;
     }
 
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     const auto guildID = dbLoadLedGuildID(leaderDBID);
 
     if(!guildID.has_value()){
         return guildID.error();
     }
 
-    auto query = g_dbPod->createQuery("update tbl_guild set fld_notice = ? where fld_id = %llu", to_llu(guildID.value()));
+    auto query = g_server->dbPod->createQuery("update tbl_guild set fld_notice = ? where fld_id = %llu", to_llu(guildID.value()));
     query.bind(1, notice);
     query.exec();
 
@@ -398,14 +399,14 @@ int dbSetGuildMemberTitle(uint32_t leaderDBID, uint32_t dbid, const std::string 
         return GUILDERR_BADTITLE;
     }
 
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     const auto guildID = dbLoadLedGuildID(leaderDBID);
 
     if(!guildID.has_value()){
         return guildID.error();
     }
 
-    auto query = g_dbPod->createQuery("update tbl_guildmember set fld_title = ? where fld_dbid = %llu and fld_guild = %llu", to_llu(dbid), to_llu(guildID.value()));
+    auto query = g_server->dbPod->createQuery("update tbl_guildmember set fld_title = ? where fld_dbid = %llu and fld_guild = %llu", to_llu(dbid), to_llu(guildID.value()));
     query.bind(1, title);
 
     if(query.exec() == 0){
@@ -418,7 +419,7 @@ int dbSetGuildMemberTitle(uint32_t leaderDBID, uint32_t dbid, const std::string 
 
 std::expected<std::vector<uint32_t>, int> dbDisbandGuild(uint32_t leaderDBID)
 {
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     const auto guildID = dbLoadLedGuildID(leaderDBID);
 
     if(!guildID.has_value()){
@@ -428,14 +429,14 @@ std::expected<std::vector<uint32_t>, int> dbDisbandGuild(uint32_t leaderDBID)
     auto memberList = dbLoadGuildMemberList(guildID.value());
     std::erase(memberList, leaderDBID);
 
-    g_dbPod->exec("delete from tbl_guild where fld_id = %llu", to_llu(guildID.value()));
+    g_server->dbPod->exec("delete from tbl_guild where fld_id = %llu", to_llu(guildID.value()));
     transaction.commit();
     return memberList;
 }
 
 std::expected<uint32_t, int> dbDeclareGuildWar(uint32_t leaderDBID, const std::string &enemyName, uint64_t now)
 {
-    auto transaction = g_dbPod->createTransaction();
+    auto transaction = g_server->dbPod->createTransaction();
     const auto guildID = dbLoadLedGuildID(leaderDBID);
 
     if(!guildID.has_value()){
@@ -444,7 +445,7 @@ std::expected<uint32_t, int> dbDeclareGuildWar(uint32_t leaderDBID, const std::s
 
     const auto enemyID = [&enemyName]() -> uint32_t
     {
-        auto query = g_dbPod->createQuery("select fld_id from tbl_guild where fld_name = ?");
+        auto query = g_server->dbPod->createQuery("select fld_id from tbl_guild where fld_name = ?");
         query.bind(1, enemyName);
 
         if(query.executeStep()){
@@ -461,7 +462,7 @@ std::expected<uint32_t, int> dbDeclareGuildWar(uint32_t leaderDBID, const std::s
         return std::unexpected(GUILDERR_SELFWAR);
     }
 
-    g_dbPod->exec(
+    g_server->dbPod->exec(
         u8R"###( insert or replace into tbl_guildwar(fld_guild1, fld_guild2, fld_endtime) )###"
         u8R"###( values                                                                 )###"
         u8R"###(     (%llu, %llu, %llu)                                                 )###",
@@ -480,7 +481,7 @@ bool dbAtGuildWar(uint32_t guildID, uint32_t otherGuildID, uint64_t now)
         return false;
     }
 
-    return g_dbPod->createQuery(
+    return g_server->dbPod->createQuery(
         u8R"###( select 1 from tbl_guildwar where fld_guild1 = %llu and fld_guild2 = %llu and fld_endtime > %llu )###",
 
         to_llu(std::min(guildID, otherGuildID)),
@@ -491,7 +492,7 @@ bool dbAtGuildWar(uint32_t guildID, uint32_t otherGuildID, uint64_t now)
 std::vector<SDGuildWar> dbLoadGuildWarList(uint32_t guildID, uint64_t now)
 {
     std::vector<SDGuildWar> warList;
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
         u8R"###( select                                                                                                   )###"
         u8R"###(     tbl_guild.fld_id, tbl_guild.fld_name, tbl_guildwar.fld_endtime                                      )###"
         u8R"###( from                                                                                                     )###"

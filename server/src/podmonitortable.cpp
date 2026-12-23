@@ -8,9 +8,10 @@
 #include "actorpool.hpp"
 #include "podmonitorwindow.hpp"
 #include "actormonitortable.hpp"
+#include "server.hpp"
 
-extern ActorPool *g_actorPool;
 extern PodMonitorWindow *g_podMonitorWindow;
+extern Server *g_server;
 
 std::string PodMonitorTable::getGridData(int nRow, int nCol) const
 {
@@ -143,7 +144,7 @@ void PodMonitorTable::setPodUID(uint64_t uid)
 
 void PodMonitorTable::updateTable()
 {
-    const auto podMonitor = g_actorPool->getPodMonitor(m_podUID);
+    const auto podMonitor = g_server->actorPool->getPodMonitor(m_podUID);
     m_podDrawHelper = getPodMonitorDrawHelper(podMonitor);
 
     setupLayout();

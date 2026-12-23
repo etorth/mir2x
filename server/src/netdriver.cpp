@@ -9,14 +9,11 @@
 #include "serverconfig.hpp"
 #include "serverargparser.hpp"
 
-extern ActorPool *g_actorPool;
 extern Server *g_server;
-extern ServerConfigHolder *g_serverConfigHolder;
-extern ServerArgParser *g_serverArgParser;
 static thread_local bool t_netThreadFlag = false; // use bool since only has 1 net thread
 
 NetDriver::NetDriver()
-    : m_channelSlotList(g_serverConfigHolder->get().maxPlayerCount + 1)
+    : m_channelSlotList(g_server->configHolder->get().maxPlayerCount + 1)
 {
     // allocate channal IDs
     // reserve the first slot with zero channel ID
@@ -46,7 +43,7 @@ bool NetDriver::isNetThread()
 void NetDriver::launch(uint32_t port)
 {
     fflassert(port > 1024, port);
-    fflassert(g_actorPool->checkUIDValid(uidf::getServiceCoreUID()));
+    fflassert(g_server->actorPool->checkUIDValid(uidf::getServiceCoreUID()));
 
     fflassert(!m_port);
     fflassert(!isNetThread());
@@ -88,7 +85,7 @@ asio::awaitable<void> NetDriver::listener()
     fflassert(isNetThread());
 
     asio::error_code ec;
-    asio::ip::tcp::acceptor acceptor(*m_context, {asiof::makeAddress(g_serverArgParser->bindAddress, "--bind-address"), m_port});
+    asio::ip::tcp::acceptor acceptor(*m_context, {asiof::makeAddress(g_server->argParser->bindAddress, "--bind-address"), m_port});
 
     while(true){
         auto sock = co_await acceptor.async_accept(asio::redirect_error(asio::use_awaitable, ec));
@@ -295,7 +292,7 @@ void NetDriver::close(uint32_t channID)
     logProfiler();
     fflassert(to_uz(channID) > 0);
     fflassert(to_uz(channID) < m_channelSlotList.size());
-    fflassert(g_actorPool->isActorThread());
+    fflassert(g_server->actorPool->isActorThread());
 
     // if actor thread would initialize a shutdown to a channel
     // it should call this function to schedule a shutdown event via m_context->post()

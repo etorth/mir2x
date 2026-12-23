@@ -8,7 +8,6 @@
 #include "commandinput.hpp"
 #include "commandwindow.hpp"
 
-extern ActorPool *g_actorPool;
 extern Server *g_server;
 
 int CommandInput::handle(int event)
@@ -158,7 +157,7 @@ void CommandInput::postExecLuaString(const std::string &code)
         const auto fnEvalLuaStr = [this](const char *code)
         {
             if(m_window->getEvalMode() == "AUTO"){
-                if(g_actorPool->running()){
+                if(g_server->actorPool->running()){
                     return m_window->getLuaModule()->execString("asyncEval(%s)", luaf::quotedLuaString(code).c_str());
                 }
                 else{
@@ -169,7 +168,7 @@ void CommandInput::postExecLuaString(const std::string &code)
                 return m_window->getLuaModule()->execRawString(code);
             }
             else if(m_window->getEvalMode() == "ASYNC"){
-                if(g_actorPool->running()){
+                if(g_server->actorPool->running()){
                     return m_window->getLuaModule()->execString("asyncEval(%s)", luaf::quotedLuaString(code).c_str());
                 }
                 else{

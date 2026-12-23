@@ -19,16 +19,13 @@
 #include "chatdb.hpp"
 #include "inventorydb.hpp"
 
-extern DBPod *g_dbPod;
 extern Server *g_server;
-extern ActorPool *g_actorPool;
-extern ServerArgParser *g_serverArgParser;
 corof::awaitable<> Player::net_CM_ACTION(uint8_t, const uint8_t *pBuf, size_t, uint64_t)
 {
     // keep the front when dropping the waiting ones
     // an empty queue means no loop running, a second loop would start
 
-    if(const auto maxSize = g_serverArgParser->sharedConfig().maxActionQueueSize; maxSize > 0 && m_cmActionQueue.size() >= to_uz(maxSize)){
+    if(const auto maxSize = g_server->argParser->sharedConfig().maxActionQueueSize; maxSize > 0 && m_cmActionQueue.size() >= to_uz(maxSize)){
         m_cmActionQueue.erase(m_cmActionQueue.begin() + 1, m_cmActionQueue.end());
         reportStand();
         co_return;
@@ -1667,7 +1664,7 @@ corof::awaitable<> Player::net_CM_QUERYRANKING(uint8_t, const uint8_t *buf, size
     constexpr int limit = 100;
     const char *orderBy = (cmQR.type == RANKING_GOLD) ? "fld_gold" : "fld_exp";
 
-    auto query = g_dbPod->createQuery(
+    auto query = g_server->dbPod->createQuery(
         u8R"###( select fld_dbid, fld_name, fld_exp, fld_gold from tbl_char order by %s desc limit %d )###",
         orderBy, limit);
 
@@ -2204,7 +2201,7 @@ corof::awaitable<> Player::net_CM_BUYSTALLITEM(uint8_t, const uint8_t *buf, size
         }
 
         // stall lives with its seller actor, a leftover stall row of a crashed server can't be bought
-        if(!g_actorPool->checkUIDExist(uidf::getPlayerUID(cmBSI.sellerDBID))){
+        if(!g_server->actorPool->checkUIDExist(uidf::getPlayerUID(cmBSI.sellerDBID))){
             return STALLERR_NOTSELLING;
         }
 

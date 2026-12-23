@@ -14,10 +14,7 @@
 #include "serverargparser.hpp"
 #include "serverconfig.hpp"
 
-extern MapBinDB *g_mapBinDB;
 extern Server *g_server;
-extern ServerArgParser *g_serverArgParser;
-extern ServerConfigHolder *g_serverConfigHolder;
 
 ServiceCore::ServiceCore()
     : PeerCore()
@@ -144,7 +141,7 @@ corof::awaitable<> ServiceCore::onActivate()
 
     std::set<uint64_t> loadedMapList;
     for(uint32_t mapID = 1; mapID < DBCOM_MAPENDID(); ++mapID){
-        if(g_serverArgParser->masterConfig().preloadMapCheck(mapID)){
+        if(g_server->argParser->masterConfig().preloadMapCheck(mapID)){
             const uint64_t mapUID = uidsf::getBaseMapUID(mapID);
             AMLoadMap amLM;
             std::memset(&amLM, 0, sizeof(amLM));
@@ -175,16 +172,16 @@ corof::awaitable<> ServiceCore::onActivate()
         }
     }
 
-    if(!g_serverArgParser->masterConfig().disableQuestScript){
-        const auto cfgScriptPath = g_serverConfigHolder->get().scriptPath;
+    if(!g_server->argParser->masterConfig().disableQuestScript){
+        const auto cfgScriptPath = g_server->configHolder->get().scriptPath;
         const auto scriptPath = cfgScriptPath.empty() ? std::string("script/quest") : (cfgScriptPath + "/quest");
         const auto questFileNameRegex = []() -> std::string
         {
-            if(g_serverArgParser->masterConfig().loadSingleQuest.empty()){
+            if(g_server->argParser->masterConfig().loadSingleQuest.empty()){
                 return R"#(.*\.lua)#";
             }
             else{
-                return g_serverArgParser->masterConfig().loadSingleQuest + R"#(\.lua)#";
+                return g_server->argParser->masterConfig().loadSingleQuest + R"#(\.lua)#";
             }
         }();
 

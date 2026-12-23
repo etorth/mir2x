@@ -1,42 +1,30 @@
 #include <catch2/catch_test_macros.hpp>
+#include <memory>
 #include <map>
 #include <stdexcept>
 #include <string>
 #include <vector>
 #include <sol/sol.hpp>
 #include "dbpod.hpp"
+#include "server.hpp"
 #include "luaf.hpp"
 #include "sysconst.hpp"
 #include "questdb.hpp"
 
-class ServerArgParser;
-class PeerConfig;
-class Log;
-class ActorPool;
-class MapBinDB;
 class ScriptWindow;
 class ProfilerWindow;
 class MainWindow;
-class Server;
 class ServerPasswordWindow;
 class ServerConfigureWindow;
-class ServerConfigHolder;
 class PodMonitorWindow;
 class ActorMonitorWindow;
 
-ServerArgParser       *g_serverArgParser = nullptr;
-PeerConfig            *g_peerConfig = nullptr;
-Log                   *g_mir2xLog = nullptr;
-ActorPool             *g_actorPool = nullptr;
-DBPod                 *g_dbPod = nullptr;
-MapBinDB              *g_mapBinDB = nullptr;
 ScriptWindow          *g_scriptWindow = nullptr;
 ProfilerWindow        *g_profilerWindow = nullptr;
 MainWindow            *g_mainWindow = nullptr;
 Server                *g_server = nullptr;
 ServerPasswordWindow  *g_serverPasswordWindow = nullptr;
 ServerConfigureWindow *g_serverConfigureWindow = nullptr;
-ServerConfigHolder    *g_serverConfigHolder = nullptr;
 PodMonitorWindow      *g_podMonitorWindow = nullptr;
 ActorMonitorWindow    *g_actorMonitorWindow = nullptr;
 
@@ -85,10 +73,10 @@ namespace
 
     void setupDatabase()
     {
-        g_dbPod->launch(":memory:");
-        g_dbPod->exec("pragma foreign_keys = on");
-        g_dbPod->exec("create table tbl_char(fld_dbid integer primary key)");
-        g_dbPod->exec("insert into tbl_char(fld_dbid) values(1), (2), (3)");
+        g_server->dbPod->launch(":memory:");
+        g_server->dbPod->exec("pragma foreign_keys = on");
+        g_server->dbPod->exec("create table tbl_char(fld_dbid integer primary key)");
+        g_server->dbPod->exec("insert into tbl_char(fld_dbid) values(1), (2), (3)");
     }
 
     void testCreateTable()
@@ -97,7 +85,7 @@ namespace
         dbCreateQuestTable(questTable);
 
         std::vector<std::string> columns;
-        auto query = g_dbPod->createQuery("pragma table_info(%s)", questTable);
+        auto query = g_server->dbPod->createQuery("pragma table_info(%s)", questTable);
         while(query.executeStep()){
             columns.push_back(query.getColumn("name").getString());
         }
@@ -133,21 +121,21 @@ namespace
     void testAtomic()
     {
         // the second field of the statement fails, the first one isn't written either
-        g_dbPod->exec(
+        g_server->dbPod->exec(
             "create temp trigger fail_update before update on %s when new.fld_context is not null"
             " begin select raise(abort, 'injected context failure'); end", questTable);
 
         dbUpdateQuestFields(questTable, 3, FieldList{{"fld_states", statesOf("a")}}, false);
         require(raises([]{ dbUpdateQuestFields(questTable, 3, FieldList{{"fld_states", statesOf("b")}, {"fld_context", contextOf("npc/m/n", 2)}}, false); }), "a failed write isn't reported");
-        g_dbPod->exec("drop trigger fail_update");
+        g_server->dbPod->exec("drop trigger fail_update");
         require(fieldIs(3, "fld_states", statesOf("a")) && fieldIs(3, "fld_context", std::nullopt), "a failed write keeps one of its fields");
 
-        g_dbPod->exec(
+        g_server->dbPod->exec(
             "create temp trigger fail_replace before insert on %s when new.fld_states is not null"
             " begin select raise(abort, 'injected done failure'); end", questTable);
 
         require(raises([]{ dbUpdateQuestFields(questTable, 1, FieldList{{"fld_states", statesOf(SYS_DONE)}}, true); }), "a failed replace isn't reported");
-        g_dbPod->exec("drop trigger fail_replace");
+        g_server->dbPod->exec("drop trigger fail_replace");
         require(fieldIs(1, "fld_states", statesOf("b")) && fieldIs(1, "fld_vars", luaf::buildLuaVar(std::string("v"))), "a failed replace changes the row");
     }
 
@@ -190,19 +178,20 @@ namespace
 
     struct DatabaseTestEnvironment
     {
-        DBPod database;
+        Server server;
 
         struct ResetGlobal
         {
             ~ResetGlobal()
             {
-                g_dbPod = nullptr;
+                g_server = nullptr;
             }
         } resetGlobal;
 
         DatabaseTestEnvironment()
         {
-            g_dbPod = &database;
+            server.dbPod = std::make_unique<DBPod>();
+            g_server = &server;
             setupDatabase();
         }
     };
