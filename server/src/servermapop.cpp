@@ -15,7 +15,7 @@
 #include "rotatecoord.hpp"
 #include "serverargparser.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 corof::awaitable<> ServerMap::on_AM_BADACTORPOD(const ActorMsgPack &)
 {

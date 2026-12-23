@@ -44,7 +44,7 @@ decl {\#include "serverconfig.hpp"} {private local
 decl {\#include "server.hpp"} {private local
 }
 
-decl {extern Server *g_server;} {private local
+decl {extern std::unique_ptr<Server> g_server;} {private local
 }
 
 class ServerConfigureWindow {} {

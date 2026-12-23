@@ -10,7 +10,7 @@
 #include "directtradedb.hpp"
 #include "server.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 std::expected<std::array<SDDirectTradeResult, 2>, int> dbCommitDirectTrade(const SDDirectTradeOffer &offer0, const SDDirectTradeOffer &offer1)
 {

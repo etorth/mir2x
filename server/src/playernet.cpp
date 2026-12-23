@@ -19,7 +19,7 @@
 #include "chatdb.hpp"
 #include "inventorydb.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 corof::awaitable<> Player::net_CM_ACTION(uint8_t, const uint8_t *pBuf, size_t, uint64_t)
 {
     // keep the front when dropping the waiting ones

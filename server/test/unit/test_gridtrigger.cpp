@@ -25,7 +25,7 @@ class ActorMonitorWindow;
 ScriptWindow          *g_scriptWindow = nullptr;
 ProfilerWindow        *g_profilerWindow = nullptr;
 MainWindow            *g_mainWindow = nullptr;
-Server                *g_server = nullptr;
+std::unique_ptr<Server> g_server;
 ServerPasswordWindow  *g_serverPasswordWindow = nullptr;
 ServerConfigureWindow *g_serverConfigureWindow = nullptr;
 PodMonitorWindow      *g_podMonitorWindow = nullptr;
@@ -597,21 +597,21 @@ namespace
         char *argv[4]{arg0, arg1, arg2, nullptr};
         std::unique_ptr<argf::parser> parser;
         std::ostringstream logBannerDiscard;
-        Server server;
 
         struct ResetGlobals
         {
             ~ResetGlobals()
             {
-                g_server = nullptr;
+                g_server.reset();
             }
         } resetGlobals;
 
         ServerTestEnvironment()
         {
+            g_server = std::make_unique<Server>();
             parser = std::make_unique<argf::parser>(3, argv);
-            server.argParser = std::make_unique<ServerArgParser>(*parser);
-            server.argParser->setSharedConfig(ServerArgParser::MasterSharedConfig
+            g_server->argParser = std::make_unique<ServerArgParser>(*parser);
+            g_server->argParser->setSharedConfig(ServerArgParser::MasterSharedConfig
             {
                 .logicalFPS = 1,
                 .summonCount = 1,
@@ -619,9 +619,8 @@ namespace
 
             {
                 CoutBufferRestore redirect(std::cout, logBannerDiscard.rdbuf());
-                server.log = std::make_unique<Log>("mir2x-gridtrigger-test");
+                g_server->log = std::make_unique<Log>("mir2x-gridtrigger-test");
             }
-            g_server = &server;
         }
     };
 }

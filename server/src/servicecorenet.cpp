@@ -12,7 +12,7 @@
 #include "servicecore.hpp"
 #include "actorpool.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 corof::awaitable<> ServiceCore::net_CM_LOGIN(uint32_t channID, uint8_t, const uint8_t *buf, size_t, uint64_t respID)
 {

@@ -23,7 +23,7 @@
 #include "serverargparser.hpp"
 #include "serverconfig.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 static std::vector<std::array<int, 4>> parseRectList(const sol::table &rectList)
 {

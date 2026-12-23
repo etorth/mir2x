@@ -6,7 +6,7 @@
 #include "actormsgpack.hpp"
 #include "serverargparser.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 bool Dispatcher::post(uint64_t uid, const ActorMsgBuf &msgBuf, uint64_t resp)
 {

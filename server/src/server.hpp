@@ -109,7 +109,7 @@ class Server final
 
     public:
         // creates no module, serverMain() and prepareLaunch() fill the members below, unit tests set only the ones they use
-        // ~Server() must not use g_server, it points to the dying object, or is already null
+        // ~Server() must not use g_server, g_server.reset() nulls it before ~Server() runs
        /* ctor */  Server();
        /* dtor */ ~Server();
 

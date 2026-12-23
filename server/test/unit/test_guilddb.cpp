@@ -21,7 +21,7 @@ class ActorMonitorWindow;
 ScriptWindow          *g_scriptWindow = nullptr;
 ProfilerWindow        *g_profilerWindow = nullptr;
 MainWindow            *g_mainWindow = nullptr;
-Server                *g_server = nullptr;
+std::unique_ptr<Server> g_server;
 ServerPasswordWindow  *g_serverPasswordWindow = nullptr;
 ServerConfigureWindow *g_serverConfigureWindow = nullptr;
 PodMonitorWindow      *g_podMonitorWindow = nullptr;
@@ -31,20 +31,18 @@ namespace
 {
     struct DatabaseTestEnvironment
     {
-        Server server;
-
         struct ResetGlobal
         {
             ~ResetGlobal()
             {
-                g_server = nullptr;
+                g_server.reset();
             }
         } resetGlobal;
 
         DatabaseTestEnvironment()
         {
-            server.dbPod = std::make_unique<DBPod>();
-            g_server = &server;
+            g_server = std::make_unique<Server>();
+            g_server->dbPod = std::make_unique<DBPod>();
             g_server->dbPod->launch(":memory:");
             g_server->dbPod->exec("pragma foreign_keys = on");
 

@@ -50,7 +50,7 @@ class MainWindow {} {
 
 	auto fnLaunchCallback = [](ServerPasswordWindow *passwordWindow)
         {
-            extern Server *g_server;
+            extern std::unique_ptr<Server> g_server;
             auto config = g_server->configHolder->get();
             config.password = passwordWindow->getPassword();
             g_server->configHolder->set(config);
@@ -73,7 +73,7 @@ class MainWindow {} {
             label {Stop        }
             callback {{
 	// players log out and the game world is removed in order, then the pool stops and Launch is enabled again
-	extern Server *g_server;
+	extern std::unique_ptr<Server> g_server;
 	if(g_server->requestStop()){
 	    m_stopMenu->deactivate();
 	}
@@ -91,7 +91,7 @@ class MainWindow {} {
           MenuItem {} {
             label Quit
             callback {{
-	extern Server *g_server;
+	extern std::unique_ptr<Server> g_server;
 	g_server->requestQuit();
 }}
             xywh {20 20 30 20} shortcut 0x40071
@@ -10199,7 +10199,7 @@ class MainWindow {} {
         }
     }
 
-    extern Server *g_server;
+    extern std::unique_ptr<Server> g_server;
     setLaunched(g_server->argParser->masterConfig().autoLaunch);
 }} {}
   }

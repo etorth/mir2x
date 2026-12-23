@@ -11,7 +11,7 @@
 #include "server.hpp"
 #include "peerconfig.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 corof::awaitable<> PeerCore::on_AM_PEERCONFIG(const ActorMsgPack &mpk)
 {

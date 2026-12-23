@@ -20,7 +20,7 @@
 #include "buff.hpp"
 #include "bufflist.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 BattleObject::LuaThreadRunner::LuaThreadRunner(BattleObject *battleObjectPtr)
     : CharObject::LuaThreadRunner(battleObjectPtr)

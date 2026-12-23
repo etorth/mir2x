@@ -21,7 +21,7 @@
 #include "dropitemconfig.hpp"
 #include "serverargparser.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 std::optional<pathf::PathNode> Monster::AStarCache::retrieve(uint32_t mapID, int srcX, int srcY, int dstX, int dstY)
 {

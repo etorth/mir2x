@@ -10,7 +10,7 @@
 #include "deliverydb.hpp"
 #include "server.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 DBDelivery dbCreateDeliveryInTransaction(uint32_t recipientDBID, std::vector<SDItem> itemList, std::string title)
 {

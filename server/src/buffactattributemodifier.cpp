@@ -5,7 +5,7 @@
 #include "buffact.hpp"
 #include "buffactattributemodifier.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 BaseBuffActAttributeModifier::BaseBuffActAttributeModifier(BaseBuff *argBuff, size_t argBuffActOff)
     : BaseBuffAct(argBuff, argBuffActOff)
     , m_onDone([this]() -> std::function<void()>

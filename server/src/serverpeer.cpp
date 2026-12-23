@@ -6,7 +6,7 @@
 #include "actornetdriver.hpp"
 #include "serverargparser.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 ServerPeer::ServerPeer(ActorNetDriver *argDriver, asio::ip::tcp::socket argSocket, size_t argID, std::mutex &sendLock, std::vector<char> &sendBuf)
     : m_driver(argDriver)

@@ -8,7 +8,7 @@
 #include "commandinput.hpp"
 #include "commandwindow.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 int CommandInput::handle(int event)
 {

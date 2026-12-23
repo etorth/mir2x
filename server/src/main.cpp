@@ -1,4 +1,6 @@
 #include <ctime>
+#include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <iostream>
@@ -22,9 +24,8 @@
 #endif
 
 // owns all server modules, see Server
-// a raw pointer, not a std::unique_ptr: a global std::unique_ptr would destroy the server at process exit, with its actor
-// threads still running
-Server                   *g_server;
+// serverMain() destroys it when the server stops, a failed run keeps it and main() ends the process without destroying it
+std::unique_ptr<Server>   g_server;
 
 #ifdef MIR2X_BUILD_SERVER_GUI
 ScriptWindow             *g_scriptWindow;
@@ -35,6 +36,14 @@ ServerConfigureWindow    *g_serverConfigureWindow;
 PodMonitorWindow         *g_podMonitorWindow;
 ActorMonitorWindow       *g_actorMonitorWindow;
 #endif
+
+static void printProfiling()
+{
+    logProfiling([](const std::string &s)
+    {
+        std::printf("%s", s.c_str());
+    });
+}
 
 static void logMainError(const std::string &s)
 {
@@ -52,7 +61,7 @@ int serverMain(int argc, char *argv[])
 {
     std::srand((unsigned int)std::time(nullptr));
     try{
-        g_server = new Server();
+        g_server = std::make_unique<Server>();
 
         argf::parser cmdParser(argc, argv);
         g_server->argParser = std::make_unique<ServerArgParser>(cmdParser);
@@ -61,13 +70,7 @@ int serverMain(int argc, char *argv[])
             logDisableProfiler();
         }
 
-        std::atexit(+[]()
-        {
-            logProfiling([](const std::string &s)
-            {
-                std::printf("%s", s.c_str());
-            });
-        });
+        std::atexit(printProfiling);
 
 #ifdef MIR2X_BUILD_SERVER_GUI
         if(!g_server->argParser->slave){
@@ -127,12 +130,11 @@ int serverMain(int argc, char *argv[])
         }
 
         // EXIT_SUCCESS: a stop removed the game world, or the pool never launched, stop the pool and exit
-        // EXIT_FAILURE: an actor thread failed, exit with the pool running, its state may be broken
+        // EXIT_FAILURE: an actor thread failed, exit with the pool running, its state may be broken, keep g_server
         const int rc = g_server->mainLoop();
         if(rc == EXIT_SUCCESS){
             g_server->stop();
-            delete g_server;
-            g_server = nullptr;
+            g_server.reset();
         }
         return rc;
     }
@@ -150,6 +152,19 @@ int main(int argc, char *argv[])
 {
     std::signal(SIGINT , Server::onStopSignal);
     std::signal(SIGTERM, Server::onStopSignal);
-    return serverMain(argc, argv);
+
+    const int rc = serverMain(argc, argv);
+    if(g_server){
+        // serverMain() failed and kept g_server, actor threads may still be running and use it
+        // returning from main() would destroy it under them, end the process without destroying any static object
+        // std::_Exit() runs no atexit function and flushes no stream, do what serverMain() registered at exit here
+        if(g_server->argParser){
+            printProfiling();
+        }
+
+        std::fflush(nullptr);
+        std::_Exit(rc);
+    }
+    return rc;
 }
 #endif

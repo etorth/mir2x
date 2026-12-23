@@ -13,7 +13,7 @@
 #include "dbcomid.hpp"
 #include "sysconst.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 luaf::luaVar Player::dbGetVar(const std::string &var)
 {

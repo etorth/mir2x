@@ -36,7 +36,7 @@
 #include "servershipwrecklord.hpp"
 #include "serverminotaurguardian.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 EnableAddCO::EnableAddCO(ActorPod *argPod)
     : m_actorPod(argPod)

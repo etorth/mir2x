@@ -19,7 +19,7 @@
 #include "servicecore.hpp"
 #include "serverconfig.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 // KEEP IN MIND:
 // at ANY time only one thread can access one actor message handler

@@ -16,7 +16,7 @@
 #include "npchar.hpp"
 #include "serverargparser.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 PeerCore::PeerCore()
     : ServerObject(uidsf::getPeerCoreUID())

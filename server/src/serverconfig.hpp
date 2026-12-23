@@ -4,7 +4,7 @@
 #include <utility>
 #include "server.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 // the master's config, filled from the command line, see ServerArgParser::MasterOnlyConfig
 // the GUI's configure window can change it while the server runs

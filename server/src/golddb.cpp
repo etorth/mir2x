@@ -5,7 +5,7 @@
 #include "golddb.hpp"
 #include "server.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 std::optional<size_t> dbLoadGold(uint32_t dbid)
 {

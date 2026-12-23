@@ -7,7 +7,7 @@
 #include "syncdriver.hpp"
 #include "serverargparser.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 ActorMsgPack SyncDriver::forward(uint64_t uid, const ActorMsgBuf &mb, uint64_t resp, uint64_t timeout)
 {

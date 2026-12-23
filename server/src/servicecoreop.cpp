@@ -13,7 +13,7 @@
 #include "deliverydb.hpp"
 #include "actorpool.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 // ServiceCore accepts net packages from *many* sessions and based on it to create
 // the player object for a one to one map

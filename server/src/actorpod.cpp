@@ -14,7 +14,7 @@
 #include "server.hpp"
 #include "serverargparser.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 ActorPod::ActorPod(ServerObject *serverObject)
     : m_UID(serverObject->UID())

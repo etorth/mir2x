@@ -6,7 +6,7 @@
 #include "serverluamodule.hpp"
 #include "serverluaobject.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 CommandLuaModule::CommandLuaModule(uint32_t cwid)
     : ServerLuaModule()

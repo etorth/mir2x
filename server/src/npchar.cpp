@@ -20,7 +20,7 @@
 #include "serverconfig.hpp"
 #include "auctiondb.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 NPChar::AESHelper::AESHelper(const NPChar *npc, uint64_t uid)
     : aesf::AES(g_server->configHolder->get().password.c_str(), reinterpret_cast<uintptr_t>(to_cvptr(npc)) ^ ~uid, npc->getXMLSeqID(uid).value_or(0)) // if nullopt then use wrong decode key (0) than throw

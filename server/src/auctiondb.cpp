@@ -11,7 +11,7 @@
 #include "raiitimer.hpp"
 #include "server.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 SDAuctionItemList dbQueryAuctionItemList(int category)
 {

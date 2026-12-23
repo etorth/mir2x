@@ -9,7 +9,7 @@
 #include "guilddb.hpp"
 #include "server.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 static bool validDBID(uint32_t dbid)
 {

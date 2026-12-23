@@ -12,7 +12,7 @@
 #include "serverobject.hpp"
 #include "serverluacoroutinerunner.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 LuaCoopResumer::LuaCoopResumer(ServerLuaCoroutineRunner *luaRunner, void *currRunner, sol::function callback, sol::this_state s)
     : m_luaRunner(luaRunner)

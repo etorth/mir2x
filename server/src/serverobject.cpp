@@ -10,7 +10,7 @@
 #include "uidsf.hpp"
 #include "mapbindb.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 
 bool ServerObject::validMapGLoc(uint32_t mapID, int x, int y)
 {

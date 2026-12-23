@@ -4,7 +4,7 @@
 #include "server.hpp"
 #include "delaydriver.hpp"
 
-extern Server *g_server;
+extern std::unique_ptr<Server> g_server;
 static thread_local bool t_delayThreadFlag = false; // use bool since only has 1 net thread
 
 bool DelayDriver::isDelayThread()

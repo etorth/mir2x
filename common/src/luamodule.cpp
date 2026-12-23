@@ -396,11 +396,6 @@ LuaModule::LuaModule()
         }
     });
 
-    bindFunction("exit", [](int exitCode)
-    {
-        std::exit(exitCode);
-    });
-
     // mirrors of dbcom.hpp, all take a DB ID or name, never an UID
     // getItem()/getMonster() return the constexpr record itself as usertype, or nil if not exist
 
