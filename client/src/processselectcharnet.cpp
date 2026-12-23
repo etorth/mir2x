@@ -110,6 +110,11 @@ void ProcessSelectChar::on_SM_ONLINEERROR(const uint8_t *buf, size_t)
                 m_notifyBoard.addMessage(u8"请勿频繁登录");
                 return;
             }
+        case ONLINEERR_SERVERSTOPPING:
+            {
+                m_notifyBoard.addMessage(u8"服务器正在关闭，请稍后重试");
+                return;
+            }
         default:
             {
                 throw fflvalue(smOE.error);

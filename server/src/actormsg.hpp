@@ -173,6 +173,9 @@ enum ActorMsgPackType: int
     AM_STALLSOLD,
     AM_GUILDUPDATE,
     AM_GUILDCHAT,
+    AM_STOPSERVER,
+    AM_STOPPHASE,
+    AM_STOPPHASECOUNT,
     AM_END,
 };
 
@@ -337,6 +340,9 @@ inline const char *mpkName(int type)
         _add_mpk_type_case(AM_STALLSOLD)
         _add_mpk_type_case(AM_GUILDUPDATE)
         _add_mpk_type_case(AM_GUILDCHAT)
+        _add_mpk_type_case(AM_STOPSERVER)
+        _add_mpk_type_case(AM_STOPPHASE)
+        _add_mpk_type_case(AM_STOPPHASECOUNT)
         default: return "AM_UNKNOWN";
     }
 #undef _add_mpk_type_case
@@ -1002,4 +1008,45 @@ struct AMModifyQuestTriggerType
 struct AMQueryQuestTriggerList
 {
     int type;
+};
+
+// a server stop removes the game world in this order, see ServiceCore::on_AM_STOPSERVER()
+// players go first, their logout still needs live maps and quests
+
+enum StopPhaseType: int
+{
+    STOPPHASE_NONE   = 0,
+    STOPPHASE_BEGIN  = 1,
+    STOPPHASE_FREEZE = 1,   // no new player, monster, NPC, map or command window SLO
+    STOPPHASE_PLY,          // players log out
+    STOPPHASE_MON,          // monsters, guards and pets
+    STOPPHASE_NPC,
+    STOPPHASE_QST,          // quests and command window SLOs
+    STOPPHASE_MAP,
+    STOPPHASE_DONE,         // master to slaves, all phases done
+    STOPPHASE_END,
+};
+
+inline const char *stopPhaseName(int phase)
+{
+    switch(phase){
+        case STOPPHASE_FREEZE: return "FREEZE";
+        case STOPPHASE_PLY   : return "PLY";
+        case STOPPHASE_MON   : return "MON";
+        case STOPPHASE_NPC   : return "NPC";
+        case STOPPHASE_QST   : return "QST";
+        case STOPPHASE_MAP   : return "MAP";
+        case STOPPHASE_DONE  : return "DONE";
+        default              : return "UNKNOWN";
+    }
+}
+
+struct AMStopPhase
+{
+    int phase;
+};
+
+struct AMStopPhaseCount
+{
+    size_t count; // actors of the phase still in the pool, including the ones deactivated but not deleted yet
 };

@@ -64,15 +64,19 @@ void ProcessConnectionError::setState(State state)
             std::string promptXMLStr;
 
             if(inputState.badInput.empty()){
+                const bool stopped = g_client->serverStopping();
                 promptXMLStr = str_printf
                 (
                     R"###( <layout>                                                                                                      )###""\n"
-                    R"###(     <par align="center">无法连接到服务器<t color="red">%s</t>:<t color="red">%d</t></par>                     )###""\n"
+                    R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>                                 )###""\n"
                     R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>       )###""\n"
                     R"###(     <par align="center">留空并选择<t color="red">YES</t>重试此服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
                     R"###( </layout>                                                                                                     )###""\n",
 
-                    host.c_str(), port,
+                    stopped ? "服务器" : "无法连接到服务器",
+                    host.c_str(),
+                    port,
+                    stopped ? "已关闭" : "",
                     g_clientArgParser->serverPort.first
                 );
             }
@@ -150,15 +154,18 @@ void ProcessConnectionError::setState(State state)
         [&fnExit, this](const StateChoose &)
         {
             const auto [host, port] = g_client->serverAddress();
+            const bool stopped = g_client->serverStopping();
             m_board.waitChoice(to_u8rawstr(str_printf
             (
                 R"###( <layout>                                                                                  )###""\n"
-                R"###(     <par align="center">无法连接到服务器<t color="red">%s</t>:<t color="red">%d</t></par> )###""\n"
+                R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>             )###""\n"
                 R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                           )###""\n"
                 R"###( </layout>                                                                                 )###""\n",
 
+                stopped ? "服务器" : "无法连接到服务器",
                 host.c_str(),
-                port
+                port,
+                stopped ? "已关闭" : ""
             )),
 
             {

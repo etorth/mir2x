@@ -22,6 +22,11 @@ void ProcessLogin::on_SM_LOGINERROR(const uint8_t *buf, size_t)
                 m_notifyBoard.addMessage(u8"该账号已经登录");
                 return;
             }
+        case LOGINERR_SERVERSTOPPING:
+            {
+                m_notifyBoard.addMessage(u8"服务器正在关闭，请稍后重试");
+                return;
+            }
         default:
             {
                 throw fflreach();

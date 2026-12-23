@@ -44,6 +44,11 @@ void ProcessCreateAccount::on_SM_CREATEACCOUNTERROR(const uint8_t *buf, size_t)
                 m_boxPwdConfirm.setFocus(false);
                 return;
             }
+        case CRTACCERR_SERVERSTOPPING:
+            {
+                setInfoStr(u8"服务器正在关闭，请稍后重试", 2);
+                return;
+            }
         default:
             {
                 throw fflreach();

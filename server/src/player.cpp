@@ -1631,6 +1631,19 @@ void Player::reportOffline(uint64_t nUID, uint64_t nMapUID)
     }
 }
 
+corof::awaitable<> Player::onStopPhase(const ActorMsgPack &)
+{
+    co_await waitActivated();
+
+    // AM_BINDCHANNEL expects CONNSTATE_BINDING
+    // don't log out before it comes, the next AM_STOPPHASE tries again
+
+    if(m_connState == CONNSTATE_BINDING){
+        co_return;
+    }
+    logout();
+}
+
 void Player::logout(bool disconnect)
 {
     // logout from CONNSTATE_HOSTED has no channel, it behaves as disconnected

@@ -193,6 +193,13 @@ std::optional<std::pair<int, int>> EnableAddCO::getMapGLoc(uint32_t mapID, int x
 
 CharObject *EnableAddCO::addCO(SDInitCharObject sdICO)
 {
+    // every player, guard, NPC and monster is created here
+    // none after the server stop freezes the game
+
+    if(g_server->gameFrozen()){
+        return nullptr;
+    }
+
     return std::visit(stdf::VarDispatcher
     {
         [this](const SDInitGuard   &sdIG  ) { return static_cast<CharObject *>(addGuard  (sdIG  )); },

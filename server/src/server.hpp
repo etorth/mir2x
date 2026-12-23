@@ -44,8 +44,9 @@ class Server final
         struct FlushBrowser   {};                       // show m_logBuf in the main window's log browser
         struct FlushCWBrowser {};                       // show m_CWLogBuf in the command windows
         struct ExitCW         { uint32_t cwid = 0; };   // close a command window
+        struct GameStopped    {};                       // a stop requested by requestStop() removed the game world, stop the pool
 
-        using GUINotify = std::variant<FlushBrowser, FlushCWBrowser, ExitCW>;
+        using GUINotify = std::variant<FlushBrowser, FlushCWBrowser, ExitCW, GameStopped>;
 
     private:
         std::mutex m_logLock;
@@ -65,6 +66,14 @@ class Server final
     private:
         std::atomic_flag m_hasExcept;
         std::exception_ptr m_currException;
+
+    private:
+        // a graceful stop of the current run
+        // stop() resets them
+
+        std::atomic<bool> m_stopRequested {false};
+        std::atomic<bool> m_gameFrozen    {false};
+        std::atomic<bool> m_gameStopped   {false};
 
     private:
         hres_timer m_hrtimer;
@@ -88,9 +97,15 @@ class Server final
         void flushCWBrowser();
         static void awakeGUI(int); // Fl::awake()
 
+    public:
+        // GUI build only, defined in servergui.cpp, GUI thread
+        // Quit menu and stop signal: a graceful stop first if the server is running, then quit, a second Quit quits at once
+        void requestQuit();
+
     private:
         // GUI build only, defined in servergui.cpp
         int runGUILoop(); // see mainLoop()
+        bool m_quitOnGameStopped = false;
 
     public:
         // creates no module, serverMain() and prepareLaunch() fill the members below, unit tests set only the ones they use
@@ -108,6 +123,41 @@ class Server final
         void prepareLaunch();
         void launch();
         void stop();
+
+    public:
+        // graceful stop, from any thread, idempotent, false if there is no running pool to stop
+        // ServiceCore removes the game world in order, see ServiceCore::on_AM_STOPSERVER(), then calls notifyGameStopped()
+        // the main thread waits for it and calls stop(): mainLoop() returns, or the GUI handles GameStopped
+        bool requestStop();
+        bool stopRequested() const
+        {
+            return m_stopRequested.load();
+        }
+
+    public:
+        // set in the first stop phase, no new player, monster, NPC or map is created after it
+        void freezeGame()
+        {
+            m_gameFrozen = true;
+        }
+
+        bool gameFrozen() const
+        {
+            return m_gameFrozen.load();
+        }
+
+    public:
+        void notifyGameStopped();
+        bool gameStopped() const
+        {
+            return m_gameStopped.load();
+        }
+
+    public:
+        // SIGINT/SIGTERM handler, only sets a flag for the main thread, a second signal kills the process
+        // main() installs it, not serverMain(), which is also the Android entry
+        static void onStopSignal(int);
+        static bool stopSignaled();
 
     private:
         void RunASIO();

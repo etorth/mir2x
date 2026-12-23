@@ -176,7 +176,10 @@ class Client final
 
     private:
         std::string m_serverHost {};
-        int m_serverPort = 0;
+        int         m_serverPort = 0;
+
+    private:
+        bool m_serverStopping = false;
 
     private:
         std::unique_ptr<NetIO> m_netIO;
@@ -278,6 +281,11 @@ class Client final
         std::pair<const std::string &, int> serverAddress() const
         {
             return {m_serverHost, m_serverPort};
+        }
+
+        bool serverStopping() const
+        {
+            return m_serverStopping;
         }
 
     private:

@@ -12,7 +12,7 @@ CommandLuaModule::CommandLuaModule(uint32_t cwid)
     : ServerLuaModule()
     , m_CWID(cwid)
 {
-    bindFunction("asyncEval", [sloCreated = false, this](std::string code, sol::this_state s) mutable
+    bindFunction("asyncEval", [this](std::string code, sol::this_state s)
     {
         std::vector<sol::object> resList;
         try{
@@ -20,14 +20,16 @@ CommandLuaModule::CommandLuaModule(uint32_t cwid)
                 throw fflpanic("actor pool is not running");
             }
 
-            if(!sloCreated){
-                auto p = new ServerLuaObject(CWID());
-                p->activate();
-                sloCreated = true;
-            }
+            // created at the first eval of each run
+            // a server stop removes it
 
             if(!g_server->actorPool->checkUIDValid(uidf::getServerLuaObjectUID(CWID()))){
-                throw fflpanic("no SLO bind to current command window: {}", CWID());
+                if(g_server->gameFrozen()){
+                    throw fflpanic("server is stopping");
+                }
+
+                auto p = new ServerLuaObject(CWID());
+                p->activate();
             }
 
             switch(const auto rmpk = SyncDriver().forward(uidf::getServerLuaObjectUID(CWID()), {AM_REMOTECALL, cerealf::serialize(SDRemoteCall

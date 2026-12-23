@@ -7,6 +7,8 @@
 #include <cstdlib>
 #include <cinttypes>
 #include <climits>
+#include <csignal>
+#include <optional>
 
 #include "log.hpp"
 #include "jobf.hpp"
@@ -19,6 +21,7 @@
 #include "filesys.hpp"
 #include "message.hpp"
 #include "monster.hpp"
+#include "uidf.hpp"
 #include "uidsf.hpp"
 #include "mapbindb.hpp"
 #include "fflerror.hpp"
@@ -39,7 +42,12 @@
 
 extern Server *g_server;
 
-Server::Server() = default;
+namespace
+{
+    volatile std::sig_atomic_t g_stopSignal = 0;
+}
+
+Server:: Server() = default;
 Server::~Server() = default;
 
 bool Server::hasGUI()
@@ -435,15 +443,45 @@ int Server::mainLoop()
     }
 #endif
 
-    // no window: wait till a thread propagates an exception, log it and return to main(), which ends the server
-    m_hasExcept.wait(false);
-    try{
-        checkException();
+    // no window: returns EXIT_FAILURE if a thread propagates an exception, serverMain() then exits with the pool running
+    // returns EXIT_SUCCESS when the game world is removed after a stop request, serverMain() then stops the pool
+    constexpr uint64_t stopTimeout = 120;
+    std::optional<hres_timer> stopTimer;
+
+    while(true){
+        if(m_hasExcept.test()){
+            try{
+                checkException();
+            }
+            catch(const std::exception &e){
+                logException(e);
+            }
+            return EXIT_FAILURE;
+        }
+
+        if(g_stopSignal && !stopRequested()){
+            addLog(LOGTYPE_INFO, "Received stop signal, stopping server");
+            if(!requestStop()){
+                addLog(LOGTYPE_WARNING, "Server is not running, stop actor pool directly");
+                return EXIT_SUCCESS;
+            }
+        }
+
+        if(gameStopped()){
+            return EXIT_SUCCESS;
+        }
+
+        if(stopRequested() && !stopTimer.has_value()){
+            stopTimer.emplace();
+        }
+
+        if(stopTimer.has_value() && stopTimer->diff_sec() > stopTimeout){
+            addLog(LOGTYPE_WARNING, "Server stop timed out after %llu seconds, stop actor pool directly", to_llu(stopTimeout));
+            return EXIT_SUCCESS;
+        }
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
-    catch(const std::exception &e){
-        logException(e);
-    }
-    return EXIT_FAILURE;
 }
 
 void Server::prepareLaunch()
@@ -479,6 +517,52 @@ void Server::stop()
     actorPool.reset();
     dbPod.reset();
     mapBinDB.reset();
+
+    // the run is gone, requestStop() for the next run
+    m_stopRequested = false;
+    m_gameFrozen    = false;
+    m_gameStopped   = false;
+}
+
+bool Server::requestStop()
+{
+    if(!actorPool){
+        return false;
+    }
+
+    if(m_stopRequested.exchange(true)){
+        return true;
+    }
+
+    // ServiceCore runs the stop, it is created when the master's pool launches
+    if(!Dispatcher().post(uidf::getServiceCoreUID(), AM_STOPSERVER)){
+        m_stopRequested = false;
+        return false;
+    }
+    return true;
+}
+
+void Server::notifyGameStopped()
+{
+    if(m_gameStopped.exchange(true)){
+        return;
+    }
+
+    addLog(LOGTYPE_INFO, "Game world stopped");
+    if(hasGUI()){
+        notifyGUI(GameStopped{});
+    }
+}
+
+void Server::onStopSignal(int sig)
+{
+    g_stopSignal = 1;
+    std::signal(sig, SIG_DFL);
+}
+
+bool Server::stopSignaled()
+{
+    return g_stopSignal;
 }
 
 void Server::propagateException() noexcept

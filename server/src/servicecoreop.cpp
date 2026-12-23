@@ -312,3 +312,74 @@ corof::awaitable<> ServiceCore::on_AM_BADCHANNEL(const ActorMsgPack &mpk)
     m_sessionList.erase(amBC.channID);
     return {};
 }
+
+corof::awaitable<> ServiceCore::on_AM_STOPSERVER(const ActorMsgPack &)
+{
+    // from Server::requestStop(), removes the game world on every peer in the order of StopPhaseType
+    // the pool can't stop here: the main thread stops it after notifyGameStopped(), joining workers on a worker deadlocks
+    if(m_stopping){
+        co_return;
+    }
+
+    m_stopping = true;
+    co_await waitActivated();
+
+    g_server->addLog(LOGTYPE_INFO, "Server is stopping, %zu clients logged in", m_sessionList.size());
+    for(const auto &[channID, session]: m_sessionList){
+        m_actorPod->postNet(channID, SM_SERVERSTOPPING, nullptr, 0, 0);
+    }
+
+    // give clients time to show the notice before their players log out and the connections close
+    if(!m_sessionList.empty()){
+        co_await asyncWait(1000);
+    }
+
+    for(int phase = STOPPHASE_BEGIN; phase < STOPPHASE_DONE; ++phase){
+        // each round posts AM_STOPPHASE again, to the actors created since the last round too
+        // the phase is done when every peer has no actor of the phase left, deleted, not only deactivated
+        const uint64_t timeout = (phase == STOPPHASE_PLY) ? 30000 : 10000;
+        const hres_timer timer;
+
+        while(true){
+            size_t remain = runStopPhase(phase);
+            for(size_t peerIndex = 1; peerIndex <= g_server->actorPool->peerCount(); ++peerIndex){
+                AMStopPhase amSP;
+                std::memset(&amSP, 0, sizeof(amSP));
+
+                amSP.phase = phase;
+                switch(const auto rmpk = co_await m_actorPod->send(uidf::getPeerCoreUID(peerIndex), {AM_STOPPHASE, amSP}); rmpk.type()){
+                    case AM_STOPPHASECOUNT:
+                        {
+                            remain += rmpk.conv<AMStopPhaseCount>().count;
+                            break;
+                        }
+                    default:
+                        {
+                            g_server->addLog(LOGTYPE_WARNING, "Peer %zu failed in stop phase %s: %s", peerIndex, stopPhaseName(phase), mpkName(rmpk.type()));
+                            break;
+                        }
+                }
+            }
+
+            if(remain == 0){
+                break;
+            }
+
+            if(timer.diff_msec() > timeout){
+                g_server->addLog(LOGTYPE_WARNING, "Stop phase %s timed out, %zu actors left, stopping the pool deletes them", stopPhaseName(phase), remain);
+                break;
+            }
+            co_await asyncWait(200);
+        }
+        g_server->addLog(LOGTYPE_INFO, "Stop phase %s done in %llu ms", stopPhaseName(phase), to_llu(timer.diff_msec()));
+    }
+
+    for(size_t peerIndex = 1; peerIndex <= g_server->actorPool->peerCount(); ++peerIndex){
+        AMStopPhase amSP;
+        std::memset(&amSP, 0, sizeof(amSP));
+
+        amSP.phase = STOPPHASE_DONE;
+        m_actorPod->post(uidf::getPeerCoreUID(peerIndex), {AM_STOPPHASE, amSP});
+    }
+    g_server->notifyGameStopped();
+}

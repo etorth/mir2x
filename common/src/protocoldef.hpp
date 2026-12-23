@@ -399,6 +399,7 @@ enum CreateAccountErrorType: int
     CRTACCERR_ACCOUNTEXIST = 1,
     CRTACCERR_BADACCOUNT,
     CRTACCERR_BADPASSWORD,
+    CRTACCERR_SERVERSTOPPING,
     CRTACCERR_END,
 };
 
@@ -419,6 +420,7 @@ enum LoginErrorType: int
     LOGINERR_BEGIN     = 1,
     LOGINERR_NOACCOUNT = 1,
     LOGINERR_MULTILOGIN,
+    LOGINERR_SERVERSTOPPING,
     LOGINERR_END,
 };
 
@@ -433,6 +435,7 @@ enum CreateCharErrorType: int
     CRTCHARERR_BADGENDER,       // gender not allowed
     CRTCHARERR_BADJOB,          // job not allowed
     CRTCHARERR_DBERROR,         // sqlite3 error when creating player
+    CRTCHARERR_SERVERSTOPPING,  // server is shutting down
     CRTCHARERR_END,
 };
 
@@ -465,6 +468,7 @@ enum OnlineErrorTpe: int
     ONLINEERR_MULTIONLINE,
     ONLINEERR_NOCHAR,
     ONLINEERR_AMERROR,
+    ONLINEERR_SERVERSTOPPING,
     ONLINEERR_END,
 };
 

@@ -83,6 +83,10 @@ corof::awaitable<> ServiceCore::onActorMsg(const ActorMsgPack &mpk)
             {
                 return on_AM_GRANTITEMLIST(mpk);
             }
+        case AM_STOPSERVER:
+            {
+                return on_AM_STOPSERVER(mpk);
+            }
         default:
             {
                 throw fflvalue(mpk.str());

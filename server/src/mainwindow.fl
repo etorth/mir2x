@@ -57,17 +57,32 @@ class MainWindow {} {
 
             g_server->launch();
 
-            m_launchMenu->deactivate();
+            setLaunched(true);
             g_serverPasswordWindow->hideAll();
 	};
 
         g_serverPasswordWindow->setCallback(fnLaunchCallback);
         g_serverPasswordWindow->showAll();
 }}
-            xywh {0 0 30 20} shortcut 0x4006c divider
+            xywh {0 0 30 20} shortcut 0x4006c
             code0 {\#include "server.hpp"}
             code1 {\#include "serverpasswordwindow.hpp"}
             code2 {\#include "serverconfig.hpp"}
+          }
+          MenuItem m_stopMenu {
+            label {Stop        }
+            callback {{
+	// players log out and the game world is removed in order, then the pool stops and Launch is enabled again
+	extern Server *g_server;
+	if(g_server->requestStop()){
+	    m_stopMenu->deactivate();
+	}
+	else{
+	    g_server->addLog(LOGTYPE_WARNING, "Server is not ready to stop");
+	}
+}}
+            xywh {0 0 30 20} divider
+            code0 {\#include "server.hpp"}
           }
           MenuItem {} {
             label Pause
@@ -76,7 +91,8 @@ class MainWindow {} {
           MenuItem {} {
             label Quit
             callback {{
-	Server::awakeGUI(AWAKEGUI_EXIT);
+	extern Server *g_server;
+	g_server->requestQuit();
 }}
             xywh {20 20 30 20} shortcut 0x40071
             code0 {\#include "server.hpp"}
@@ -10184,14 +10200,25 @@ class MainWindow {} {
     }
 
     extern Server *g_server;
-    if(g_server->argParser->masterConfig().autoLaunch){
-        m_launchMenu->deactivate();
-    }
+    setLaunched(g_server->argParser->masterConfig().autoLaunch);
 }} {}
   }
   Function {showAll()} {} {
     code {{
     m_window->show();
+}} {}
+  }
+  Function {setLaunched(bool launched)} {return_type {static void}
+  } {
+    code {{
+    if(launched){
+        m_launchMenu->deactivate();
+        m_stopMenu->activate();
+    }
+    else{
+        m_launchMenu->activate();
+        m_stopMenu->deactivate();
+    }
 }} {}
   }
   Function {addLog(int nLogType, const char *szMessage)} {return_type void

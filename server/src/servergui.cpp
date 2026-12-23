@@ -24,8 +24,26 @@
 extern Server *g_server;
 extern MainWindow *g_mainWindow;
 
+namespace
+{
+    void checkStopSignal(void *)
+    {
+        // handles the first signal only, onStopSignal() lets the second one kill the process
+        if(Server::stopSignaled()){
+            g_server->addLog(LOGTYPE_INFO, "Received stop signal, quit server");
+            g_server->requestQuit();
+        }
+        else{
+            Fl::repeat_timeout(0.2, checkStopSignal);
+        }
+    }
+}
+
 int Server::runGUILoop()
 {
+    // a stop signal from the terminal quits like the Quit menu, see onStopSignal()
+    Fl::add_timeout(0.2, checkStopSignal);
+
     // gui event loop
     // Fl::wait() automatically calls Fl::unlock()
     while(Fl::wait() > 0){
@@ -83,6 +101,16 @@ int Server::runGUILoop()
     return EXIT_SUCCESS;
 }
 
+void Server::requestQuit()
+{
+    if(!m_quitOnGameStopped && requestStop()){
+        m_quitOnGameStopped = true;
+        addLog(LOGTYPE_INFO, "Stopping server before quit, quit again to quit at once");
+        return;
+    }
+    awakeGUI(AWAKEGUI_EXIT);
+}
+
 void Server::awakeGUI(int message)
 {
     Fl::awake((void *)(uintptr_t)(message));
@@ -129,6 +157,22 @@ void Server::parseNotifyGUIQ()
                 if(exitCW.cwid){
                     g_mainWindow->DeleteCommandWindow(to_d(exitCW.cwid));
                 }
+            },
+
+            [this](const GameStopped &)
+            {
+                // workers only use the non-blocking Fl::awake()
+                // the GUI thread can join them
+
+                stop();
+                if(m_quitOnGameStopped){
+                    awakeGUI(AWAKEGUI_EXIT);
+                    return;
+                }
+
+                prepareLaunch();
+                MainWindow::setLaunched(false);
+                addLog(LOGTYPE_INFO, "Server stopped, it can launch again");
             },
         }, notify);
     }

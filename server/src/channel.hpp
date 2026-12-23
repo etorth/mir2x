@@ -115,7 +115,13 @@ class Channel final: public std::enable_shared_from_this<Channel>
     private:
         void notify()
         {
-            asio::post(m_timer.get_executor(), [this]{ m_timer.cancel(); });
+            // the reader and the writer may both end before this runs
+            // e.g. NetDriver::doClose() right after a post
+
+            asio::post(m_timer.get_executor(), [self = shared_from_this()]
+            {
+                self->m_timer.cancel();
+            });
         }
 
     private:

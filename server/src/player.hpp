@@ -550,6 +550,9 @@ class Player final: public BattleObject
         corof::awaitable<bool> requestRevive(uint64_t, int, int);
 
     protected:
+        corof::awaitable<> onStopPhase(const ActorMsgPack &) override;
+
+    protected:
         void logout(bool = true); // false: soft logout, keep channel and return to character selection
         void hostOffline();       // 离线挂机, client returns to character selection and actor stays on map
 

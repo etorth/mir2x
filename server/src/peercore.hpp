@@ -36,6 +36,12 @@ class PeerCore: public ServerObject
         std::pair<bool, bool> loadMap(uint64_t); // {loadOK, newLoad}
 
     protected:
+        // runs a server stop phase on the actors of this peer, returns how many of them are still in the pool
+        // ServiceCore calls it for the master and sends AM_STOPPHASE to the slaves' PeerCore
+        size_t runStopPhase(int);
+        corof::awaitable<> onStopPhase(const ActorMsgPack &) override;
+
+    protected:
         corof::awaitable<> onActorMsg(const ActorMsgPack &) override;
 
     protected:

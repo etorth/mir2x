@@ -90,6 +90,15 @@ class ServerObject
         void deactivate();
 
     protected:
+        // AM_STOPPHASE from the local PeerCore when the server stops, see ServiceCore::on_AM_STOPSERVER()
+        // may come again till the actor is gone, players log out, the others just deactivate
+        virtual corof::awaitable<> onStopPhase(const ActorMsgPack &)
+        {
+            co_await waitActivated();
+            deactivate();
+        }
+
+    protected:
         corof::awaitable<> waitActivated()
         {
             co_await RegisterWaitActivated

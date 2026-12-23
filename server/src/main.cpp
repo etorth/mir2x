@@ -126,7 +126,15 @@ int serverMain(int argc, char *argv[])
 #endif
         }
 
-        return g_server->mainLoop();
+        // EXIT_SUCCESS: a stop removed the game world, or the pool never launched, stop the pool and exit
+        // EXIT_FAILURE: an actor thread failed, exit with the pool running, its state may be broken
+        const int rc = g_server->mainLoop();
+        if(rc == EXIT_SUCCESS){
+            g_server->stop();
+            delete g_server;
+            g_server = nullptr;
+        }
+        return rc;
     }
     catch(const std::exception &e){
         logMainError(std::string("Exception in main thread: ") + e.what());
@@ -140,6 +148,8 @@ int serverMain(int argc, char *argv[])
 #if !MIR2X_PLATFORM_ANDROID
 int main(int argc, char *argv[])
 {
+    std::signal(SIGINT , Server::onStopSignal);
+    std::signal(SIGTERM, Server::onStopSignal);
     return serverMain(argc, argv);
 }
 #endif

@@ -610,6 +610,13 @@ class ActorPool final
         bool checkUIDExist(uint64_t) const; // also true for detached actor whose mailbox is not erased yet
 
     public:
+        // local actors of a UID type
+        // can be called from any thread, see ServiceCore::on_AM_STOPSERVER()
+
+        size_t countActors(int) const;                  // also counts detached actors whose mailbox is not erased yet
+        std::vector<uint64_t> getUIDList(int) const;    // live actors only
+
+    public:
         void launch();  // --launch-+-closeAcceptor
                         //          |
                         //          +-launchBalance-+-launchPool

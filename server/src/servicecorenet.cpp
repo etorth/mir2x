@@ -27,6 +27,11 @@ corof::awaitable<> ServiceCore::net_CM_LOGIN(uint32_t channID, uint8_t, const ui
         g_server->addLog(LOGTYPE_WARNING, "Login account failed: id = %s, ec = %d", cmL.id.as_cstr(), error);
     };
 
+    if(m_stopping){
+        fnLoginError(LOGINERR_SERVERSTOPPING);
+        return {};
+    }
+
     // don't check id/password by idstrf here
     // this allows some test account to be simple, like (test, 123456)
 
@@ -105,6 +110,11 @@ corof::awaitable<> ServiceCore::net_CM_ONLINE(uint32_t channID, uint8_t, const u
         smOE.error = error;
         m_actorPod->postNet(channID, SM_ONLINEERROR, &smOE, sizeof(smOE), respID);
     };
+
+    if(m_stopping){
+        fnOnlineError(ONLINEERR_SERVERSTOPPING);
+        co_return;
+    }
 
     const auto session = findSession(channID);
     if(!session.has_value()){
@@ -201,14 +211,18 @@ corof::awaitable<> ServiceCore::net_CM_ONLINE(uint32_t channID, uint8_t, const u
     amLM.mapUID = mapUID;
     amLM.waitActivated = false;
 
+    // a stop can start during the co_await above, then no new map or player is created
     if(const auto [loaded, _] = co_await requestLoadMap(amLM); loaded){
         if(m_addCO->addCO(sdICO)){
             m_sessionList[channID].dbid = dbid;
         }
         else{
             m_sessionList[channID].dbid = 0;
-            fnOnlineError(ONLINEERR_AMERROR);
+            fnOnlineError(m_stopping ? ONLINEERR_SERVERSTOPPING : ONLINEERR_AMERROR);
         }
+    }
+    else if(m_stopping){
+        fnOnlineError(ONLINEERR_SERVERSTOPPING);
     }
     else{
         throw fflpanic("failed to load map: {}", uidf::getUIDString(mapUID));
@@ -224,6 +238,11 @@ corof::awaitable<> ServiceCore::net_CM_CREATEACCOUNT(uint32_t channID, uint8_t, 
         smCAE.error = error;
         m_actorPod->postNet(channID, SM_CREATEACCOUNTERROR, &smCAE, sizeof(smCAE), respID);
     };
+
+    if(m_stopping){
+        fnCreateAccountError(CRTACCERR_SERVERSTOPPING);
+        return {};
+    }
 
     const auto cmCA = ClientMsg::conv<CMCreateAccount>(buf);
     const auto id = cmCA.id.to_str();
@@ -377,6 +396,11 @@ corof::awaitable<> ServiceCore::net_CM_CREATECHAR(uint32_t channID, uint8_t, con
         smCCE.error = error;
         m_actorPod->postNet(channID, SM_CREATECHARERROR, &smCCE, sizeof(smCCE), respID);
     };
+
+    if(m_stopping){
+        fnCreateCharError(CRTCHARERR_SERVERSTOPPING);
+        return {};
+    }
 
     const auto session = findSession(channID);
     if(!session.has_value()){

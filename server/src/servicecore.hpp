@@ -61,6 +61,9 @@ class ServiceCore final: public PeerCore
     private:
         std::unique_ptr<EnableAddCO> m_addCO;
 
+    private:
+        bool m_stopping = false; // see on_AM_STOPSERVER(), no new login, account, char or online after it
+
     public:
         ServiceCore();
         ~ServiceCore() = default;
@@ -95,6 +98,7 @@ class ServiceCore final: public PeerCore
         corof::awaitable<> on_AM_PLAYERLOGOUT          (const ActorMsgPack &);
         corof::awaitable<> on_AM_PLAYERHOSTED          (const ActorMsgPack &);
         corof::awaitable<> on_AM_GRANTITEMLIST         (const ActorMsgPack &);
+        corof::awaitable<> on_AM_STOPSERVER            (const ActorMsgPack &);
 
     private:
         corof::awaitable<> net_CM_LOGIN         (uint32_t, uint8_t, const uint8_t *, size_t, uint64_t);

@@ -677,7 +677,14 @@ void ProcessRun::on_SM_VIEWRANGE(const uint8_t *bufPtr, size_t)
 
 void ProcessRun::on_SM_OFFLINE(const uint8_t *bufPtr, size_t)
 {
+    // a server stop logs my hero out
+    // the connection closes right after its SM_OFFLINE
+
     const auto smO = ServerMsg::conv<SMOffline>(bufPtr);
+    if(smO.UID == m_myHeroUID){
+        return;
+    }
+
     if(smO.mapUID == mapUID()){
         m_coList.erase(smO.UID);
         // if(auto coPtr = findUID(smO.UID)){

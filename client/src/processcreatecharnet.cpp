@@ -42,6 +42,12 @@ void ProcessCreateChar::on_SM_CREATECHARERROR(const uint8_t *buf, size_t)
                 m_notifyBoard.addMessage(u8"角色名已被使用");
                 break;
             }
+        case CRTCHARERR_SERVERSTOPPING:
+            {
+                setGUIActive(true);
+                m_notifyBoard.addMessage(u8"服务器正在关闭，请稍后重试");
+                break;
+            }
         default:
             {
                 throw fflreach();

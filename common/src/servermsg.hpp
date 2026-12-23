@@ -125,6 +125,7 @@ enum SMType: uint8_t
     SM_GUILDWARLIST,
     SM_PLAYERHORSE,
     SM_MOUNTERROR,
+    SM_SERVERSTOPPING,
     SM_END,
 };
 
@@ -661,6 +662,7 @@ namespace
         _RSVD_register_servermsg(SM_GUILDWARLIST,           3                                  );
         _RSVD_register_servermsg(SM_PLAYERHORSE,            1, sizeof(SMPlayerHorse)           );
         _RSVD_register_servermsg(SM_MOUNTERROR,             1, sizeof(SMMountError)            );
+        _RSVD_register_servermsg(SM_SERVERSTOPPING,         0                                  );
 
 #undef _RSVD_register_servermsg
         return result;

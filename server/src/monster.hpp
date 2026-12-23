@@ -197,6 +197,16 @@ class Monster: public BattleObject
         corof::awaitable<> onActivate() override;
 
     protected:
+        // onActivate() runs the AI loop till death
+        // a live monster never gets activated, don't wait for it
+
+        corof::awaitable<> onStopPhase(const ActorMsgPack &) override
+        {
+            deactivate();
+            return {};
+        }
+
+    protected:
         bool canMove(bool)   const override;
         bool canAttack(bool) const override;
 

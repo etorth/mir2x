@@ -267,6 +267,7 @@ void Client::connectServer(std::string host, int port, std::function<void()> onC
 
     m_serverHost = std::move(host);
     m_serverPort = port;
+    m_serverStopping = false;
 
     // create a new NetIO for each connection
     // destroying the old one drops its pending handlers without calling them
@@ -342,6 +343,14 @@ void Client::onServerMessage(uint8_t headCode, const uint8_t *buf, size_t bufSiz
                     if(const auto smBV = ServerMsg::conv<SMBuildVersion>(buf); smBV.version.as_sv() != getBuildSignature()){
                         throw fflpanic("client/server version mismatches, client: {}, server: {}", getBuildSignature(), smBV.version.as_sv().data());
                     }
+                }
+                break;
+            }
+        case SM_SERVERSTOPPING:
+            {
+                m_serverStopping = true;
+                if(auto proc = getProcess<ProcessRun>()){
+                    proc->addCBLog(CBLOG_SYS, u8"服务器正在关闭");
                 }
                 break;
             }

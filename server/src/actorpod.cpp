@@ -43,6 +43,11 @@ ActorPod::ActorPod(ServerObject *serverObject)
         co_await thisptr->m_SO->waitActivated();
         thisptr->post(mpk.fromAddr(), AM_WAITACTIVATEDOK);
     });
+
+    registerOp(AM_STOPPHASE, [thisptr = this](this auto, const ActorMsgPack &mpk) -> corof::awaitable<>
+    {
+        co_await thisptr->m_SO->onStopPhase(mpk);
+    });
 }
 
 ActorPod::~ActorPod()

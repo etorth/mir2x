@@ -4,6 +4,7 @@
 #include "serverpeer.hpp"
 #include "actormsgpack.hpp"
 #include "actornetdriver.hpp"
+#include "serverargparser.hpp"
 
 extern Server *g_server;
 
@@ -76,6 +77,25 @@ void ServerPeer::launch()
     fflassert(ActorNetDriver::isNetThread());
     const auto handler = +[](std::exception_ptr e)
     {
+        if(e && g_server->gameFrozen()){
+            // the other peer stops its pool after the game world is removed, which closes the connection
+            // a slave losing the master during a stop has nothing left to wait for, it stops too
+            try{
+                std::rethrow_exception(e);
+            }
+            catch(const std::exception &ex){
+                g_server->addLog(LOGTYPE_INFO, "Server peer disconnected during stop: %s", ex.what());
+            }
+            catch(...){
+                g_server->addLog(LOGTYPE_INFO, "Server peer disconnected during stop");
+            }
+
+            if(g_server->argParser->slave){
+                g_server->notifyGameStopped();
+            }
+            return;
+        }
+
         if(e){
             std::rethrow_exception(e);
         }
