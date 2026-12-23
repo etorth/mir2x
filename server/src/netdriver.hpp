@@ -64,6 +64,9 @@ class NetDriver final
         void launch(uint32_t);
 
     public:
+        void stop(); // stops the asio loop and joins the net thread, no-op if not launched or already stopped
+
+    public:
         // these functions are provided to actor threads
         // actor thread send/receive message by these interfaces
         // actor thread can invalidate channel by calling close(channID), asio loop can invalidate by catching exception
@@ -78,7 +81,6 @@ class NetDriver final
 
     private:
         void doClose(uint32_t);
-        void doRelease();
 
     private:
         static std::array<std::tuple<const uint8_t *, size_t>, 2> encodePostBuf(uint8_t, const void *, size_t, uint64_t, std::vector<uint8_t> &);

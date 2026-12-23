@@ -7,6 +7,7 @@
 #include <optional>
 #include <coroutine>
 #include <type_traits>
+#include <unordered_map>
 #include <SDL3/SDL.h>
 
 #include "stdf.hpp"
@@ -199,7 +200,7 @@ class Client final
 
     private:
         Scheduler m_scheduler;
-        CoroScope m_scope; // after m_scheduler: destroying the coroutines unregisters their timers
+        corof::registry m_coroList; // after m_scheduler: destroying the coroutines unregisters their timers
 
     private:
         std::optional<SMOnlineOK> m_smOOK;
@@ -222,6 +223,14 @@ class Client final
 
     private:
         void dispatchEvent(const SDL_Event &);
+
+    private:
+        // the only way to start a detached coroutine
+        // then ~Client can destroy the coroutines that still suspended
+        void coroSpawn(corof::awaitable<> task)
+        {
+            task.resume(m_coroList);
+        }
 
     private:
         corof::awaitable<> startup();

@@ -25,7 +25,7 @@ NetDriver::NetDriver()
 NetDriver::~NetDriver()
 {
     try{
-        doRelease();
+        stop();
     }
     catch(const std::exception &e){
         g_server->addLog(LOGTYPE_WARNING, "Failed when release net driver: %s", e.what());
@@ -318,7 +318,7 @@ void NetDriver::close(uint32_t channID)
     }
 }
 
-void NetDriver::doRelease()
+void NetDriver::stop()
 {
     if(m_context){
         m_context->stop();

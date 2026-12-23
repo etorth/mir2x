@@ -43,10 +43,10 @@ namespace
         parentResumed = true;
     }
 
-    corof::awaitable<> cancelWhenDue(Scheduler &scheduler, uint64_t deadline, CoroScope &victim)
+    corof::awaitable<> clearWhenDue(Scheduler &scheduler, uint64_t deadline, corof::registry &victim)
     {
         co_await scheduler.delayUntil(deadline);
-        victim.cancelAll();
+        victim.clear();
     }
 
     corof::awaitable<> throwWhenDue(Scheduler &scheduler, uint64_t deadline)
@@ -59,14 +59,14 @@ namespace
 TEST_CASE("Timers resume in deadline order and only when due")
 {
     Scheduler scheduler;
-    CoroScope scope;
+    corof::registry reg;
     std::vector<std::string> log;
 
-    scope.spawn(logWhenDue(scheduler, 200, log, "late"));
-    scope.spawn(logWhenDue(scheduler, 100, log, "early"));
+    logWhenDue(scheduler, 200, log, "late").resume(reg);
+    logWhenDue(scheduler, 100, log, "early").resume(reg);
 
     REQUIRE(scheduler.size() == 2);
-    REQUIRE(scope.size() == 2);
+    REQUIRE(reg.size() == 2);
 
     scheduler.runDue(50);
     REQUIRE(log.empty());
@@ -78,16 +78,16 @@ TEST_CASE("Timers resume in deadline order and only when due")
     REQUIRE(log == std::vector<std::string>{"early", "late"});
 
     REQUIRE(scheduler.size() == 0);
-    REQUIRE(scope.size() == 0); // finished coroutines leave the scope
+    REQUIRE(reg.empty()); // finished coroutines leave the registry
 }
 
 TEST_CASE("yield resumes once per runDue")
 {
     Scheduler scheduler;
-    CoroScope scope;
+    corof::registry reg;
     int count = 0;
 
-    scope.spawn(countTicks(scheduler, count, 3));
+    countTicks(scheduler, count, 3).resume(reg);
     REQUIRE(count == 0);
 
     scheduler.runDue(0);
@@ -100,24 +100,23 @@ TEST_CASE("yield resumes once per runDue")
     REQUIRE(count == 3);
 
     REQUIRE(scheduler.size() == 0);
-    REQUIRE(scope.size() == 0);
+    REQUIRE(reg.empty());
 }
 
-TEST_CASE("Cancelling a scope destroys the whole chain and unregisters its timer")
+TEST_CASE("Clearing a registry destroys the whole chain and unregisters its timer")
 {
     Scheduler scheduler;
     bool childDestroyed = false;
     bool childResumed   = false;
     bool parentResumed  = false;
 
-    {
-        CoroScope scope;
-        scope.spawn(awaitChild(scheduler, 100, childDestroyed, childResumed, parentResumed));
-        REQUIRE(scheduler.size() == 1);
+    corof::registry reg;
+    awaitChild(scheduler, 100, childDestroyed, childResumed, parentResumed).resume(reg);
+    REQUIRE(scheduler.size() == 1);
+    REQUIRE(reg.size() == 1); // only the top frame, the child is owned by its parent
 
-        scope.cancelAll();
-        REQUIRE(scope.size() == 0);
-    }
+    reg.clear();
+    REQUIRE(reg.empty());
 
     REQUIRE(childDestroyed);
     REQUIRE(scheduler.size() == 0);
@@ -127,18 +126,18 @@ TEST_CASE("Cancelling a scope destroys the whole chain and unregisters its timer
     REQUIRE_FALSE(parentResumed);
 }
 
-TEST_CASE("A resumed coroutine can cancel another one due in the same runDue")
+TEST_CASE("A resumed coroutine can clear another registry due in the same runDue")
 {
     Scheduler scheduler;
-    CoroScope killerScope;
-    CoroScope victimScope;
+    corof::registry killerReg;
+    corof::registry victimReg;
 
     bool victimDestroyed = false;
     bool victimResumed   = false;
 
     // same deadline, the killer registers first so it is resumed first
-    killerScope.spawn(cancelWhenDue(scheduler, 100, victimScope));
-    victimScope.spawn(waitWithFlag(scheduler, 100, victimDestroyed, victimResumed));
+    clearWhenDue(scheduler, 100, victimReg).resume(killerReg);
+    waitWithFlag(scheduler, 100, victimDestroyed, victimResumed).resume(victimReg);
     REQUIRE(scheduler.size() == 2);
 
     scheduler.runDue(100);
@@ -146,15 +145,21 @@ TEST_CASE("A resumed coroutine can cancel another one due in the same runDue")
     REQUIRE(victimDestroyed);
     REQUIRE_FALSE(victimResumed);
     REQUIRE(scheduler.size() == 0);
-    REQUIRE(killerScope.size() == 0);
+    REQUIRE(killerReg.empty());
+    REQUIRE(victimReg.empty());
 }
 
 TEST_CASE("An exception from a resumed coroutine propagates out of runDue")
 {
     Scheduler scheduler;
-    CoroScope scope;
+    corof::registry reg;
 
-    scope.spawn(throwWhenDue(scheduler, 10));
+    throwWhenDue(scheduler, 10).resume(reg);
     REQUIRE_THROWS_AS(scheduler.runDue(20), std::runtime_error);
     REQUIRE(scheduler.size() == 0);
+
+    // the frame stays suspended at its final point after the exception, the registry still owns it
+    REQUIRE(reg.size() == 1);
+    reg.clear();
+    REQUIRE(reg.empty());
 }

@@ -93,7 +93,7 @@ class Server final
         int runGUILoop(); // see mainLoop()
 
     public:
-        // creates no module, serverMain() and launch() fill the members below, unit tests set only the ones they use
+        // creates no module, serverMain() and prepareLaunch() fill the members below, unit tests set only the ones they use
         // ~Server() must not use g_server, it points to the dying object, or is already null
        /* ctor */  Server();
        /* dtor */ ~Server();
@@ -102,7 +102,12 @@ class Server final
        int mainLoop();
 
     public:
+        // a run needs mapBinDB, dbPod (master) and actorPool, each run gets new ones, the other modules stay
+        // prepareLaunch() creates them, before launch(): slaves connect to the pool's peer port before the master launches
+        // stop() stops the pool and destroys them, call prepareLaunch() again to launch another run in this process
+        void prepareLaunch();
         void launch();
+        void stop();
 
     private:
         void RunASIO();

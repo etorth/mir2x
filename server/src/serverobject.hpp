@@ -143,7 +143,7 @@ class ServerObject
         //           bool: execute once/loop
         template<typename Func> void defer(Func && func)
         {
-            m_stateTrigger.install([func = std::forward<Func>(func)]() mutable -> bool
+            m_stateTrigger.install([func = std::forward<Func>(func), this]() mutable -> bool
             {
                 using ReturnType = decltype(func());
 
@@ -154,7 +154,7 @@ class ServerObject
                     func();
                 }
                 else if constexpr (std::is_same_v<ReturnType, corof::awaitable<>>){
-                    func().resume();
+                    m_actorPod->coroSpawn(func());
                 }
                 else{
                     static_assert(false);
@@ -165,7 +165,7 @@ class ServerObject
 
         template<typename Func> auto addDelay(uint64_t tick, Func && func) // func(bool timeout)
         {
-            return m_actorPod->createWaitToken(tick, [func = std::forward<Func>(func)](const ActorMsgPack &mpk)
+            return m_actorPod->createWaitToken(tick, [func = std::forward<Func>(func), this](const ActorMsgPack &mpk)
             {
                 const bool timeout = (mpk.type() == AM_TIMEOUT);
                 using ReturnType = decltype(func(timeout));
@@ -174,7 +174,7 @@ class ServerObject
                     func(timeout);
                 }
                 else if constexpr (std::is_same_v<ReturnType, corof::awaitable<>>){
-                    func(timeout).resume();
+                    m_actorPod->coroSpawn(func(timeout));
                 }
                 else{
                     static_assert(false);

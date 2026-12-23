@@ -446,14 +446,39 @@ int Server::mainLoop()
     return EXIT_FAILURE;
 }
 
+void Server::prepareLaunch()
+{
+    fflassert(!actorPool);
+    mapBinDB  = std::make_unique<MapBinDB>();
+    actorPool = std::make_unique<ActorPool>(argParser->actorPoolThread);
+
+    if(!argParser->slave){
+        dbPod = std::make_unique<DBPod>();
+    }
+}
+
 void Server::launch()
 {
+    fflassert(actorPool, "call prepareLaunch() before launch()");
+
     m_hrtimer.reset();
     m_launchTime = std::time(nullptr);
 
     createDBConnection();
     loadMapBinDB();
     actorPool->launch();
+}
+
+void Server::stop()
+{
+    // stop the pool before destroying it, the actors it deletes still use it through g_server->actorPool
+    if(actorPool){
+        actorPool->stop();
+    }
+
+    actorPool.reset();
+    dbPod.reset();
+    mapBinDB.reset();
 }
 
 void Server::propagateException() noexcept

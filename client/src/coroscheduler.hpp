@@ -2,8 +2,8 @@
 //
 //     Scheduler     : timers, SDL_AppIterate() resumes the due ones through runDue()
 //     DelayAwaiter  : co_await scheduler.delay(ns) / delayUntil(ns) / yield()
-//     CoroScope     : owns detached coroutines, destroying the scope destroys them
 //
+// detached coroutines are owned by a corof::registry, clearing it destroys them
 // a leaf awaiter registers its coroutine handle when it suspends and unregisters itself in its destructor
 // destroying a suspended corof::awaitable chain destroys every frame in it, so the leaf awaiter unregisters and no registry keeps a dangling handle
 
@@ -15,10 +15,8 @@
 #include <optional>
 #include <coroutine>
 #include <algorithm>
-#include <unordered_map>
 #include <SDL3/SDL.h>
 #include "corof.hpp"
-#include "fflerror.hpp"
 
 class Scheduler final
 {
@@ -131,76 +129,6 @@ class Scheduler final
                 const auto handle = p->second;
                 m_timerList.erase(p);
                 handle.resume();
-            }
-        }
-};
-
-class CoroScope final
-{
-    private:
-        struct SelfHandle // get a coroutine's own handle without suspending
-        {
-            std::coroutine_handle<> handle;
-            bool await_ready() const noexcept
-            {
-                return false;
-            }
-
-            bool await_suspend(std::coroutine_handle<> h) noexcept
-            {
-                handle = h;
-                return false;
-            }
-
-            std::coroutine_handle<> await_resume() const noexcept
-            {
-                return handle;
-            }
-        };
-
-    private:
-        uint64_t m_nextID = 1;
-        std::unordered_map<uint64_t, std::coroutine_handle<>> m_runningList; // frames not finished yet
-
-    public:
-        CoroScope() = default;
-
-    public:
-        CoroScope             (const CoroScope &) = delete;
-        CoroScope &operator = (const CoroScope &) = delete;
-
-    public:
-        ~CoroScope()
-        {
-            cancelAll();
-        }
-
-    private:
-        corof::awaitable<> run(uint64_t id, corof::awaitable<> task)
-        {
-            m_runningList.emplace(id, co_await SelfHandle{});
-            co_await std::move(task); // exception propagates to whoever resumed this coroutine
-            m_runningList.erase(id);
-        }
-
-    public:
-        void spawn(corof::awaitable<> task)
-        {
-            fflassert(!task.empty());
-            run(m_nextID++, std::move(task)).resume();
-        }
-
-    public:
-        size_t size() const
-        {
-            return m_runningList.size();
-        }
-
-    public:
-        void cancelAll()
-        {
-            for(auto runningList = std::exchange(m_runningList, {}); auto &[id, handle]: runningList){
-                handle.destroy();
             }
         }
 };

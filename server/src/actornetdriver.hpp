@@ -50,7 +50,6 @@ class ActorNetDriver
         size_t peerCount() const;
 
     private:
-        void doRelease();
         void doClose(uint32_t);
 
     private:
@@ -58,6 +57,9 @@ class ActorNetDriver
 
     public:
         void closeAcceptor();
+
+    public:
+        void stop(); // stops the asio loop and joins the net thread, no-op if already stopped
 
     public:
         static bool isNetThread();

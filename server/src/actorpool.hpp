@@ -532,6 +532,7 @@ class ActorPool final
         };
 
     private:
+        std::atomic<bool> m_stopRequested {false};
         std::atomic<size_t> m_countRunning {0};
         std::vector<MailboxBucket> m_bucketList;
 
@@ -614,6 +615,11 @@ class ActorPool final
                         //          +-launchBalance-+-launchPool
                         //                          |
                         //                          +-launchNet
+    public:
+        // force stop, no game logic: actors get no notice, every actor still alive is deleted
+        // main thread only, idempotent, the dtor calls it too, a stopped pool can't launch again
+        void stop();
+
     private:
         void launchBalance();
 

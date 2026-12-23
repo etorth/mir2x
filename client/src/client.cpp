@@ -65,12 +65,14 @@ Client::Client()
           },
       }
 {
-    m_scope.spawn(startup());
+    coroSpawn(startup());
 }
 
 Client::~Client()
 {
-    m_scope.cancelAll();
+    // before any member dies
+    // so the frame locals can use them without dangling references
+    m_coroList.clear();
 }
 
 corof::awaitable<> Client::startup()
@@ -114,8 +116,8 @@ corof::awaitable<> Client::startup()
     m_started = true;
     updateTickRate();
 
-    m_scope.spawn(updateLoop());
-    m_scope.spawn(  drawLoop());
+    coroSpawn(updateLoop());
+    coroSpawn(  drawLoop());
 }
 
 corof::awaitable<> Client::updateLoop()
@@ -479,7 +481,7 @@ void Client::switchProcess(int oldID, int newID)
 {
     // Drop pending server-response callbacks -- they capture widget pointers
     // into m_currentProcess and would UAF on late replies.
-    // Waiting coroutines stay: their owner's CoroScope destroys them, which unregisters the ReplyAwaiter.
+    // Waiting coroutines stay: their owner's corof::registry destroys them, which unregisters the ReplyAwaiter.
     std::erase_if(m_respHandlers, [](const auto &kv)
     {
         return std::holds_alternative<ResponseHandler>(kv.second);

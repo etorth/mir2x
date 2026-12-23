@@ -86,6 +86,11 @@ class ActorPod final
     private:
         bool m_attached = false;
 
+    private:
+        // detached coroutines of this actor, see coroSpawn()
+        // the last member, a frame destroyed with it still sees the other members alive
+        corof::registry m_coroList;
+
     public:
         explicit ActorPod(ServerObject *);
 
@@ -107,6 +112,20 @@ class ActorPod final
     public:
         void attach();
         void detach(std::function<void()>) const;
+
+    public:
+        // the only way server code starts a detached coroutine, call it only in the actor's own code
+        template<typename T> void coroSpawn(corof::awaitable<T> task)
+        {
+            task.resume(m_coroList);
+        }
+
+        // destroys the detached coroutines still suspended, call it right before the ServerObject is deleted
+        // not in ~ActorPod(): it runs inside ~ServerObject(), after the derived parts frame locals can use are gone
+        void coroClear()
+        {
+            m_coroList.clear();
+        }
 
     public:
         static bool checkUIDValid(uint64_t);

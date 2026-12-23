@@ -225,7 +225,11 @@ uint64_t ServerObject::activate()
 void ServerObject::deactivate()
 {
     if(m_actorPod){
-        m_actorPod->detach([this](){ delete this; });
+        m_actorPod->detach([this]()
+        {
+            m_actorPod->coroClear(); // frames waiting for a reply or timer that never comes
+            delete this;
+        });
     }
 }
 

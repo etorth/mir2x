@@ -38,7 +38,7 @@ ActorNetDriver::ActorNetDriver()
 ActorNetDriver::~ActorNetDriver()
 {
     try{
-        doRelease();
+        stop();
     }
     catch(const std::exception &e){
         g_server->addLog(LOGTYPE_WARNING, "Failed when release net driver: %s", e.what());
@@ -258,7 +258,7 @@ void ActorNetDriver::close(uint32_t channID)
     }
 }
 
-void ActorNetDriver::doRelease()
+void ActorNetDriver::stop()
 {
     if(m_context){
         m_context->stop();

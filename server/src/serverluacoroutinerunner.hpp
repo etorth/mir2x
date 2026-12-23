@@ -9,6 +9,7 @@
 #include "luaf.hpp"
 #include "corof.hpp"
 #include "totype.hpp"
+#include "actorpod.hpp"
 #include "serverluamodule.hpp"
 
 class ServerLuaCoroutineRunner;
@@ -91,7 +92,6 @@ class LuaCoopVargs final
         }
 };
 
-class ActorPod;
 class ServerLuaCoroutineRunner: public ServerLuaModule
 {
     protected:
@@ -438,10 +438,10 @@ class ServerLuaCoroutineRunner: public ServerLuaModule
                     });
 
                     if constexpr (std::is_same_v<LuaCoopState, typename _extractLambdaThirdArg<Func>::type>){
-                        std::apply(func, std::tuple_cat(std::tuple(LuaCoopResumer(this, m_currRunner, cb, s), LuaCoopState(s)), std::move(args))).resume();
+                        m_actorPod->coroSpawn(std::apply(func, std::tuple_cat(std::tuple(LuaCoopResumer(this, m_currRunner, cb, s), LuaCoopState(s)), std::move(args))));
                     }
                     else{
-                        std::apply(func, std::tuple_cat(std::tuple(LuaCoopResumer(this, m_currRunner, cb, s)), std::move(args))).resume();
+                        m_actorPod->coroSpawn(std::apply(func, std::tuple_cat(std::tuple(LuaCoopResumer(this, m_currRunner, cb, s)), std::move(args))));
                     }
                 };
             }(std::forward<Func>(func)));

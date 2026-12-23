@@ -5,10 +5,7 @@
 #include <asio.hpp>
 #include "log.hpp"
 #include "argf.hpp"
-#include "dbpod.hpp"
 #include "server.hpp"
-#include "mapbindb.hpp"
-#include "actorpool.hpp"
 #include "peerconfig.hpp"
 #include "serverconfig.hpp"
 #include "serverargparser.hpp"
@@ -98,17 +95,13 @@ int serverMain(int argc, char *argv[])
             });
         }
 
-        g_server->log       = std::make_unique<Log>("mir2x-server-v0.1", g_server->argParser->logDir.empty() ? LOG_PATH : g_server->argParser->logDir.c_str());
-        g_server->mapBinDB  = std::make_unique<MapBinDB>();
-        g_server->actorPool = std::make_unique<ActorPool>(g_server->argParser->actorPoolThread);
+        g_server->log = std::make_unique<Log>("mir2x-server-v0.1", g_server->argParser->logDir.empty() ? LOG_PATH : g_server->argParser->logDir.c_str());
 
         if(g_server->argParser->slave){
             g_server->peerConfig = std::make_unique<PeerConfig>();
         }
 
-        if(!g_server->argParser->slave){
-            g_server->dbPod = std::make_unique<DBPod>();
-        }
+        g_server->prepareLaunch();
 
         if(!g_server->argParser->slave){
 #ifdef MIR2X_BUILD_SERVER_GUI

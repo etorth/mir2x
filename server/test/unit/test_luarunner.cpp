@@ -116,6 +116,12 @@ namespace
             require(runner.execRawString("TEST = {}").valid(), "failed to create lua table TEST");
         }
 
+        ~RunnerFixture()
+        {
+            // bindCoop() coroutines are in pod's registry, destroy the suspended ones while runner is alive, they hold refs into its lua state
+            pod.coroClear();
+        }
+
         sol::object get(const char *name)
         {
             return runner.getState()["TEST"][name];
@@ -528,6 +534,7 @@ namespace
     void testEval()
     {
         RunnerFixture f;
+        corof::registry coroList; // after f, a frame left suspended is destroyed while f.runner is alive
 
         // closed during its first run, eval() must not wait for it
         {
@@ -542,7 +549,7 @@ namespace
 
                 coroutine.yield()
                 return 'unreachable'
-            )###", result, done).resume();
+            )###", result, done).resume(coroList);
 
             require(done, "eval() hangs on a runner closed during its first run");
             require(isExecClose(result), "eval() of a closed runner doesn't return SYS_EXECCLOSE");
@@ -557,7 +564,7 @@ namespace
             runEval(f.runner, 1082, R"###(
                 coroutine.yield()
                 return 7
-            )###", result, done).resume();
+            )###", result, done).resume(coroList);
 
             require(!done, "eval() returns before its runner finishes");
             f.runner.resume(1082);
@@ -573,7 +580,7 @@ namespace
 
             runEval(f.runner, 1083, R"###(
                 pause(SYS_POSINF)
-            )###", result, done).resume();
+            )###", result, done).resume(coroList);
 
             require(!done, "eval() returns before its runner finishes");
             f.runner.close(1083);
@@ -589,7 +596,7 @@ namespace
             auto pending = f.runner.eval(1084, std::string(code), luaf::luaVar{});
             const std::string reuse(code.size(), '-');
 
-            awaitEval(std::move(pending), result, done).resume();
+            awaitEval(std::move(pending), result, done).resume(coroList);
             const auto p = result.size() == 1 ? std::get_if<std::string>(&result[0]) : nullptr;
             require(done && p && (*p == "the code of an eval() longer than a small string"), "eval() awaited after its arguments are gone runs something else");
         }
@@ -636,6 +643,7 @@ namespace
     void testSelfClose()
     {
         RunnerFixture f;
+        corof::registry coroList; // after f, a frame left suspended is destroyed while f.runner is alive
         int doneCount = 0;
         int closeCount = 0;
 
@@ -737,7 +745,7 @@ namespace
             runEval(f.runner, 1116, R"###(
                 closeThread(getThreadKey(), getThreadSeqID())
                 return 'unreachable'
-            )###", result, done).resume();
+            )###", result, done).resume(coroList);
 
             require(done && isExecClose(result), "eval() of a runner closing itself doesn't return SYS_EXECCLOSE");
             require(!f.runner.hasKey(1116), "eval runner closing itself is not erased");

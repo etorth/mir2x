@@ -66,22 +66,75 @@ ActorPool::ActorPool(int bucketCount)
 ActorPool::~ActorPool()
 {
     try{
-        if(isActorThread()){
-            throw fflpanic("destroy actor pool in actor thread {}", getWorkerID());
-        }
-
-        for(auto &bucket: m_bucketList){
-            bucket.uidQPending.close();
-        }
-
-        for(auto &bucket: m_bucketList){
-            bucket.runThread.get();
-        }
-        m_bucketList.clear();
+        stop();
     }
     catch(...){
         g_server->propagateException();
     }
+}
+
+void ActorPool::stop()
+{
+    if(isActorThread()){
+        throw fflpanic("stop actor pool in actor thread {}", getWorkerID());
+    }
+
+    if(m_stopRequested.exchange(true)){
+        return;
+    }
+
+    // workers check m_stopRequested in their loop
+    // closing the queues wakes the waiting worker threads
+    for(auto &bucket: m_bucketList){
+        bucket.uidQPending.close();
+    }
+
+    // join workers before stopping the net threads
+    // a message handler can wait for the net thread, see NetDriver::close()
+    for(auto &bucket: m_bucketList){
+        if(bucket.runThread.valid()){
+            bucket.runThread.get();
+        }
+    }
+
+    // no actor runs now, stop the threads still posting messages to actors
+    m_delayDriver->requestStop();
+    m_actorNetDriver->stop();
+
+    if(m_netDriver){
+        m_netDriver->stop();
+    }
+
+    // frame locals can use their actor
+    // destroy the suspended coroutines while every actor is alive
+
+    for(auto &bucket: m_bucketList){
+        for(auto &subBucket: bucket.subBucketList){
+            for(auto &[uid, mailboxPtr]: subBucket.mailboxList){
+                if(mailboxPtr->actor){
+                    mailboxPtr->actor->m_respondCBList.clear();
+                    mailboxPtr->actor->coroClear();
+                }
+            }
+        }
+    }
+
+    // delete actors, a detached one by its pending atExit, which does coroClear() first, see ServerObject::deactivate()
+    // destructors still use the pool, e.g. ~ActorPod() detaches its mailbox, and post messages nobody handles
+    const auto peerCorePtr = static_cast<ServerObject *>(m_peerCore.get());
+    for(auto &bucket: m_bucketList){
+        for(auto &subBucket: bucket.subBucketList){
+            for(auto &[uid, mailboxPtr]: subBucket.mailboxList){
+                if(mailboxPtr->atExit){
+                    std::exchange(mailboxPtr->atExit, nullptr)();
+                }
+                else if(mailboxPtr->actor && mailboxPtr->actor->getSO() != peerCorePtr){
+                    delete mailboxPtr->actor->getSO();
+                }
+            }
+        }
+    }
+    m_peerCore.reset();
 }
 
 void ActorPool::attach(ActorPod *actorPtr)
@@ -793,6 +846,7 @@ namespace _details
 
 void ActorPool::launch()
 {
+    fflassert(!m_stopRequested);
     m_actorNetDriver->closeAcceptor();
     if(g_server->argParser->slave){
         m_peerCore = std::make_unique<PeerCore>();
@@ -843,7 +897,7 @@ void ActorPool::launchPool()
                 uidList.vec.reserve(2048);
 
                 const _details::AutoCounter autoCounter(m_countRunning);
-                while(true){
+                while(!m_stopRequested){
                     if(!uidList.empty()){
                         uidList.for_each([this](uint64_t uid){ runOneUID(uid); });
                         uidList.clear();

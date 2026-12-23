@@ -3,6 +3,7 @@
 #include <optional>
 #include <coroutine>
 #include <exception>
+#include <unordered_set>
 #include "fflerror.hpp"
 #include "raiitimer.hpp"
 
@@ -294,6 +295,58 @@ namespace corof
         };
     }
 
+    template<typename T> class awaitable;
+
+    // owns the top coroutines started by awaitable::resume(registry &)
+    // a finished one frees itself and leaves the registry, clear() destroys the ones still suspended
+    // a frame started by co_await is owned by its parent, destroying the top frame destroys the whole chain
+    //
+    // used by one thread, like the rest of its owner, no lock
+    // never call clear() from a coroutine of the same registry, it would destroy the running frame
+    class registry final
+    {
+        private:
+            template<typename> friend class awaitable;
+
+        private:
+            std::unordered_set<std::coroutine_handle<>> m_handleList;
+
+        public:
+            registry() = default;
+
+        public:
+            // non-movable, frames hold its address
+            registry              (const registry &) = delete;
+            registry & operator = (const registry &) = delete;
+
+        public:
+            ~registry()
+            {
+                clear();
+            }
+
+        public:
+            size_t size() const
+            {
+                return m_handleList.size();
+            }
+
+            bool empty() const
+            {
+                return m_handleList.empty();
+            }
+
+        public:
+            void clear()
+            {
+                // destroying a frame can destroy other frames of this registry, never keep an iterator across destroy()
+                // the handle is taken out before destroy(), the erase by the dying frame itself is a no-op
+                while(!m_handleList.empty()){
+                    m_handleList.extract(m_handleList.begin()).value().destroy();
+                }
+            }
+    };
+
     template<typename T = void> class [[nodiscard]] awaitable
     {
         private:
@@ -303,6 +356,7 @@ namespace corof
             class promise_type: public std::conditional_t<std::is_void_v<T>, _details::awaitable_promise_with_void, _details::awaitable_promise_with_type<T>>
             {
                 private:
+                    friend class awaitable;
                     friend class AwaitableToAwaiter;
 
                 private:
@@ -339,6 +393,19 @@ namespace corof
                 private:
                     bool m_autoDestruct = false;
                     std::coroutine_handle<> m_continuation;
+
+                private:
+                    registry *m_registry = nullptr; // set only on a top frame, by awaitable::resume()
+
+                public:
+                    ~promise_type()
+                    {
+                        // runs on every way a top frame dies:
+                        // runs to its end, registry::clear(), destroyed after an exception escaped
+                        if(m_registry){
+                            m_registry->m_handleList.erase(std::coroutine_handle<promise_type>::from_promise(*this));
+                        }
+                    }
 
                 public:
                     awaitable get_return_object() noexcept
@@ -447,9 +514,13 @@ namespace corof
             }
 
         public:
-            void resume()
+            // starts a detached coroutine, the registry owns it till it finishes
+            // the frame can't tell anyone when it frees itself at its end, so it erases itself from the registry
+            void resume(registry &reg)
             {
                 if(m_handle){
+                    reg.m_handleList.insert(m_handle);
+                    m_handle.promise().m_registry = std::addressof(reg);
                     AwaitableToAwaiter(std::exchange(m_handle, nullptr), false).await_suspend(std::noop_coroutine()).resume();
                 }
             }

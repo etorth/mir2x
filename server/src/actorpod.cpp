@@ -111,7 +111,7 @@ void ActorPod::innHandler(const ActorMsgPack &mpk)
     else{
         m_podMonitor.amProcMonitorList[mpk.type()].recvCount++;
         {
-            [mpk = mpk, thisptr = this](this auto) -> corof::awaitable<> // save mpk into coroutine state
+            coroSpawn([mpk = mpk, thisptr = this](this auto) -> corof::awaitable<> // save mpk into coroutine state
             {
                 const raii_timer tickTimer(std::addressof(thisptr->m_podMonitor.amProcMonitorList[mpk.type()].procTick));
                 if(const auto &mpkFunc = thisptr->m_msgOpList.at(mpk.type())){
@@ -120,7 +120,7 @@ void ActorPod::innHandler(const ActorMsgPack &mpk)
                 else{
                     co_await thisptr->m_SO->onActorMsg(mpk);
                 }
-            }().resume();
+            }());
         }
     }
 

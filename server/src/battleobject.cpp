@@ -1328,7 +1328,7 @@ BaseBuff *BattleObject::addBuff(uint64_t fromUID, uint64_t fromBuffSeq, uint32_t
                 if(paura->getBAR().aura.self){
                     addBuff(buff->fromUID(), buff->buffSeq(), DBCOM_BUFFID(paura->getBAR().aura.buff));
                 }
-                [paura]() -> corof::awaitable<> { co_await paura->dispatch(); }().resume();
+                m_actorPod->coroSpawn(paura->dispatch());
             }
 
             if(buff->getBR().icon.show){
