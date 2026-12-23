@@ -1463,6 +1463,27 @@ void ProcessRun::on_SM_MOUNTERROR(const uint8_t *buf, size_t bufSize)
     }
 }
 
+void ProcessRun::on_SM_STOPSERVERERROR(const uint8_t *buf, size_t bufSize)
+{
+    const auto smSSE = ServerMsg::conv<SMStopServerError>(buf, bufSize);
+    const char8_t *errStr = [&smSSE]() -> const char8_t *
+    {
+        switch(smSSE.error){
+            case STOPERR_NOTGM   : return u8"你没有权限关闭服务器";
+            case STOPERR_STOPPING: return u8"服务器正在关闭";
+            case STOPERR_FAILED  : return u8"关闭服务器失败";
+            default              : return nullptr;
+        }
+    }();
+
+    if(errStr){
+        addCBLog(CBLOG_ERR, u8"%s", to_cstr(errStr));
+    }
+    else{
+        addCBLog(CBLOG_ERR, u8"关闭服务器错误：%d", to_d(smSSE.error));
+    }
+}
+
 void ProcessRun::on_SM_QUERYSTALLOK(const uint8_t *buf, size_t bufSize)
 {
     auto sdS = cerealf::deserialize<SDStall>(buf, bufSize);

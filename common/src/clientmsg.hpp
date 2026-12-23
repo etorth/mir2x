@@ -104,6 +104,7 @@ enum CMType: uint8_t
     CM_GUILDCHAT,
     CM_CLIENTPLATFORM,
     CM_MOUNT,
+    CM_STOPSERVER,
     CM_END,
 };
 
@@ -639,6 +640,7 @@ namespace
         _RSVD_register_clientmsg(CM_GUILDCHAT,                  1, sizeof(CMGuildChat)                 );
         _RSVD_register_clientmsg(CM_CLIENTPLATFORM,             1, sizeof(CMClientPlatform)            );
         _RSVD_register_clientmsg(CM_MOUNT,                      1, sizeof(CMMount)                     );
+        _RSVD_register_clientmsg(CM_STOPSERVER,                 0                                      );
 
 #undef _RSVD_register_clientmsg
         return result;

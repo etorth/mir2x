@@ -1643,6 +1643,35 @@ corof::awaitable<> Player::net_CM_MOUNT(uint8_t, const uint8_t *buf, size_t, uin
     return {};
 }
 
+corof::awaitable<> Player::net_CM_STOPSERVER(uint8_t, const uint8_t *, size_t, uint64_t)
+{
+    // no reply if the stop starts, SM_SERVERSTOPPING comes to every client
+    const auto fnStopServerError = [this](int error)
+    {
+        SMStopServerError smSSE;
+        std::memset(&smSSE, 0, sizeof(smSSE));
+
+        smSSE.error = to_u8(error);
+        postNetMessage(SM_STOPSERVERERROR, smSSE);
+    };
+
+    if(!uidf::isGM(UID())){
+        fnStopServerError(STOPERR_NOTGM);
+        return {};
+    }
+
+    if(g_server->stopRequested()){
+        fnStopServerError(STOPERR_STOPPING);
+        return {};
+    }
+
+    g_server->addLog(LOGTYPE_INFO, "GM %s requested server stop", to_cstr(name()));
+    if(!g_server->requestStop()){
+        fnStopServerError(STOPERR_FAILED);
+    }
+    return {};
+}
+
 corof::awaitable<> Player::net_CM_REQUESTLATESTCHATMESSAGE(uint8_t, const uint8_t *buf, size_t, uint64_t)
 {
     const auto cmRLCM = ClientMsg::conv<CMRequestLatestChatMessage>(buf);

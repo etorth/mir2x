@@ -282,6 +282,14 @@ enum MountErrorType: uint8_t
     MNTERR_STALLSELLING,
 };
 
+enum StopServerErrorType: uint8_t
+{
+    STOPERR_NONE = 0,
+    STOPERR_NOTGM,      // only a GM can stop the server
+    STOPERR_STOPPING,   // a stop is in progress
+    STOPERR_FAILED,     // Server::requestStop() failed
+};
+
 enum GuildRankType: int
 {
     GUILDRANK_NONE   = 0,

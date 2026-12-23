@@ -1393,6 +1393,19 @@ void ProcessRun::RegisterUserCommand()
         return 0;
     });
 
+    m_userCommandList.emplace_back("stopServer", [this](const std::vector<std::string> &parms) -> int
+    {
+        // user commands match by prefix, don't stop the server by a typo like @s
+        if(parms.at(0) != "stopServer"){
+            addCBLog(CBLOG_ERR, u8"请输入完整命令 @stopServer 关闭服务器");
+            return 1;
+        }
+
+        // the server checks GM
+        g_client->send(CM_STOPSERVER);
+        return 0;
+    });
+
     m_userCommandList.emplace_back("help", [this](const std::vector<std::string> &) -> int
     {
         for(const auto &cmd: m_userCommandList){
