@@ -150,45 +150,55 @@ class ServerObject
         // func() -> coro: execute once
         //           void: execute once
         //           bool: execute once/loop
+        // only the coroutine lambdas capture this, clang's -Wunused-lambda-capture rejects a capture used only in a discarded if constexpr branch
         template<typename Func> void defer(Func && func)
         {
-            m_stateTrigger.install([func = std::forward<Func>(func), this]() mutable -> bool
-            {
-                using ReturnType = decltype(func());
+            using ReturnType = std::invoke_result_t<std::remove_cvref_t<Func> &>;
 
-                if constexpr (std::is_same_v<ReturnType, bool>){
+            if constexpr (std::is_same_v<ReturnType, bool>){
+                m_stateTrigger.install([func = std::forward<Func>(func)]() mutable -> bool
+                {
                     return func();
-                }
-                else if constexpr (std::is_void_v<ReturnType>){
+                });
+            }
+            else if constexpr (std::is_void_v<ReturnType>){
+                m_stateTrigger.install([func = std::forward<Func>(func)]() mutable -> bool
+                {
                     func();
-                }
-                else if constexpr (std::is_same_v<ReturnType, corof::awaitable<>>){
+                    return true;
+                });
+            }
+            else if constexpr (std::is_same_v<ReturnType, corof::awaitable<>>){
+                m_stateTrigger.install([func = std::forward<Func>(func), this]() mutable -> bool
+                {
                     m_actorPod->coroSpawn(func());
-                }
-                else{
-                    static_assert(false);
-                }
-                return true;
-            });
+                    return true;
+                });
+            }
+            else{
+                static_assert(false);
+            }
         }
 
         template<typename Func> auto addDelay(uint64_t tick, Func && func) // func(bool timeout)
         {
-            return m_actorPod->createWaitToken(tick, [func = std::forward<Func>(func), this](const ActorMsgPack &mpk)
-            {
-                const bool timeout = (mpk.type() == AM_TIMEOUT);
-                using ReturnType = decltype(func(timeout));
+            using ReturnType = std::invoke_result_t<const std::remove_cvref_t<Func> &, bool>;
 
-                if constexpr (std::is_void_v<ReturnType>){
-                    func(timeout);
-                }
-                else if constexpr (std::is_same_v<ReturnType, corof::awaitable<>>){
-                    m_actorPod->coroSpawn(func(timeout));
-                }
-                else{
-                    static_assert(false);
-                }
-            });
+            if constexpr (std::is_void_v<ReturnType>){
+                return m_actorPod->createWaitToken(tick, [func = std::forward<Func>(func)](const ActorMsgPack &mpk)
+                {
+                    func(mpk.type() == AM_TIMEOUT);
+                });
+            }
+            else if constexpr (std::is_same_v<ReturnType, corof::awaitable<>>){
+                return m_actorPod->createWaitToken(tick, [func = std::forward<Func>(func), this](const ActorMsgPack &mpk)
+                {
+                    m_actorPod->coroSpawn(func(mpk.type() == AM_TIMEOUT));
+                });
+            }
+            else{
+                static_assert(false);
+            }
         }
 
         void cancelDelay(const std::pair<uint64_t, uint64_t> &token)
