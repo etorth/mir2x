@@ -2,7 +2,7 @@
 
 Each quest is a script of its own, converted from its legacy source. Keep the
 source's flow, branches and texts in the script; do not fold quests into a
-shared template. The framework lives in `server/src/quest.lua`, the remote API
+shared template. The framework lives in `server/core/src/quest.lua`, the remote API
 in `server/script/api/quest.lua`, monster drops in `include/mondrop.lua`.
 
 A quest calls its own functions through the `quest` table, `quest.F(...)`.

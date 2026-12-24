@@ -1,23 +1,13 @@
-# the core, server_objs, is compiled once, the programs below link it, each with its own frontend, see serverMain()
-# server: the headless server
-# servergui: the server with its FLTK GUI, built with MIR2X_BUILD_SERVER_GUI only, the core never includes FLTK
-set(SERVER_MAIN_SRC ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp)
-set(SERVER_GUI_MAIN_SRC ${CMAKE_CURRENT_SOURCE_DIR}/guimain.cpp)
-
-set(SERVER_GUI_SRCS
-    ${CMAKE_CURRENT_SOURCE_DIR}/servergui.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/commandinput.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/commandluamodule.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/fltableimpl.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/podmonitortable.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/actormonitortable.cpp)
+# the core, server_objs, is compiled once, the programs link it, each with its own frontend, see serverMain()
+# server: the headless server, server/headless/src
+# servergui: the server with its FLTK GUI, server/gui/src, the core never includes FLTK
 
 # Android only: the JNI entry LocalServerService calls, and the reader of the map inside the APK
 set(SERVER_JNI_SRC ${CMAKE_CURRENT_SOURCE_DIR}/serverjni.cpp)
 set(SERVER_ANDROID_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/zsdbassetreader.cpp)
 
 mir2x_list_source_recursive_filtered(SERVER_OBJ_SRCS
-    EXCLUDE ${SERVER_MAIN_SRC} ${SERVER_GUI_MAIN_SRC} ${SERVER_GUI_SRCS} ${SERVER_JNI_SRC} ${SERVER_ANDROID_SRCS})
+    EXCLUDE ${SERVER_JNI_SRC} ${SERVER_ANDROID_SRCS})
 
 if(ANDROID)
     list(APPEND SERVER_OBJ_SRCS ${SERVER_ANDROID_SRCS})
@@ -51,23 +41,6 @@ if(ANDROID)
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/server/script ${MIR2X_ANDROID_DIR}/assets/server/script
         VERBATIM)
     return()
-endif()
-
-add_executable(server ${SERVER_MAIN_SRC})
-target_link_libraries(server PRIVATE server_objs)
-install(TARGETS server DESTINATION server)
-
-if(MIR2X_BUILD_SERVER_GUI)
-    set(FLTK_HPP_SRC "")
-    set(FLTK_CPP_SRC "")
-    fltk_parse_fl_file(FLTK_HPP_SRC FLTK_CPP_SRC)
-
-    add_executable(servergui ${SERVER_GUI_MAIN_SRC} ${SERVER_GUI_SRCS} ${FLTK_CPP_SRC})
-    target_include_directories(servergui PRIVATE ${CMAKE_CURRENT_BINARY_DIR}) # the headers fluid generates
-    target_link_libraries(servergui PRIVATE
-        server_objs
-        flwrapper)
-    install(TARGETS servergui DESTINATION server)
 endif()
 
 # the map, the scripts and the database, for both programs

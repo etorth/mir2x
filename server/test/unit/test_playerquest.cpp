@@ -63,13 +63,13 @@ namespace
 
     constexpr static unsigned char charObjectScript []
     {
-        #embed "../../src/charobject.lua" suffix(,)
+        #embed "../../core/src/charobject.lua" suffix(,)
         '\0'
     };
 
     constexpr static unsigned char playerScript []
     {
-        #embed "../../src/player.lua" suffix(,)
+        #embed "../../core/src/player.lua" suffix(,)
         '\0'
     };
 

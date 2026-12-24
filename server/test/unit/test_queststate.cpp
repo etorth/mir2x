@@ -63,7 +63,7 @@ namespace
 
     constexpr static unsigned char questScript []
     {
-        #embed "../../src/quest.lua" suffix(,)
+        #embed "../../core/src/quest.lua" suffix(,)
         '\0'
     };
 

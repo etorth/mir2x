@@ -19,7 +19,7 @@ public class LocalServerService extends Service {
         System.loadLibrary("server");
     }
 
-    // runs the server till it ends, returns its exit code, see server/src/serverjni.cpp
+    // runs the server till it ends, returns its exit code, see server/core/src/serverjni.cpp
     private static native int nativeRun(AssetManager assets, String[] args);
 
     private final IBinder mBinder = new Binder();

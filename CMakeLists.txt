@@ -143,7 +143,9 @@ else()
     file(GLOB MIR2X_LOG_SRC_FILELIST
         ${CMAKE_SOURCE_DIR}/common/src/*.[hc]pp
         ${CMAKE_SOURCE_DIR}/client/src/*.[hc]pp
-        ${CMAKE_SOURCE_DIR}/server/src/*.[hc]pp
+        ${CMAKE_SOURCE_DIR}/server/core/src/*.[hc]pp
+        ${CMAKE_SOURCE_DIR}/server/headless/src/*.[hc]pp
+        ${CMAKE_SOURCE_DIR}/server/gui/src/*.[hc]pp
     )
 
     foreach(LOG_SRC ${MIR2X_LOG_SRC_FILELIST})
@@ -151,11 +153,11 @@ else()
         string(APPEND MIR2X_LOG_FILELIST "R\"DELIM(${LOG_SRC_BODY})DELIM\",\n")
     endforeach()
 
-    file(GLOB MIR2X_LOG_FL_FILELIST ${CMAKE_SOURCE_DIR}/server/src/*.[fF][lL])
+    file(GLOB MIR2X_LOG_FL_FILELIST ${CMAKE_SOURCE_DIR}/server/gui/src/*.[fF][lL])
     foreach(LOG_FL_SRC ${MIR2X_LOG_FL_FILELIST})
         get_filename_component(FL_SRC_BASENAME ${LOG_FL_SRC} NAME_WE)
-        string(APPEND MIR2X_LOG_FILELIST "R\"DELIM(server/src/${FL_SRC_BASENAME}.hpp)DELIM\",\n")
-        string(APPEND MIR2X_LOG_FILELIST "R\"DELIM(server/src/${FL_SRC_BASENAME}.cpp)DELIM\",\n")
+        string(APPEND MIR2X_LOG_FILELIST "R\"DELIM(server/gui/src/${FL_SRC_BASENAME}.hpp)DELIM\",\n")
+        string(APPEND MIR2X_LOG_FILELIST "R\"DELIM(server/gui/src/${FL_SRC_BASENAME}.cpp)DELIM\",\n")
     endforeach()
 endif()
 

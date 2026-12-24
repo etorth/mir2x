@@ -519,8 +519,8 @@ do
     env.getQuestScriptHash = function() return 'test' end
     env.dbGetQuestField = function() return {SYS_QSTFSM = {f.state}} end
     env._RSVD_NAME_criticalSection = function() end
-    assert(loadfile(root .. '/server/src/quest.lua', 't', env))()
-    assert(loadfile(root .. '/server/src/servermap.lua', 't', env))()
+    assert(loadfile(root .. '/server/core/src/quest.lua', 't', env))()
+    assert(loadfile(root .. '/server/core/src/servermap.lua', 't', env))()
 
     local hits = 0
     env._RSVD_NAME_allocateGridTriggerId = function(rects)
@@ -553,7 +553,7 @@ do
         return 'completed', env.SYS_DONE, description
     end
     env._RSVD_NAME_reportQuestDespList = function(list) reported = list end
-    assert(loadfile(root .. '/server/src/player.lua', 't', env))()
+    assert(loadfile(root .. '/server/core/src/player.lua', 't', env))()
     env._RSVD_NAME_setupQuests()
     assert(reported.completed.main == description.main)
     description = nil

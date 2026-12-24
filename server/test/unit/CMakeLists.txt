@@ -32,7 +32,7 @@ mir2x_add_unit_test(
     WORKING_DIRECTORY ${CMAKE_INSTALL_PREFIX}/server
 )
 
-# loads server/src/player.lua, same working directory as luarunner
+# loads server/core/src/player.lua, same working directory as luarunner
 mir2x_add_unit_test(
     NAME playerquest
     SOURCES test_playerquest.cpp
@@ -40,7 +40,7 @@ mir2x_add_unit_test(
     WORKING_DIRECTORY ${CMAKE_INSTALL_PREFIX}/server
 )
 
-# loads server/src/servermap.lua, same working directory as luarunner
+# loads server/core/src/servermap.lua, same working directory as luarunner
 mir2x_add_unit_test(
     NAME gridtrigger
     SOURCES test_gridtrigger.cpp

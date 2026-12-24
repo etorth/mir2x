@@ -40,7 +40,7 @@ namespace
 
     constexpr static unsigned char mapScript []
     {
-        #embed "../../src/servermap.lua" suffix(,)
+        #embed "../../core/src/servermap.lua" suffix(,)
         '\0'
     };
 

@@ -50,7 +50,7 @@ if(ANDROID)
     # everything the Gradle project in client/android packs into the APK, it has no install step:
     #
     #     jniLibs/<abi>/libclient.so : the client
-    #     jniLibs/<abi>/libserver.so : the local server, see server/src/CMakeLists.txt
+    #     jniLibs/<abi>/libserver.so : the local server, see server/core/src/CMakeLists.txt
     #     assets/res                 : the packed client resources, the local server reads res/map/mapbin.zsdb too
     #     assets/server/script       : the local server's scripts
     #     icons/mipmap-*             : the launcher icon, an Android resource dir

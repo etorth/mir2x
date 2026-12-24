@@ -74,7 +74,7 @@ function splitString(text, delimiter)
 end
 
 -- Use the real NPC event dispatcher, mocking only its game-world dependencies.
-dofile('server/src/npchar.lua')
+dofile('server/core/src/npchar.lua')
 local register = npchar.setEventHandler
 local state, handler, captured
 function addLog(level, fmt, ...)

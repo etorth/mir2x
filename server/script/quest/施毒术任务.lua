@@ -5,7 +5,7 @@
 -- and takes the delivery
 --
 -- 食人花 carries two of the five, everything else one, and mir2x's drop table already has all
--- of them on exactly those monsters (see server/src/dropitemconfig.inc), so nothing extra has
+-- of them on exactly those monsters (see server/core/src/dropitemconfig.inc), so nothing extra has
 -- to be wired for the materials to appear
 --
 -- he clears the five materials out of your pack on the way in, so a stock you brought from

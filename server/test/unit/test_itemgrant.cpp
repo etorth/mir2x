@@ -71,7 +71,7 @@ namespace
 
         static constexpr unsigned char schema[]
         {
-            #embed "../../src/server.sql" suffix(,)
+            #embed "../../core/src/server.sql" suffix(,)
             '\0'
         };
         g_server->dbPod->exec("%s", to_rawcstr(schema));
