@@ -249,7 +249,7 @@ template<typename T> struct SDRuntimeConfigMandatory
     /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_刷新率, (), int, SYS_DEFRPS)
     /**/
     /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_平滑移动    , (), bool, false)
-    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_点击右键移动, (), bool, true,
+    /**/ _MACRO_ADD_RTCFG_TYPE(RTCFG_点击右键移动, (), bool, false,
     /**/                                                     _MACRO_RTCFG_MANDATORY(PLATFORM_ANDROID, false),
     /**/                                                     _MACRO_RTCFG_MANDATORY(PLATFORM_IOS    , false))
     /**/
