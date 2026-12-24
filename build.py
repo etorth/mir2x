@@ -207,8 +207,9 @@ def parse_args():
         "--server-gui",
         action=argparse.BooleanOptionalAction,
         default=True,
-        help="Build the server with its FLTK GUI. Use --no-server-gui for a headless server, "
-             "it launches at once and logs to the console. Defaults to true, ignored for the Android and iOS client.",
+        help="Build servergui, the server with its FLTK GUI, next to the headless server. "
+             "Use --no-server-gui to build only the headless server, it launches at once and logs to the console. "
+             "Defaults to true, ignored for the Android and iOS client.",
     )
     parser.add_argument(
         "--target",

@@ -60,7 +60,7 @@ option(MIR2X_BUILD_SERVER      "Build the server"                       ${MIR2X_
 option(MIR2X_BUILD_TOOLS       "Build the tools"                        ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_BUILD_TESTS       "Build the tests"                        ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_ENABLE_PINYIN_IME "Build the client's embedded pinyin IME" ${MIR2X_DESKTOP_BUILD})
-option(MIR2X_BUILD_SERVER_GUI  "Build the server with its FLTK GUI"     ${MIR2X_DESKTOP_BUILD})
+option(MIR2X_BUILD_SERVER_GUI  "Build servergui, the server with a GUI" ${MIR2X_DESKTOP_BUILD})
 
 if(NOT MIR2X_DESKTOP_BUILD AND (MIR2X_BUILD_TOOLS OR MIR2X_BUILD_TESTS OR MIR2X_ENABLE_PINYIN_IME OR MIR2X_BUILD_SERVER_GUI))
     message(FATAL_ERROR "Android and iOS build no tools, tests, server GUI or embedded pinyin IME")

@@ -1,6 +1,6 @@
 // the server's GUI, built with MIR2X_BUILD_SERVER_GUI only
 // it manages and shows the game, it is not part of it, the game core is Server
-// serverMain() creates g_gui for a master before g_server, a slave or a server built without the GUI has none
+// servergui's frontend creates g_gui for a master before g_server, see guimain.cpp, a slave or the headless server has none
 // the core never uses g_gui, it only knows g_gui as its ServerObserver
 
 #pragma once

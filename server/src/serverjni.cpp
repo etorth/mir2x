@@ -6,7 +6,7 @@
 #include <vector>
 #include <android/asset_manager.h>
 #include <android/asset_manager_jni.h>
-#include "main.hpp"
+#include "servermain.hpp"
 
 // runs the server till it ends, returns its exit code
 // the service kills its process after, the actor threads can't be joined
@@ -31,5 +31,5 @@ extern "C" JNIEXPORT jint JNICALL Java_org_mir2x_client_LocalServerService_nativ
     }
     argv.push_back(nullptr);
 
-    return serverMain(static_cast<int>(argList.size()), argv.data(), assetManagerPtr);
+    return serverMain(static_cast<int>(argList.size()), argv.data(), nullptr, assetManagerPtr);
 }

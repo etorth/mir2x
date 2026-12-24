@@ -195,12 +195,14 @@ Other useful options:
 - `--parallel=<N>` controls build parallelism.
 - `--verbose` shows detailed CMake/vcpkg command output.
 ### First time run
-To start the monoserver, find a linux machine to host the server, I tried to host it on ```Oracle Cloud Infrastructure```, it works perfectly with the ```always-free``` plan. Click menu server/launch to start the service before start client:
+To start the monoserver, find a linux machine to host the server, I tried to host it on ```Oracle Cloud Infrastructure```, it works perfectly with the ```always-free``` plan. Start the server with its GUI and click menu server/launch to start the service before start client, or let `--auto-launch` start it:
 
 ```sh
 cd b_mir2x/install/server
-./server --auto-launch
+./servergui --auto-launch
 ```
+
+`./server` in the same directory is the headless server, it launches at once and logs to the console.
 
 Start client, currently you can use default account (id = test, pwd = 123456) to try it:
 

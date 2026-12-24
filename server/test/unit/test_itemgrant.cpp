@@ -14,7 +14,7 @@
 #include "sysconst.hpp"
 #include "uidf.hpp"
 
-std::unique_ptr<Server> g_server;
+extern std::unique_ptr<Server> g_server; // servermain.cpp
 
 namespace
 {

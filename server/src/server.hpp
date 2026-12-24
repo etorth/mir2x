@@ -110,7 +110,7 @@ class Server final
 
     public:
         // SIGINT/SIGTERM handler, only sets a flag for the main thread, a second signal kills the process
-        // main() installs it, not serverMain(), which is also the Android entry
+        // standaloneServerMain() installs it, not serverMain(), which is also the Android entry
         static void onStopSignal(int);
         static bool stopSignaled();
 
