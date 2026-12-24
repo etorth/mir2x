@@ -60,7 +60,7 @@ class ServerGUI final: public ServerObserver
         bool m_quitOnGameStopped = false;
 
     private:
-        // the command line, servergui's main() keeps it, ServerHandle::start() parses it again for each run
+        // the command line, servergui's main() keeps it, ServerHandle::initialize() parses it again for each run
         const int m_argc;
         char ** const m_argv;
 

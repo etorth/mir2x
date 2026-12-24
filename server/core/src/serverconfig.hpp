@@ -44,7 +44,7 @@ inline ServerConfig makeServerConfig(const ServerArgParser &argParser)
     };
 }
 
-// ServerHandle::start() creates it, or the caller gives its own, e.g. servergui's survives its runs
+// ServerHandle::initialize() creates it, or the caller gives its own, e.g. servergui's survives its runs
 // g_server and g_gui keep a pointer to it
 // read from many threads, the GUI's configure window and Launch write it
 class ServerConfigHolder final

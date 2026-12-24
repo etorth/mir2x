@@ -59,7 +59,7 @@ class Server final
         std::time_t m_launchTime = std::time(nullptr);
 
     public:
-        // creates no module, ServerHandle::start() and prepareLaunch() fill the members below, unit tests set only the ones they use
+        // creates no module, ServerHandle::initialize() and prepareLaunch() fill the members below, unit tests set only the ones they use
         // keeps pointers to the command line, the config (master only, nullptr for a slave) and the observer (nullptr for none)
         // they must outlive the server
         // unit tests that use none of them take the default ctor
@@ -175,11 +175,11 @@ class Server final
         uint64_t sleepExt(uint64_t);
 
     public:
-        // not owned, the command line, ServerHandle::start() parses it, ServerGUI reads it too
+        // not owned, the command line, ServerHandle::initialize() parses it, ServerGUI reads it too
         // not const, a slave gets its MasterSharedConfig from the master, see ServerArgParser::setSharedConfig()
         ServerArgParser * const argParser = nullptr;
 
-        // not owned, master only, from ServerHandle::start(), the caller's or created from the command line, ServerGUI's configure window changes it
+        // not owned, master only, from ServerHandle::initialize(), the caller's or created from the command line, ServerGUI's configure window changes it
         const ServerConfigHolder * const configHolder = nullptr;
 
         // not owned, who manages the game from outside, e.g. the GUI, nullptr for none, see ServerObserver
@@ -188,7 +188,7 @@ class Server final
 #if MIR2X_PLATFORM_ANDROID
     public:
         // the APK's assets, the map and the scripts are inside, see ZSDBAssetReader and scriptfs
-        // ServerHandle::start() sets it, not owned, it stays valid till the process ends, see ServerHandle::setAssetManager()
+        // not owned, from ServerHandle::initialize(), nullptr if the caller gives none: the server must not read any asset then
         AAssetManager *assetManager = nullptr;
 #endif
 

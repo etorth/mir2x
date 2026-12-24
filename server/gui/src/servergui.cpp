@@ -272,7 +272,7 @@ void ServerGUI::parseNotifyQ()
                 }
 
                 // a new server for the next run, the config survives
-                if(handle->start(m_argc, m_argv, this, configHolder) != SVRERR_NONE){
+                if(handle->initialize(m_argc, m_argv, this, configHolder) != SVRERR_NONE){
                     fl_alert("Failed to restart server: %s", handle->lastError().c_str());
                     awake(AWAKEGUI_EXIT);
                     return;

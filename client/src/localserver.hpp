@@ -14,12 +14,12 @@
 class LocalServer final: public ServerObserver
 {
     private:
-        // the server main thread, runs ServerHandle::start(), launch() and wait(), one run per thread
+        // the server main thread, runs ServerHandle::initialize(), launch() and wait(), one run per thread
         std::thread m_thread;
         std::atomic<bool> m_threadDone {false};
 
     private:
-        // the run's command line, ServerHandle::start() parses it on the server main thread
+        // the run's command line, ServerHandle::initialize() parses it on the server main thread
         std::vector<std::string> m_args;
         std::vector<char *> m_argv;
 

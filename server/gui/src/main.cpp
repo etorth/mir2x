@@ -42,7 +42,7 @@ namespace
 
     int runSlave(int argc, char *argv[])
     {
-        int rc = s_handle->start(argc, argv);
+        int rc = s_handle->initialize(argc, argv);
         if(rc == SVRERR_NONE){
             const int launchRc = s_handle->launch();
             const int waitRc = s_handle->wait();
@@ -56,8 +56,8 @@ namespace
         // before the server, the GUI is not part of the game, every log line of the server goes to its log browser
         g_gui = new ServerGUI(argc, argv, argParser, configHolder);
 
-        if(const int rc = s_handle->start(argc, argv, g_gui, &configHolder); rc != SVRERR_NONE){
-            std::fprintf(stderr, "Failed to start server: %s\n", s_handle->lastError().c_str());
+        if(const int rc = s_handle->initialize(argc, argv, g_gui, &configHolder); rc != SVRERR_NONE){
+            std::fprintf(stderr, "Failed to initialize server: %s\n", s_handle->lastError().c_str());
             return rc;
         }
 

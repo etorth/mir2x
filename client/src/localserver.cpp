@@ -88,10 +88,8 @@ bool LocalServer::start(int port)
     }
 
 #if MIR2X_PLATFORM_ANDROID
-    if(const auto assetManager = getAssetManager()){
-        getServerHandle()->setAssetManager(assetManager);
-    }
-    else{
+    const auto assetManager = getAssetManager();
+    if(!assetManager){
         return false;
     }
 #endif
@@ -155,12 +153,20 @@ bool LocalServer::start(int port)
     m_result = SVRERR_NONE;
     m_threadDone = false;
 
+#if MIR2X_PLATFORM_ANDROID
+    m_thread = std::thread([assetManager, this]
+#else
     m_thread = std::thread([this]
+#endif
     {
         int rc = SVRERR_FAILED;
         try{
             const auto handle = getServerHandle();
-            rc = handle->start(static_cast<int>(m_args.size()), m_argv.data(), this);
+#if MIR2X_PLATFORM_ANDROID
+            rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(), assetManager, this);
+#else
+            rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(), this);
+#endif
 
             if(rc == SVRERR_NONE){
                 const int launchRc = handle->launch();

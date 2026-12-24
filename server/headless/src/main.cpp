@@ -36,7 +36,7 @@ int main(int argc, char *argv[])
     std::signal(SIGINT , onStopSignal);
     std::signal(SIGTERM, onStopSignal);
 
-    int rc = s_handle->start(argc, argv);
+    int rc = s_handle->initialize(argc, argv);
     if(rc == SVRERR_NONE){
         const int launchRc = s_handle->launch();
         const int waitRc = s_handle->wait();

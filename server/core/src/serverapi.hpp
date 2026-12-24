@@ -13,31 +13,31 @@ class ServerConfigHolder;
 struct AAssetManager;
 #endif
 
-// results of ServerHandle::start(), launch() and wait()
+// results of ServerHandle::initialize(), launch() and wait()
 enum ServerErrorType: int
 {
-    SVRERR_NONE    = 0, // done, after wait(): the server stopped and is freed, start() can run again
-    SVRERR_FAILED  = 1, // start() or launch() failed and cleaned up, the error is logged, see lastError()
+    SVRERR_NONE    = 0, // done, after wait(): the server stopped and is freed, initialize() can run again
+    SVRERR_FAILED  = 1, // initialize() or launch() failed and cleaned up, the error is logged, see lastError()
     SVRERR_ABORTED = 2, // an actor thread failed, the server is kept, its threads may still run: end the process by std::_Exit()
-    SVRERR_BUSY    = 3, // called in the wrong status, e.g. start() while a server is started, nothing done
+    SVRERR_BUSY    = 3, // called in the wrong status, e.g. initialize() while a server is initialized, nothing done
 };
 
 // ServerHandle::queryStatus()
 enum ServerStatusType: int
 {
-    SVRSTAT_NOTSTARTED = 0, // no server, start() can run
-    SVRSTAT_STARTING   = 1, // inside start() or launch(), loading
-    SVRSTAT_READY      = 2, // started, not launched: no game world, no client port
+    SVRSTAT_NOTSTARTED = 0, // no server, initialize() can run
+    SVRSTAT_STARTING   = 1, // inside initialize() or launch(), loading
+    SVRSTAT_READY      = 2, // initialized, not launched: no game world, no client port
     SVRSTAT_RUNNING    = 3, // launched, the client port is open
     SVRSTAT_STOPPING   = 4, // a stop request reached the game world, it is being removed
     SVRSTAT_ABORTED    = 5, // an actor thread failed, see SVRERR_ABORTED, final
 };
 
 // who manages the game from outside the core, e.g. the server GUI, the core never knows which one
-// ServerHandle::start() passes it to the Server ctor, nullptr for none: Server then prints its log lines to the terminal
+// ServerHandle::initialize() passes it to the Server ctor, nullptr for none: Server then prints its log lines to the terminal
 //
 // Server calls it from any thread: actor threads, the net thread, the main thread
-// an observer only queues the event and wakes the server main thread, the thread which called ServerHandle::start()
+// an observer only queues the event and wakes the server main thread, the thread which called ServerHandle::initialize()
 // it never calls back into Server or ServerHandle there, e.g. ServerHandle::wait() on an actor thread would join that thread itself
 class ServerObserver
 {
@@ -60,14 +60,19 @@ class ServerObserver
 class ServerHandle
 {
     public:
-        // server main thread: the thread calling start(), the same thread calls launch(), poll() and wait()
+        // server main thread: the thread calling initialize(), the same thread calls launch(), poll() and wait()
         // never an actor thread, never from a ServerObserver callback
 
         // parses the command line, creates the server and its modules, loads nothing yet
         // the observer gets the log lines and events, nullptr prints the log lines to the terminal
         // the config: a master's, nullptr creates it from the command line, the caller's must outlive the run, e.g. servergui changes it while the server runs
+        // Android: the APK's assets, the map and the scripts may be inside, it must stay valid till the process ends, nullptr if the server reads no asset
         // SVRERR_NONE: SVRSTAT_READY
-        virtual int start(int, char *[], ServerObserver * = nullptr, ServerConfigHolder * = nullptr) = 0;
+#if MIR2X_PLATFORM_ANDROID
+        virtual int initialize(int, char *[], AAssetManager *, ServerObserver * = nullptr, ServerConfigHolder * = nullptr) = 0;
+#else
+        virtual int initialize(int, char *[], ServerObserver * = nullptr, ServerConfigHolder * = nullptr) = 0;
+#endif
 
         // loads the map and the database, launches the game world and opens the client port
         // a slave launches when its master connects, this only marks it running
@@ -81,7 +86,7 @@ class ServerHandle
 
         // blocking, polls till the run ends: the game world is removed after a stop request, or an actor thread failed
         // after a stop request it waits 120 seconds for the game world at most
-        // then stops the pool and frees the server, SVRSTAT_NOTSTARTED, start() can run again
+        // then stops the pool and frees the server, SVRSTAT_NOTSTARTED, initialize() can run again
         // returns at once if the run already ended, e.g. after ServerObserver::onGameStopped(), or for a server not launched
         // SVRERR_NONE or SVRERR_ABORTED
         virtual int wait() = 0;
@@ -97,12 +102,6 @@ class ServerHandle
         // any thread
         virtual int queryStatus() const = 0;
         virtual std::string lastError() const = 0; // the first line of the last failure, empty if none
-
-#if MIR2X_PLATFORM_ANDROID
-    public:
-        // before start(), the APK's assets, the map and the scripts are inside, it must stay valid till the process ends
-        virtual void setAssetManager(AAssetManager *) = 0;
-#endif
 
     protected:
         // owned by the core, never deleted

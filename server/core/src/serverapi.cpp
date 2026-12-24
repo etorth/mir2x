@@ -54,13 +54,12 @@ namespace
             std::unique_ptr<ServerArgParser> m_argParser;
             std::unique_ptr<ServerConfigHolder> m_configHolder; // master only, nullptr if the caller gives its own
 
-#if MIR2X_PLATFORM_ANDROID
-        private:
-            AAssetManager *m_assetManager = nullptr;
-#endif
-
         public:
-            int start(int argc, char *argv[], ServerObserver *observer, ServerConfigHolder *configHolder) override
+#if MIR2X_PLATFORM_ANDROID
+            int initialize(int argc, char *argv[], AAssetManager *assetManager, ServerObserver *observer, ServerConfigHolder *configHolder) override
+#else
+            int initialize(int argc, char *argv[], ServerObserver *observer, ServerConfigHolder *configHolder) override
+#endif
             {
                 if(int expected = SVRSTAT_NOTSTARTED; !m_status.compare_exchange_strong(expected, SVRSTAT_STARTING)){
                     return SVRERR_BUSY;
@@ -89,7 +88,7 @@ namespace
 
                     g_server = std::make_unique<Server>(*m_argParser, configHolderPtr, observer);
 #if MIR2X_PLATFORM_ANDROID
-                    g_server->assetManager = m_assetManager;
+                    g_server->assetManager = assetManager;
 #endif
                     g_server->log = std::make_unique<Log>("mir2x-server-v0.1", m_argParser->logDir.empty() ? LOG_PATH : m_argParser->logDir.c_str());
 
@@ -102,7 +101,7 @@ namespace
                     return SVRERR_NONE;
                 }
                 catch(...){
-                    logError("Failed to start server", std::current_exception());
+                    logError("Failed to initialize server", std::current_exception());
                     return cleanupAfterError(SVRSTAT_NOTSTARTED);
                 }
             }
@@ -218,7 +217,7 @@ namespace
                 m_configHolder.reset();
 
                 // the request was for this run, the next run starts without one
-                // not cleared at start(): a request sent before the thread reached start() would be lost
+                // not cleared at initialize(): a request sent before the thread reached initialize() would be lost
                 m_stopRequest = STOPREQ_NONE;
                 m_status = SVRSTAT_NOTSTARTED;
                 return SVRERR_NONE;
@@ -248,18 +247,10 @@ namespace
                 return m_lastError;
             }
 
-#if MIR2X_PLATFORM_ANDROID
-        public:
-            void setAssetManager(AAssetManager *assetManager) override
-            {
-                m_assetManager = assetManager;
-            }
-#endif
-
         private:
             void checkMainThread() const
             {
-                fflassert(std::this_thread::get_id() == m_mainThreadID, "call it in the thread which called start()");
+                fflassert(std::this_thread::get_id() == m_mainThreadID, "call it in the thread which called initialize()");
             }
 
             void setLastError(std::string error)
