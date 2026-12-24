@@ -28,10 +28,8 @@
 #include "serverpasswordwindow.hpp"
 #include "serverconfigurewindow.hpp"
 
+extern ServerGUI *g_gui;
 extern std::unique_ptr<Server> g_server;
-
-// serverMain() creates it once, never deleted, see ServerGUI
-ServerGUI *g_gui = nullptr;
 
 namespace
 {

@@ -17,12 +17,12 @@
 #ifdef MIR2X_BUILD_SERVER_GUI
 #include "servergui.hpp"
 #include "mainwindow.hpp"
-extern ServerGUI *g_gui;
+ServerGUI *g_gui = nullptr;
 #endif
 
 // owns all server modules, see Server
 // serverMain() destroys it when the server stops, a failed run keeps it and main() ends the process without destroying it
-std::unique_ptr<Server> g_server;
+std::unique_ptr<Server> g_server = nullptr;
 
 static void printProfiling()
 {
@@ -52,7 +52,9 @@ int serverMain(int argc, char *argv[])
 {
     std::srand((unsigned int)std::time(nullptr));
 
-    // g_gui and g_server keep a pointer to them, see the end
+    // g_gui and g_server keep a pointer to them
+    // both not own them
+
     std::unique_ptr<ServerArgParser> argParser;
     std::unique_ptr<ServerConfigHolder> configHolder; // master only
 

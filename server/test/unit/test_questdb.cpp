@@ -13,6 +13,12 @@
 
 std::unique_ptr<Server> g_server;
 
+// main.cpp defines it in a GUI build, the tests run headless
+#ifdef MIR2X_BUILD_SERVER_GUI
+class ServerGUI;
+ServerGUI *g_gui = nullptr;
+#endif
+
 namespace
 {
     using FieldList = std::vector<std::pair<std::string, std::optional<luaf::luaVar>>>;
