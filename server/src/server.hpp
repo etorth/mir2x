@@ -1,12 +1,9 @@
 #pragma once
 #include <ctime>
-#include <mutex>
-#include <queue>
 #include <atomic>
 #include <memory>
 #include <string>
 #include <vector>
-#include <variant>
 #include <cstdint>
 #include <exception>
 #include <stdexcept>
@@ -17,16 +14,8 @@
 #include "log.hpp"
 #include "message.hpp"
 #include "totype.hpp"
+#include "platform.hpp"
 #include "raiitimer.hpp"
-#include "commandluamodule.hpp"
-
-enum AwakeGUIType: int
-{
-    AWAKEGUI_FLTK   = 0, // FLTK's own wakeup
-    AWAKEGUI_NOTIFY = 1,
-    AWAKEGUI_ABORT  = 2,
-    AWAKEGUI_EXIT   = 3,
-};
 
 class DBPod;
 class MapBinDB;
@@ -37,29 +26,13 @@ class ServerObject;
 class ServerArgParser;
 class ServerConfigHolder;
 
+#if MIR2X_PLATFORM_ANDROID
+struct AAssetManager;
+#endif
+
+// the game core, the GUI is not part of it, see ServerGUI
 class Server final
 {
-    public:
-        // requests from any thread to the GUI loop, see notifyGUI()
-        struct FlushBrowser   {};                       // show m_logBuf in the main window's log browser
-        struct FlushCWBrowser {};                       // show m_CWLogBuf in the command windows
-        struct ExitCW         { uint32_t cwid = 0; };   // close a command window
-        struct GameStopped    {};                       // a stop requested by requestStop() removed the game world, stop the pool
-
-        using GUINotify = std::variant<FlushBrowser, FlushCWBrowser, ExitCW, GameStopped>;
-
-    private:
-        std::mutex m_logLock;
-        std::vector<char> m_logBuf;
-
-    private:
-        std::mutex m_CWLogLock;
-        std::vector<char> m_CWLogBuf;
-
-    private:
-        std::mutex m_notifyGUILock;
-        std::queue<GUINotify> m_notifyGUIQ;
-
     private:
         ServiceCore *m_serviceCore = nullptr;
 
@@ -85,32 +58,14 @@ class Server final
         std::time_t m_launchTime = std::time(nullptr);
 
     public:
-        static bool hasGUI();
-
-    public:
-        void notifyGUI(GUINotify); // no-op without the GUI
-
-    public:
-        // GUI build only, defined in servergui.cpp
-        void parseNotifyGUIQ();
-        void flushBrowser();
-        void flushCWBrowser();
-        static void awakeGUI(int); // Fl::awake()
-
-    public:
-        // GUI build only, defined in servergui.cpp, GUI thread
-        // Quit menu and stop signal: a graceful stop first if the server is running, then quit, a second Quit quits at once
-        void requestQuit();
-
-    private:
-        // GUI build only, defined in servergui.cpp
-        int runGUILoop(); // see mainLoop()
-        bool m_quitOnGameStopped = false;
+        static bool hasGUI(); // g_gui exists, see ServerGUI
 
     public:
         // creates no module, serverMain() and prepareLaunch() fill the members below, unit tests set only the ones they use
+        // keeps a pointer to the ServerArgParser, which must outlive the server, unit tests that use none take the default ctor
         // ~Server() must not use g_server, g_server.reset() nulls it before ~Server() runs
        /* ctor */  Server();
+       /* ctor */  explicit Server(ServerArgParser &);
        /* dtor */ ~Server();
 
     public:
@@ -127,7 +82,7 @@ class Server final
     public:
         // graceful stop, from any thread, idempotent, false if there is no running pool to stop
         // ServiceCore removes the game world in order, see ServiceCore::on_AM_STOPSERVER(), then calls notifyGameStopped()
-        // the main thread waits for it and calls stop(): mainLoop() returns, or the GUI handles GameStopped
+        // the main thread waits for it and calls stop(): mainLoop() returns, or ServerGUI handles GameStopped
         bool requestStop();
         bool stopRequested() const
         {
@@ -183,9 +138,6 @@ class Server final
         void logException(const std::exception &, std::string * = nullptr) noexcept;
 
     public:
-        void addCWLogString(uint32_t, int, const char *, const char *);
-
-    public:
         [[noreturn]] void addFatal(const char *, ...);
 
     public:
@@ -223,16 +175,24 @@ class Server final
         }
 
     public:
-        void regLuaExport(CommandLuaModule *, uint32_t); // GUI build only, for the command windows, defined in servergui.cpp
+        uint64_t sleepExt(uint64_t);
 
     public:
-        uint64_t sleepExt(uint64_t);
+        // not owned, the command line, serverMain() parses it, ServerGUI reads it too
+        // not const, a slave gets its MasterSharedConfig from the master, see ServerArgParser::setSharedConfig()
+        ServerArgParser * const argParser = nullptr;
+
+#if MIR2X_PLATFORM_ANDROID
+    public:
+        // the APK's assets, the map and the scripts are inside, see ZSDBAssetReader and scriptfs
+        // serverMain() sets it, not owned, it stays valid till the process ends, see serverjni.cpp
+        AAssetManager *assetManager = nullptr;
+#endif
 
     public:
         // server modules, declared last to die first, while the members above are alive
         // log is declared first to outlive the other modules
         std::unique_ptr<Log> log;
-        std::unique_ptr<ServerArgParser> argParser;
         std::unique_ptr<ServerConfigHolder> configHolder; // master only
         std::unique_ptr<PeerConfig> peerConfig;           // slave only
         std::unique_ptr<MapBinDB> mapBinDB;

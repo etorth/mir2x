@@ -2,10 +2,13 @@
 #include "actorpool.hpp"
 #include "serdesmsg.hpp"
 #include "server.hpp"
+#include "servergui.hpp"
 #include "syncdriver.hpp"
 #include "serverluamodule.hpp"
 #include "serverluaobject.hpp"
+#include "commandluamodule.hpp"
 
+extern ServerGUI *g_gui;
 extern std::unique_ptr<Server> g_server;
 
 CommandLuaModule::CommandLuaModule(uint32_t cwid)
@@ -52,7 +55,7 @@ CommandLuaModule::CommandLuaModule(uint32_t cwid)
                         else{
                             fflassert(sdRCR.varList.empty(), sdRCR.error, sdRCR.varList);
                             for(const auto &line: sdRCR.error){
-                                g_server->addCWLogString(CWID(), 2, ">>>", line.c_str());
+                                g_gui->addCWLogString(CWID(), 2, ">>>", line.c_str());
                             }
                         }
                         return sol::as_returns(resList);
@@ -68,14 +71,14 @@ CommandLuaModule::CommandLuaModule(uint32_t cwid)
             }
         }
         catch(const std::exception &e){
-            g_server->addCWLogString(CWID(), 2, ">>>", e.what());
+            g_gui->addCWLogString(CWID(), 2, ">>>", e.what());
         }
         catch(...){
-            g_server->addCWLogString(CWID(), 2, ">>>", "unknown error");
+            g_gui->addCWLogString(CWID(), 2, ">>>", "unknown error");
         }
 
         return sol::as_returns(resList);
     });
 
-    g_server->regLuaExport(this, cwid);
+    g_gui->regLuaExport(this, cwid);
 }

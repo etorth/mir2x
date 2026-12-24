@@ -22,22 +22,7 @@
 #include "sysconst.hpp"
 #include "uidf.hpp"
 
-class ScriptWindow;
-class ProfilerWindow;
-class MainWindow;
-class ServerPasswordWindow;
-class ServerConfigureWindow;
-class PodMonitorWindow;
-class ActorMonitorWindow;
-
-ScriptWindow          *g_scriptWindow = nullptr;
-ProfilerWindow        *g_profilerWindow = nullptr;
-MainWindow            *g_mainWindow = nullptr;
 std::unique_ptr<Server> g_server;
-ServerPasswordWindow  *g_serverPasswordWindow = nullptr;
-ServerConfigureWindow *g_serverConfigureWindow = nullptr;
-PodMonitorWindow      *g_podMonitorWindow = nullptr;
-ActorMonitorWindow    *g_actorMonitorWindow = nullptr;
 
 namespace
 {
@@ -1563,6 +1548,7 @@ namespace
         char arg2[32] = "--master-ip=127.0.0.1";
         char *argv[4]{arg0, arg1, arg2, nullptr};
         std::unique_ptr<argf::parser> parser;
+        std::unique_ptr<ServerArgParser> argParser; // g_server keeps a pointer to it, resetGlobals resets g_server first
         std::ostringstream logBannerDiscard;
 
         struct ResetGlobals
@@ -1575,14 +1561,15 @@ namespace
 
         ServerTestEnvironment()
         {
-            g_server = std::make_unique<Server>();
             parser = std::make_unique<argf::parser>(3, argv);
-            g_server->argParser = std::make_unique<ServerArgParser>(*parser);
-            g_server->argParser->setSharedConfig(ServerArgParser::MasterSharedConfig
+            argParser = std::make_unique<ServerArgParser>(*parser);
+            argParser->setSharedConfig(ServerArgParser::MasterSharedConfig
             {
                 .logicalFPS = 1,
                 .summonCount = 1,
             });
+
+            g_server = std::make_unique<Server>(*argParser);
 
             {
                 CoutBufferRestore redirect(std::cout, logBannerDiscard.rdbuf());

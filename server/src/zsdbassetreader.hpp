@@ -4,7 +4,7 @@
 #include <android/asset_manager.h>
 #include "zsdb.hpp"
 
-// reads a zsdb inside the APK through g_assetManager, see serverjni.cpp, Android only
+// reads a zsdb inside the APK through Server::assetManager, see serverjni.cpp, Android only
 // the server doesn't use SDL, the client's ZSDBSDLReader isn't for it
 // Gradle stores .zsdb uncompressed, seeking is cheap
 

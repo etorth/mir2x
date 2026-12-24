@@ -23,6 +23,9 @@ decl {\#include "fflerror.hpp"} {private local
 decl {\#include "serverargparser.hpp"} {private local
 }
 
+decl {\#include "servergui.hpp"} {private local
+}
+
 decl {class CommandWindow;} {public global
 }
 
@@ -45,8 +48,8 @@ class MainWindow {} {
           MenuItem m_launchMenu {
             label {Launch        }
             callback {{
-        extern ServerPasswordWindow *g_serverPasswordWindow;
-        g_serverPasswordWindow->setTitle("Please set server password:");
+        extern ServerGUI *g_gui;
+        g_gui->passwordWindow->setTitle("Please set server password:");
 
 	auto fnLaunchCallback = [](ServerPasswordWindow *passwordWindow)
         {
@@ -58,11 +61,11 @@ class MainWindow {} {
             g_server->launch();
 
             setLaunched(true);
-            g_serverPasswordWindow->hideAll();
+            passwordWindow->hideAll();
 	};
 
-        g_serverPasswordWindow->setCallback(fnLaunchCallback);
-        g_serverPasswordWindow->showAll();
+        g_gui->passwordWindow->setCallback(fnLaunchCallback);
+        g_gui->passwordWindow->showAll();
 }}
             xywh {0 0 30 20} shortcut 0x4006c
             code0 {\#include "server.hpp"}
@@ -91,11 +94,10 @@ class MainWindow {} {
           MenuItem {} {
             label Quit
             callback {{
-	extern std::unique_ptr<Server> g_server;
-	g_server->requestQuit();
+	extern ServerGUI *g_gui;
+	g_gui->requestQuit();
 }}
             xywh {20 20 30 20} shortcut 0x40071
-            code0 {\#include "server.hpp"}
           }
         }
         Submenu {} {
@@ -105,8 +107,8 @@ class MainWindow {} {
           MenuItem {} {
             label {Server        }
             callback {{
-	extern ServerConfigureWindow	*g_serverConfigureWindow;
-	g_serverConfigureWindow->showAll();
+	extern ServerGUI *g_gui;
+	g_gui->configureWindow->showAll();
 }}
             xywh {10 10 30 20} divider
             code0 {\#include "serverconfigurewindow.hpp"}
@@ -10015,8 +10017,8 @@ class MainWindow {} {
                 std::string szFileName = stFileChooser.filename();
                 std::replace(szFileName.begin(), szFileName.end(), '\\\\', '/');
 
-                extern ScriptWindow *g_scriptWindow;
-                g_scriptWindow->LoadFile(szFileName.c_str());
+                extern ServerGUI *g_gui;
+                g_gui->scriptWindow->LoadFile(szFileName.c_str());
             }
     }
 
@@ -10033,8 +10035,8 @@ class MainWindow {} {
             label {Actor               }
             callback {// show actor information window
 {
-    extern ActorMonitorWindow *g_actorMonitorWindow;
-    g_actorMonitorWindow->showAll();
+    extern ServerGUI *g_gui;
+    g_gui->actorMonitorWindow->showAll();
 }}
             xywh {0 0 36 21} divider
             code0 {\#include "actormonitorwindow.hpp"}
@@ -10043,8 +10045,8 @@ class MainWindow {} {
             label {Actor Pod}
             callback {// show actor pod window
 {
-    extern PodMonitorWindow *g_podMonitorWindow;
-    g_podMonitorWindow->showAll();
+    extern ServerGUI *g_gui;
+    g_gui->podMonitorWindow->showAll();
 }}
             xywh {10 10 36 21} divider
             code0 {\#include "podmonitorwindow.hpp"}
@@ -10057,8 +10059,8 @@ class MainWindow {} {
             label {Function Profiler  }
             callback {// show profiler window
 {
-    extern ProfilerWindow *g_profilerWindow;
-    g_profilerWindow->showAll();
+    extern ServerGUI *g_gui;
+    g_gui->profilerWindow->showAll();
 }}
             xywh {10 10 36 21}
             code0 {\#include "profilerwindow.hpp"}
@@ -10075,8 +10077,8 @@ class MainWindow {} {
     // dynamically changing menus for fluid created gui is dangerous
     auto fnCallback = [](Fl_Widget *, void *argPtr) -> void
     {
-        extern MainWindow *g_mainWindow;
-        g_mainWindow->setGUIFont(to_d((intptr_t)(argPtr)));
+        extern ServerGUI *g_gui;
+        g_gui->mainWindow->setGUIFont(to_d((intptr_t)(argPtr)));
     };
 
     const auto numItemInGroup = m_secondGroup_submenu - m_firstGroup_submenu;
@@ -10400,8 +10402,8 @@ class MainWindow {} {
     m_browser->textfont((Fl_Font)(nFont));
     m_window->redraw();
 
-    extern ScriptWindow *g_scriptWindow;
-    g_scriptWindow->setGUIFont(nFont);
+    extern ServerGUI *g_gui;
+    g_gui->scriptWindow->setGUIFont(nFont);
 
     for(int i = 1;; i++){
         if(auto cwPtr = getCommandWindow(i)){

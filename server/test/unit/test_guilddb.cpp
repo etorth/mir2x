@@ -10,22 +10,7 @@
 #include "protocoldef.hpp"
 #include "guilddb.hpp"
 
-class ScriptWindow;
-class ProfilerWindow;
-class MainWindow;
-class ServerPasswordWindow;
-class ServerConfigureWindow;
-class PodMonitorWindow;
-class ActorMonitorWindow;
-
-ScriptWindow          *g_scriptWindow = nullptr;
-ProfilerWindow        *g_profilerWindow = nullptr;
-MainWindow            *g_mainWindow = nullptr;
 std::unique_ptr<Server> g_server;
-ServerPasswordWindow  *g_serverPasswordWindow = nullptr;
-ServerConfigureWindow *g_serverConfigureWindow = nullptr;
-PodMonitorWindow      *g_podMonitorWindow = nullptr;
-ActorMonitorWindow    *g_actorMonitorWindow = nullptr;
 
 namespace
 {

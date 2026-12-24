@@ -1,5 +1,5 @@
 // Android only, LocalServerService runs the server in its own process ":server" through this entry
-// the server reads its map and scripts from the APK through g_assetManager, see ZSDBAssetReader and scriptfs
+// the server reads its map and scripts from the APK through Server::assetManager, see ZSDBAssetReader and scriptfs
 
 #include <jni.h>
 #include <string>
@@ -8,14 +8,12 @@
 #include <android/asset_manager_jni.h>
 #include "main.hpp"
 
-AAssetManager *g_assetManager = nullptr;
-
 // runs the server till it ends, returns its exit code
 // the service kills its process after, the actor threads can't be joined
 extern "C" JNIEXPORT jint JNICALL Java_org_mir2x_client_LocalServerService_nativeRun(JNIEnv *env, jclass, jobject assetManager, jobjectArray args)
 {
     // the AAssetManager stays valid as long as the Java AssetManager does, never released, the process ends with the server
-    g_assetManager = AAssetManager_fromJava(env, env->NewGlobalRef(assetManager));
+    const auto assetManagerPtr = AAssetManager_fromJava(env, env->NewGlobalRef(assetManager));
 
     std::vector<std::string> argList{"server"};
     for(jsize i = 0; i < env->GetArrayLength(args); ++i){
@@ -33,5 +31,5 @@ extern "C" JNIEXPORT jint JNICALL Java_org_mir2x_client_LocalServerService_nativ
     }
     argv.push_back(nullptr);
 
-    return serverMain(static_cast<int>(argList.size()), argv.data());
+    return serverMain(static_cast<int>(argList.size()), argv.data(), assetManagerPtr);
 }

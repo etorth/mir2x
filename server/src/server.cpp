@@ -40,6 +40,11 @@
 #include "zsdbassetreader.hpp"
 #endif
 
+#ifdef MIR2X_BUILD_SERVER_GUI
+#include "servergui.hpp"
+extern ServerGUI *g_gui;
+#endif
+
 extern std::unique_ptr<Server> g_server;
 
 namespace
@@ -50,21 +55,18 @@ namespace
 Server:: Server() = default;
 Server::~Server() = default;
 
+Server::Server(ServerArgParser &argParserRef)
+    : argParser(&argParserRef)
+{}
+
 bool Server::hasGUI()
 {
 #ifdef MIR2X_BUILD_SERVER_GUI
-    return !g_server->argParser->slave;
+    return g_gui != nullptr;
 #else
     return false;
 #endif
 }
-
-#ifndef MIR2X_BUILD_SERVER_GUI
-void Server::notifyGUI(GUINotify)
-{
-    // no window to notify, the GUI build's is in servergui.cpp
-}
-#endif
 
 void Server::addFatal(const char *format, ...)
 {
@@ -79,16 +81,11 @@ void Server::addFatal(const char *format, ...)
         multiLine.push_back(std::move(logLine));
     }
 
-    if(hasGUI()){
-        {
-            const std::lock_guard<std::mutex> lockGuard(m_logLock);
-            for(const auto &line: multiLine){
-                m_logBuf.push_back((char)(Log::LOGTYPEV_FATAL));
-                m_logBuf.insert(m_logBuf.end(), line.c_str(), line.c_str() + line.size() + 1); // add extra '\0'
-            }
-        }
-        notifyGUI(FlushBrowser{});
+#ifdef MIR2X_BUILD_SERVER_GUI
+    if(g_gui){
+        g_gui->addLog(Log::LOGTYPEV_FATAL, multiLine);
     }
+#endif
 
     for(size_t i = 0; i + 1 < multiLine.size(); ++i){
         log->addLog(LOGTYPE_FATAL, "%s", multiLine.at(i).c_str());
@@ -114,46 +111,19 @@ void Server::addLog(const Log::LogTypeLoc &typeLoc, const char *format, ...)
         multiLine.push_back(std::move(logLine));
     }
 
-    if(hasGUI()){
+#ifdef MIR2X_BUILD_SERVER_GUI
+    if(g_gui){
         if(const int logType = std::get<0>(typeLoc); logType != Log::LOGTYPEV_TRACE){
-            {
-                const std::lock_guard<std::mutex> lockGuard(m_logLock);
-                for(const auto &line: multiLine){
-                    m_logBuf.push_back((char)(logType));
-                    m_logBuf.insert(m_logBuf.end(), line.c_str(), line.c_str() + line.size() + 1); // add extra '\0'
-                }
-            }
-            notifyGUI(FlushBrowser{});
+            g_gui->addLog(logType, multiLine);
         }
     }
+#endif
 
     for(const auto &line: multiLine){
         log->addLog(typeLoc, "%s", line.c_str());
         if(!hasGUI()){
             std::cout << line << std::endl;
         }
-    }
-}
-
-void Server::addCWLogString(uint32_t cwID, int logType, const char *prompt, const char *log)
-{
-    if(!str_haschar(prompt)){
-        prompt = "";
-    }
-
-    if(cwID && (logType == 0 || logType == 1 || logType == 2)){
-        // we should lock the internal buffer record
-        // we won't assess any gui instance in this function
-        {
-            std::lock_guard<std::mutex> lockGuard(m_CWLogLock);
-            m_CWLogBuf.insert(m_CWLogBuf.end(), (char *)(&cwID), (char *)(&cwID) + sizeof(cwID));
-            m_CWLogBuf.push_back((char)(logType));
-
-            const auto logString = to_cstr(log);
-            m_CWLogBuf.insert(m_CWLogBuf.end(), prompt, prompt + std::strlen(prompt) + 1);
-            m_CWLogBuf.insert(m_CWLogBuf.end(), logString, logString + std::strlen(logString) + 1);
-        }
-        notifyGUI(FlushCWBrowser{});
     }
 }
 
@@ -437,13 +407,8 @@ void Server::loadMapBinDB()
 
 int Server::mainLoop()
 {
-#ifdef MIR2X_BUILD_SERVER_GUI
-    if(hasGUI()){
-        return runGUILoop();
-    }
-#endif
-
-    // no window: returns EXIT_FAILURE if a thread propagates an exception, serverMain() then exits with the pool running
+    // without g_gui, which runs ServerGUI::mainLoop() instead
+    // returns EXIT_FAILURE if a thread propagates an exception, serverMain() then exits with the pool running
     // returns EXIT_SUCCESS when the game world is removed after a stop request, serverMain() then stops the pool
     constexpr uint64_t stopTimeout = 120;
     std::optional<hres_timer> stopTimer;
@@ -549,9 +514,11 @@ void Server::notifyGameStopped()
     }
 
     addLog(LOGTYPE_INFO, "Game world stopped");
-    if(hasGUI()){
-        notifyGUI(GameStopped{});
+#ifdef MIR2X_BUILD_SERVER_GUI
+    if(g_gui){
+        g_gui->notify(ServerGUI::GameStopped{});
     }
+#endif
 }
 
 void Server::onStopSignal(int sig)
@@ -585,8 +552,8 @@ void Server::propagateException() noexcept
         m_currException = std::current_exception();
 
 #ifdef MIR2X_BUILD_SERVER_GUI
-        if(hasGUI()){
-            awakeGUI(AWAKEGUI_ABORT);
+        if(g_gui){
+            ServerGUI::awake(AWAKEGUI_ABORT);
             return;
         }
 #endif

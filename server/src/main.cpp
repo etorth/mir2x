@@ -15,27 +15,14 @@
 #include "main.hpp"
 
 #ifdef MIR2X_BUILD_SERVER_GUI
+#include "servergui.hpp"
 #include "mainwindow.hpp"
-#include "scriptwindow.hpp"
-#include "profilerwindow.hpp"
-#include "podmonitorwindow.hpp"
-#include "serverpasswordwindow.hpp"
-#include "serverconfigurewindow.hpp"
+extern ServerGUI *g_gui;
 #endif
 
 // owns all server modules, see Server
 // serverMain() destroys it when the server stops, a failed run keeps it and main() ends the process without destroying it
-std::unique_ptr<Server>   g_server;
-
-#ifdef MIR2X_BUILD_SERVER_GUI
-ScriptWindow             *g_scriptWindow;
-ProfilerWindow           *g_profilerWindow;
-MainWindow               *g_mainWindow;
-ServerPasswordWindow     *g_serverPasswordWindow;
-ServerConfigureWindow    *g_serverConfigureWindow;
-PodMonitorWindow         *g_podMonitorWindow;
-ActorMonitorWindow       *g_actorMonitorWindow;
-#endif
+std::unique_ptr<Server> g_server;
 
 static void printProfiling()
 {
@@ -57,31 +44,33 @@ static void logMainError(const std::string &s)
     }
 }
 
+#if MIR2X_PLATFORM_ANDROID
+int serverMain(int argc, char *argv[], AAssetManager *assetManager)
+#else
 int serverMain(int argc, char *argv[])
+#endif
 {
     std::srand((unsigned int)std::time(nullptr));
+
+    // the command line, g_gui and g_server keep a pointer to it, see the end
+    std::unique_ptr<ServerArgParser> argParser;
+
+    int rc = EXIT_FAILURE;
     try{
-        g_server = std::make_unique<Server>();
-
-        argf::parser cmdParser(argc, argv);
-        g_server->argParser = std::make_unique<ServerArgParser>(cmdParser);
-
-        if(g_server->argParser->disableProfiler){
+        argParser = std::make_unique<ServerArgParser>(argf::parser(argc, argv));
+        if(argParser->disableProfiler){
             logDisableProfiler();
         }
 
         std::atexit(printProfiling);
 
-#ifdef MIR2X_BUILD_SERVER_GUI
-        if(!g_server->argParser->slave){
-            // start FLTK multithreading support
-            // for more details: https://www.fltk.org/doc-1.4/advanced.html
-            Fl::lock();
-        }
+        g_server = std::make_unique<Server>(*argParser);
+#if MIR2X_PLATFORM_ANDROID
+        g_server->assetManager = assetManager;
 #endif
 
-        if(!g_server->argParser->slave){
-            const auto &masterConfig = g_server->argParser->masterConfig();
+        if(!argParser->slave){
+            const auto &masterConfig = argParser->masterConfig();
             g_server->configHolder = std::make_unique<ServerConfigHolder>(ServerConfig
             {
                 .mapPath    = masterConfig.mapPath,
@@ -90,38 +79,36 @@ int serverMain(int argc, char *argv[])
 
                 .maxPlayerCount = masterConfig.maxPlayerCount,
                 .clientPort     = masterConfig.clientPort.first,
-                .slavePort      = g_server->argParser->peerPort.first,
+                .slavePort      = argParser->peerPort.first,
 
                 .experienceRate = masterConfig.experienceRate,
                 .dropRate       = masterConfig.dropRate,
                 .goldRate       = masterConfig.goldRate,
             });
+
+#ifdef MIR2X_BUILD_SERVER_GUI
+            // created once, never deleted, see ServerGUI
+            // before the log, every log line goes to its log browser, its windows read g_server->argParser and configHolder
+            g_gui = new ServerGUI(*argParser);
+#endif
         }
 
-        g_server->log = std::make_unique<Log>("mir2x-server-v0.1", g_server->argParser->logDir.empty() ? LOG_PATH : g_server->argParser->logDir.c_str());
+        g_server->log = std::make_unique<Log>("mir2x-server-v0.1", argParser->logDir.empty() ? LOG_PATH : argParser->logDir.c_str());
 
-        if(g_server->argParser->slave){
+        if(argParser->slave){
             g_server->peerConfig = std::make_unique<PeerConfig>();
         }
 
         g_server->prepareLaunch();
 
-        if(!g_server->argParser->slave){
+        if(!argParser->slave){
 #ifdef MIR2X_BUILD_SERVER_GUI
-            g_scriptWindow          = new ScriptWindow();
-            g_profilerWindow        = new ProfilerWindow();
-            g_mainWindow            = new MainWindow();
-            g_serverPasswordWindow  = new ServerPasswordWindow();
-            g_serverConfigureWindow = new ServerConfigureWindow();
-            g_podMonitorWindow      = new PodMonitorWindow();
-            g_actorMonitorWindow    = new ActorMonitorWindow();
-
-            if(g_server->argParser->masterConfig().textFont >= 0){
-                g_mainWindow->setGUIFont(g_server->argParser->masterConfig().textFont);
+            if(argParser->masterConfig().textFont >= 0){
+                g_gui->mainWindow->setGUIFont(argParser->masterConfig().textFont);
             }
 
-            g_mainWindow->showAll();
-            if(g_server->argParser->masterConfig().autoLaunch){
+            g_gui->mainWindow->showAll();
+            if(argParser->masterConfig().autoLaunch){
                 g_server->launch();
             }
 #else
@@ -131,20 +118,30 @@ int serverMain(int argc, char *argv[])
 
         // EXIT_SUCCESS: a stop removed the game world, or the pool never launched, stop the pool and exit
         // EXIT_FAILURE: an actor thread failed, exit with the pool running, its state may be broken, keep g_server
-        const int rc = g_server->mainLoop();
+#ifdef MIR2X_BUILD_SERVER_GUI
+        rc = g_gui ? g_gui->mainLoop() : g_server->mainLoop();
+#else
+        rc = g_server->mainLoop();
+#endif
         if(rc == EXIT_SUCCESS){
             g_server->stop();
             g_server.reset();
         }
-        return rc;
     }
     catch(const std::exception &e){
         logMainError(std::string("Exception in main thread: ") + e.what());
+        rc = EXIT_FAILURE;
     }
     catch(...){
         logMainError("Unknown exception caught in main thread");
+        rc = EXIT_FAILURE;
     }
-    return EXIT_FAILURE;
+
+    if(g_server){
+        // a failed run keeps g_server, its actor threads may still be running and read the command line, never free it
+        argParser.release();
+    }
+    return rc;
 }
 
 #if !MIR2X_PLATFORM_ANDROID
@@ -158,9 +155,7 @@ int main(int argc, char *argv[])
         // serverMain() failed and kept g_server, actor threads may still be running and use it
         // returning from main() would destroy it under them, end the process without destroying any static object
         // std::_Exit() runs no atexit function and flushes no stream, do what serverMain() registered at exit here
-        if(g_server->argParser){
-            printProfiling();
-        }
+        printProfiling();
 
         std::fflush(nullptr);
         std::_Exit(rc);

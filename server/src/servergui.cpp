@@ -1,5 +1,4 @@
-// the server's GUI side, built with MIR2X_BUILD_SERVER_GUI only
-// the windows show what these flush, a slave or a server built without the GUI has none of them
+// the server's GUI, built with MIR2X_BUILD_SERVER_GUI only, see servergui.hpp
 
 #include <mutex>
 #include <string>
@@ -12,17 +11,27 @@
 #include <FL/fl_ask.H>
 
 #include "stdf.hpp"
+#include "strf.hpp"
 #include "uidsf.hpp"
 #include "totype.hpp"
 #include "dbcomid.hpp"
 #include "fflerror.hpp"
 #include "server.hpp"
+#include "servergui.hpp"
 #include "mainwindow.hpp"
+#include "scriptwindow.hpp"
 #include "commandwindow.hpp"
+#include "profilerwindow.hpp"
+#include "podmonitorwindow.hpp"
 #include "commandluamodule.hpp"
+#include "actormonitorwindow.hpp"
+#include "serverpasswordwindow.hpp"
+#include "serverconfigurewindow.hpp"
 
 extern std::unique_ptr<Server> g_server;
-extern MainWindow *g_mainWindow;
+
+// serverMain() creates it once, never deleted, see ServerGUI
+ServerGUI *g_gui = nullptr;
 
 namespace
 {
@@ -31,7 +40,7 @@ namespace
         // handles the first signal only, onStopSignal() lets the second one kill the process
         if(Server::stopSignaled()){
             g_server->addLog(LOGTYPE_INFO, "Received stop signal, quit server");
-            g_server->requestQuit();
+            g_gui->requestQuit();
         }
         else{
             Fl::repeat_timeout(0.2, checkStopSignal);
@@ -39,7 +48,57 @@ namespace
     }
 }
 
-int Server::runGUILoop()
+ServerGUI::ServerGUI(const ServerArgParser &argParserRef)
+    : argParser(&argParserRef)
+
+    , scriptWindow      (new ScriptWindow         ())
+    , profilerWindow    (new ProfilerWindow       ())
+    , mainWindow        (new MainWindow           ())
+    , passwordWindow    (new ServerPasswordWindow ())
+    , configureWindow   (new ServerConfigureWindow())
+    , podMonitorWindow  (new PodMonitorWindow     ())
+    , actorMonitorWindow(new ActorMonitorWindow   ())
+{
+    // start FLTK multithreading support
+    // for more details: https://www.fltk.org/doc-1.4/advanced.html
+    Fl::lock();
+}
+
+void ServerGUI::addLog(int logType, const std::vector<std::string> &lines)
+{
+    {
+        const std::lock_guard<std::mutex> lockGuard(m_logLock);
+        for(const auto &line: lines){
+            m_logBuf.push_back((char)(logType));
+            m_logBuf.insert(m_logBuf.end(), line.c_str(), line.c_str() + line.size() + 1); // add extra '\0'
+        }
+    }
+    notify(FlushBrowser{});
+}
+
+void ServerGUI::addCWLogString(uint32_t cwID, int logType, const char *prompt, const char *log)
+{
+    if(!str_haschar(prompt)){
+        prompt = "";
+    }
+
+    if(cwID && (logType == 0 || logType == 1 || logType == 2)){
+        // we should lock the internal buffer record
+        // we won't assess any gui instance in this function
+        {
+            std::lock_guard<std::mutex> lockGuard(m_CWLogLock);
+            m_CWLogBuf.insert(m_CWLogBuf.end(), (char *)(&cwID), (char *)(&cwID) + sizeof(cwID));
+            m_CWLogBuf.push_back((char)(logType));
+
+            const auto logString = to_cstr(log);
+            m_CWLogBuf.insert(m_CWLogBuf.end(), prompt, prompt + std::strlen(prompt) + 1);
+            m_CWLogBuf.insert(m_CWLogBuf.end(), logString, logString + std::strlen(logString) + 1);
+        }
+        notify(FlushCWBrowser{});
+    }
+}
+
+int ServerGUI::mainLoop()
 {
     // a stop signal from the terminal quits like the Quit menu, see onStopSignal()
     Fl::add_timeout(0.2, checkStopSignal);
@@ -54,7 +113,7 @@ int Server::runGUILoop()
                     // to update the widgets and handle events
                     //
                     // if main loop or child thread need to flush
-                    // call awakeGUI(AWAKEGUI_FLTK) to force Fl::wait() to terminate
+                    // call awake(AWAKEGUI_FLTK) to force Fl::wait() to terminate
                     break;
                 }
             case AWAKEGUI_ABORT:
@@ -63,7 +122,7 @@ int Server::runGUILoop()
                     // then log it in main thread, show it and return to main(), which ends the server
                     //
                     // won't handle exception in threads
-                    // all threads need to call awakeGUI(AWAKEGUI_ABORT) to propagate exception(s) caught, see propagateException()
+                    // all threads need to call awake(AWAKEGUI_ABORT) to propagate exception(s) caught, see Server::propagateException()
                     try{
                         g_server->checkException();
                     }
@@ -84,8 +143,8 @@ int Server::runGUILoop()
             case AWAKEGUI_NOTIFY:
                 {
                     // pase the gui requests in the queue
-                    // notifyGUI() sends awakeGUI(AWAKEGUI_NOTIFY)
-                    g_server->parseNotifyGUIQ();
+                    // notify() sends awake(AWAKEGUI_NOTIFY)
+                    parseNotifyQ();
                     break;
                 }
             case AWAKEGUI_EXIT:
@@ -101,43 +160,43 @@ int Server::runGUILoop()
     return EXIT_SUCCESS;
 }
 
-void Server::requestQuit()
+void ServerGUI::requestQuit()
 {
-    if(!m_quitOnGameStopped && requestStop()){
+    if(!m_quitOnGameStopped && g_server->requestStop()){
         m_quitOnGameStopped = true;
-        addLog(LOGTYPE_INFO, "Stopping server before quit, quit again to quit at once");
+        g_server->addLog(LOGTYPE_INFO, "Stopping server before quit, quit again to quit at once");
         return;
     }
-    awakeGUI(AWAKEGUI_EXIT);
+    awake(AWAKEGUI_EXIT);
 }
 
-void Server::awakeGUI(int message)
+void ServerGUI::awake(int message)
 {
     Fl::awake((void *)(uintptr_t)(message));
 }
 
-void Server::notifyGUI(GUINotify notify)
+void ServerGUI::notify(Notify notify)
 {
-    // the queue keeps the order sent, awakeGUI(AWAKEGUI_NOTIFY) wakes the GUI loop to run parseNotifyGUIQ()
+    // the queue keeps the order sent, awake(AWAKEGUI_NOTIFY) wakes the GUI loop to run parseNotifyQ()
     {
-        std::lock_guard<std::mutex> lockGuard(m_notifyGUILock);
-        m_notifyGUIQ.push(std::move(notify));
+        std::lock_guard<std::mutex> lockGuard(m_notifyLock);
+        m_notifyQ.push(std::move(notify));
     }
-    awakeGUI(AWAKEGUI_NOTIFY);
+    awake(AWAKEGUI_NOTIFY);
 }
 
-void Server::parseNotifyGUIQ()
+void ServerGUI::parseNotifyQ()
 {
     while(true){
-        GUINotify notify;
+        Notify notify;
         {
-            std::lock_guard<std::mutex> lockGuard(m_notifyGUILock);
-            if(m_notifyGUIQ.empty()){
+            std::lock_guard<std::mutex> lockGuard(m_notifyLock);
+            if(m_notifyQ.empty()){
                 break;
             }
 
-            notify = std::move(m_notifyGUIQ.front());
-            m_notifyGUIQ.pop();
+            notify = std::move(m_notifyQ.front());
+            m_notifyQ.pop();
         }
 
         std::visit(stdf::VarDispatcher
@@ -152,10 +211,10 @@ void Server::parseNotifyGUIQ()
                 flushCWBrowser();
             },
 
-            [](const ExitCW &exitCW)
+            [this](const ExitCW &exitCW)
             {
                 if(exitCW.cwid){
-                    g_mainWindow->DeleteCommandWindow(to_d(exitCW.cwid));
+                    mainWindow->DeleteCommandWindow(to_d(exitCW.cwid));
                 }
             },
 
@@ -164,34 +223,34 @@ void Server::parseNotifyGUIQ()
                 // workers only use the non-blocking Fl::awake()
                 // the GUI thread can join them
 
-                stop();
+                g_server->stop();
                 if(m_quitOnGameStopped){
-                    awakeGUI(AWAKEGUI_EXIT);
+                    awake(AWAKEGUI_EXIT);
                     return;
                 }
 
-                prepareLaunch();
+                g_server->prepareLaunch();
                 MainWindow::setLaunched(false);
-                addLog(LOGTYPE_INFO, "Server stopped, it can launch again");
+                g_server->addLog(LOGTYPE_INFO, "Server stopped, it can launch again");
             },
         }, notify);
     }
 }
 
-void Server::flushBrowser()
+void ServerGUI::flushBrowser()
 {
     std::lock_guard<std::mutex> stLockGuard(m_logLock);
     {
         auto nCurrLoc = (size_t)(0);
         while(nCurrLoc < m_logBuf.size()){
-            g_mainWindow->addLog(to_d(m_logBuf[nCurrLoc]), &(m_logBuf[nCurrLoc + 1]));
+            mainWindow->addLog(to_d(m_logBuf[nCurrLoc]), &(m_logBuf[nCurrLoc + 1]));
             nCurrLoc += (1 + 1 + std::strlen(&(m_logBuf[nCurrLoc + 1])));
         }
         m_logBuf.clear();
     }
 }
 
-void Server::flushCWBrowser()
+void ServerGUI::flushCWBrowser()
 {
     std::lock_guard<std::mutex> stLockGuard(m_CWLogLock);
     {
@@ -214,14 +273,14 @@ void Server::flushCWBrowser()
             auto pInfo0 = &(m_CWLogBuf[nCurrLoc + sizeof(nCWID) + 1]);
             auto pInfo1 = &(m_CWLogBuf[nCurrLoc + sizeof(nCWID) + 1 + nInfoLen0 + 1]);
 
-            g_mainWindow->addCWLogString(nCWID, to_d(m_CWLogBuf[nCurrLoc + sizeof(nCWID)]), pInfo0, pInfo1);
+            mainWindow->addCWLogString(nCWID, to_d(m_CWLogBuf[nCurrLoc + sizeof(nCWID)]), pInfo0, pInfo1);
             nCurrLoc += (sizeof(nCWID) + 1 + nInfoLen0 + 1 + nInfoLen1 + 1);
         }
         m_CWLogBuf.clear();
     }
 }
 
-void Server::regLuaExport(CommandLuaModule *modulePtr, uint32_t nCWID)
+void ServerGUI::regLuaExport(CommandLuaModule *modulePtr, uint32_t nCWID)
 {
     if(!(modulePtr && nCWID)){
         throw fflpanic("invalid argument: module = {:p}, window ID = {}", to_cvptr(modulePtr), nCWID);
@@ -237,8 +296,8 @@ void Server::regLuaExport(CommandLuaModule *modulePtr, uint32_t nCWID)
         // 2. flush command windows
         //    we need to flush message before exit the command window
         //    otherwise next created command window may get them if it uses the same CWID
-        notifyGUI(FlushCWBrowser{});
-        notifyGUI(ExitCW
+        notify(FlushCWBrowser{});
+        notify(ExitCW
         {
             .cwid = nCWID,
         });
@@ -273,7 +332,7 @@ void Server::regLuaExport(CommandLuaModule *modulePtr, uint32_t nCWID)
             return -1;
         }
 
-        auto nRet = getMonsterCount(to_u32(nMonsterID), uidsf::getBaseMapUID(nMapID));
+        auto nRet = g_server->getMonsterCount(to_u32(nMonsterID), uidsf::getBaseMapUID(nMapID));
         if(!nRet.has_value()){
             addCWLogString(nCWID, 2, ">>> ", "countMonster(MonsterID: int, mapID: int) failed");
             return -1;
@@ -307,7 +366,7 @@ void Server::regLuaExport(CommandLuaModule *modulePtr, uint32_t nCWID)
         switch(stArgList.size()){
             case 0:
                 {
-                    return addMonster(to_u32(nMonsterID), to_u32(nMapID), -1, -1, false);
+                    return g_server->addMonster(to_u32(nMonsterID), to_u32(nMapID), -1, -1, false);
                 }
             case 1:
                 {
@@ -319,7 +378,7 @@ void Server::regLuaExport(CommandLuaModule *modulePtr, uint32_t nCWID)
                     if(true
                             && stArgList[0].is<int>()
                             && stArgList[1].is<int>()){
-                        return addMonster(to_u32(nMonsterID), to_u32(nMapID), stArgList[0].as<int>(), stArgList[1].as<int>(), false);
+                        return g_server->addMonster(to_u32(nMonsterID), to_u32(nMapID), stArgList[0].as<int>(), stArgList[1].as<int>(), false);
                     }
                     else{
                         fnPrintUsage();
@@ -332,7 +391,7 @@ void Server::regLuaExport(CommandLuaModule *modulePtr, uint32_t nCWID)
                             && stArgList[0].is<int >()
                             && stArgList[1].is<int >()
                             && stArgList[2].is<bool>()){
-                        return addMonster(to_u32(nMonsterID), to_u32(nMapID), stArgList[0].as<int>(), stArgList[1].as<int>(), stArgList[2].as<bool>());
+                        return g_server->addMonster(to_u32(nMonsterID), to_u32(nMapID), stArgList[0].as<int>(), stArgList[1].as<int>(), stArgList[2].as<bool>());
                     }
                     else{
                         fnPrintUsage();
@@ -349,12 +408,12 @@ void Server::regLuaExport(CommandLuaModule *modulePtr, uint32_t nCWID)
 
     // register command mapList
     // return a table (userData) to lua for ipairs() check
-    modulePtr->bindFunction("getMapIDList", [this](sol::this_state stThisLua)
+    modulePtr->bindFunction("getMapIDList", [](sol::this_state stThisLua)
     {
-        return sol::make_object(sol::state_view(stThisLua), getMapList());
+        return sol::make_object(sol::state_view(stThisLua), g_server->getMapList());
     });
 
-    modulePtr->bindFunction("loadMap", [this](sol::object mapName)
+    modulePtr->bindFunction("loadMap", [](sol::object mapName)
     {
         const auto mapID = [&mapName]() -> uint32_t
         {
@@ -364,7 +423,7 @@ void Server::regLuaExport(CommandLuaModule *modulePtr, uint32_t nCWID)
         }();
 
         fflassert(mapID);
-        return loadBaseMap(mapID);
+        return g_server->loadBaseMap(mapID);
     });
 
     modulePtr->bindFunction("getCWID", [nCWID]() -> int
@@ -374,7 +433,7 @@ void Server::regLuaExport(CommandLuaModule *modulePtr, uint32_t nCWID)
 
     modulePtr->bindFunction("history", [nCWID, this]()
     {
-        for(const auto &s: g_mainWindow->getCWHistory(nCWID)){
+        for(const auto &s: mainWindow->getCWHistory(nCWID)){
             if(!s.empty()){
                 addCWLogString(nCWID, 0, "> ", s.c_str());
             }

@@ -10,7 +10,6 @@
 #include "actormonitortable.hpp"
 #include "server.hpp"
 
-extern PodMonitorWindow *g_podMonitorWindow;
 extern std::unique_ptr<Server> g_server;
 
 std::string PodMonitorTable::getGridData(int nRow, int nCol) const

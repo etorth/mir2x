@@ -1,17 +1,18 @@
 #include <cstdint>
 #include "strf.hpp"
 #include "totype.hpp"
+#include "server.hpp"
 #include "fflerror.hpp"
 #include "zsdbassetreader.hpp"
 
-extern AAssetManager *g_assetManager;
+extern std::unique_ptr<Server> g_server;
 
 ZSDBAssetReader::ZSDBAssetReader(const char *path)
     : m_asset([path]
       {
-          fflassert(g_assetManager);
+          fflassert(g_server->assetManager);
           fflassert(str_haschar(path));
-          return AAssetManager_open(g_assetManager, path, AASSET_MODE_RANDOM);
+          return AAssetManager_open(g_server->assetManager, path, AASSET_MODE_RANDOM);
       }())
 {
     if(!m_asset){

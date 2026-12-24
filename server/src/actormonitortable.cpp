@@ -9,8 +9,9 @@
 #include "podmonitorwindow.hpp"
 #include "actormonitortable.hpp"
 #include "server.hpp"
+#include "servergui.hpp"
 
-extern PodMonitorWindow *g_podMonitorWindow;
+extern ServerGUI *g_gui;
 extern std::unique_ptr<Server> g_server;
 
 std::string ActorMonitorTable::getGridData(int nRow, int nCol) const
@@ -174,7 +175,7 @@ int ActorMonitorTable::selectUIDRow(uint64_t uid)
 
 void ActorMonitorTable::onDoubleClickCell(int row, int)
 {
-    g_podMonitorWindow->setPodUID(m_actorMonitorList.at(row).uid);
-    g_podMonitorWindow->updateTable();
-    g_podMonitorWindow->showAll();
+    g_gui->podMonitorWindow->setPodUID(m_actorMonitorList.at(row).uid);
+    g_gui->podMonitorWindow->updateTable();
+    g_gui->podMonitorWindow->showAll();
 }

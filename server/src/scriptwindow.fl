@@ -11,6 +11,9 @@ decl {\#include <FL/fl_ask.H>} {private local
 decl {\#include <FL/Fl_Text_Buffer.H>} {private local
 }
 
+decl {\#include "servergui.hpp"} {private local
+}
+
 class ScriptWindow {} {
   decl {std::string m_fileName;} {private local
   }
@@ -59,9 +62,9 @@ class ScriptWindow {} {
           MenuItem {} {
             label {Run   }
             callback {{ // source the current buffer
-    extern MainWindow *g_mainWindow;
+    extern ServerGUI *g_gui;
     const int cwid = 1;
-    auto runWin = g_mainWindow->getCommandWindow(cwid);
+    auto runWin = g_gui->mainWindow->getCommandWindow(cwid);
     if(runWin){
         runWin->runScriptFile(m_fileName.c_str());
     }

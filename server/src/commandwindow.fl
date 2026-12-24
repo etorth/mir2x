@@ -17,6 +17,9 @@ decl {\#include "commandinput.hpp"} {public global
 decl {\#include "commandluamodule.hpp"} {public global
 }
 
+decl {\#include "servergui.hpp"} {private local
+}
+
 class CommandWindow {} {
   decl {int m_CWID;} {private local
   }
@@ -32,8 +35,8 @@ class CommandWindow {} {
 {
     hideAll();
 
-    extern MainWindow *g_mainWindow;
-    g_mainWindow->HideCommandWindow(getCWID());
+    extern ServerGUI *g_gui;
+    g_gui->mainWindow->HideCommandWindow(getCWID());
 }}
       xywh {71 119 580 400} type Double resizable
       code0 {\#include "mainwindow.hpp"} visible

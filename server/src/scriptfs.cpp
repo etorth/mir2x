@@ -9,19 +9,20 @@
 #include "strf.hpp"
 #include "totype.hpp"
 #include "fflerror.hpp"
+#include "server.hpp"
 #else
 #include "filesys.hpp"
 #endif
 
 #if MIR2X_PLATFORM_ANDROID
-extern AAssetManager *g_assetManager;
+extern std::unique_ptr<Server> g_server;
 #endif
 
 bool scriptfs::hasFile(const char *path)
 {
 #if MIR2X_PLATFORM_ANDROID
-    fflassert(g_assetManager);
-    if(auto asset = AAssetManager_open(g_assetManager, path, AASSET_MODE_UNKNOWN)){
+    fflassert(g_server->assetManager);
+    if(auto asset = AAssetManager_open(g_server->assetManager, path, AASSET_MODE_UNKNOWN)){
         AAsset_close(asset);
         return true;
     }
@@ -34,8 +35,8 @@ bool scriptfs::hasFile(const char *path)
 std::string scriptfs::readFile(const char *path)
 {
 #if MIR2X_PLATFORM_ANDROID
-    fflassert(g_assetManager);
-    const std::unique_ptr<AAsset, decltype(&AAsset_close)> asset(AAssetManager_open(g_assetManager, path, AASSET_MODE_BUFFER), &AAsset_close);
+    fflassert(g_server->assetManager);
+    const std::unique_ptr<AAsset, decltype(&AAsset_close)> asset(AAssetManager_open(g_server->assetManager, path, AASSET_MODE_BUFFER), &AAsset_close);
 
     if(!asset){
         throw fflpanic("failed to open asset: {}", path);
@@ -58,10 +59,10 @@ std::string scriptfs::readFile(const char *path)
 std::vector<std::string> scriptfs::getFileList(const char *dir, const char *reg)
 {
 #if MIR2X_PLATFORM_ANDROID
-    fflassert(g_assetManager);
+    fflassert(g_server->assetManager);
     fflassert(str_haschar(dir));
 
-    const std::unique_ptr<AAssetDir, decltype(&AAssetDir_close)> assetDir(AAssetManager_openDir(g_assetManager, dir), &AAssetDir_close);
+    const std::unique_ptr<AAssetDir, decltype(&AAssetDir_close)> assetDir(AAssetManager_openDir(g_server->assetManager, dir), &AAssetDir_close);
     if(!assetDir){
         return {};
     }
