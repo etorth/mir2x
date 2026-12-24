@@ -33,7 +33,7 @@
 #include "servicecore.hpp"
 #include "serverargparser.hpp"
 #include "serverconfig.hpp"
-#include "serverobserver.hpp"
+#include "serverapi.hpp"
 #include "platform.hpp"
 
 #if MIR2X_PLATFORM_ANDROID

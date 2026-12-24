@@ -1,12 +1,12 @@
-// the public API of the server core, for the programs running a server: the headless server, servergui, the client
+// the public API of the server core: a program links the core and includes only this header to run a server, e.g. the headless server, servergui, the client
 // one server per process, its main thread is the caller's thread, the core runs no thread of its own for it
-// the caller drives the server through its handle, it never touches the game world directly
+// the caller drives the server through ServerHandle, it never touches the game world directly, a ServerObserver gets its log and events
 
 #pragma once
 #include <string>
+#include <vector>
 #include "platform.hpp"
 
-class ServerObserver;
 class ServerConfigHolder;
 
 #if MIR2X_PLATFORM_ANDROID
@@ -31,6 +31,30 @@ enum ServerStatusType: int
     SVRSTAT_RUNNING    = 3, // launched, the client port is open
     SVRSTAT_STOPPING   = 4, // a stop request reached the game world, it is being removed
     SVRSTAT_ABORTED    = 5, // an actor thread failed, see SVRERR_ABORTED, final
+};
+
+// who manages the game from outside the core, e.g. the server GUI, the core never knows which one
+// ServerHandle::start() passes it to the Server ctor, nullptr for none: Server then prints its log lines to the terminal
+//
+// Server calls it from any thread: actor threads, the net thread, the main thread
+// an observer only queues the event and wakes the server main thread, the thread which called ServerHandle::start()
+// it never calls back into Server or ServerHandle there, e.g. ServerHandle::wait() on an actor thread would join that thread itself
+class ServerObserver
+{
+    public:
+        // every line Server::addLog() and Server::addFatal() write to the log file, trace lines included
+        // logType is a Log::LOGTYPEV_XXX, the observer picks the lines it shows
+        virtual void onLog(int logType, const std::vector<std::string> &lines) = 0;
+
+        // a stop request removed the game world, the server main thread calls ServerHandle::wait(), it returns at once and frees the server
+        virtual void onGameStopped() = 0;
+
+        // an actor thread failed, the server main thread calls ServerHandle::wait(), it logs the exception and returns SVRERR_ABORTED
+        virtual void onException() = 0;
+
+    protected:
+        // Server doesn't own it, it's never deleted through this type
+        ~ServerObserver() = default;
 };
 
 class ServerHandle

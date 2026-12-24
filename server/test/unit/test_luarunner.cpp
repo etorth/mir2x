@@ -22,7 +22,7 @@
 #include "sysconst.hpp"
 #include "uidf.hpp"
 
-extern std::unique_ptr<Server> g_server; // servermain.cpp
+extern std::unique_ptr<Server> g_server; // serverapi.cpp
 
 namespace
 {

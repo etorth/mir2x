@@ -1,6 +1,6 @@
 // the server embedded in the desktop client, "使用本地服务器" or --local-server runs it, see ProcessConnectionError
 // a full server on its own thread in this process: the host plays through 127.0.0.1, players in the LAN can join
-// the client controls it only through ServerHandle, see servermain.hpp, it never touches the game world
+// the client controls it only through ServerHandle, see serverapi.hpp, it never touches the game world
 // Android runs it in LocalServerService's process for now, iOS has none
 
 #pragma once
@@ -11,7 +11,7 @@
 #include <string>
 #include <thread>
 #include <vector>
-#include "serverobserver.hpp"
+#include "serverapi.hpp"
 
 class LocalServer final: public ServerObserver
 {

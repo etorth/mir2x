@@ -13,7 +13,7 @@
 #include "logprof.hpp"
 #include "servergui.hpp"
 #include "mainwindow.hpp"
-#include "servermain.hpp"
+#include "serverapi.hpp"
 #include "serverconfig.hpp"
 #include "serverargparser.hpp"
 

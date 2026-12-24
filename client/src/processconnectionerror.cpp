@@ -14,7 +14,7 @@
 #include <jni.h>
 #include <SDL3/SDL_system.h>
 #elif !MIR2X_PLATFORM_IOS
-#include "servermain.hpp"
+#include "serverapi.hpp"
 #include "localserver.hpp"
 #endif
 

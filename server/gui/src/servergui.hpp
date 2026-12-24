@@ -2,7 +2,7 @@
 // it manages and shows the game, it is not part of it, the game core is Server
 // servergui's main() creates g_gui for a master before it starts the server, see main.cpp, a slave or the headless server has none
 // the core never uses g_gui, it only knows g_gui as its ServerObserver
-// the GUI thread is the server main thread, it drives the server through ServerHandle, see servermain.hpp
+// the GUI thread is the server main thread, it drives the server through ServerHandle, see serverapi.hpp
 
 #pragma once
 #include <mutex>
@@ -12,7 +12,7 @@
 #include <vector>
 #include <variant>
 #include <cstdint>
-#include "serverobserver.hpp"
+#include "serverapi.hpp"
 
 enum AwakeGUIType: int
 {

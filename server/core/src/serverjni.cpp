@@ -8,7 +8,7 @@
 #include <vector>
 #include <android/asset_manager.h>
 #include <android/asset_manager_jni.h>
-#include "servermain.hpp"
+#include "serverapi.hpp"
 
 // runs the server till it ends, returns its exit code
 // the service kills its process after, the actor threads can't be joined

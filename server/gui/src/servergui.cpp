@@ -18,7 +18,7 @@
 #include "fflerror.hpp"
 #include "server.hpp"
 #include "servergui.hpp"
-#include "servermain.hpp"
+#include "serverapi.hpp"
 #include "mainwindow.hpp"
 #include "scriptwindow.hpp"
 #include "commandwindow.hpp"

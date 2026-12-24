@@ -1,4 +1,4 @@
-# the core, server_objs, is compiled once, the programs and the desktop client link it, each runs the server on its own thread, see ServerHandle in servermain.hpp
+# the core, server_objs, is compiled once, the programs and the desktop client link it, each runs the server on its own thread, see ServerHandle in serverapi.hpp
 # server: the headless server, server/headless/src
 # servergui: the server with its FLTK GUI, server/gui/src, the core never includes FLTK
 

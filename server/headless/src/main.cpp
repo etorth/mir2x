@@ -7,7 +7,7 @@
 #include <cstdlib>
 #include <string>
 #include "logprof.hpp"
-#include "servermain.hpp"
+#include "serverapi.hpp"
 
 namespace
 {

@@ -6,7 +6,7 @@
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_filesystem.h>
 #include "log.hpp"
-#include "servermain.hpp"
+#include "serverapi.hpp"
 #include "clientargparser.hpp"
 
 extern Log *g_mir2xLog;

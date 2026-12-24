@@ -15,8 +15,7 @@
 #include "raiitimer.hpp"
 #include "peerconfig.hpp"
 #include "serverconfig.hpp"
-#include "servermain.hpp"
-#include "serverobserver.hpp"
+#include "serverapi.hpp"
 #include "serverargparser.hpp"
 
 // owns all server modules, see Server
