@@ -10,17 +10,14 @@
 #include "clientargparser.hpp"
 #include "processconnectionerror.hpp"
 
-#if !MIR2X_PLATFORM_IOS
 #include "serverapi.hpp"
 #include "localserver.hpp"
-#endif
 
 extern Log *g_mir2xLog;
 extern Client *g_client;
 extern SDLDevice *g_sdlDevice;
 extern ClientArgParser *g_clientArgParser;
 
-#if !MIR2X_PLATFORM_IOS
 extern LocalServer *g_localServer;
 
 // the local server takes a few seconds to load, connections fail till it listens
@@ -34,14 +31,12 @@ static int localServerPort()
 {
     return g_clientArgParser->serverPort.first;
 }
-#endif
 
 ProcessConnectionError::ProcessConnectionError()
     : m_board(DIR_NONE,
             []{ return std::get<0>(g_sdlDevice->getWindowLogicalSize()) / 2; },
             []{ return std::get<1>(g_sdlDevice->getWindowLogicalSize()) / 2; }, false)
 {
-#if !MIR2X_PLATFORM_IOS
     if(s_localServerDeadline > 0){
         if(SDL_GetTicks() < s_localServerDeadline){
             setState(StateLocalServer{.retryTime = SDL_GetTicks() + 500});
@@ -53,9 +48,6 @@ ProcessConnectionError::ProcessConnectionError()
         s_localServerDeadline = 0;
     }
     setState(StateChoose{.localServerFailed = std::exchange(s_localServerFailed, false)});
-#else
-    setState(StateInput{});
-#endif
 }
 
 void ProcessConnectionError::setState(State state)
@@ -160,7 +152,6 @@ void ProcessConnectionError::setState(State state)
             });
         },
 
-#if !MIR2X_PLATFORM_IOS
         [&fnExit, this](const StateChoose &chooseState)
         {
             std::string promptXMLStr;
@@ -220,7 +211,6 @@ void ProcessConnectionError::setState(State state)
 
             {}, false, nullptr, fnExit);
         },
-#endif
     },
 
     m_state);
@@ -234,7 +224,6 @@ void ProcessConnectionError::draw() const
 
 void ProcessConnectionError::update(double elapsed)
 {
-#if !MIR2X_PLATFORM_IOS
     if(auto localServer = std::get_if<StateLocalServer>(&m_state);
             localServer &&
             localServer->retryTime &&
@@ -269,11 +258,9 @@ void ProcessConnectionError::update(double elapsed)
             g_client->requestProcess(PROCESSID_LOGIN);
         });
     }
-#endif
     m_board.update(elapsed);
 }
 
-#if !MIR2X_PLATFORM_IOS
 bool ProcessConnectionError::requestLocalServer()
 {
     // a run still on, e.g. stopping, is waited for, update() starts it again when it ends
@@ -297,7 +284,6 @@ void ProcessConnectionError::startLocalServer()
         setState(StateChoose{.localServerFailed = std::exchange(s_localServerFailed, false)});
     }
 }
-#endif
 
 void ProcessConnectionError::processEvent(const SDL_Event &event)
 {

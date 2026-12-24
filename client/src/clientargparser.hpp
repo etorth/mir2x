@@ -31,7 +31,7 @@ struct ClientArgParser
     const bool debugSlider;             // "--debug-slider"
     const bool debugSDLEvent;           // "--debug-sdl-event"
     const bool debugClickEvent;         // "--debug-click-event"
-    const bool localServer;             // "--local-server", starts the server in the client and connects it, no iOS
+    const bool localServer;             // "--local-server", starts the server in the client and connects it
     const int  screenMode;              // "--screen-mode"
     const int  simulateNetworkDelay;    // "--simulate-network-delay"
     const int  simulateNetworkJitter;   // "--simulate-network-jitter"

@@ -1,6 +1,4 @@
-#include "localserver.hpp"
-
-#if !MIR2X_PLATFORM_IOS
+#include "platform.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <SDL3/SDL_stdinc.h>
@@ -14,6 +12,7 @@
 
 #include "log.hpp"
 #include "serverapi.hpp"
+#include "localserver.hpp"
 #include "clientargparser.hpp"
 
 extern Log *g_mir2xLog;
@@ -97,8 +96,8 @@ bool LocalServer::start(int port)
     }
 #endif
 
-    // the database is the only file the server writes, the install dir may be read-only
-    // Android: the app's files directory
+    // the database is the only file the server writes besides its log, the install dir may be read-only
+    // Android: the app's files directory, iOS: the app's Application Support directory
     std::string dbPath = "mir2x.db3";
     if(char *prefPath = SDL_GetPrefPath("mir2x", "mir2x")){
         dbPath = std::string(prefPath) + dbPath;
@@ -110,6 +109,7 @@ bool LocalServer::start(int port)
 
     // the client's resources pack the server's map too, the scripts are installed in server/script
     // Android: both are asset paths inside the APK, a res directory in the app's files directory isn't used
+    // iOS: both are in the app bundle, SDL makes it the working directory
     m_args =
     {
         "server",
@@ -126,6 +126,16 @@ bool LocalServer::start(int port)
     if(!g_clientArgParser->logDir.empty()){
         m_args.push_back("--log-dir=" + g_clientArgParser->logDir);
     }
+#if MIR2X_PLATFORM_IOS
+    // the server's default log dir, /tmp/, isn't writable, log to Documents like the client, see SDL_AppInit()
+    else if(const char *logDir = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS)){
+        m_args.push_back(std::string("--log-dir=") + logDir);
+    }
+    else{
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS) failed: %s", SDL_GetError());
+        return false;
+    }
+#endif
 
     if(g_clientArgParser->disableProfiler){
         m_args.push_back("--disable-profiler");
@@ -216,4 +226,3 @@ void LocalServer::stop()
         std::_Exit(EXIT_FAILURE);
     }
 }
-#endif

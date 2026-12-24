@@ -17,13 +17,13 @@ MIR2X_ASSETS_REPO_URL = "https://github.com/etorth/mir2x_assets.git"
 # roll it when mir2x_assets changes in an incompatible way
 MIR2X_ASSETS_VERSION = 1
 
-# Android builds the client only, for arm64-v8a
+# Android builds the client, with its local server, for arm64-v8a
 # vcpkg's arm64-android triplet builds the ports for API 28, the client uses the same minimum
 MIR2X_ANDROID_ABI = "arm64-v8a"
 MIR2X_ANDROID_API = 28
 MIR2X_ANDROID_TRIPLET = "arm64-android"
 
-# iOS builds the client only, for arm64 devices, as an unsigned app bundle packed into an .ipa
+# iOS builds the client, with its local server, for arm64 devices, as an unsigned app bundle packed into an .ipa
 # vcpkg's arm64-ios triplet sets no minimum iOS version, clang builds the ports for the iOS SDK version
 # the client uses the same minimum, see ios_sdk_version()
 MIR2X_IOS_TRIPLET = "arm64-ios"
@@ -229,7 +229,7 @@ def parse_args():
     parser.add_argument(
         "--ios",
         action="store_true",
-        help="Build the iOS client (arm64) with Xcode's clang, on macOS only, for the iOS version of Xcode's iOS SDK. "
+        help="Build the iOS client and its local server (arm64) with Xcode's clang, on macOS only, for the iOS version of Xcode's iOS SDK. "
              "--cxx-compiler is then the host C++ compiler for zsdbmaker, which packs the resources on the build host. "
              "The unsigned app goes to <build-dir>/build/ios/mir2x.ipa.",
     )
@@ -418,7 +418,7 @@ def main():
         for name in ("CC", "CXX", "SDKROOT"):
             configure_env.pop(name, None)
         use_chainload_toolchain = False
-        log(f"Building the iOS client for iOS {ios_deployment_target}")
+        log(f"Building the iOS client and its local server for iOS {ios_deployment_target}")
         log(f"Using host C++ compiler for zsdbmaker: {host_cxx_compiler}")
     else:
         use_chainload_toolchain = bool(args.c_compiler or args.cxx_compiler)

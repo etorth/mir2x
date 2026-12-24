@@ -1,12 +1,10 @@
 // the server embedded in the client, "使用本地服务器" or --local-server runs it, see ProcessConnectionError
 // a full server on its own thread in this process: the host plays through 127.0.0.1, players in the LAN can join
 // the client controls it only through ServerHandle, see serverapi.hpp, it never touches the game world
-// Android: the server reads the map and the scripts from the APK, iOS has none yet
+// Android: the server reads the map and the scripts from the APK
+// iOS: from the app bundle, it logs to Documents next to the client's log
 
 #pragma once
-#include "platform.hpp"
-
-#if !MIR2X_PLATFORM_IOS
 #include <atomic>
 #include <string>
 #include <thread>
@@ -44,7 +42,7 @@ class LocalServer final: public ServerObserver
     public:
         // SDL thread
 
-        // starts a run listening on the port, false if a run is on, the server aborted or, on Android, there are no assets
+        // starts a run listening on the port, false if a run is on, the server aborted, or the platform gives no assets (Android) or log dir (iOS)
         bool start(int);
 
         // a run is on: loading, running or stopping, a finished run's thread is joined
@@ -60,4 +58,3 @@ class LocalServer final: public ServerObserver
         // an aborted run keeps the server and its threads, it ends the process by std::_Exit()
         void stop();
 };
-#endif

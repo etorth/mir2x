@@ -408,9 +408,9 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-  # client only, unsigned IPA, users sign it with their own Apple ID when sideloading
+  # unsigned IPA with the client and the local server, users sign it with their own Apple ID when sideloading
   native-ios:
-    name: iOS client (arm64, Apple Clang, unsigned)
+    name: iOS client and local server (arm64, Apple Clang, unsigned)
     runs-on: macos-26
     defaults:
       run:
@@ -469,8 +469,9 @@ jobs:
           set -euo pipefail
           ios_dir="$RUNNER_TEMP/b_mir2x_ios/build/ios"
           ls -la "$ios_dir/mir2x.ipa"
-          unzip -l "$ios_dir/mir2x.ipa" | grep -v ' Payload/mir2x.app/res/.'
+          unzip -l "$ios_dir/mir2x.ipa" | grep -v -e ' Payload/mir2x.app/res/.' -e ' Payload/mir2x.app/server/script/.'
           echo "res: $(unzip -l "$ios_dir/mir2x.ipa" | grep -c ' Payload/mir2x.app/res/.')"
+          echo "server/script: $(unzip -l "$ios_dir/mir2x.ipa" | grep -c ' Payload/mir2x.app/server/script/.')"
           plutil -p "$ios_dir/Payload/mir2x.app/Info.plist"
           vtool -show-build "$ios_dir/Payload/mir2x.app/mir2x"
           otool -L "$ios_dir/Payload/mir2x.app/mir2x"

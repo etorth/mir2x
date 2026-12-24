@@ -162,11 +162,11 @@ When the client can't reach a server it offers to start a local one, as on deskt
 
 With CMake 4.5+ and a GCC 15+ `libstdc++.modules.json` on the build host, CMake hands the host's `import std` module to the NDK clang and the vcpkg ports fail at `find_package(Threads)`. CI deletes that file on its throwaway runner (see the `native-android` job in `.github/workflows/build.yml`); on your own machine use CMake 4.4 or a container instead.
 
-#### iOS (client only, arm64, unsigned)
+#### iOS (client and local server, arm64, unsigned)
 
 Work in progress: CI builds the `.ipa`, it isn't tested on a device yet.
 
-Build on macOS with Xcode and the Homebrew tools from the macOS section. `build.py --ios` builds the client with Xcode's clang for the vcpkg `arm64-ios` triplet, builds `zsdbmaker` for the build host with `--cxx-compiler` to pack the resources into the app bundle, and zips the bundle into `<build-dir>/build/ios/mir2x.ipa`. It ignores `SDKROOT`, `CC` and `CXX` from the environment, they would replace the iOS SDK and compiler. The triplet sets no minimum iOS version, so clang builds the ports for the iOS version of Xcode's iOS SDK, and the client uses the same minimum (`xcrun --sdk iphoneos --show-sdk-version`):
+Build on macOS with Xcode and the Homebrew tools from the macOS section. `build.py --ios` builds the client (the server core included) with Xcode's clang for the vcpkg `arm64-ios` triplet, builds `zsdbmaker` for the build host with `--cxx-compiler` to pack the resources into the app bundle, and zips the bundle into `<build-dir>/build/ios/mir2x.ipa`. It ignores `SDKROOT`, `CC` and `CXX` from the environment, they would replace the iOS SDK and compiler. The triplet sets no minimum iOS version, so clang builds the ports for the iOS version of Xcode's iOS SDK, and the client uses the same minimum (`xcrun --sdk iphoneos --show-sdk-version`):
 
 ```sh
 mkdir b_mir2x_ios && cd b_mir2x_ios
@@ -178,6 +178,8 @@ python3 /path/to/mir2x/build.py --ios --cxx-compiler="$(xcrun --sdk macosx --fin
 The `.ipa` is not signed, nobody needs a paid Apple developer account: every user signs it with their own Apple ID when sideloading it with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io). The `latest` release notes have the install steps. With a free Apple ID the app has to be sideloaded again every 7 days.
 
 The client starts in the app bundle, so it reads `res` there as on the desktop. The bundle is read-only, the log goes to the app's Documents directory, shown in the Files app as On My iPhone → mir2x.
+
+When the client can't reach a server it offers to start a local one, as on desktop: the server runs on a thread inside the client, listening on the client's `--server-port` (default 7000), so players in the LAN can join it. iOS apps can't start other processes, so this is the only way to run the server on iOS. It reads the map (`res/map/mapbin.zsdb`, the client's copy) and its scripts (`server/script`) from the app bundle; its database is `mir2x.db3` in the app's Application Support directory and its log goes to Documents next to the client's. iOS suspends an app soon after it goes to the background, the server pauses with it till the app comes back; closing the app stops it, the players are logged out first.
 
 #### Helper script options
 

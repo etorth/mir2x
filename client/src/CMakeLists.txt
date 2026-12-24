@@ -15,6 +15,17 @@ function(mir2x_add_client_res RES_DIR)
     add_dependencies(client_res zsdbmaker_host mir2x_resources)
 endfunction()
 
+# Android and iOS have no install step, copy the local server's scripts and the downloaded 3rdparty Lua modules into SCRIPT_DIR at build time
+# copied fresh, a script deleted from server/script doesn't stay in the app
+function(mir2x_add_server_script SCRIPT_DIR)
+    add_custom_target(server_script ALL
+        COMMAND ${CMAKE_COMMAND} -E rm -rf ${SCRIPT_DIR}
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/server/script ${SCRIPT_DIR}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${SCRIPT_DIR}/3rdparty
+        COMMAND ${CMAKE_COMMAND} -E copy ${MIR2X_DEBUGGER_LUA} ${MIR2X_INSPECT_LUA} ${SCRIPT_DIR}/3rdparty
+        VERBATIM)
+endfunction()
+
 mir2x_list_source_recursive_filtered(CLIENT_OBJ_SRCS
     EXCLUDE ${CLIENT_MAIN_SRC})
 
@@ -31,11 +42,9 @@ if(MIR2X_DESKTOP_BUILD)
     add_dependencies(client_objs zsdbmaker mir2x_resources)
 endif()
 
-if(NOT IOS)
-    # the local server runs in the client process, see localserver.hpp
-    # an object library's objects don't pass through another object library, its consumers link them directly
-    target_link_libraries(client_objs PUBLIC server_objs INTERFACE $<TARGET_OBJECTS:server_objs>)
-endif()
+# the local server runs in the client process, see localserver.hpp
+# an object library's objects don't pass through another object library, its consumers link them directly
+target_link_libraries(client_objs PUBLIC server_objs INTERFACE $<TARGET_OBJECTS:server_objs>)
 
 if(MIR2X_ENABLE_PINYIN_IME)
     target_compile_definitions(client_objs PRIVATE MIR2X_ENABLE_PINYIN_IME)
@@ -69,14 +78,7 @@ if(ANDROID)
 
     mir2x_add_client_res(${MIR2X_ANDROID_DIR}/assets/res)
 
-    # copied fresh, a script deleted from server/script doesn't stay in the APK
-    set(MIR2X_ANDROID_SERVER_SCRIPT_DIR ${MIR2X_ANDROID_DIR}/assets/server/script)
-    add_custom_target(server_script ALL
-        COMMAND ${CMAKE_COMMAND} -E rm -rf ${MIR2X_ANDROID_SERVER_SCRIPT_DIR}
-        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/server/script ${MIR2X_ANDROID_SERVER_SCRIPT_DIR}
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${MIR2X_ANDROID_SERVER_SCRIPT_DIR}/3rdparty
-        COMMAND ${CMAKE_COMMAND} -E copy ${MIR2X_DEBUGGER_LUA} ${MIR2X_INSPECT_LUA} ${MIR2X_ANDROID_SERVER_SCRIPT_DIR}/3rdparty
-        VERBATIM)
+    mir2x_add_server_script(${MIR2X_ANDROID_DIR}/assets/server/script)
 
     set(MIR2X_SDL3_JAVA_DIR ${MIR2X_ANDROID_DIR}/java)
     include(${CMAKE_SOURCE_DIR}/cmake/download/sdl3java.cmake)
@@ -100,10 +102,11 @@ if(IOS)
     # the unsigned app, users sign it with their own Apple ID when sideloading:
     #
     #     ios/Payload/mir2x.app          : the app bundle, flat on iOS
-    #         mir2x                      : the client
+    #         mir2x                      : the client, the local server runs in it, see localserver.hpp
     #         Info.plist                 : from client/ios/Info.plist.in
     #         AppIcon60x60@{2x,3x}.png   : the home screen icon, scaled from the window icon
-    #         res                        : the packed client resources, SDL starts the app in the bundle
+    #         res                        : the packed client resources, SDL starts the app in the bundle, the local server reads res/map/mapbin.zsdb too
+    #         server/script              : the local server's scripts, with the downloaded 3rdparty Lua modules
     #     ios/mir2x.ipa                  : the zipped Payload directory
     #
     if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
@@ -130,6 +133,7 @@ if(IOS)
         VERBATIM)
 
     mir2x_add_client_res(${MIR2X_IOS_APP_DIR}/res)
+    mir2x_add_server_script(${MIR2X_IOS_APP_DIR}/server/script)
 
     # zip only adds to an existing archive, create it from scratch
     find_program(MIR2X_ZIP zip REQUIRED)
@@ -139,7 +143,7 @@ if(IOS)
         WORKING_DIRECTORY ${MIR2X_IOS_DIR}
         USES_TERMINAL
         VERBATIM)
-    add_dependencies(client_ipa client client_res)
+    add_dependencies(client_ipa client client_res server_script)
     return()
 endif()
 

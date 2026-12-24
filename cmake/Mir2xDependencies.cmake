@@ -48,10 +48,8 @@ if(MIR2X_NEED_FLTK)
     message(STATUS "Using FLTK fluid: ${FLTK_FLUID_EXECUTABLE}")
 endif()
 
-if(NOT IOS)
-    find_package(unofficial-sqlite3 CONFIG REQUIRED)
-    find_package(SQLiteCpp CONFIG REQUIRED)
-endif()
+find_package(unofficial-sqlite3 CONFIG REQUIRED)
+find_package(SQLiteCpp CONFIG REQUIRED)
 
 if(MIR2X_ENABLE_PINYIN_IME)
     find_package(PkgConfig REQUIRED)
@@ -189,10 +187,8 @@ if(MIR2X_ENABLE_PINYIN_IME)
         ${LIBDB_LIBRARY})
 endif()
 
-if(NOT IOS)
-    add_library(mir2x_sqlitecpp INTERFACE)
-    add_library(mir2x::sqlitecpp ALIAS mir2x_sqlitecpp)
-    target_link_libraries(mir2x_sqlitecpp INTERFACE
-        SQLiteCpp
-        unofficial::sqlite3::sqlite3)
-endif()
+add_library(mir2x_sqlitecpp INTERFACE)
+add_library(mir2x::sqlitecpp ALIAS mir2x_sqlitecpp)
+target_link_libraries(mir2x_sqlitecpp INTERFACE
+    SQLiteCpp
+    unofficial::sqlite3::sqlite3)
