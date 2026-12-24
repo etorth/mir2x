@@ -3,6 +3,7 @@
 #include <string>
 #include <utility>
 #include "server.hpp"
+#include "serverargparser.hpp"
 
 extern std::unique_ptr<Server> g_server;
 
@@ -23,7 +24,28 @@ struct ServerConfig
     double goldRate = 0.0;
 };
 
-// serverMain() owns it, g_server and g_gui keep a pointer to it
+// the master's config from its command line
+inline ServerConfig makeServerConfig(const ServerArgParser &argParser)
+{
+    const auto &masterConfig = argParser.masterConfig();
+    return ServerConfig
+    {
+        .mapPath    = masterConfig.mapPath,
+        .scriptPath = masterConfig.scriptPath,
+        .password   = masterConfig.password,
+
+        .maxPlayerCount = masterConfig.maxPlayerCount,
+        .clientPort     = masterConfig.clientPort.first,
+        .slavePort      = argParser.peerPort.first,
+
+        .experienceRate = masterConfig.experienceRate,
+        .dropRate       = masterConfig.dropRate,
+        .goldRate       = masterConfig.goldRate,
+    };
+}
+
+// ServerHandle::start() creates it, or the caller gives its own, e.g. servergui's survives its runs
+// g_server and g_gui keep a pointer to it
 // read from many threads, the GUI's configure window and Launch write it
 class ServerConfigHolder final
 {

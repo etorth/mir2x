@@ -18,6 +18,7 @@
 #include "fflerror.hpp"
 #include "server.hpp"
 #include "servergui.hpp"
+#include "servermain.hpp"
 #include "mainwindow.hpp"
 #include "scriptwindow.hpp"
 #include "commandwindow.hpp"
@@ -31,23 +32,30 @@
 extern ServerGUI *g_gui;
 extern std::unique_ptr<Server> g_server;
 
+std::atomic<bool> ServerGUI::s_quitSignal {false};
+
 namespace
 {
-    void checkStopSignal(void *)
+    void onTimer(void *)
     {
-        // handles the first signal only, onStopSignal() lets the second one kill the process
-        if(Server::stopSignaled()){
-            g_server->addLog(LOGTYPE_INFO, "Received stop signal, quit server");
+        // a stop signal from the terminal quits like the Quit menu, main() lets the second one kill the process
+        if(ServerGUI::takeQuitSignal()){
+            if(g_server){
+                g_server->addLog(LOGTYPE_INFO, "Received stop signal, quit server");
+            }
             g_gui->requestQuit();
         }
-        else{
-            Fl::repeat_timeout(0.2, checkStopSignal);
-        }
+
+        // passes a stop request to the game world, the GUI thread is the server main thread
+        getServerHandle()->poll();
+        Fl::repeat_timeout(0.2, onTimer);
     }
 }
 
-ServerGUI::ServerGUI(const ServerArgParser &argParserRef, ServerConfigHolder &configHolderRef)
-    : argParser(&argParserRef)
+ServerGUI::ServerGUI(int argc, char *argv[], const ServerArgParser &argParserRef, ServerConfigHolder &configHolderRef)
+    : m_argc(argc)
+    , m_argv(argv)
+    , argParser(&argParserRef)
     , configHolder(&configHolderRef)
 
     , scriptWindow      (new ScriptWindow         ())
@@ -113,8 +121,7 @@ void ServerGUI::addCWLogString(uint32_t cwID, int logType, const char *prompt, c
 
 int ServerGUI::mainLoop()
 {
-    // a stop signal from the terminal quits like the Quit menu, see onStopSignal()
-    Fl::add_timeout(0.2, checkStopSignal);
+    Fl::add_timeout(0.2, onTimer);
 
     // gui event loop
     // Fl::wait() automatically calls Fl::unlock()
@@ -131,23 +138,15 @@ int ServerGUI::mainLoop()
                 }
             case AWAKEGUI_ABORT:
                 {
-                    // propagate all exceptions to main thread
-                    // then log it in main thread, show it and return to main(), which ends the server
-                    //
-                    // won't handle exception in threads
                     // all threads call Server::propagateException() to propagate exception(s) caught, it wakes this loop by onException()
-                    try{
-                        g_server->checkException();
-                    }
-                    catch(const std::exception &e){
-                        std::string firstExceptStr;
-                        g_server->logException(e, &firstExceptStr);
-
-                        if(firstExceptStr.empty()){
+                    // wait() logs it, show it and return to main(), which ends the process
+                    const auto handle = getServerHandle();
+                    if(handle->wait() == SVRERR_ABORTED){
+                        if(const auto error = handle->lastError(); error.empty()){
                             fl_alert("Fatal error");
                         }
                         else{
-                            fl_alert("Fatal error: %s", firstExceptStr.c_str());
+                            fl_alert("Fatal error: %s", error.c_str());
                         }
                         return EXIT_FAILURE;
                     }
@@ -175,12 +174,38 @@ int ServerGUI::mainLoop()
 
 void ServerGUI::requestQuit()
 {
-    if(!m_quitOnGameStopped && g_server->requestStop()){
-        m_quitOnGameStopped = true;
-        g_server->addLog(LOGTYPE_INFO, "Stopping server before quit, quit again to quit at once");
-        return;
+    const auto handle = getServerHandle();
+    switch(handle->queryStatus()){
+        case SVRSTAT_RUNNING:
+        case SVRSTAT_STOPPING:
+            {
+                if(!m_quitOnGameStopped){
+                    m_quitOnGameStopped = true;
+                    handle->requestStop();
+                    g_server->addLog(LOGTYPE_INFO, "Stopping server before quit, quit again to quit at once");
+                    return;
+                }
+
+                // main() calls wait(), it doesn't wait for the game world
+                handle->requestStop(true);
+                break;
+            }
+        default:
+            {
+                break;
+            }
     }
     awake(AWAKEGUI_EXIT);
+}
+
+void ServerGUI::signalQuit()
+{
+    s_quitSignal = true;
+}
+
+bool ServerGUI::takeQuitSignal()
+{
+    return s_quitSignal.exchange(false);
 }
 
 void ServerGUI::awake(int message)
@@ -233,18 +258,26 @@ void ServerGUI::parseNotifyQ()
 
             [this](const GameStopped &)
             {
-                // workers only use the non-blocking Fl::awake()
-                // the GUI thread can join them
+                // workers only use the non-blocking Fl::awake(), the GUI thread can join them
+                // wait() returns at once, it frees the server, an actor exception is handled by AWAKEGUI_ABORT
+                const auto handle = getServerHandle();
+                if(handle->wait() != SVRERR_NONE){
+                    return;
+                }
 
-                g_server->stop();
+                MainWindow::setLaunched(false);
                 if(m_quitOnGameStopped){
                     awake(AWAKEGUI_EXIT);
                     return;
                 }
 
-                g_server->prepareLaunch();
-                MainWindow::setLaunched(false);
-                g_server->addLog(LOGTYPE_INFO, "Server stopped, it can launch again");
+                // a new server for the next run, the config survives
+                if(handle->start(m_argc, m_argv, this, configHolder) != SVRERR_NONE){
+                    fl_alert("Failed to restart server: %s", handle->lastError().c_str());
+                    awake(AWAKEGUI_EXIT);
+                    return;
+                }
+                g_server->addLog(LOGTYPE_INFO, "Server stopped and restarted, it can launch again");
             },
         }, notify);
     }

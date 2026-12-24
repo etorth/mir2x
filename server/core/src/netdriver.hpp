@@ -37,10 +37,8 @@ class NetDriver final
         };
 
     private:
-        asio::ip::port_type m_port = 0;
-
-    private:
         std::unique_ptr<asio::io_context> m_context;
+        std::unique_ptr<asio::ip::tcp::acceptor> m_acceptor; // destroyed before m_context
 
     private:
         std::thread m_thread;

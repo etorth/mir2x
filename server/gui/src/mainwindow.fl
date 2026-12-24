@@ -57,10 +57,11 @@ class MainWindow {} {
             config.password = passwordWindow->getPassword();
             g_gui->configHolder->set(config);
 
-            extern std::unique_ptr<Server> g_server;
-            g_server->launch();
-
-            setLaunched(true);
+            // a failed launch is logged, the server can launch again
+            const auto handle = getServerHandle();
+            if(handle->launch() == SVRERR_NONE && handle->queryStatus() == SVRSTAT_RUNNING){
+                setLaunched(true);
+            }
             passwordWindow->hideAll();
 	};
 
@@ -68,24 +69,20 @@ class MainWindow {} {
         g_gui->passwordWindow->showAll();
 }}
             xywh {0 0 30 20} shortcut 0x4006c
-            code0 {\#include "server.hpp"}
+            code0 {\#include "servermain.hpp"}
             code1 {\#include "serverpasswordwindow.hpp"}
             code2 {\#include "serverconfig.hpp"}
           }
           MenuItem m_stopMenu {
             label {Stop        }
             callback {{
-	// players log out and the game world is removed in order, then the pool stops and Launch is enabled again
-	extern std::unique_ptr<Server> g_server;
-	if(g_server->requestStop()){
-	    m_stopMenu->deactivate();
-	}
-	else{
-	    g_server->addLog(LOGTYPE_WARNING, "Server is not ready to stop");
-	}
+	// players log out and the game world is removed in order, then the server restarts and Launch is enabled again
+	// ServerGUI's timer passes the request to the game world, see ServerHandle::poll()
+	getServerHandle()->requestStop();
+	m_stopMenu->deactivate();
 }}
             xywh {0 0 30 20} divider
-            code0 {\#include "server.hpp"}
+            code0 {\#include "servermain.hpp"}
           }
           MenuItem {} {
             label Pause

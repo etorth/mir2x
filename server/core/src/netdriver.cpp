@@ -45,12 +45,13 @@ void NetDriver::launch(uint32_t port)
     fflassert(port > 1024, port);
     fflassert(g_server->actorPool->checkUIDValid(uidf::getServiceCoreUID()));
 
-    fflassert(!m_port);
+    fflassert(!m_context);
     fflassert(!isNetThread());
     fflassert(!m_channelIDList.empty());
 
-    m_port = static_cast<asio::ip::port_type>(port);
-    m_context = std::make_unique<asio::io_context>(1);
+    // listen in the calling thread, not the net thread, a failure, e.g. the port in use, throws to the caller
+    m_context  = std::make_unique<asio::io_context>(1);
+    m_acceptor = asiof::makeAcceptor(*m_context, g_server->argParser->bindAddress, static_cast<asio::ip::port_type>(port));
 
     asio::co_spawn(*m_context, listener(), [](std::exception_ptr e)
     {
@@ -85,12 +86,10 @@ asio::awaitable<void> NetDriver::listener()
     fflassert(isNetThread());
 
     asio::error_code ec;
-    asio::ip::tcp::acceptor acceptor(*m_context, {asiof::makeAddress(g_server->argParser->bindAddress, "--bind-address"), m_port});
-
     while(true){
-        auto sock = co_await acceptor.async_accept(asio::redirect_error(asio::use_awaitable, ec));
+        auto sock = co_await m_acceptor->async_accept(asio::redirect_error(asio::use_awaitable, ec));
         if(ec){
-            acceptor.close();
+            m_acceptor->close();
             throw fflpanic("acceptor error: {}", ec.message());
         }
 

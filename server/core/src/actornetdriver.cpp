@@ -56,23 +56,7 @@ bool ActorNetDriver::isNetThread()
 void ActorNetDriver::launch(asio::ip::port_type port)
 {
     fflassert(!isNetThread());
-    try{
-        m_acceptor = std::make_unique<asio::ip::tcp::acceptor>(*m_context, asio::ip::tcp::endpoint(asiof::makeAddress(g_server->argParser->bindAddress, "--bind-address"), port));
-    }
-    catch(const std::system_error &e){
-        if(e.code() == std::errc::address_in_use){
-            throw fflpanic("port {} is already in use", port);
-        }
-        else{
-            throw fflpanic("failed to create acceptor: {}", e.what());
-        }
-    }
-    catch(const std::exception &e){
-        throw fflpanic("failed to create acceptor: {}", e.what());
-    }
-    catch(...){
-        throw fflpanic("failed to create acceptor: unknown error");
-    }
+    m_acceptor = asiof::makeAcceptor(*m_context, g_server->argParser->bindAddress, port);
 
     g_server->addLog(LOGTYPE_INFO, "%s server listens on port %llu", g_server->argParser->runMode(true), to_llu(m_acceptor->local_endpoint().port()));
     asio::co_spawn(*m_context, listener(), [](std::exception_ptr e)

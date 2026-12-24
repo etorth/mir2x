@@ -7,8 +7,7 @@
 #include <cstdlib>
 #include <cinttypes>
 #include <climits>
-#include <csignal>
-#include <optional>
+#include <atomic>
 
 #include "log.hpp"
 #include "jobf.hpp"
@@ -42,11 +41,6 @@
 #endif
 
 extern std::unique_ptr<Server> g_server;
-
-namespace
-{
-    volatile std::sig_atomic_t g_stopSignal = 0;
-}
 
 Server:: Server() = default;
 Server::~Server() = default;
@@ -388,50 +382,6 @@ void Server::loadMapBinDB()
     }
 }
 
-int Server::mainLoop()
-{
-    // without an observer that runs its own loop, e.g. ServerGUI::mainLoop()
-    // returns EXIT_FAILURE if a thread propagates an exception, serverMain() then exits with the pool running
-    // returns EXIT_SUCCESS when the game world is removed after a stop request, serverMain() then stops the pool
-    constexpr uint64_t stopTimeout = 120;
-    std::optional<hres_timer> stopTimer;
-
-    while(true){
-        if(m_hasExcept.test()){
-            try{
-                checkException();
-            }
-            catch(const std::exception &e){
-                logException(e);
-            }
-            return EXIT_FAILURE;
-        }
-
-        if(g_stopSignal && !stopRequested()){
-            addLog(LOGTYPE_INFO, "Received stop signal, stopping server");
-            if(!requestStop()){
-                addLog(LOGTYPE_WARNING, "Server is not running, stop actor pool directly");
-                return EXIT_SUCCESS;
-            }
-        }
-
-        if(gameStopped()){
-            return EXIT_SUCCESS;
-        }
-
-        if(stopRequested() && !stopTimer.has_value()){
-            stopTimer.emplace();
-        }
-
-        if(stopTimer.has_value() && stopTimer->diff_sec() > stopTimeout){
-            addLog(LOGTYPE_WARNING, "Server stop timed out after %llu seconds, stop actor pool directly", to_llu(stopTimeout));
-            return EXIT_SUCCESS;
-        }
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    }
-}
-
 void Server::prepareLaunch()
 {
     fflassert(!actorPool);
@@ -502,17 +452,6 @@ void Server::notifyGameStopped()
     }
 }
 
-void Server::onStopSignal(int sig)
-{
-    g_stopSignal = 1;
-    std::signal(sig, SIG_DFL);
-}
-
-bool Server::stopSignaled()
-{
-    return g_stopSignal;
-}
-
 void Server::propagateException() noexcept
 {
     // TODO
@@ -532,7 +471,7 @@ void Server::propagateException() noexcept
         // now we are sure main thread will always capture an std::exception
         m_currException = std::current_exception();
 
-        // wakes mainLoop(), or the observer's loop if it runs its own, it logs the exception and quits
+        // the server main thread sees it in ServerHandle::wait(), the observer wakes it, it logs the exception and quits
         m_hasExcept.test_and_set();
         m_hasExcept.notify_all();
 

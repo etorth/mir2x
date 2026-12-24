@@ -1,4 +1,3 @@
-#include <ctime>
 #include <memory>
 #include <string>
 #include <iostream>
@@ -13,6 +12,7 @@
 #endif
 
 #include "log.hpp"
+#include "strf.hpp"
 
 Log::Log(const char *logArg0, [[maybe_unused]] const char *logDir) // no file on Android
 {
@@ -21,11 +21,9 @@ Log::Log(const char *logArg0, [[maybe_unused]] const char *logDir) // no file on
     m_logger->set_pattern("[%s->%!:%#] %v"); // logcat has its own timestamp and level
     m_logFileName = std::string("logcat, tag ") + logArg0;
 #else
-    char timeBuf[32];
-    const std::time_t now = std::time(nullptr);
-    std::strftime(timeBuf, sizeof(timeBuf), "%Y%m%d-%H%M%S", std::localtime(&now)); // not thread safe, Log is created before other threads start
-
-    auto sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>((std::filesystem::path(logDir) / (std::string(logArg0) + "-" + timeBuf + ".log")).string());
+    // thread safe, a server inside the client creates its Log while the client runs, a relaunched server creates a new one
+    // YYYYMMDDHHMMSSmmm, a Log created right after another one gets its own file
+    auto sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>((std::filesystem::path(logDir) / (std::string(logArg0) + "-" + str_localtime() + ".log")).string());
     m_logFileName = sink->filename();
 
     m_logger = std::make_shared<spdlog::logger>(logArg0, std::move(sink));

@@ -1,40 +1,89 @@
-// runs a server in the calling thread till it ends
-// the program running it, its frontend, picks the observer and how the server runs, nullptr for the headless server
+// the public API of the server core, for the programs running a server: the headless server, servergui, the client
+// one server per process, its main thread is the caller's thread, the core runs no thread of its own for it
+// the caller drives the server through its handle, it never touches the game world directly
 
 #pragma once
+#include <string>
 #include "platform.hpp"
 
 class ServerObserver;
-class ServerArgParser;
 class ServerConfigHolder;
 
-// what the program running the server adds to serverMain(), e.g. the server GUI
-class ServerFrontend
-{
-    public:
-        // after the command line and the config, before g_server exists
-        // the config is nullptr for a slave, the frontend may keep a pointer to it, serverMain() owns it
-        // returns the observer g_server reports to, nullptr for none
-        virtual ServerObserver *createObserver(const ServerArgParser &, ServerConfigHolder *) = 0;
-
-        // after g_server->prepareLaunch(), launches the game or lets the user do it, runs till the server ends
-        // returns EXIT_SUCCESS after a stop or if the game never launched, EXIT_FAILURE if an actor thread failed, as Server::mainLoop()
-        virtual int run(const ServerArgParser &) = 0;
-
-    protected:
-        // serverMain() doesn't own it
-        ~ServerFrontend() = default;
-};
-
-// a nullptr frontend runs the headless server: no observer, a master launches at once, Server::mainLoop()
-// g_server is destroyed after a stop, a failed run keeps it, its actor threads may still be running, see standaloneServerMain()
 #if MIR2X_PLATFORM_ANDROID
 struct AAssetManager;
-int serverMain(int, char *[], ServerFrontend *, AAssetManager *); // the APK's assets, see serverjni.cpp
-#else
-int serverMain(int, char *[], ServerFrontend *);
-
-// main() of the standalone servers, the headless server and servergui
-// installs the stop signals, runs serverMain(), ends the process without destroying any static object if the run failed
-int standaloneServerMain(int, char *[], ServerFrontend *);
 #endif
+
+// results of ServerHandle::start(), launch() and wait()
+enum ServerErrorType: int
+{
+    SVRERR_NONE    = 0, // done, after wait(): the server stopped and is freed, start() can run again
+    SVRERR_FAILED  = 1, // start() or launch() failed and cleaned up, the error is logged, see lastError()
+    SVRERR_ABORTED = 2, // an actor thread failed, the server is kept, its threads may still run: end the process by std::_Exit()
+    SVRERR_BUSY    = 3, // called in the wrong status, e.g. start() while a server is started, nothing done
+};
+
+// ServerHandle::queryStatus()
+enum ServerStatusType: int
+{
+    SVRSTAT_NOTSTARTED = 0, // no server, start() can run
+    SVRSTAT_STARTING   = 1, // inside start() or launch(), loading
+    SVRSTAT_READY      = 2, // started, not launched: no game world, no client port
+    SVRSTAT_RUNNING    = 3, // launched, the client port is open
+    SVRSTAT_STOPPING   = 4, // a stop request reached the game world, it is being removed
+    SVRSTAT_ABORTED    = 5, // an actor thread failed, see SVRERR_ABORTED, final
+};
+
+class ServerHandle
+{
+    public:
+        // server main thread: the thread calling start(), the same thread calls launch(), poll() and wait()
+        // never an actor thread, never from a ServerObserver callback
+
+        // parses the command line, creates the server and its modules, loads nothing yet
+        // the observer gets the log lines and events, nullptr prints the log lines to the terminal
+        // the config: a master's, nullptr creates it from the command line, the caller's must outlive the run, e.g. servergui changes it while the server runs
+        // SVRERR_NONE: SVRSTAT_READY
+        virtual int start(int, char *[], ServerObserver * = nullptr, ServerConfigHolder * = nullptr) = 0;
+
+        // loads the map and the database, launches the game world and opens the client port
+        // a slave launches when its master connects, this only marks it running
+        // a stop requested before it doesn't launch, it stays SVRSTAT_READY
+        // SVRERR_NONE: SVRSTAT_RUNNING, SVRERR_FAILED: cleaned up, SVRSTAT_READY again, it can launch again
+        virtual int launch() = 0;
+
+        // non-blocking, for a main thread running its own loop, e.g. servergui
+        // passes a stop request to the game world, returns queryStatus()
+        virtual int poll() = 0;
+
+        // blocking, polls till the run ends: the game world is removed after a stop request, or an actor thread failed
+        // after a stop request it waits 120 seconds for the game world at most
+        // then stops the pool and frees the server, SVRSTAT_NOTSTARTED, start() can run again
+        // returns at once if the run already ended, e.g. after ServerObserver::onGameStopped(), or for a server not launched
+        // SVRERR_NONE or SVRERR_ABORTED
+        virtual int wait() = 0;
+
+    public:
+        // any thread, a signal handler too
+        // graceful: players log out and the game world is removed in order, then wait() returns
+        // force: wait() doesn't wait for the game world, it stops the pool at once
+        // a request lasts till the run ends, a request before launch() stops launch(), the next run starts without one
+        virtual void requestStop(bool force = false) = 0;
+
+    public:
+        // any thread
+        virtual int queryStatus() const = 0;
+        virtual std::string lastError() const = 0; // the first line of the last failure, empty if none
+
+#if MIR2X_PLATFORM_ANDROID
+    public:
+        // before start(), the APK's assets, the map and the scripts are inside, it must stay valid till the process ends
+        virtual void setAssetManager(AAssetManager *) = 0;
+#endif
+
+    protected:
+        // owned by the core, never deleted
+        ~ServerHandle() = default;
+};
+
+// the handle of the server of this process, created at the first call, never deleted
+ServerHandle *getServerHandle();

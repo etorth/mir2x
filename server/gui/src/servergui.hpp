@@ -1,10 +1,12 @@
 // the server's GUI, built with MIR2X_BUILD_SERVER_GUI only
 // it manages and shows the game, it is not part of it, the game core is Server
-// servergui's frontend creates g_gui for a master before g_server, see main.cpp, a slave or the headless server has none
+// servergui's main() creates g_gui for a master before it starts the server, see main.cpp, a slave or the headless server has none
 // the core never uses g_gui, it only knows g_gui as its ServerObserver
+// the GUI thread is the server main thread, it drives the server through ServerHandle, see servermain.hpp
 
 #pragma once
 #include <mutex>
+#include <atomic>
 #include <queue>
 #include <string>
 #include <vector>
@@ -38,7 +40,7 @@ class ServerGUI final: public ServerObserver
         struct FlushBrowser   {};                       // show m_logBuf in the main window's log browser
         struct FlushCWBrowser {};                       // show m_CWLogBuf in the command windows
         struct ExitCW         { uint32_t cwid = 0; };   // close a command window
-        struct GameStopped    {};                       // a stop requested by Server::requestStop() removed the game world, stop the pool
+        struct GameStopped    {};                       // a stop request removed the game world, free the server and start it again
 
         using Notify = std::variant<FlushBrowser, FlushCWBrowser, ExitCW, GameStopped>;
 
@@ -57,9 +59,19 @@ class ServerGUI final: public ServerObserver
     private:
         bool m_quitOnGameStopped = false;
 
+    private:
+        // the command line, servergui's main() keeps it, ServerHandle::start() parses it again for each run
+        const int m_argc;
+        char ** const m_argv;
+
+    private:
+        // set by the stop signal handler, the GUI timer quits, see signalQuit()
+        static std::atomic<bool> s_quitSignal;
+        static_assert(std::atomic<bool>::is_always_lock_free);
+
     public:
-        // not owned, serverMain() creates them, the game core reads them too
-        // the configure window and Launch change the config
+        // not owned, servergui's main() creates them, they survive the server's runs
+        // the game core reads them too, the configure window and Launch change the config
         const ServerArgParser * const argParser;
         ServerConfigHolder    * const configHolder;
 
@@ -76,7 +88,7 @@ class ServerGUI final: public ServerObserver
 
     public:
         // GUI thread, starts FLTK's multithreading support, before any thread calls awake()
-        ServerGUI(const ServerArgParser &, ServerConfigHolder &);
+        ServerGUI(int, char *[], const ServerArgParser &, ServerConfigHolder &);
 
     public:
         // ServerObserver, any thread
@@ -94,11 +106,20 @@ class ServerGUI final: public ServerObserver
         static void awake(int); // Fl::awake()
 
     public:
-        // GUI thread
+        // GUI thread, it returns when the GUI quits
+        // EXIT_FAILURE: an actor thread failed, ServerHandle::wait() returned SVRERR_ABORTED, the process must end by std::_Exit()
+        // EXIT_SUCCESS: the caller calls ServerHandle::wait() to free the server, a run left is stopped at once
         int mainLoop();
 
         // Quit menu and stop signal: a graceful stop first if the server is running, then quit, a second Quit quits at once
         void requestQuit();
+
+    public:
+        // any thread, a signal handler too, the GUI quits as by the Quit menu
+        static void signalQuit();
+
+        // GUI thread, true once per signalQuit()
+        static bool takeQuitSignal();
 
     public:
         void regLuaExport(CommandLuaModule *, uint32_t); // the command windows' Lua functions

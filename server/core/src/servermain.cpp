@@ -1,151 +1,362 @@
-#include <ctime>
-#include <cstdio>
-#include <csignal>
-#include <cstdlib>
+#include <mutex>
+#include <atomic>
+#include <chrono>
 #include <memory>
 #include <string>
+#include <thread>
+#include <cstdlib>
 #include <iostream>
-#include <asio.hpp>
+#include <optional>
 #include "log.hpp"
 #include "argf.hpp"
 #include "server.hpp"
+#include "totype.hpp"
+#include "fflerror.hpp"
+#include "raiitimer.hpp"
 #include "peerconfig.hpp"
 #include "serverconfig.hpp"
-#include "serverargparser.hpp"
-#include "platform.hpp"
 #include "servermain.hpp"
+#include "serverobserver.hpp"
+#include "serverargparser.hpp"
 
 // owns all server modules, see Server
-// serverMain() destroys it when the server stops, a failed run keeps it and standaloneServerMain() ends the process without destroying it
+// the handle creates and frees it, a failed run keeps it, the process then ends by std::_Exit() without destroying it
 std::unique_ptr<Server> g_server = nullptr;
 
-static void printProfiling()
+namespace
 {
-    logProfiling([](const std::string &s)
+    class ServerHandleImpl final: public ServerHandle
     {
-        std::printf("%s", s.c_str());
-    });
-}
-
-static void logMainError(const std::string &s)
-{
-    // use raw log directly
-    // no gui available because we are out of gui event loop
-    if(g_server && g_server->log){
-        g_server->log->addLog(LOGTYPE_WARNING, "%s", s.c_str());
-    }
-    else{
-        std::cerr << s << std::endl;
-    }
-}
-
-#if MIR2X_PLATFORM_ANDROID
-int serverMain(int argc, char *argv[], ServerFrontend *frontend, AAssetManager *assetManager)
-#else
-int serverMain(int argc, char *argv[], ServerFrontend *frontend)
-#endif
-{
-    std::srand((unsigned int)std::time(nullptr));
-
-    // g_server and the frontend keep a pointer to them
-    // both not own them
-
-    std::unique_ptr<ServerArgParser> argParser;
-    std::unique_ptr<ServerConfigHolder> configHolder; // master only
-
-    int rc = EXIT_FAILURE;
-    try{
-        argParser = std::make_unique<ServerArgParser>(argf::parser(argc, argv));
-        if(argParser->disableProfiler){
-            logDisableProfiler();
-        }
-
-        std::atexit(printProfiling);
-
-        if(!argParser->slave){
-            const auto &masterConfig = argParser->masterConfig();
-            configHolder = std::make_unique<ServerConfigHolder>(ServerConfig
+        private:
+            // a stop request, set by a signal handler too
+            enum StopRequestType: int
             {
-                .mapPath    = masterConfig.mapPath,
-                .scriptPath = masterConfig.scriptPath,
-                .password   = masterConfig.password,
+                STOPREQ_NONE     = 0,
+                STOPREQ_GRACEFUL = 1,
+                STOPREQ_FORCE    = 2,
+            };
 
-                .maxPlayerCount = masterConfig.maxPlayerCount,
-                .clientPort     = masterConfig.clientPort.first,
-                .slavePort      = argParser->peerPort.first,
+        private:
+            std::atomic<int> m_status {SVRSTAT_NOTSTARTED};
+            std::atomic<int> m_stopRequest {STOPREQ_NONE};
 
-                .experienceRate = masterConfig.experienceRate,
-                .dropRate       = masterConfig.dropRate,
-                .goldRate       = masterConfig.goldRate,
-            });
-        }
+            static_assert(std::atomic<int>::is_always_lock_free);
 
-        // before g_server, the frontend is not part of the game, it gets every log line of the server
-        ServerObserver * const observer = frontend ? frontend->createObserver(*argParser, configHolder.get()) : nullptr;
+        private:
+            mutable std::mutex m_errorLock;
+            std::string m_lastError;
 
-        g_server = std::make_unique<Server>(*argParser, configHolder.get(), observer);
+        private:
+            // server main thread only
+            std::thread::id m_mainThreadID;
+            ServerObserver *m_observer = nullptr;
+
+            // g_server keeps pointers to them, a failed run keeps g_server and never frees them
+            std::unique_ptr<ServerArgParser> m_argParser;
+            std::unique_ptr<ServerConfigHolder> m_configHolder; // master only, nullptr if the caller gives its own
+
 #if MIR2X_PLATFORM_ANDROID
-        g_server->assetManager = assetManager;
+        private:
+            AAssetManager *m_assetManager = nullptr;
 #endif
 
-        g_server->log = std::make_unique<Log>("mir2x-server-v0.1", argParser->logDir.empty() ? LOG_PATH : argParser->logDir.c_str());
+        public:
+            int start(int argc, char *argv[], ServerObserver *observer, ServerConfigHolder *configHolder) override
+            {
+                if(int expected = SVRSTAT_NOTSTARTED; !m_status.compare_exchange_strong(expected, SVRSTAT_STARTING)){
+                    return SVRERR_BUSY;
+                }
 
-        if(argParser->slave){
-            g_server->peerConfig = std::make_unique<PeerConfig>();
-        }
+                m_mainThreadID = std::this_thread::get_id();
+                m_observer = observer;
+                setLastError({});
 
-        g_server->prepareLaunch();
+                try{
+                    m_argParser = std::make_unique<ServerArgParser>(argf::parser(argc, argv));
+                    if(m_argParser->disableProfiler){
+                        logDisableProfiler();
+                    }
 
-        // EXIT_SUCCESS: a stop removed the game world, or the pool never launched, stop the pool and exit
-        // EXIT_FAILURE: an actor thread failed, exit with the pool running, its state may be broken, keep g_server
-        if(frontend){
-            rc = frontend->run(*argParser);
-        }
-        else{
-            if(!argParser->slave){
-                g_server->launch(); // the headless server launches at once
+                    const ServerConfigHolder *configHolderPtr = nullptr;
+                    if(!m_argParser->slave){
+                        if(configHolder){
+                            configHolderPtr = configHolder;
+                        }
+                        else{
+                            m_configHolder = std::make_unique<ServerConfigHolder>(makeServerConfig(*m_argParser));
+                            configHolderPtr = m_configHolder.get();
+                        }
+                    }
+
+                    g_server = std::make_unique<Server>(*m_argParser, configHolderPtr, observer);
+#if MIR2X_PLATFORM_ANDROID
+                    g_server->assetManager = m_assetManager;
+#endif
+                    g_server->log = std::make_unique<Log>("mir2x-server-v0.1", m_argParser->logDir.empty() ? LOG_PATH : m_argParser->logDir.c_str());
+
+                    if(m_argParser->slave){
+                        g_server->peerConfig = std::make_unique<PeerConfig>();
+                    }
+
+                    g_server->prepareLaunch();
+                    m_status = SVRSTAT_READY;
+                    return SVRERR_NONE;
+                }
+                catch(...){
+                    logError("Failed to start server", std::current_exception());
+                    return cleanupAfterError(SVRSTAT_NOTSTARTED);
+                }
             }
-            rc = g_server->mainLoop();
-        }
 
-        if(rc == EXIT_SUCCESS){
-            g_server->stop();
-            g_server.reset();
-        }
-    }
-    catch(const std::exception &e){
-        logMainError(std::string("Exception in main thread: ") + e.what());
-        rc = EXIT_FAILURE;
-    }
-    catch(...){
-        logMainError("Unknown exception caught in main thread");
-        rc = EXIT_FAILURE;
-    }
+            int launch() override
+            {
+                if(m_status.load() != SVRSTAT_READY){
+                    return SVRERR_BUSY;
+                }
 
-    if(g_server){
-        // a failed run keeps g_server, its actor threads may still be running and read them, never free them
-        argParser.release();
-        configHolder.release();
-    }
-    return rc;
-}
+                checkMainThread();
 
-#if !MIR2X_PLATFORM_ANDROID
-int standaloneServerMain(int argc, char *argv[], ServerFrontend *frontend)
-{
-    std::signal(SIGINT , Server::onStopSignal);
-    std::signal(SIGTERM, Server::onStopSignal);
+                // a slave runs once its master connects, the master launches the slave's pool
+                if(m_argParser->slave){
+                    m_status = SVRSTAT_RUNNING;
+                    return SVRERR_NONE;
+                }
 
-    const int rc = serverMain(argc, argv, frontend);
-    if(g_server){
-        // serverMain() failed and kept g_server, actor threads may still be running and use it
-        // returning from main() would destroy it under them, end the process without destroying any static object
-        // std::_Exit() runs no atexit function and flushes no stream, do what serverMain() registered at exit here
-        printProfiling();
+                if(m_stopRequest.load() != STOPREQ_NONE){
+                    g_server->addLog(LOGTYPE_INFO, "Server is requested to stop, not launched");
+                    return SVRERR_NONE;
+                }
 
-        std::fflush(nullptr);
-        std::_Exit(rc);
-    }
-    return rc;
-}
+                m_status = SVRSTAT_STARTING;
+                setLastError({});
+
+                try{
+                    g_server->launch();
+                    m_status = SVRSTAT_RUNNING;
+                    return SVRERR_NONE;
+                }
+                catch(...){
+                    logError("Failed to launch server", std::current_exception());
+                    return cleanupAfterError(SVRSTAT_READY);
+                }
+            }
+
+            int poll() override
+            {
+                if(const auto status = m_status.load(); status != SVRSTAT_RUNNING){
+                    return status;
+                }
+
+                checkMainThread();
+
+                // a slave has no ServiceCore, its requestStop() fails, its pool is stopped directly
+                if(m_stopRequest.load() != STOPREQ_NONE && !g_server->stopRequested()){
+                    g_server->addLog(LOGTYPE_INFO, "Stop requested, stopping server");
+                    if(!g_server->requestStop()){
+                        g_server->addLog(LOGTYPE_WARNING, "Server is not running, stop actor pool directly");
+                        m_stopRequest = STOPREQ_FORCE;
+                    }
+                }
+
+                // also a stop not requested through the handle, e.g. by a GM in the game
+                if(g_server->stopRequested()){
+                    m_status = SVRSTAT_STOPPING;
+                }
+                return m_status.load();
+            }
+
+            int wait() override
+            {
+                switch(m_status.load()){
+                    case SVRSTAT_NOTSTARTED: return SVRERR_NONE;
+                    case SVRSTAT_ABORTED   : return SVRERR_ABORTED;
+                    default                : break;
+                }
+
+                checkMainThread();
+                if(m_status.load() != SVRSTAT_READY){
+                    constexpr uint64_t stopTimeout = 120;
+                    std::optional<hres_timer> stopTimer;
+
+                    while(true){
+                        if(g_server->hasException()){
+                            return abortRun();
+                        }
+
+                        poll();
+                        if(m_stopRequest.load() == STOPREQ_FORCE){
+                            g_server->addLog(LOGTYPE_INFO, "Server is requested to stop at once, stop actor pool directly");
+                            break;
+                        }
+
+                        if(g_server->gameStopped()){
+                            break;
+                        }
+
+                        if(g_server->stopRequested() && !stopTimer.has_value()){
+                            stopTimer.emplace();
+                        }
+
+                        if(stopTimer.has_value() && stopTimer->diff_sec() > stopTimeout){
+                            g_server->addLog(LOGTYPE_WARNING, "Server stop timed out after %llu seconds, stop actor pool directly", to_llu(stopTimeout));
+                            break;
+                        }
+
+                        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                    }
+                }
+
+                try{
+                    g_server->stop();
+                    g_server.reset();
+                }
+                catch(...){
+                    logError("Failed to stop server", std::current_exception());
+                    return abortRun();
+                }
+
+                m_argParser.reset();
+                m_configHolder.reset();
+
+                // the request was for this run, the next run starts without one
+                // not cleared at start(): a request sent before the thread reached start() would be lost
+                m_stopRequest = STOPREQ_NONE;
+                m_status = SVRSTAT_NOTSTARTED;
+                return SVRERR_NONE;
+            }
+
+        public:
+            void requestStop(bool force) override
+            {
+                if(force){
+                    m_stopRequest = STOPREQ_FORCE;
+                }
+                else{
+                    int expected = STOPREQ_NONE;
+                    m_stopRequest.compare_exchange_strong(expected, STOPREQ_GRACEFUL);
+                }
+            }
+
+        public:
+            int queryStatus() const override
+            {
+                return m_status.load();
+            }
+
+            std::string lastError() const override
+            {
+                const std::lock_guard<std::mutex> lockGuard(m_errorLock);
+                return m_lastError;
+            }
+
+#if MIR2X_PLATFORM_ANDROID
+        public:
+            void setAssetManager(AAssetManager *assetManager) override
+            {
+                m_assetManager = assetManager;
+            }
 #endif
+
+        private:
+            void checkMainThread() const
+            {
+                fflassert(std::this_thread::get_id() == m_mainThreadID, "call it in the thread which called start()");
+            }
+
+            void setLastError(std::string error)
+            {
+                const std::lock_guard<std::mutex> lockGuard(m_errorLock);
+                m_lastError = std::move(error);
+            }
+
+            void addErrorLine(const std::string &line)
+            {
+                if(g_server && g_server->log){
+                    g_server->addLog(LOGTYPE_WARNING, "%s", line.c_str());
+                }
+                else if(m_observer){
+                    m_observer->onLog(Log::LOGTYPEV_WARNING, {line});
+                }
+                else{
+                    std::cerr << line << std::endl;
+                }
+            }
+
+            void logError(const char *prefix, std::exception_ptr eptr)
+            {
+                std::string error;
+                try{
+                    std::rethrow_exception(eptr);
+                }
+                catch(const std::exception &e){
+                    error = e.what();
+                }
+                catch(...){
+                    error = "unknown exception";
+                }
+
+                addErrorLine(std::string(prefix) + ": " + error);
+                setLastError(std::move(error));
+            }
+
+            int abortRun()
+            {
+                // an actor thread failed: its state may be broken, the server is kept and never freed
+                if(g_server && g_server->hasException()){
+                    try{
+                        g_server->checkException();
+                    }
+                    catch(const std::exception &e){
+                        std::string firstExceptStr;
+                        g_server->logException(e, &firstExceptStr);
+                        setLastError(std::move(firstExceptStr));
+                    }
+                }
+
+                m_argParser.release();
+                m_configHolder.release();
+                m_status = SVRSTAT_ABORTED;
+                return SVRERR_ABORTED;
+            }
+
+            int cleanupAfterError(int status)
+            {
+                // an exception in the server main thread, e.g. a startup failure, leaves the actor threads sound
+                // stop the pool, a launch failure creates the next one, a start failure frees the server
+                if(g_server){
+                    if(g_server->hasException()){
+                        return abortRun();
+                    }
+
+                    try{
+                        g_server->stop();
+                        if(status == SVRSTAT_READY){
+                            g_server->prepareLaunch();
+                        }
+                        else{
+                            g_server.reset();
+                        }
+                    }
+                    catch(...){
+                        logError("Failed to clean up server", std::current_exception());
+                        return abortRun();
+                    }
+                }
+
+                if(status == SVRSTAT_NOTSTARTED){
+                    m_argParser.reset();
+                    m_configHolder.reset();
+                    m_stopRequest = STOPREQ_NONE;
+                }
+
+                m_status = status;
+                return SVRERR_FAILED;
+            }
+    };
+}
+
+ServerHandle *getServerHandle()
+{
+    static auto handle = new ServerHandleImpl();
+    return handle;
+}

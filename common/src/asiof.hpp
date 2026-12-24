@@ -1,7 +1,9 @@
 #pragma once
+#include <memory>
 #include <string>
 #include <cstdint>
 #include <concepts>
+#include <system_error>
 #include <asio.hpp>
 #include "msgf.hpp"
 #include "fflerror.hpp"
@@ -18,6 +20,21 @@ namespace asiof
             throw fflpanic("invalid {}: {}", optionName, addr);
         }
         return result;
+    }
+
+    // listens on addr:port, addr from --bind-address, a port in use throws with a message for the user
+    inline std::unique_ptr<asio::ip::tcp::acceptor> makeAcceptor(asio::io_context &context, const std::string &addr, asio::ip::port_type port)
+    {
+        const auto address = makeAddress(addr, "--bind-address");
+        try{
+            return std::make_unique<asio::ip::tcp::acceptor>(context, asio::ip::tcp::endpoint(address, port));
+        }
+        catch(const std::system_error &e){
+            if(e.code() == std::errc::address_in_use){
+                throw fflpanic("port {} is already in use", port);
+            }
+            throw fflpanic("failed to create acceptor: {}", e.what());
+        }
     }
 
     template<std::unsigned_integral T> asio::awaitable<T> readVLInteger(asio::ip::tcp::socket &sock)

@@ -2,6 +2,8 @@
 // the server reads its map and scripts from the APK through Server::assetManager, see ZSDBAssetReader and scriptfs
 
 #include <jni.h>
+#include <ctime>
+#include <cstdlib>
 #include <string>
 #include <vector>
 #include <android/asset_manager.h>
@@ -31,5 +33,16 @@ extern "C" JNIEXPORT jint JNICALL Java_org_mir2x_client_LocalServerService_nativ
     }
     argv.push_back(nullptr);
 
-    return serverMain(static_cast<int>(argList.size()), argv.data(), nullptr, assetManagerPtr);
+    std::srand((unsigned int)std::time(nullptr));
+
+    const auto handle = getServerHandle();
+    handle->setAssetManager(assetManagerPtr);
+
+    int rc = handle->start(static_cast<int>(argList.size()), argv.data());
+    if(rc == SVRERR_NONE){
+        const int launchRc = handle->launch();
+        const int waitRc = handle->wait();
+        rc = (waitRc != SVRERR_NONE) ? waitRc : launchRc;
+    }
+    return (rc == SVRERR_NONE) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

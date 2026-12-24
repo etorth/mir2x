@@ -59,7 +59,7 @@ class Server final
         std::time_t m_launchTime = std::time(nullptr);
 
     public:
-        // creates no module, serverMain() and prepareLaunch() fill the members below, unit tests set only the ones they use
+        // creates no module, ServerHandle::start() and prepareLaunch() fill the members below, unit tests set only the ones they use
         // keeps pointers to the command line, the config (master only, nullptr for a slave) and the observer (nullptr for none)
         // they must outlive the server
         // unit tests that use none of them take the default ctor
@@ -67,9 +67,6 @@ class Server final
        /* ctor */  Server();
        /* ctor */  Server(ServerArgParser &, const ServerConfigHolder *, ServerObserver *);
        /* dtor */ ~Server();
-
-    public:
-       int mainLoop();
 
     public:
         // a run needs mapBinDB, dbPod (master) and actorPool, each run gets new ones, the other modules stay
@@ -82,7 +79,7 @@ class Server final
     public:
         // graceful stop, from any thread, idempotent, false if there is no running pool to stop
         // ServiceCore removes the game world in order, see ServiceCore::on_AM_STOPSERVER(), then calls notifyGameStopped()
-        // the main thread waits for it and calls stop(): mainLoop() returns, or the observer gets onGameStopped()
+        // the server main thread waits for it in ServerHandle::wait(), which calls stop(), the observer gets onGameStopped()
         bool requestStop();
         bool stopRequested() const
         {
@@ -108,12 +105,6 @@ class Server final
             return m_gameStopped.load();
         }
 
-    public:
-        // SIGINT/SIGTERM handler, only sets a flag for the main thread, a second signal kills the process
-        // standaloneServerMain() installs it, not serverMain(), which is also the Android entry
-        static void onStopSignal(int);
-        static bool stopSignaled();
-
     private:
         void RunASIO();
         void createDBConnection();
@@ -133,6 +124,12 @@ class Server final
         bool createAccountCharacter(const char *, const char *, bool, int);
 
     public:
+        // an actor thread failed, its state may be broken, see propagateException()
+        bool hasException() const
+        {
+            return m_hasExcept.test();
+        }
+
         void checkException();
         void propagateException() noexcept;
         void logException(const std::exception &, std::string * = nullptr) noexcept;
@@ -178,11 +175,11 @@ class Server final
         uint64_t sleepExt(uint64_t);
 
     public:
-        // not owned, the command line, serverMain() parses it, ServerGUI reads it too
+        // not owned, the command line, ServerHandle::start() parses it, ServerGUI reads it too
         // not const, a slave gets its MasterSharedConfig from the master, see ServerArgParser::setSharedConfig()
         ServerArgParser * const argParser = nullptr;
 
-        // not owned, master only, serverMain() creates it from the command line, ServerGUI's configure window changes it
+        // not owned, master only, from ServerHandle::start(), the caller's or created from the command line, ServerGUI's configure window changes it
         const ServerConfigHolder * const configHolder = nullptr;
 
         // not owned, who manages the game from outside, e.g. the GUI, nullptr for none, see ServerObserver
@@ -191,7 +188,7 @@ class Server final
 #if MIR2X_PLATFORM_ANDROID
     public:
         // the APK's assets, the map and the scripts are inside, see ZSDBAssetReader and scriptfs
-        // serverMain() sets it, not owned, it stays valid till the process ends, see serverjni.cpp
+        // ServerHandle::start() sets it, not owned, it stays valid till the process ends, see serverjni.cpp
         AAssetManager *assetManager = nullptr;
 #endif
 
