@@ -1,0 +1,151 @@
+#include "localserver.hpp"
+
+#if !MIR2X_PLATFORM_MOBILE
+#include <cstdio>
+#include <cstdlib>
+#include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_filesystem.h>
+#include "log.hpp"
+#include "servermain.hpp"
+#include "clientargparser.hpp"
+
+extern Log *g_mir2xLog;
+extern ClientArgParser *g_clientArgParser;
+
+void LocalServer::onLog(int logType, const std::vector<std::string> &lines)
+{
+    // the server writes all lines to its own log file too
+    if(logType == Log::LOGTYPEV_TRACE){
+        return;
+    }
+
+    for(const auto &line: lines){
+        g_mir2xLog->addLog({static_cast<Log::LogType>(logType), __FILE__, __LINE__, __PRETTY_FUNCTION__}, "[server] %s", line.c_str());
+    }
+}
+
+bool LocalServer::start(int port)
+{
+    if(running()){
+        return false;
+    }
+
+    // an aborted server is kept with its threads, it can't start again
+    if(getServerHandle()->queryStatus() == SVRSTAT_ABORTED){
+        return false;
+    }
+
+    // the database is the only file the server writes, the install dir may be read-only
+    std::string dbPath = "mir2x.db3";
+    if(char *prefPath = SDL_GetPrefPath("mir2x", "mir2x")){
+        dbPath = std::string(prefPath) + dbPath;
+        SDL_free(prefPath);
+    }
+    else{
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "SDL_GetPrefPath() failed: %s, local server uses %s", SDL_GetError(), dbPath.c_str());
+    }
+
+    // the client's resources pack the server's map too, the scripts are installed in server/script
+    m_args =
+    {
+        "server",
+        "--client-port=" + std::to_string(port),
+        "--map-path=" + g_clientArgParser->resPath + "/map/mapbin.zsdb",
+        "--script-path=server/script",
+        "--db-path=" + dbPath,
+    };
+
+    if(!g_clientArgParser->logDir.empty()){
+        m_args.push_back("--log-dir=" + g_clientArgParser->logDir);
+    }
+
+    if(g_clientArgParser->disableProfiler){
+        m_args.push_back("--disable-profiler");
+    }
+
+    std::string cmdLine;
+    m_argv.clear();
+
+    for(auto &arg: m_args){
+        cmdLine += (cmdLine.empty() ? "" : " ") + arg;
+        m_argv.push_back(arg.data());
+    }
+    m_argv.push_back(nullptr);
+
+    g_mir2xLog->addLog(LOGTYPE_INFO, "Start local server: %s", cmdLine.c_str());
+
+    m_result = SVRERR_NONE;
+    m_threadDone = false;
+
+    m_thread = std::thread([this]
+    {
+        int rc = SVRERR_FAILED;
+        try{
+            const auto handle = getServerHandle();
+            rc = handle->start(static_cast<int>(m_args.size()), m_argv.data(), this);
+
+            if(rc == SVRERR_NONE){
+                const int launchRc = handle->launch();
+                const int waitRc = handle->wait();
+                rc = (waitRc != SVRERR_NONE) ? waitRc : launchRc;
+            }
+        }
+        catch(const std::exception &e){
+            g_mir2xLog->addLog(LOGTYPE_WARNING, "Local server failed: %s", e.what());
+        }
+        catch(...){
+            g_mir2xLog->addLog(LOGTYPE_WARNING, "Local server failed: unknown error");
+        }
+
+        m_result = rc;
+        m_threadDone = true;
+    });
+    return true;
+}
+
+void LocalServer::joinThread()
+{
+    m_thread.join();
+    if(m_result == SVRERR_NONE){
+        g_mir2xLog->addLog(LOGTYPE_INFO, "Local server stopped");
+    }
+    else{
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "Local server failed: %s", getServerHandle()->lastError().c_str());
+    }
+}
+
+bool LocalServer::running()
+{
+    if(m_thread.joinable() && m_threadDone.load()){
+        joinThread();
+    }
+    return m_thread.joinable();
+}
+
+int LocalServer::status() const
+{
+    return getServerHandle()->queryStatus();
+}
+
+bool LocalServer::failed()
+{
+    return !running() && (m_result != SVRERR_NONE);
+}
+
+void LocalServer::stop()
+{
+    // a request with no run on would stop the next run at once
+    if(running()){
+        g_mir2xLog->addLog(LOGTYPE_INFO, "Stopping local server");
+        getServerHandle()->requestStop();
+        joinThread();
+    }
+
+    if(getServerHandle()->queryStatus() == SVRSTAT_ABORTED){
+        // its actor threads may still run and use the server, returning from main() would destroy it under them
+        g_mir2xLog->addLog(LOGTYPE_FATAL, "Local server aborted, exit at once");
+        std::fflush(nullptr);
+        std::_Exit(EXIT_FAILURE);
+    }
+}
+#endif

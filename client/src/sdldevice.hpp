@@ -282,6 +282,12 @@ class SDLDevice final
            SDL_SetWindowTitle(m_window.get(), (szUTF8Title) ? szUTF8Title : "");
        }
 
+       void hideWindow()
+       {
+           SDL_HideWindow(m_window.get());
+           SDL_SyncWindow(m_window.get()); // hidden now, not at the next event pump
+       }
+
        void clearScreen()
        {
            setColor(0, 0, 0, 0);

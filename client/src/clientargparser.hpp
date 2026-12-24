@@ -31,6 +31,7 @@ struct ClientArgParser
     const bool debugSlider;             // "--debug-slider"
     const bool debugSDLEvent;           // "--debug-sdl-event"
     const bool debugClickEvent;         // "--debug-click-event"
+    const bool localServer;             // "--local-server", starts the server in the client and connects it, no iOS
     const int  screenMode;              // "--screen-mode"
     const int  simulateNetworkDelay;    // "--simulate-network-delay"
     const int  simulateNetworkJitter;   // "--simulate-network-jitter"
@@ -69,6 +70,7 @@ struct ClientArgParser
         , debugSlider          (argf::parseInteger<bool>(parseString(parser, "--debug-slider",             argf::OPT, true), "debug-slider",             argf::checkPass<bool>, false, true).first)
         , debugSDLEvent        (argf::parseInteger<bool>(parseString(parser, "--debug-sdl-event",          argf::OPT, true), "debug-sdl-event",          argf::checkPass<bool>, false, true).first)
         , debugClickEvent      (argf::parseInteger<bool>(parseString(parser, "--debug-click-event",        argf::OPT, true), "debug-click-event",        argf::checkPass<bool>, false, true).first)
+        , localServer          (argf::parseInteger<bool>(parseString(parser, "--local-server",             argf::OPT, true), "local-server",             argf::checkPass<bool>, false, true).first)
         , screenMode           (argf::parseInteger<int> (parseString(parser, "--screen-mode",              argf::OPT      ), "screen-mode",              checkScreenMode,           0,    0).first)
         , simulateNetworkDelay (argf::parseInteger<int> (parseString(parser, "--simulate-network-delay",   argf::OPT      ), "simulate-network-delay",   argf::checkNonNegative,    0     ).first)
         , simulateNetworkJitter(argf::parseInteger<int> (parseString(parser, "--simulate-network-jitter",  argf::OPT      ), "simulate-network-jitter",  argf::checkNonNegative,    0     ).first)

@@ -211,6 +211,8 @@ cd b_mir2x/install/client
 ./client --server-ip=localhost --auto-login=test:123456
 ```
 
+The client carries the server too. When it can't reach a server it offers `使用本地服务器`, or `./client --local-server` starts it at once: the server runs on a thread inside the client, listening on the client's `--server-port` (default 7000), so players in the LAN can join it. It reads the client's `res/map/mapbin.zsdb` and `server/script` next to the client; its database `mir2x.db3` is in SDL's pref path (`~/.local/share/mir2x/mir2x` on Linux). Quitting the client stops it, the players are logged out first.
+
 ### Packages
 
 mir2x uses a number of open source projects to work properly, and of course itself is open source with a public repository on github, please remind me if I missed anything.

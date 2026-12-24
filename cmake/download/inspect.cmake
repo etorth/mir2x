@@ -21,3 +21,4 @@ message(STATUS "Using inspect.lua: ${MIR2X_INSPECT_LUA}")
 
 install(FILES "${MIR2X_INSPECT_LUA}" DESTINATION server/script/3rdparty)
 install(FILES "${MIR2X_INSPECT_LUA}" DESTINATION client/script/3rdparty)
+install(FILES "${MIR2X_INSPECT_LUA}" DESTINATION client/server/script/3rdparty) # the client's local server

@@ -29,6 +29,10 @@ target_link_libraries(client_objs PUBLIC
 
 if(MIR2X_DESKTOP_BUILD)
     add_dependencies(client_objs zsdbmaker mir2x_resources)
+
+    # the local server runs in the client process, see localserver.hpp
+    # an object library's objects don't pass through another object library, its consumers link them directly
+    target_link_libraries(client_objs PUBLIC server_objs INTERFACE $<TARGET_OBJECTS:server_objs>)
 endif()
 
 if(MIR2X_ENABLE_PINYIN_IME)
@@ -130,6 +134,9 @@ if(IOS)
 endif()
 
 install(TARGETS client DESTINATION client)
+
+# the local server's scripts, it reads the map from the client's res/map/mapbin.zsdb
+install(DIRECTORY ${CMAKE_SOURCE_DIR}/server/script DESTINATION client/server)
 if(MIR2X_ENABLE_PINYIN_IME AND MIR2X_LIBPINYIN_DATA_DIR)
     install(DIRECTORY ${MIR2X_LIBPINYIN_DATA_DIR} DESTINATION client)
 endif()

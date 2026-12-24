@@ -13,6 +13,9 @@
 #if MIR2X_PLATFORM_ANDROID
 #include <jni.h>
 #include <SDL3/SDL_system.h>
+#elif !MIR2X_PLATFORM_IOS
+#include "servermain.hpp"
+#include "localserver.hpp"
 #endif
 
 extern Log *g_mir2xLog;
@@ -20,10 +23,26 @@ extern Client *g_client;
 extern SDLDevice *g_sdlDevice;
 extern ClientArgParser *g_clientArgParser;
 
-#if MIR2X_PLATFORM_ANDROID
+#if !MIR2X_PLATFORM_MOBILE
+extern LocalServer *g_localServer;
+#endif
+
+#if !MIR2X_PLATFORM_IOS
 // the local server takes a few seconds to load, connections fail till it listens
 // has to outlive ProcessConnectionError since each failure creates a new ProcessConnectionError, they retry till this SDL_GetTicks(), 0 if not waiting
 static uint64_t s_localServerDeadline = 0;
+
+// requestLocalServer() failed, the next ProcessConnectionError shows it
+static bool s_localServerFailed = false;
+
+static int localServerPort()
+{
+#if MIR2X_PLATFORM_ANDROID
+    return argf::defVal::clientPort; // LocalServerService doesn't set --client-port
+#else
+    return g_clientArgParser->serverPort.first;
+#endif
+}
 #endif
 
 ProcessConnectionError::ProcessConnectionError()
@@ -31,7 +50,7 @@ ProcessConnectionError::ProcessConnectionError()
             []{ return std::get<0>(g_sdlDevice->getWindowLogicalSize()) / 2; },
             []{ return std::get<1>(g_sdlDevice->getWindowLogicalSize()) / 2; }, false)
 {
-#if MIR2X_PLATFORM_ANDROID
+#if !MIR2X_PLATFORM_IOS
     if(s_localServerDeadline > 0){
         if(SDL_GetTicks() < s_localServerDeadline){
             setState(StateLocalServer{.retryTime = SDL_GetTicks() + 500});
@@ -42,7 +61,7 @@ ProcessConnectionError::ProcessConnectionError()
         // StateChoose says 127.0.0.1 can't be connected
         s_localServerDeadline = 0;
     }
-    setState(StateChoose{});
+    setState(StateChoose{.localServerFailed = std::exchange(s_localServerFailed, false)});
 #else
     setState(StateInput{});
 #endif
@@ -150,23 +169,35 @@ void ProcessConnectionError::setState(State state)
             });
         },
 
-#if MIR2X_PLATFORM_ANDROID
-        [&fnExit, this](const StateChoose &)
+#if !MIR2X_PLATFORM_IOS
+        [&fnExit, this](const StateChoose &chooseState)
         {
-            const auto [host, port] = g_client->serverAddress();
-            const bool stopped = g_client->serverStopping();
-            m_board.waitChoice(to_u8rawstr(str_printf
-            (
-                R"###( <layout>                                                                                  )###""\n"
-                R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>             )###""\n"
-                R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                           )###""\n"
-                R"###( </layout>                                                                                 )###""\n",
+            std::string promptXMLStr;
+            if(chooseState.localServerFailed){
+                promptXMLStr =
+                    R"###( <layout>                                                                                  )###""\n"
+                    R"###(     <par align="center">本地服务器启动失败，详见日志</par>                                )###""\n"
+                    R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                           )###""\n"
+                    R"###( </layout>                                                                                 )###""\n";
+            }
+            else{
+                const auto [host, port] = g_client->serverAddress();
+                const bool stopped = g_client->serverStopping();
+                promptXMLStr = str_printf
+                (
+                    R"###( <layout>                                                                                  )###""\n"
+                    R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>             )###""\n"
+                    R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                           )###""\n"
+                    R"###( </layout>                                                                                 )###""\n",
 
-                stopped ? "服务器" : "无法连接到服务器",
-                host.c_str(),
-                port,
-                stopped ? "已关闭" : ""
-            )),
+                    stopped ? "服务器" : "无法连接到服务器",
+                    host.c_str(),
+                    port,
+                    stopped ? "已关闭" : ""
+                );
+            }
+
+            m_board.waitChoice(to_u8rawstr(promptXMLStr),
 
             {
                 u8R"###(<layout><par>输入服务器地址</par></layout>)###",
@@ -212,23 +243,38 @@ void ProcessConnectionError::draw() const
 
 void ProcessConnectionError::update(double elapsed)
 {
-#if MIR2X_PLATFORM_ANDROID
+#if !MIR2X_PLATFORM_IOS
     if(auto localServer = std::get_if<StateLocalServer>(&m_state);
             localServer &&
             localServer->retryTime &&
             localServer->retryTime <= SDL_GetTicks()){
 
+#if !MIR2X_PLATFORM_MOBILE
+        // the run may have ended while waiting, e.g. a stop by a GM before the player picked the local server
+        // a stopped server starts again, a failed one doesn't
+        if(!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(localServerPort()))){
+            s_localServerDeadline = 0;
+            setState(StateChoose{.localServerFailed = true});
+            return;
+        }
+
+        // loading takes long in a debug build, it doesn't count for the deadline
+        if(g_localServer->status() != SVRSTAT_RUNNING){
+            localServer->retryTime = SDL_GetTicks() + 500;
+            s_localServerDeadline = SDL_GetTicks() + 30000;
+            m_board.update(elapsed);
+            return;
+        }
+#endif
+
         // there is a connection attempt in progress
         // don't retry again
         localServer->retryTime = 0;
 
-        // LocalServerService doesn't set --client-port
-        // server listens on its default port
-
         // connectServer() only has callback when it succeeds
         // when failed we recreate a new ProcessConnectionError and retry till s_localServerDeadline
 
-        g_client->connectServer("127.0.0.1", argf::defVal::clientPort, []
+        g_client->connectServer("127.0.0.1", localServerPort(), []
         {
             s_localServerDeadline = 0;
             g_client->requestProcess(PROCESSID_LOGIN);
@@ -238,9 +284,10 @@ void ProcessConnectionError::update(double elapsed)
     m_board.update(elapsed);
 }
 
-#if MIR2X_PLATFORM_ANDROID
-void ProcessConnectionError::startLocalServer()
+#if !MIR2X_PLATFORM_IOS
+bool ProcessConnectionError::requestLocalServer()
 {
+#if MIR2X_PLATFORM_ANDROID
     // MainActivity.startLocalServer() binds LocalServerService
     // it runs the server in its own process
 
@@ -258,12 +305,31 @@ void ProcessConnectionError::startLocalServer()
     if(env->ExceptionCheck()){
         env->ExceptionClear();
         g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to call MainActivity.startLocalServer()");
-        setState(StateChoose{});
-        return;
+        s_localServerFailed = true;
+        return false;
     }
+#else
+    // a run still on, e.g. stopping, is waited for, update() starts it again when it ends
+    if(!g_localServer->running() && !g_localServer->start(localServerPort())){
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "Local server can't start again after it aborted");
+        s_localServerFailed = true;
+        return false;
+    }
+#endif
 
+    s_localServerFailed = false;
     s_localServerDeadline = SDL_GetTicks() + 30000;
-    setState(StateLocalServer{.retryTime = SDL_GetTicks()}); // connects at the next update()
+    return true;
+}
+
+void ProcessConnectionError::startLocalServer()
+{
+    if(requestLocalServer()){
+        setState(StateLocalServer{.retryTime = SDL_GetTicks()}); // connects at the next update()
+    }
+    else{
+        setState(StateChoose{.localServerFailed = std::exchange(s_localServerFailed, false)});
+    }
 }
 #endif
 

@@ -1,4 +1,4 @@
-# the core, server_objs, is compiled once, the programs link it, each runs the server on its own thread, see ServerHandle in servermain.hpp
+# the core, server_objs, is compiled once, the programs and the desktop client link it, each runs the server on its own thread, see ServerHandle in servermain.hpp
 # server: the headless server, server/headless/src
 # servergui: the server with its FLTK GUI, server/gui/src, the core never includes FLTK
 
@@ -40,6 +40,10 @@ if(ANDROID)
         COMMAND ${CMAKE_COMMAND} -E rm -rf ${MIR2X_ANDROID_DIR}/assets/server/script
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/server/script ${MIR2X_ANDROID_DIR}/assets/server/script
         VERBATIM)
+    return()
+endif()
+
+if(NOT MIR2X_BUILD_SERVER)
     return()
 endif()
 

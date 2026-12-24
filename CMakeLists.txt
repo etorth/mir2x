@@ -42,8 +42,8 @@ set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Linux, macOS and Windows build everything
-# Android builds the client and the server without its GUI, the client runs it as a local server
-# iOS builds the client only
+# the server core is part of the client on desktop and Android, the client runs it as a local server
+# desktop builds the server programs too, iOS builds the client only
 if(ANDROID OR IOS)
     set(MIR2X_DESKTOP_BUILD OFF)
 else()
@@ -56,7 +56,7 @@ else()
     set(MIR2X_BUILD_SERVER_DEFAULT OFF)
 endif()
 
-option(MIR2X_BUILD_SERVER      "Build the server"                       ${MIR2X_BUILD_SERVER_DEFAULT})
+option(MIR2X_BUILD_SERVER      "Build the server programs"              ${MIR2X_BUILD_SERVER_DEFAULT})
 option(MIR2X_BUILD_TOOLS       "Build the tools"                        ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_BUILD_TESTS       "Build the tests"                        ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_ENABLE_PINYIN_IME "Build the client's embedded pinyin IME" ${MIR2X_DESKTOP_BUILD})
@@ -308,7 +308,8 @@ if(MIR2X_BUILD_TOOLS)
     add_subdirectory(tools)
 endif()
 
-if(MIR2X_BUILD_SERVER)
+# the client links the server core, see server/CMakeLists.txt for the server programs
+if(NOT IOS)
     add_subdirectory(server)
 endif()
 

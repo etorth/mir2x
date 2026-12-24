@@ -49,6 +49,7 @@ class SoundEffectDB;
 class IMEBoard;
 class MessageStackBoard;
 class Client;
+class LocalServer;
 
 ClientArgParser   *g_clientArgParser = nullptr;
 Log               *g_mir2xLog        = nullptr;
@@ -73,6 +74,7 @@ SDLDevice         *g_sdlDevice       = nullptr;
 IMEBoard          *g_imeBoard        = nullptr;
 MessageStackBoard *g_notifyBoard     = nullptr;
 Client            *g_client          = nullptr;
+LocalServer       *g_localServer     = nullptr;
 
 namespace
 {

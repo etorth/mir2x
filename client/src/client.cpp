@@ -110,8 +110,18 @@ corof::awaitable<> Client::startup()
         .entryLimit = 5,
     }};
 
-    switchProcess(PROCESSID_LOGO);
-    connectServer(g_clientArgParser->serverIP, g_clientArgParser->serverPort.first);
+#if !MIR2X_PLATFORM_IOS
+    if(g_clientArgParser->localServer){
+        // no logo, the player waits for the local server, then logs in, see ProcessConnectionError
+        ProcessConnectionError::requestLocalServer();
+        switchProcess(PROCESSID_CONNECTIONERROR);
+    }
+    else
+#endif
+    {
+        switchProcess(PROCESSID_LOGO);
+        connectServer(g_clientArgParser->serverIP, g_clientArgParser->serverPort.first);
+    }
 
     m_started = true;
     updateTickRate();
