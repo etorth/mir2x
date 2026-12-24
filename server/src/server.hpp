@@ -23,6 +23,7 @@ class ActorPool;
 class PeerConfig;
 class ServiceCore;
 class ServerObject;
+class ServerObserver;
 class ServerArgParser;
 class ServerConfigHolder;
 
@@ -30,7 +31,7 @@ class ServerConfigHolder;
 struct AAssetManager;
 #endif
 
-// the game core, the GUI is not part of it, see ServerGUI
+// the game core, the GUI is not part of it, it watches the core through ServerObserver
 class Server final
 {
     private:
@@ -58,15 +59,13 @@ class Server final
         std::time_t m_launchTime = std::time(nullptr);
 
     public:
-        static bool hasGUI(); // g_gui exists, see ServerGUI
-
-    public:
         // creates no module, serverMain() and prepareLaunch() fill the members below, unit tests set only the ones they use
-        // keeps pointers to the command line and the config (master only, nullptr for a slave), they must outlive the server
-        // unit tests that use neither take the default ctor
+        // keeps pointers to the command line, the config (master only, nullptr for a slave) and the observer (nullptr for none)
+        // they must outlive the server
+        // unit tests that use none of them take the default ctor
         // ~Server() must not use g_server, g_server.reset() nulls it before ~Server() runs
        /* ctor */  Server();
-       /* ctor */  Server(ServerArgParser &, const ServerConfigHolder *);
+       /* ctor */  Server(ServerArgParser &, const ServerConfigHolder *, ServerObserver *);
        /* dtor */ ~Server();
 
     public:
@@ -83,7 +82,7 @@ class Server final
     public:
         // graceful stop, from any thread, idempotent, false if there is no running pool to stop
         // ServiceCore removes the game world in order, see ServiceCore::on_AM_STOPSERVER(), then calls notifyGameStopped()
-        // the main thread waits for it and calls stop(): mainLoop() returns, or ServerGUI handles GameStopped
+        // the main thread waits for it and calls stop(): mainLoop() returns, or the observer gets onGameStopped()
         bool requestStop();
         bool stopRequested() const
         {
@@ -185,6 +184,9 @@ class Server final
 
         // not owned, master only, serverMain() creates it from the command line, ServerGUI's configure window changes it
         const ServerConfigHolder * const configHolder = nullptr;
+
+        // not owned, who manages the game from outside, e.g. the GUI, nullptr for none, see ServerObserver
+        ServerObserver * const observer = nullptr;
 
 #if MIR2X_PLATFORM_ANDROID
     public:

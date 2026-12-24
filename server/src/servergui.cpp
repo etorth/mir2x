@@ -63,8 +63,12 @@ ServerGUI::ServerGUI(const ServerArgParser &argParserRef, ServerConfigHolder &co
     Fl::lock();
 }
 
-void ServerGUI::addLog(int logType, const std::vector<std::string> &lines)
+void ServerGUI::onLog(int logType, const std::vector<std::string> &lines)
 {
+    if(logType == Log::LOGTYPEV_TRACE){
+        return;
+    }
+
     {
         const std::lock_guard<std::mutex> lockGuard(m_logLock);
         for(const auto &line: lines){
@@ -73,6 +77,16 @@ void ServerGUI::addLog(int logType, const std::vector<std::string> &lines)
         }
     }
     notify(FlushBrowser{});
+}
+
+void ServerGUI::onGameStopped()
+{
+    notify(GameStopped{});
+}
+
+void ServerGUI::onException()
+{
+    awake(AWAKEGUI_ABORT);
 }
 
 void ServerGUI::addCWLogString(uint32_t cwID, int logType, const char *prompt, const char *log)
@@ -121,7 +135,7 @@ int ServerGUI::mainLoop()
                     // then log it in main thread, show it and return to main(), which ends the server
                     //
                     // won't handle exception in threads
-                    // all threads need to call awake(AWAKEGUI_ABORT) to propagate exception(s) caught, see Server::propagateException()
+                    // all threads call Server::propagateException() to propagate exception(s) caught, it wakes this loop by onException()
                     try{
                         g_server->checkException();
                     }

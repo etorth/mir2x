@@ -91,7 +91,13 @@ int serverMain(int argc, char *argv[])
 #endif
         }
 
-        g_server = std::make_unique<Server>(*argParser, configHolder.get());
+#ifdef MIR2X_BUILD_SERVER_GUI
+        ServerObserver * const observer = g_gui; // nullptr for a slave
+#else
+        ServerObserver * const observer = nullptr;
+#endif
+
+        g_server = std::make_unique<Server>(*argParser, configHolder.get(), observer);
 #if MIR2X_PLATFORM_ANDROID
         g_server->assetManager = assetManager;
 #endif

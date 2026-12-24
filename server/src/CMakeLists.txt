@@ -1,6 +1,7 @@
 set(SERVER_MAIN_SRC ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp)
 
-# the GUI side with the .fl windows, built with MIR2X_BUILD_SERVER_GUI only, the rest of the server never includes FLTK
+# the GUI with the .fl windows, built with MIR2X_BUILD_SERVER_GUI only, the core never includes FLTK
+# the core is compiled the same way with or without it, the GUI only watches it as a ServerObserver
 set(SERVER_GUI_SRCS
     ${CMAKE_CURRENT_SOURCE_DIR}/servergui.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/commandinput.cpp
@@ -16,20 +17,12 @@ set(SERVER_ANDROID_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/zsdbassetreader.cpp)
 mir2x_list_source_recursive_filtered(SERVER_OBJ_SRCS
     EXCLUDE ${SERVER_MAIN_SRC} ${SERVER_GUI_SRCS} ${SERVER_JNI_SRC} ${SERVER_ANDROID_SRCS})
 
-if(MIR2X_BUILD_SERVER_GUI)
-    set(FLTK_HPP_SRC "")
-    set(FLTK_CPP_SRC "")
-    fltk_parse_fl_file(FLTK_HPP_SRC FLTK_CPP_SRC)
-    list(APPEND SERVER_OBJ_SRCS ${SERVER_GUI_SRCS} ${FLTK_CPP_SRC})
-endif()
-
 if(ANDROID)
     list(APPEND SERVER_OBJ_SRCS ${SERVER_ANDROID_SRCS})
 endif()
 
 add_library(server_objs OBJECT ${SERVER_OBJ_SRCS})
 target_include_directories(server_objs PUBLIC ${MIR2X_COMMON_SOURCE_DIR})
-target_include_directories(server_objs PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
 target_include_directories(server_objs PUBLIC ${CMAKE_CURRENT_LIST_DIR})
 
 target_link_libraries(server_objs PUBLIC
@@ -41,8 +34,15 @@ if(MIR2X_DESKTOP_BUILD)
 endif()
 
 if(MIR2X_BUILD_SERVER_GUI)
-    target_compile_definitions(server_objs PUBLIC MIR2X_BUILD_SERVER_GUI)
-    target_link_libraries(server_objs PUBLIC flwrapper)
+    set(FLTK_HPP_SRC "")
+    set(FLTK_CPP_SRC "")
+    fltk_parse_fl_file(FLTK_HPP_SRC FLTK_CPP_SRC)
+
+    add_library(servergui_objs OBJECT ${SERVER_GUI_SRCS} ${FLTK_CPP_SRC})
+    target_include_directories(servergui_objs PUBLIC ${CMAKE_CURRENT_BINARY_DIR}) # the headers fluid generates
+    target_link_libraries(servergui_objs PUBLIC
+        server_objs
+        flwrapper)
 endif()
 
 if(ANDROID)
@@ -65,6 +65,12 @@ endif()
 
 add_executable(server ${SERVER_MAIN_SRC})
 target_link_libraries(server PRIVATE server_objs)
+
+if(MIR2X_BUILD_SERVER_GUI)
+    # main.cpp is the only file that checks the macro
+    target_compile_definitions(server PRIVATE MIR2X_BUILD_SERVER_GUI)
+    target_link_libraries(server PRIVATE servergui_objs)
+endif()
 
 install(TARGETS server DESTINATION server)
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/server/script DESTINATION server)

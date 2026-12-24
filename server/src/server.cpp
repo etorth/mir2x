@@ -34,15 +34,11 @@
 #include "servicecore.hpp"
 #include "serverargparser.hpp"
 #include "serverconfig.hpp"
+#include "serverobserver.hpp"
 #include "platform.hpp"
 
 #if MIR2X_PLATFORM_ANDROID
 #include "zsdbassetreader.hpp"
-#endif
-
-#ifdef MIR2X_BUILD_SERVER_GUI
-#include "servergui.hpp"
-extern ServerGUI *g_gui;
 #endif
 
 extern std::unique_ptr<Server> g_server;
@@ -55,19 +51,11 @@ namespace
 Server:: Server() = default;
 Server::~Server() = default;
 
-Server::Server(ServerArgParser &argParserRef, const ServerConfigHolder *configHolderPtr)
+Server::Server(ServerArgParser &argParserRef, const ServerConfigHolder *configHolderPtr, ServerObserver *observerPtr)
     : argParser(&argParserRef)
     , configHolder(configHolderPtr)
+    , observer(observerPtr)
 {}
-
-bool Server::hasGUI()
-{
-#ifdef MIR2X_BUILD_SERVER_GUI
-    return g_gui != nullptr;
-#else
-    return false;
-#endif
-}
 
 void Server::addFatal(const char *format, ...)
 {
@@ -82,15 +70,13 @@ void Server::addFatal(const char *format, ...)
         multiLine.push_back(std::move(logLine));
     }
 
-#ifdef MIR2X_BUILD_SERVER_GUI
-    if(g_gui){
-        g_gui->addLog(Log::LOGTYPEV_FATAL, multiLine);
+    if(observer){
+        observer->onLog(Log::LOGTYPEV_FATAL, multiLine);
     }
-#endif
 
     for(size_t i = 0; i + 1 < multiLine.size(); ++i){
         log->addLog(LOGTYPE_FATAL, "%s", multiLine.at(i).c_str());
-        if(!hasGUI()){
+        if(!observer){
             std::cerr << multiLine.at(i) << std::endl;
         }
     }
@@ -112,17 +98,13 @@ void Server::addLog(const Log::LogTypeLoc &typeLoc, const char *format, ...)
         multiLine.push_back(std::move(logLine));
     }
 
-#ifdef MIR2X_BUILD_SERVER_GUI
-    if(g_gui){
-        if(const int logType = std::get<0>(typeLoc); logType != Log::LOGTYPEV_TRACE){
-            g_gui->addLog(logType, multiLine);
-        }
+    if(observer){
+        observer->onLog(std::get<0>(typeLoc), multiLine);
     }
-#endif
 
     for(const auto &line: multiLine){
         log->addLog(typeLoc, "%s", line.c_str());
-        if(!hasGUI()){
+        if(!observer){
             std::cout << line << std::endl;
         }
     }
@@ -408,7 +390,7 @@ void Server::loadMapBinDB()
 
 int Server::mainLoop()
 {
-    // without g_gui, which runs ServerGUI::mainLoop() instead
+    // without an observer that runs its own loop, e.g. ServerGUI::mainLoop()
     // returns EXIT_FAILURE if a thread propagates an exception, serverMain() then exits with the pool running
     // returns EXIT_SUCCESS when the game world is removed after a stop request, serverMain() then stops the pool
     constexpr uint64_t stopTimeout = 120;
@@ -515,11 +497,9 @@ void Server::notifyGameStopped()
     }
 
     addLog(LOGTYPE_INFO, "Game world stopped");
-#ifdef MIR2X_BUILD_SERVER_GUI
-    if(g_gui){
-        g_gui->notify(ServerGUI::GameStopped{});
+    if(observer){
+        observer->onGameStopped();
     }
-#endif
 }
 
 void Server::onStopSignal(int sig)
@@ -552,16 +532,13 @@ void Server::propagateException() noexcept
         // now we are sure main thread will always capture an std::exception
         m_currException = std::current_exception();
 
-#ifdef MIR2X_BUILD_SERVER_GUI
-        if(g_gui){
-            ServerGUI::awake(AWAKEGUI_ABORT);
-            return;
-        }
-#endif
-
-        // no window, wakes mainLoop(), it logs the exception and quits
+        // wakes mainLoop(), or the observer's loop if it runs its own, it logs the exception and quits
         m_hasExcept.test_and_set();
         m_hasExcept.notify_all();
+
+        if(observer){
+            observer->onException();
+        }
     }
 }
 

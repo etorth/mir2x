@@ -24,12 +24,6 @@
 
 std::unique_ptr<Server> g_server;
 
-// main.cpp defines it in a GUI build, the tests run headless
-#ifdef MIR2X_BUILD_SERVER_GUI
-class ServerGUI;
-ServerGUI *g_gui = nullptr;
-#endif
-
 namespace
 {
     void require(bool condition, const char *message)
@@ -1575,7 +1569,7 @@ namespace
                 .summonCount = 1,
             });
 
-            g_server = std::make_unique<Server>(*argParser, nullptr);
+            g_server = std::make_unique<Server>(*argParser, nullptr, nullptr);
 
             {
                 CoutBufferRestore redirect(std::cout, logBannerDiscard.rdbuf());

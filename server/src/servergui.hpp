@@ -1,6 +1,7 @@
 // the server's GUI, built with MIR2X_BUILD_SERVER_GUI only
 // it manages and shows the game, it is not part of it, the game core is Server
-// serverMain() creates g_gui for a master before g_server, a slave or a server built without the GUI has none, g_server checks it before use
+// serverMain() creates g_gui for a master before g_server, a slave or a server built without the GUI has none
+// the core never uses g_gui, it only knows g_gui as its ServerObserver
 
 #pragma once
 #include <mutex>
@@ -9,6 +10,7 @@
 #include <vector>
 #include <variant>
 #include <cstdint>
+#include "serverobserver.hpp"
 
 enum AwakeGUIType: int
 {
@@ -29,7 +31,7 @@ class ActorMonitorWindow;
 class ServerPasswordWindow;
 class ServerConfigureWindow;
 
-class ServerGUI final
+class ServerGUI final: public ServerObserver
 {
     public:
         // requests from any thread to the GUI loop, see notify()
@@ -77,8 +79,13 @@ class ServerGUI final
         ServerGUI(const ServerArgParser &, ServerConfigHolder &);
 
     public:
+        // ServerObserver, any thread
+        void onLog(int, const std::vector<std::string> &) override; // to the main window's log browser, trace lines skipped
+        void onGameStopped() override;                              // notify(GameStopped{})
+        void onException() override;                                // awake(AWAKEGUI_ABORT)
+
+    public:
         // any thread
-        void addLog(int, const std::vector<std::string> &);           // a log type and its lines, to the main window's log browser
         void addCWLogString(uint32_t, int, const char *, const char *); // a line to a command window
 
     public:
