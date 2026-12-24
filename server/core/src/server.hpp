@@ -188,7 +188,7 @@ class Server final
 #if MIR2X_PLATFORM_ANDROID
     public:
         // the APK's assets, the map and the scripts are inside, see ZSDBAssetReader and scriptfs
-        // ServerHandle::start() sets it, not owned, it stays valid till the process ends, see serverjni.cpp
+        // ServerHandle::start() sets it, not owned, it stays valid till the process ends, see ServerHandle::setAssetManager()
         AAssetManager *assetManager = nullptr;
 #endif
 

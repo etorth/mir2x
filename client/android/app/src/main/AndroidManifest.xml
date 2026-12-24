@@ -7,7 +7,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
 
-    <!-- the client connects to the game server -->
+    <!-- the client connects to the game server, its local server listens for LAN players -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -34,11 +34,5 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- the local server, runs in its own process, MainActivity binds it -->
-        <service
-            android:name=".LocalServerService"
-            android:process=":server"
-            android:exported="false" />
     </application>
 </manifest>

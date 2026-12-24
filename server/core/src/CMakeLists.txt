@@ -1,13 +1,12 @@
-# the core, server_objs, is compiled once, the programs and the desktop client link it, each runs the server on its own thread, see ServerHandle in serverapi.hpp
+# the core, server_objs, is compiled once, the programs and the client link it, each runs the server on its own thread, see ServerHandle in serverapi.hpp
 # server: the headless server, server/headless/src
 # servergui: the server with its FLTK GUI, server/gui/src, the core never includes FLTK
 
-# Android only: the JNI entry LocalServerService calls, and the reader of the map inside the APK
-set(SERVER_JNI_SRC ${CMAKE_CURRENT_SOURCE_DIR}/serverjni.cpp)
+# Android only: the reader of the map inside the APK
 set(SERVER_ANDROID_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/zsdbassetreader.cpp)
 
 mir2x_list_source_recursive_filtered(SERVER_OBJ_SRCS
-    EXCLUDE ${SERVER_JNI_SRC} ${SERVER_ANDROID_SRCS})
+    EXCLUDE ${SERVER_ANDROID_SRCS})
 
 if(ANDROID)
     list(APPEND SERVER_OBJ_SRCS ${SERVER_ANDROID_SRCS})
@@ -26,21 +25,8 @@ if(MIR2X_DESKTOP_BUILD)
 endif()
 
 if(ANDROID)
-    # LocalServerService loads libserver.so in its own process and runs the server by JNI, see serverjni.cpp
-    # it reads the map and the scripts from the APK, the client's resources already pack res/map/mapbin.zsdb
-    add_library(server SHARED ${SERVER_JNI_SRC})
-    set_target_properties(server PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${MIR2X_ANDROID_DIR}/jniLibs/${ANDROID_ABI})
-    target_link_libraries(server PRIVATE
-        server_objs
-        android
-        log)
-
-    # copied fresh, a script deleted from server/script doesn't stay in the APK
-    add_custom_target(server_script ALL
-        COMMAND ${CMAKE_COMMAND} -E rm -rf ${MIR2X_ANDROID_DIR}/assets/server/script
-        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/server/script ${MIR2X_ANDROID_DIR}/assets/server/script
-        VERBATIM)
-    return()
+    # the AAssetManager, the server reads the map and the scripts from the APK, see ZSDBAssetReader and scriptfs
+    target_link_libraries(server_objs PUBLIC android)
 endif()
 
 if(NOT MIR2X_BUILD_SERVER)

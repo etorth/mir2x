@@ -10,10 +10,7 @@
 #include "clientargparser.hpp"
 #include "processconnectionerror.hpp"
 
-#if MIR2X_PLATFORM_ANDROID
-#include <jni.h>
-#include <SDL3/SDL_system.h>
-#elif !MIR2X_PLATFORM_IOS
+#if !MIR2X_PLATFORM_IOS
 #include "serverapi.hpp"
 #include "localserver.hpp"
 #endif
@@ -23,11 +20,9 @@ extern Client *g_client;
 extern SDLDevice *g_sdlDevice;
 extern ClientArgParser *g_clientArgParser;
 
-#if !MIR2X_PLATFORM_MOBILE
-extern LocalServer *g_localServer;
-#endif
-
 #if !MIR2X_PLATFORM_IOS
+extern LocalServer *g_localServer;
+
 // the local server takes a few seconds to load, connections fail till it listens
 // has to outlive ProcessConnectionError since each failure creates a new ProcessConnectionError, they retry till this SDL_GetTicks(), 0 if not waiting
 static uint64_t s_localServerDeadline = 0;
@@ -37,11 +32,7 @@ static bool s_localServerFailed = false;
 
 static int localServerPort()
 {
-#if MIR2X_PLATFORM_ANDROID
-    return argf::defVal::clientPort; // LocalServerService doesn't set --client-port
-#else
     return g_clientArgParser->serverPort.first;
-#endif
 }
 #endif
 
@@ -249,7 +240,6 @@ void ProcessConnectionError::update(double elapsed)
             localServer->retryTime &&
             localServer->retryTime <= SDL_GetTicks()){
 
-#if !MIR2X_PLATFORM_MOBILE
         // the run may have ended while waiting, e.g. a stop by a GM before the player picked the local server
         // a stopped server starts again, a failed one doesn't
         if(!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(localServerPort()))){
@@ -265,7 +255,6 @@ void ProcessConnectionError::update(double elapsed)
             m_board.update(elapsed);
             return;
         }
-#endif
 
         // there is a connection attempt in progress
         // don't retry again
@@ -287,35 +276,12 @@ void ProcessConnectionError::update(double elapsed)
 #if !MIR2X_PLATFORM_IOS
 bool ProcessConnectionError::requestLocalServer()
 {
-#if MIR2X_PLATFORM_ANDROID
-    // MainActivity.startLocalServer() binds LocalServerService
-    // it runs the server in its own process
-
-    auto env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
-    auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
-
-    const auto activityClass = env->GetObjectClass(activity);
-    if(const auto method = env->GetMethodID(activityClass, "startLocalServer", "()V")){
-        env->CallVoidMethod(activity, method);
-    }
-
-    env->DeleteLocalRef(activityClass);
-    env->DeleteLocalRef(activity);
-
-    if(env->ExceptionCheck()){
-        env->ExceptionClear();
-        g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to call MainActivity.startLocalServer()");
-        s_localServerFailed = true;
-        return false;
-    }
-#else
     // a run still on, e.g. stopping, is waited for, update() starts it again when it ends
+    // start() logs why it fails
     if(!g_localServer->running() && !g_localServer->start(localServerPort())){
-        g_mir2xLog->addLog(LOGTYPE_WARNING, "Local server can't start again after it aborted");
         s_localServerFailed = true;
         return false;
     }
-#endif
 
     s_localServerFailed = false;
     s_localServerDeadline = SDL_GetTicks() + 30000;

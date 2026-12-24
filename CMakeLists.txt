@@ -50,34 +50,24 @@ else()
     set(MIR2X_DESKTOP_BUILD ON)
 endif()
 
-if(MIR2X_DESKTOP_BUILD OR ANDROID)
-    set(MIR2X_BUILD_SERVER_DEFAULT ON)
-else()
-    set(MIR2X_BUILD_SERVER_DEFAULT OFF)
-endif()
-
-option(MIR2X_BUILD_SERVER      "Build the server programs"              ${MIR2X_BUILD_SERVER_DEFAULT})
+option(MIR2X_BUILD_SERVER      "Build the server programs"              ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_BUILD_TOOLS       "Build the tools"                        ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_BUILD_TESTS       "Build the tests"                        ${MIR2X_DESKTOP_BUILD})
 option(MIR2X_ENABLE_PINYIN_IME "Build the client's embedded pinyin IME" ${MIR2X_DESKTOP_BUILD})
 
-if(NOT MIR2X_DESKTOP_BUILD AND (MIR2X_BUILD_TOOLS OR MIR2X_BUILD_TESTS OR MIR2X_ENABLE_PINYIN_IME))
-    message(FATAL_ERROR "Android and iOS build no tools, tests or embedded pinyin IME")
-endif()
-
-if(IOS AND MIR2X_BUILD_SERVER)
-    message(FATAL_ERROR "iOS builds the client only")
+if(NOT MIR2X_DESKTOP_BUILD AND (MIR2X_BUILD_SERVER OR MIR2X_BUILD_TOOLS OR MIR2X_BUILD_TESTS OR MIR2X_ENABLE_PINYIN_IME))
+    message(FATAL_ERROR "Android and iOS build the client only, no server programs, tools, tests or embedded pinyin IME")
 endif()
 
 # FLTK is used by the server GUI and some tools, never by the client
-if((MIR2X_BUILD_SERVER AND NOT ANDROID) OR MIR2X_BUILD_TOOLS)
+if(MIR2X_BUILD_SERVER OR MIR2X_BUILD_TOOLS)
     set(MIR2X_NEED_FLTK ON)
 else()
     set(MIR2X_NEED_FLTK OFF)
 endif()
 
 if(ANDROID)
-    # client is linked as libclient.so, the server as libserver.so, all static code linked into them must be PIC
+    # the client is linked as libclient.so, the server core included, all static code linked into it must be PIC
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
     # everything the Gradle project in client/android packs into the APK goes here, see client/src/CMakeLists.txt

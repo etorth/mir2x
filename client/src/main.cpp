@@ -48,7 +48,7 @@ IMEBoard          *g_imeBoard        = nullptr; // created by Client::startup() 
 MessageStackBoard *g_notifyBoard     = nullptr; // created by Client::startup() after loading, needs the fonts
 Client            *g_client          = nullptr; // gobal instance
 
-#if !MIR2X_PLATFORM_MOBILE
+#if !MIR2X_PLATFORM_IOS
 LocalServer       *g_localServer     = nullptr; // the server in this process, not started till the player picks it
 #endif
 
@@ -94,7 +94,7 @@ SDL_AppResult SDL_AppInit(void **, int argc, char *argv[])
             g_mir2xLog = new Log("mir2x-client-v0.1", g_clientArgParser->logDir.c_str());
         }
 
-#if !MIR2X_PLATFORM_MOBILE
+#if !MIR2X_PLATFORM_IOS
         g_localServer = new LocalServer();
 #endif
     }
@@ -151,7 +151,7 @@ SDL_AppResult SDL_AppEvent(void *, SDL_Event *event)
 
 void SDL_AppQuit(void *, SDL_AppResult)
 {
-#if !MIR2X_PLATFORM_MOBILE
+#if !MIR2X_PLATFORM_IOS
     // the players log out and the game world is saved, it takes a few seconds, the window is gone meanwhile
     if(g_localServer){
         if(g_localServer->running() && g_sdlDevice){

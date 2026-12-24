@@ -146,7 +146,7 @@ Use a new build directory or `--fresh` when switching an existing macOS build fr
 
 Work in progress: the APK builds, the client doesn't run on a phone yet.
 
-Build on Linux with the Android NDK r30, GCC 16 for the build host, JDK 17, Gradle 8.12+ and the Android SDK packages `platforms;android-35` and `build-tools;35.0.0`. `build.py --android-ndk` builds `libclient.so` (the client) and `libserver.so` (the server without its GUI) with the NDK clang for the vcpkg `arm64-android` triplet (Android 9, API 28), builds `zsdbmaker` for the build host with `--cxx-compiler` to pack the resources, and puts everything the Gradle project needs into `<build-dir>/build/android`:
+Build on Linux with the Android NDK r30, GCC 16 for the build host, JDK 17, Gradle 8.12+ and the Android SDK packages `platforms;android-35` and `build-tools;35.0.0`. `build.py --android-ndk` builds `libclient.so` (the client, the server core included) with the NDK clang for the vcpkg `arm64-android` triplet (Android 9, API 28), builds `zsdbmaker` for the build host with `--cxx-compiler` to pack the resources, and puts everything the Gradle project needs into `<build-dir>/build/android`:
 
 ```sh
 mkdir b_mir2x_android && cd b_mir2x_android
@@ -158,7 +158,7 @@ The APK is `client/android/app/build/outputs/apk/release/app-release.apk`, signe
 
 The packed resources are stored uncompressed in the APK as `assets/res/**/*.zsdb`. Android doesn't extract assets on install, so the client reads them through SDL (`ZSDBSDLReader`, the AAssetManager); a `res` directory in the app's internal storage takes precedence over the assets.
 
-When the client can't reach a server it offers to start a local one. `LocalServerService` runs `libserver.so` in its own process `:server`, listening on `127.0.0.1` only. The server reads the map (`assets/res/map/mapbin.zsdb`, the client's copy) and its scripts (`assets/server/script`) straight from the APK through the AAssetManager, without SDL; its database is `mir2x.db3` in the app's files directory. Its log goes to logcat with the tag `mir2x-server-v0.1`.
+When the client can't reach a server it offers to start a local one, as on desktop: the server runs on a thread inside the client, listening on the client's `--server-port` (default 7000), so players in the LAN can join it. It reads the map (`assets/res/map/mapbin.zsdb`, the client's copy) and its scripts (`assets/server/script`) straight from the APK through the AAssetManager, without SDL; its database is `mir2x.db3` in the app's files directory. Its log goes to logcat with the tag `mir2x-server-v0.1`. It keeps running while the app is in the background; closing the app stops it, the players are logged out first.
 
 With CMake 4.5+ and a GCC 15+ `libstdc++.modules.json` on the build host, CMake hands the host's `import std` module to the NDK clang and the vcpkg ports fail at `find_package(Threads)`. CI deletes that file on its throwaway runner (see the `native-android` job in `.github/workflows/build.yml`); on your own machine use CMake 4.4 or a container instead.
 

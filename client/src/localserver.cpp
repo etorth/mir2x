@@ -1,10 +1,17 @@
 #include "localserver.hpp"
 
-#if !MIR2X_PLATFORM_MOBILE
+#if !MIR2X_PLATFORM_IOS
 #include <cstdio>
 #include <cstdlib>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_filesystem.h>
+
+#if MIR2X_PLATFORM_ANDROID
+#include <jni.h>
+#include <SDL3/SDL_system.h>
+#include <android/asset_manager_jni.h>
+#endif
+
 #include "log.hpp"
 #include "serverapi.hpp"
 #include "clientargparser.hpp"
@@ -12,10 +19,55 @@
 extern Log *g_mir2xLog;
 extern ClientArgParser *g_clientArgParser;
 
+#if MIR2X_PLATFORM_ANDROID
+// the APK's assets, the server reads the map and the scripts from them
+// the global reference to the Java AssetManager is never deleted, the AAssetManager stays valid till the process ends
+static AAssetManager *getAssetManager()
+{
+    static AAssetManager *s_assetManager = nullptr;
+    if(s_assetManager){
+        return s_assetManager;
+    }
+
+    auto env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
+    auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+
+    if(!env || !activity){
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to get the activity: %s", SDL_GetError());
+        return nullptr;
+    }
+
+    jobject assets = nullptr;
+    const auto activityClass = env->GetObjectClass(activity);
+
+    if(const auto method = env->GetMethodID(activityClass, "getAssets", "()Landroid/content/res/AssetManager;")){
+        assets = env->CallObjectMethod(activity, method);
+    }
+
+    env->DeleteLocalRef(activityClass);
+    env->DeleteLocalRef(activity);
+
+    if(env->ExceptionCheck()){
+        env->ExceptionClear();
+        assets = nullptr;
+    }
+
+    if(!assets){
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to call Activity.getAssets()");
+        return nullptr;
+    }
+
+    s_assetManager = AAssetManager_fromJava(env, env->NewGlobalRef(assets));
+    env->DeleteLocalRef(assets);
+    return s_assetManager;
+}
+#endif
+
 void LocalServer::onLog(int logType, const std::vector<std::string> &lines)
 {
     // the server writes all lines to its own log file too
-    if(logType == Log::LOGTYPEV_TRACE){
+    // Android: its own log is logcat with its own tag, the client's log is logcat too
+    if(MIR2X_PLATFORM_ANDROID || (logType == Log::LOGTYPEV_TRACE)){
         return;
     }
 
@@ -32,10 +84,21 @@ bool LocalServer::start(int port)
 
     // an aborted server is kept with its threads, it can't start again
     if(getServerHandle()->queryStatus() == SVRSTAT_ABORTED){
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "Local server can't start again after it aborted");
         return false;
     }
 
+#if MIR2X_PLATFORM_ANDROID
+    if(const auto assetManager = getAssetManager()){
+        getServerHandle()->setAssetManager(assetManager);
+    }
+    else{
+        return false;
+    }
+#endif
+
     // the database is the only file the server writes, the install dir may be read-only
+    // Android: the app's files directory
     std::string dbPath = "mir2x.db3";
     if(char *prefPath = SDL_GetPrefPath("mir2x", "mir2x")){
         dbPath = std::string(prefPath) + dbPath;
@@ -46,11 +109,16 @@ bool LocalServer::start(int port)
     }
 
     // the client's resources pack the server's map too, the scripts are installed in server/script
+    // Android: both are asset paths inside the APK, a res directory in the app's files directory isn't used
     m_args =
     {
         "server",
         "--client-port=" + std::to_string(port),
+#if MIR2X_PLATFORM_ANDROID
+        "--map-path=res/map/mapbin.zsdb",
+#else
         "--map-path=" + g_clientArgParser->resPath + "/map/mapbin.zsdb",
+#endif
         "--script-path=server/script",
         "--db-path=" + dbPath,
     };

@@ -29,7 +29,9 @@ target_link_libraries(client_objs PUBLIC
 
 if(MIR2X_DESKTOP_BUILD)
     add_dependencies(client_objs zsdbmaker mir2x_resources)
+endif()
 
+if(NOT IOS)
     # the local server runs in the client process, see localserver.hpp
     # an object library's objects don't pass through another object library, its consumers link them directly
     target_link_libraries(client_objs PUBLIC server_objs INTERFACE $<TARGET_OBJECTS:server_objs>)
@@ -53,10 +55,9 @@ target_link_libraries(client PRIVATE client_objs)
 if(ANDROID)
     # everything the Gradle project in client/android packs into the APK, it has no install step:
     #
-    #     jniLibs/<abi>/libclient.so : the client
-    #     jniLibs/<abi>/libserver.so : the local server, see server/core/src/CMakeLists.txt
+    #     jniLibs/<abi>/libclient.so : the client, the local server runs in it, see localserver.hpp
     #     assets/res                 : the packed client resources, the local server reads res/map/mapbin.zsdb too
-    #     assets/server/script       : the local server's scripts
+    #     assets/server/script       : the local server's scripts, with the downloaded 3rdparty Lua modules
     #     icons/mipmap-*             : the launcher icon, an Android resource dir
     #     java                       : SDL's Java glue
     #     mir2x.properties           : minSdk and abi for build.gradle
@@ -67,6 +68,15 @@ if(ANDROID)
     target_link_options(client PRIVATE -Wl,--undefined=JNI_OnLoad)
 
     mir2x_add_client_res(${MIR2X_ANDROID_DIR}/assets/res)
+
+    # copied fresh, a script deleted from server/script doesn't stay in the APK
+    set(MIR2X_ANDROID_SERVER_SCRIPT_DIR ${MIR2X_ANDROID_DIR}/assets/server/script)
+    add_custom_target(server_script ALL
+        COMMAND ${CMAKE_COMMAND} -E rm -rf ${MIR2X_ANDROID_SERVER_SCRIPT_DIR}
+        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/server/script ${MIR2X_ANDROID_SERVER_SCRIPT_DIR}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${MIR2X_ANDROID_SERVER_SCRIPT_DIR}/3rdparty
+        COMMAND ${CMAKE_COMMAND} -E copy ${MIR2X_DEBUGGER_LUA} ${MIR2X_INSPECT_LUA} ${MIR2X_ANDROID_SERVER_SCRIPT_DIR}/3rdparty
+        VERBATIM)
 
     set(MIR2X_SDL3_JAVA_DIR ${MIR2X_ANDROID_DIR}/java)
     include(${CMAKE_SOURCE_DIR}/cmake/download/sdl3java.cmake)
