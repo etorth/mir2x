@@ -1,6 +1,6 @@
 // the server's GUI, built with MIR2X_BUILD_SERVER_GUI only
 // it manages and shows the game, it is not part of it, the game core is Server
-// serverMain() creates g_gui for a master, a slave or a server built without the GUI has none, g_server checks it before use
+// serverMain() creates g_gui for a master before g_server, a slave or a server built without the GUI has none, g_server checks it before use
 
 #pragma once
 #include <mutex>
@@ -23,6 +23,7 @@ class ScriptWindow;
 class ProfilerWindow;
 class ServerArgParser;
 class PodMonitorWindow;
+class ServerConfigHolder;
 class CommandLuaModule;
 class ActorMonitorWindow;
 class ServerPasswordWindow;
@@ -55,12 +56,14 @@ class ServerGUI final
         bool m_quitOnGameStopped = false;
 
     public:
-        // not owned, serverMain() parses it, the game core reads it too
+        // not owned, serverMain() creates them, the game core reads them too
+        // the configure window and Launch change the config
         const ServerArgParser * const argParser;
+        ServerConfigHolder    * const configHolder;
 
     public:
         // the ctor creates them, never deleted, FLTK manages their widgets, they live till the process ends as g_gui does
-        // their ctors run while g_gui is still null, must not use it
+        // their ctors run while g_gui is still null and before g_server is created, must use neither
         ScriptWindow          * const scriptWindow;
         ProfilerWindow        * const profilerWindow;
         MainWindow            * const mainWindow;
@@ -71,7 +74,7 @@ class ServerGUI final
 
     public:
         // GUI thread, starts FLTK's multithreading support, before any thread calls awake()
-        explicit ServerGUI(const ServerArgParser &);
+        ServerGUI(const ServerArgParser &, ServerConfigHolder &);
 
     public:
         // any thread

@@ -41,10 +41,10 @@ decl {\#include "serverargparser.hpp"} {private local
 decl {\#include "serverconfig.hpp"} {private local
 }
 
-decl {\#include "server.hpp"} {private local
+decl {\#include "servergui.hpp"} {private local
 }
 
-decl {extern std::unique_ptr<Server> g_server;} {private local
+decl {extern ServerGUI *g_gui;} {private local
 }
 
 class ServerConfigureWindow {} {
@@ -174,10 +174,13 @@ m_window->hide();}
         xywh {460 315 70 25}
       }
     }
-    code {// start from g_server->configHolder, i.e. the command line, written back only by Apply or OK
+  }
+  Function {showAll()} {} {
+    code {// start from g_gui->configHolder each time it shows, i.e. the command line or the last Apply or OK
+// edits not applied are dropped, Cancel only hides the window
 // %g shows a rate as given, %.2f would round it
 {
-    const auto config = g_server->configHolder->get();
+    const auto config = g_gui->configHolder->get();
     m_mapFullName->value(config.mapPath.c_str());
     m_scriptFullName->value(config.scriptPath.c_str());
     m_maxPlayerCount->value(std::to_string(config.maxPlayerCount).c_str());
@@ -186,18 +189,15 @@ m_window->hide();}
     m_goldRate->value(str_printf("%g", config.goldRate).c_str());
 
     m_clientPort->value(std::to_string(config.clientPort).c_str());
-    if(!g_server->argParser->masterConfig().clientPort.second){
+    if(!g_gui->argParser->masterConfig().clientPort.second){
         m_clientPort->deactivate();
     }
 
     m_slavePort->value(std::to_string(config.slavePort).c_str());
-    if(!g_server->argParser->peerPort.second){
+    if(!g_gui->argParser->peerPort.second){
         m_slavePort->deactivate();
     }
-}} {}
-  }
-  Function {showAll()} {} {
-    code {{
+
     m_window->show();
 }} {}
   }
@@ -205,7 +205,7 @@ m_window->hide();}
   } {
     code {// setup all entries, validate before assigning
 {
-    auto config = g_server->configHolder->get();
+    auto config = g_gui->configHolder->get();
     {
         const auto fnAssignPath = [](const char *val, const char *usage, std::string &dst)
         {
@@ -264,7 +264,7 @@ m_window->hide();}
         fnAssignPositiveDouble(m_goldRate->value(), "gold rate", config.goldRate);
     }
 
-    g_server->configHolder->set(config);
+    g_gui->configHolder->set(config);
     for(size_t i = 1; i <= uidsf::peerCount(); ++i){
         Dispatcher().post(uidf::getPeerCoreUID(i), {AM_PEERCONFIG, cerealf::serialize(SDPeerConfig
         {

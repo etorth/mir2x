@@ -52,8 +52,9 @@ int serverMain(int argc, char *argv[])
 {
     std::srand((unsigned int)std::time(nullptr));
 
-    // the command line, g_gui and g_server keep a pointer to it, see the end
+    // g_gui and g_server keep a pointer to them, see the end
     std::unique_ptr<ServerArgParser> argParser;
+    std::unique_ptr<ServerConfigHolder> configHolder; // master only
 
     int rc = EXIT_FAILURE;
     try{
@@ -64,14 +65,9 @@ int serverMain(int argc, char *argv[])
 
         std::atexit(printProfiling);
 
-        g_server = std::make_unique<Server>(*argParser);
-#if MIR2X_PLATFORM_ANDROID
-        g_server->assetManager = assetManager;
-#endif
-
         if(!argParser->slave){
             const auto &masterConfig = argParser->masterConfig();
-            g_server->configHolder = std::make_unique<ServerConfigHolder>(ServerConfig
+            configHolder = std::make_unique<ServerConfigHolder>(ServerConfig
             {
                 .mapPath    = masterConfig.mapPath,
                 .scriptPath = masterConfig.scriptPath,
@@ -88,10 +84,15 @@ int serverMain(int argc, char *argv[])
 
 #ifdef MIR2X_BUILD_SERVER_GUI
             // created once, never deleted, see ServerGUI
-            // before the log, every log line goes to its log browser, its windows read g_server->argParser and configHolder
-            g_gui = new ServerGUI(*argParser);
+            // before g_server, the GUI is not part of the game, every log line of the server goes to its log browser
+            g_gui = new ServerGUI(*argParser, *configHolder);
 #endif
         }
+
+        g_server = std::make_unique<Server>(*argParser, configHolder.get());
+#if MIR2X_PLATFORM_ANDROID
+        g_server->assetManager = assetManager;
+#endif
 
         g_server->log = std::make_unique<Log>("mir2x-server-v0.1", argParser->logDir.empty() ? LOG_PATH : argParser->logDir.c_str());
 
@@ -110,6 +111,7 @@ int serverMain(int argc, char *argv[])
             g_gui->mainWindow->showAll();
             if(argParser->masterConfig().autoLaunch){
                 g_server->launch();
+                MainWindow::setLaunched(true);
             }
 #else
             g_server->launch(); // launch immediately if no GUI is built
@@ -138,8 +140,9 @@ int serverMain(int argc, char *argv[])
     }
 
     if(g_server){
-        // a failed run keeps g_server, its actor threads may still be running and read the command line, never free it
+        // a failed run keeps g_server, its actor threads may still be running and read them, never free them
         argParser.release();
+        configHolder.release();
     }
     return rc;
 }

@@ -263,7 +263,7 @@ namespace
                 .summonCount = 1,
             });
 
-            g_server = std::make_unique<Server>(*argParser);
+            g_server = std::make_unique<Server>(*argParser, nullptr);
 
             {
                 CoutBufferRestore redirect(std::cout, logBannerDiscard.rdbuf());

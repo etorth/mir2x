@@ -48,8 +48,9 @@ namespace
     }
 }
 
-ServerGUI::ServerGUI(const ServerArgParser &argParserRef)
+ServerGUI::ServerGUI(const ServerArgParser &argParserRef, ServerConfigHolder &configHolderRef)
     : argParser(&argParserRef)
+    , configHolder(&configHolderRef)
 
     , scriptWindow      (new ScriptWindow         ())
     , profilerWindow    (new ProfilerWindow       ())

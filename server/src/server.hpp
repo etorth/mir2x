@@ -62,10 +62,11 @@ class Server final
 
     public:
         // creates no module, serverMain() and prepareLaunch() fill the members below, unit tests set only the ones they use
-        // keeps a pointer to the ServerArgParser, which must outlive the server, unit tests that use none take the default ctor
+        // keeps pointers to the command line and the config (master only, nullptr for a slave), they must outlive the server
+        // unit tests that use neither take the default ctor
         // ~Server() must not use g_server, g_server.reset() nulls it before ~Server() runs
        /* ctor */  Server();
-       /* ctor */  explicit Server(ServerArgParser &);
+       /* ctor */  Server(ServerArgParser &, const ServerConfigHolder *);
        /* dtor */ ~Server();
 
     public:
@@ -182,6 +183,9 @@ class Server final
         // not const, a slave gets its MasterSharedConfig from the master, see ServerArgParser::setSharedConfig()
         ServerArgParser * const argParser = nullptr;
 
+        // not owned, master only, serverMain() creates it from the command line, ServerGUI's configure window changes it
+        const ServerConfigHolder * const configHolder = nullptr;
+
 #if MIR2X_PLATFORM_ANDROID
     public:
         // the APK's assets, the map and the scripts are inside, see ZSDBAssetReader and scriptfs
@@ -193,7 +197,6 @@ class Server final
         // server modules, declared last to die first, while the members above are alive
         // log is declared first to outlive the other modules
         std::unique_ptr<Log> log;
-        std::unique_ptr<ServerConfigHolder> configHolder; // master only
         std::unique_ptr<PeerConfig> peerConfig;           // slave only
         std::unique_ptr<MapBinDB> mapBinDB;
         std::unique_ptr<DBPod> dbPod;                     // master only

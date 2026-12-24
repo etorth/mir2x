@@ -23,7 +23,8 @@ struct ServerConfig
     double goldRate = 0.0;
 };
 
-// g_server->configHolder, read from many threads, the configure window writes it
+// serverMain() owns it, g_server and g_gui keep a pointer to it
+// read from many threads, the GUI's configure window and Launch write it
 class ServerConfigHolder final
 {
     private:

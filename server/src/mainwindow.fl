@@ -53,11 +53,11 @@ class MainWindow {} {
 
 	auto fnLaunchCallback = [](ServerPasswordWindow *passwordWindow)
         {
-            extern std::unique_ptr<Server> g_server;
-            auto config = g_server->configHolder->get();
+            auto config = g_gui->configHolder->get();
             config.password = passwordWindow->getPassword();
-            g_server->configHolder->set(config);
+            g_gui->configHolder->set(config);
 
+            extern std::unique_ptr<Server> g_server;
             g_server->launch();
 
             setLaunched(true);
@@ -10201,8 +10201,8 @@ class MainWindow {} {
         }
     }
 
-    extern std::unique_ptr<Server> g_server;
-    setLaunched(g_server->argParser->masterConfig().autoLaunch);
+    // the auto launch calls setLaunched(true) after it launches the server
+    setLaunched(false);
 }} {}
   }
   Function {showAll()} {} {

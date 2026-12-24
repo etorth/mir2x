@@ -55,8 +55,9 @@ namespace
 Server:: Server() = default;
 Server::~Server() = default;
 
-Server::Server(ServerArgParser &argParserRef)
+Server::Server(ServerArgParser &argParserRef, const ServerConfigHolder *configHolderPtr)
     : argParser(&argParserRef)
+    , configHolder(configHolderPtr)
 {}
 
 bool Server::hasGUI()
