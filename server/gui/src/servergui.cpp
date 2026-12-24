@@ -1,4 +1,4 @@
-// the server's GUI, built with MIR2X_BUILD_SERVER_GUI only, see servergui.hpp
+// the server's GUI, built with MIR2X_BUILD_SERVER only, see servergui.hpp
 
 #include <mutex>
 #include <string>
