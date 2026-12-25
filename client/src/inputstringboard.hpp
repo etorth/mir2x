@@ -39,11 +39,11 @@ class InputStringBoard: public Widget
         LayoutBoard m_textInfo;
 
     private:
-        GfxShapeBoard m_inputBg;
-        InputLine m_input;
+        RadioSelector *m_choice = nullptr;
 
     private:
-        RadioSelector *m_choice = nullptr;
+        GfxShapeBoard m_inputBg;
+        InputLine m_input;
 
     private:
         TritexButton m_yesButton;

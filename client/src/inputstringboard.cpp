@@ -54,13 +54,6 @@ InputStringBoard::InputStringBoard(
           .y = [this](){ return contentY() + textInfoH() / 2; },
 
           .lineWidth = 250,
-
-          .font
-          {
-              .id = 1,
-              .size = 12,
-          },
-
           .lineAlign = LALIGN_JUSTIFY,
           .parent{this},
       }}
@@ -91,12 +84,6 @@ InputStringBoard::InputStringBoard(
 
           .align = DIR_NONE,
           .enableIME = [this]{ return m_ime; },
-
-          .font
-          {
-              .id = 1,
-              .size = 14,
-          },
 
           .onCR = [this]
           {
@@ -301,11 +288,6 @@ void InputStringBoard::waitChoice(std::u8string prompt, std::vector<std::u8strin
             auto choiceBoard = new LayoutBoard
             {{
                 .initXML = to_cstr(choice),
-                .font
-                {
-                    .id = 1,
-                    .size = 12,
-                },
             }};
 
             if(!m_choice->getter()){
