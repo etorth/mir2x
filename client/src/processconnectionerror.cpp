@@ -33,9 +33,13 @@ static int localServerPort()
 }
 
 ProcessConnectionError::ProcessConnectionError()
-    : m_board(DIR_NONE,
-            []{ return std::get<0>(g_sdlDevice->getWindowLogicalSize()) / 2; },
-            []{ return std::get<1>(g_sdlDevice->getWindowLogicalSize()) / 2; }, false)
+    : m_board
+      {{
+          .dir = DIR_NONE,
+
+          .x = []{ return std::get<0>(g_sdlDevice->getWindowLogicalSize()) / 2; },
+          .y = []{ return std::get<1>(g_sdlDevice->getWindowLogicalSize()) / 2; },
+      }}
 {
     if(s_localServerDeadline > 0){
         if(SDL_GetTicks() < s_localServerDeadline){

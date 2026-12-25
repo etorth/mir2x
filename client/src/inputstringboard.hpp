@@ -2,6 +2,7 @@
 #include <vector>
 #include <cstdint>
 #include "widget.hpp"
+#include "itemflex.hpp"
 #include "imageboard.hpp"
 #include "inputline.hpp"
 #include "layoutboard.hpp"
@@ -11,6 +12,20 @@
 
 class InputStringBoard: public Widget
 {
+    public:
+        struct InitArgs final
+        {
+            Widget::VarDir dir = DIR_UPLEFT;
+
+            Widget::VarInt x = 0;
+            Widget::VarInt y = 0;
+
+            bool security = false;
+
+            Widget::InstAttrs attrs {};
+            Widget::WADPair  parent {};
+        };
+
     public:
         struct WaitInputArgs final
         {
@@ -37,9 +52,15 @@ class InputStringBoard: public Widget
 
     private:
         LayoutBoard m_textInfo;
+        Widget      m_textInfoInk; // only the ink of m_textInfo, w() keeps the whole line width even for a short left-aligned prompt
 
     private:
         RadioSelector *m_choice = nullptr;
+
+    private:
+        // m_textInfoInk and m_choice
+        // then centered in the dark area of 0X07000000
+        ItemFlex m_flex;
 
     private:
         GfxShapeBoard m_inputBg;
@@ -50,15 +71,7 @@ class InputStringBoard: public Widget
         TritexButton m_nopButton;
 
     public:
-        InputStringBoard(
-                Widget::VarDir,
-                Widget::VarInt,
-                Widget::VarInt,
-
-                bool,
-
-                Widget * = nullptr,
-                bool     = false);
+        InputStringBoard(InputStringBoard::InitArgs);
 
     private:
         void acceptInput();
@@ -66,11 +79,6 @@ class InputStringBoard: public Widget
     private:
         void   resetChoice();
         size_t selectedChoice() const;
-
-    private:
-        int textInfoH() const;
-        int choiceGap() const;
-        int contentY () const;
 
     public:
         void clear()

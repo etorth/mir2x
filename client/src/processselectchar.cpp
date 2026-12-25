@@ -61,13 +61,14 @@ ProcessSelectChar::ProcessSelectChar()
       }}
 
     , m_deleteInput
-      {
-          DIR_NONE,
-          400,
-          300,
+      {{
+          .dir = DIR_NONE,
 
-          true,
-      }
+          .x = 400,
+          .y = 300,
+
+          .security = true,
+      }}
 {
     m_start .setActive([this]{ return  hasChar(); });
     m_create.setActive([this]{ return !hasChar(); });

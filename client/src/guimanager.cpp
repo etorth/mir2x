@@ -177,12 +177,10 @@ GUIManager::GUIManager(ProcessRun *argProc)
       }
 
     , m_inputStringBoard
-      {
-          DIR_UPLEFT,
-          []{ return g_sdlDevice->getWindowLogicalWidth()  / 2 - 179; },
-          []{ return g_sdlDevice->getWindowLogicalHeight() / 2 - 134; },
-          false,
-      }
+      {{
+          .x = []{ return g_sdlDevice->getWindowLogicalWidth()  / 2 - 179; },
+          .y = []{ return g_sdlDevice->getWindowLogicalHeight() / 2 - 134; },
+      }}
 
     , m_runtimeConfigBoard
       {

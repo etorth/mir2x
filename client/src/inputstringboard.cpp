@@ -9,28 +9,19 @@
 extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
 
-InputStringBoard::InputStringBoard(
-        Widget::VarDir argDir,
-        Widget::VarInt argX,
-        Widget::VarInt argY,
-
-        bool argSecurity,
-
-        Widget *argParent,
-        bool    argAutoDelete)
-
+InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
     : Widget
       {{
-          .dir = std::move(argDir),
+          .dir = std::move(args.dir),
 
-          .x = std::move(argX),
-          .y = std::move(argY),
+          .x = std::move(args.x),
+          .y = std::move(args.y),
 
-          .parent
+          .attrs
           {
-              .widget = argParent,
-              .autoDelete = argAutoDelete,
-          }
+              .inst = std::move(args.attrs),
+          },
+          .parent = std::move(args.parent),
       }}
 
     , m_bg
@@ -46,15 +37,48 @@ InputStringBoard::InputStringBoard(
 
     , m_textInfo
       {{
-          // centers the ink
-          // w() keeps the whole line width even for a short left-aligned prompt
-          .dir = DIR_LEFT,
-
-          .x = [this](){ return w() / 2 - (m_textInfo.px() + m_textInfo.pw() / 2); },
-          .y = [this](){ return contentY() + textInfoH() / 2; },
-
           .lineWidth = 250,
           .lineAlign = LALIGN_JUSTIFY,
+      }}
+
+    , m_textInfoInk
+      {{
+          .w = [this]{ return m_textInfo.pw(); },
+          .h = [this]{ return m_textInfo.h(); },
+
+          .childList
+          {
+              {
+                  .widget = &m_textInfo,
+                  .x = [this]{ return -m_textInfo.px(); },
+              },
+          },
+
+          .attrs
+          {
+              .inst
+              {
+                  .show = [this]{ return !m_textInfo.empty(); },
+              },
+          },
+      }}
+
+    , m_flex
+      {{
+          .dir = DIR_NONE,
+
+          .x = [this]{ return w() / 2; },
+          .y = 132, // the dark area of 0X07000000, y in [81, 183)
+
+          .v = true,
+          .align = ItemAlign::CENTER,
+
+          .itemSpace = 4,
+          .childList
+          {
+              {&m_textInfoInk, false},
+          },
+
           .parent{this},
       }}
 
@@ -91,9 +115,9 @@ InputStringBoard::InputStringBoard(
               acceptInput();
           },
 
-          .codeXfer = [argSecurity, codeMask = utf8f::str2code("*")](uint32_t codePoint)
+          .codeXfer = [security = args.security, codeMask = utf8f::str2code("*")](uint32_t codePoint)
           {
-              return argSecurity ? codeMask : codePoint;
+              return security ? codeMask : codePoint;
           },
 
           .parent{this},
@@ -188,7 +212,7 @@ void InputStringBoard::acceptInput()
 void InputStringBoard::resetChoice()
 {
     if(m_choice){
-        removeChild(m_choice->id(), true);
+        m_flex.removeItem(m_choice->id(), true);
         m_choice = nullptr;
     }
 }
@@ -211,22 +235,6 @@ size_t InputStringBoard::selectedChoice() const
         });
     }
     return selected;
-}
-
-int InputStringBoard::textInfoH() const
-{
-    return m_textInfo.empty() ? 0 : m_textInfo.h();
-}
-
-int InputStringBoard::choiceGap() const
-{
-    return (textInfoH() > 0 && m_choice) ? 10 : 0;
-}
-
-int InputStringBoard::contentY() const
-{
-    // center prompt and choices vertically in the dark area of 0X07000000, y in [81, 183)
-    return 132 - (textInfoH() + choiceGap() + (m_choice ? m_choice->h() : 0)) / 2;
 }
 
 void InputStringBoard::waitInput(InputStringBoard::WaitInputArgs args)
@@ -265,17 +273,7 @@ void InputStringBoard::waitChoice(std::u8string prompt, std::vector<std::u8strin
 
     resetChoice();
     if(!choiceList.empty()){
-        m_choice = new RadioSelector
-        {{
-            .x = [this]{ return (w() - m_choice->w()) / 2; },
-            .y = [this]{ return contentY() + textInfoH() + choiceGap(); },
-
-            .parent
-            {
-                .widget = this,
-                .autoDelete = true,
-            },
-        }};
+        m_choice = new RadioSelector{{}};
 
         for(const auto &choice: choiceList){
             auto choiceBoard = new LayoutBoard
@@ -288,6 +286,7 @@ void InputStringBoard::waitChoice(std::u8string prompt, std::vector<std::u8strin
             }
             m_choice->append(choiceBoard, true);
         }
+        m_flex.addItem(m_choice, true);
     }
 
     if(onAccept){
