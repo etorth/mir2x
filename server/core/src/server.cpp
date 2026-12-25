@@ -407,16 +407,20 @@ void Server::launch()
 
 void Server::stop()
 {
-    // stop the pool before destroying it, the actors it deletes still use it through g_server->actorPool
+    // stop the pool before destroying it
+    // the actors it deletes still use it through g_server->actorPool
+
     if(actorPool){
         actorPool->stop();
     }
 
     actorPool.reset();
-    dbPod.reset();
-    mapBinDB.reset();
+    dbPod    .reset();
+    mapBinDB .reset();
 
-    // the run is gone, requestStop() for the next run
+    // the run is gone
+    // requestStop() for the next run
+
     m_stopRequested = false;
     m_gameFrozen    = false;
     m_gameStopped   = false;
@@ -432,7 +436,9 @@ bool Server::requestStop()
         return true;
     }
 
-    // ServiceCore runs the stop, it is created when the master's pool launches
+    // ServiceCore runs the stop
+    // it is created when the master's pool launches
+
     if(!Dispatcher().post(uidf::getServiceCoreUID(), AM_STOPSERVER)){
         m_stopRequested = false;
         return false;

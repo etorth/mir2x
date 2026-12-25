@@ -71,7 +71,7 @@ class ServerHandle
 #if MIR2X_PLATFORM_ANDROID
         virtual int initialize(int, char *[], AAssetManager *, ServerObserver * = nullptr, ServerConfigHolder * = nullptr) = 0;
 #else
-        virtual int initialize(int, char *[], ServerObserver * = nullptr, ServerConfigHolder * = nullptr) = 0;
+        virtual int initialize(int, char *[],                  ServerObserver * = nullptr, ServerConfigHolder * = nullptr) = 0;
 #endif
 
         // loads the map and the database, launches the game world and opens the client port

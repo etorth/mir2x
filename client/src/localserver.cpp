@@ -165,12 +165,12 @@ bool LocalServer::start(int port)
 #if MIR2X_PLATFORM_ANDROID
             rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(), assetManager, this);
 #else
-            rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(), this);
+            rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(),               this);
 #endif
 
             if(rc == SVRERR_NONE){
                 const int launchRc = handle->launch();
-                const int waitRc = handle->wait();
+                const int   waitRc = handle->  wait();
                 rc = (waitRc != SVRERR_NONE) ? waitRc : launchRc;
             }
         }

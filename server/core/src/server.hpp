@@ -195,9 +195,9 @@ class Server final
     public:
         // server modules, declared last to die first, while the members above are alive
         // log is declared first to outlive the other modules
-        std::unique_ptr<Log> log;
+        std::unique_ptr<Log       > log;
         std::unique_ptr<PeerConfig> peerConfig;           // slave only
-        std::unique_ptr<MapBinDB> mapBinDB;
-        std::unique_ptr<DBPod> dbPod;                     // master only
-        std::unique_ptr<ActorPool> actorPool;
+        std::unique_ptr<MapBinDB  > mapBinDB;
+        std::unique_ptr<DBPod     > dbPod;                // master only
+        std::unique_ptr<ActorPool > actorPool;
 };
