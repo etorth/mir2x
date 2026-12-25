@@ -615,12 +615,6 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                           {new LabelBoard
                           {{
                               .label = u8"当加我为好友时：",
-                              .font
-                              {
-                                  .id = 1,
-                                  .size = 12,
-                              },
-
                           }}, DIR_UPLEFT, 0, 0, true},
 
                           {new RadioSelector

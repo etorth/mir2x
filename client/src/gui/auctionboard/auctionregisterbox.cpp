@@ -50,8 +50,6 @@ AuctionRegisterBox::AuctionRegisterBox(AuctionRegisterBox::InitArgs args)
           },
           .font
           {
-              .id = 1,
-              .size = 12,
               .color = colorf::YELLOW_A255,
           },
           .parent{this},

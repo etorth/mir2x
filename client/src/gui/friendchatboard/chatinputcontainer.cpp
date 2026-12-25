@@ -60,14 +60,7 @@ ChatInputContainer::ChatInputContainer(
               return FriendChatBoard::getParentBoard(this)->m_processRun->getRuntimeConfig<RTCFG_IME>();
           },
 
-          .font
-          {
-              .id = 1,
-              .size = 12,
-          },
-
           .lineAlign = LALIGN_JUSTIFY,
-
           .onCR = [this](bool shiftHold)
           {
               if(shiftHold){

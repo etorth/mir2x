@@ -360,8 +360,6 @@ void DirectTradeItemList::drawItem(int dstX, int dstY, size_t firstRow, const Pa
                 .label = to_u8rawstr(std::to_string(bin.item.count)).c_str(),
                 .font
                 {
-                    .id = 1,
-                    .size = 10,
                     .color = colorf::YELLOW_A255,
                 },
             }};

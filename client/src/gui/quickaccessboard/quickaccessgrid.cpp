@@ -86,12 +86,6 @@ QuickAccessGrid::QuickAccessGrid(
               return {};
           },
 
-          .font
-          {
-              .id = 1,
-              .size = 10,
-          },
-
           .parent{this},
       }}
 {}

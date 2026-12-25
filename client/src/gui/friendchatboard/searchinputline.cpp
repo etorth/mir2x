@@ -82,12 +82,6 @@ SearchInputLine::SearchInputLine(Widget::VarDir argDir,
           .h = SearchInputLine::HEIGHT - 3 * 2,
 
           .enableIME = IME_DISABLE,
-          .font
-          {
-              .id = 1,
-              .size = 14,
-          },
-
           .onCR = [this]
           {
               hasParent<SearchPage>()->candidates.setShow(true);

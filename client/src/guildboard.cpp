@@ -77,12 +77,6 @@ GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
               return m_guild.name;
           },
 
-          .font
-          {
-              .id = 1,
-              .size = 12,
-          },
-
           .parent{this},
       }}
 
@@ -93,12 +87,6 @@ GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
           .y = 200,
 
           .textFunc = to_cstr(u8"你还没有加入行会"),
-          .font
-          {
-              .id = 1,
-              .size = 12,
-          },
-
           .attrs
           {
               .show = [this]{ return m_guild.guildID == 0; },
@@ -133,11 +121,6 @@ GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
     , m_noticeBoard
       {{
           .lineWidth = m_textW,
-          .font
-          {
-              .id = 1,
-              .size = 12,
-          },
           .parent{&m_noticeView},
       }}
 
@@ -191,12 +174,6 @@ GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
           .canEdit = true,
           .enableIME = [this]{ return m_processRun->getRuntimeConfig<RTCFG_IME>(); },
 
-          .font
-          {
-              .id = 1,
-              .size = 12,
-          },
-
           .onCursorMove = [this]
           {
               if(const auto maxOffset = m_noticeEditBoard.h() - m_noticeH; maxOffset > 0){
@@ -223,8 +200,6 @@ GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
           .textFunc = to_cstr(u8"再次点击编辑按钮保存，按Esc取消"),
           .font
           {
-              .id = 1,
-              .size = 12,
               .color = colorf::RGBA(220, 220, 220, 128),
           },
 
@@ -284,12 +259,6 @@ GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
           .y = m_memberY + m_memberListH + 8,
 
           .textFunc = to_cstr(u8"邀请"),
-          .font
-          {
-              .id = 1,
-              .size = 12,
-          },
-
           .onTrigger = [this](Widget *, int)
           {
               inviteMember();
@@ -329,11 +298,6 @@ GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
     , m_chatBoard
       {{
           .lineWidth = m_textW,
-          .font
-          {
-              .id = 1,
-              .size = 12,
-          },
           .parent{&m_chatView},
       }}
 
@@ -365,12 +329,6 @@ GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
           .h = m_chatInputH,
 
           .enableIME = [this]{ return m_processRun->getRuntimeConfig<RTCFG_IME>(); },
-          .font
-          {
-              .id = 1,
-              .size = 12,
-          },
-
           .cursor
           {
               .align = DIR_LEFT,
@@ -586,8 +544,6 @@ GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
             .textFunc = to_cstr(header),
             .font
             {
-                .id = 1,
-                .size = 12,
                 .color = colorf::RGBA(231, 231, 189, 255),
             },
 
@@ -626,8 +582,6 @@ GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
 
             .font
             {
-                .id = 1,
-                .size = 12,
                 .color = fontColor,
             },
 
@@ -650,8 +604,6 @@ GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
 
             .font
             {
-                .id = 1,
-                .size = 12,
                 .color = fontColor,
             },
 
@@ -674,8 +626,6 @@ GuildBoard::GuildBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
 
             .font
             {
-                .id = 1,
-                .size = 12,
                 .color = fontColor,
             },
 

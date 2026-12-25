@@ -92,13 +92,6 @@ FriendItem::FriendItem(
           .y = FriendItem::HEIGHT / 2,
 
           .label = argNameStr,
-          .font
-          {
-              .id = 1,
-              .size = 14,
-              .color = colorf::WHITE_A255,
-          },
-
           .parent{this},
       }}
 {}

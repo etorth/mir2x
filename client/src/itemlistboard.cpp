@@ -189,13 +189,6 @@ void ItemListBoard::drawGridHoverLayout(size_t index) const
     {{
         .lineWidth = 200,
         .initXML = to_cstr(getGridHoverLayout(index)),
-
-        .font
-        {
-            .id = 1,
-            .size = 12,
-        },
-
         .lineAlign = LALIGN_JUSTIFY,
     }};
 
@@ -262,8 +255,6 @@ void ItemListBoard::drawDefault(Widget::ROIMap m) const
                     .label = to_u8rawstr(header).c_str(),
                     .font
                     {
-                        .id = 1,
-                        .size = 10,
                         .color = colorf::RGBA(0XFF, 0XFF, 0X00, 0XFF),
                     },
                 }}.draw({.x=remapXDiff + rightBoxX, .y=remapYDiff + rightBoxY});

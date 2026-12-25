@@ -54,12 +54,6 @@ SearchPage::SearchPage(Widget::VarDir argDir,
           .y = input.dy() + input.h() / 2,
 
           .initXML = R"###(<layout><par><event id="clear">清空</event></par></layout>)###",
-          .font
-          {
-              .id = 1,
-              .size = 15,
-          },
-
           .onClickText = [this](const std::unordered_map<std::string, std::string> &attrList, int event)
           {
               if(event == BEVENT_RELEASE){
@@ -132,12 +126,6 @@ void SearchPage::appendFriendItem(const SDChatPeer &candidate)
             (candidate.id == FriendChatBoard::getParentBoard(this)->m_processRun->getMyHero()->dbid()) ? nullptr : new LayoutBoard
             {{
                 .initXML = R"###(<layout><par><event id="add">添加</event></par></layout>)###",
-                .font
-                {
-                    .id = 1,
-                    .size = 12,
-                },
-
                 .onClickText= [candidate, this](const std::unordered_map<std::string, std::string> &attrList, int event)
                 {
                     if(event == BEVENT_PRESS){

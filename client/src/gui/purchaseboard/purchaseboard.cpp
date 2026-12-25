@@ -231,8 +231,6 @@ void PurchaseBoard::drawDefault(Widget::ROIMap m) const
         .textFunc = [&itemName]{ return to_cstr(itemName); },
         .font
         {
-            .id = 1,
-            .size = 12,
             .color = colorf::RGBA(0XFF, 0XFF, 0X00, 0XFF),
         },
     }};
@@ -514,12 +512,6 @@ void PurchaseBoard::drawExt1GridHoverText(int itemIndex) const
     LayoutBoard hoverTextBoard
     {{
         .lineWidth = 200,
-        .font
-        {
-            .id = 1,
-            .size = 12,
-        },
-
         .lineAlign = LALIGN_JUSTIFY,
     }};
 
@@ -583,8 +575,6 @@ void PurchaseBoard::drawExt1(Widget::ROIMap m) const
                 .textFunc = str_ksep(getItemPrice(i)),
                 .font
                 {
-                    .id = 1,
-                    .size = 10,
                     .color = colorf::RGBA(0XFF, 0XFF, 0X00, 0XFF),
                 },
             }};
@@ -613,8 +603,6 @@ void PurchaseBoard::drawExt1(Widget::ROIMap m) const
         .label = str_printf(u8"第%d/%d页", m_ext1Page + 1, ext1PageCount).c_str(),
         .font
         {
-            .id = 1,
-            .size = 12,
             .color = colorf::RGBA(0XFF, 0XFF, 0X00, 0XFF),
         },
     }}.draw({.dir=DIR_NONE, .x=remapX + 389, .y=remapY + 18});
@@ -653,8 +641,6 @@ void PurchaseBoard::drawExt2(Widget::ROIMap m) const
         .textFunc = str_ksep(getItemPrice(0)) + to_cstr(u8" 金币"),
         .font
         {
-            .id = 1,
-            .size = 13,
             .color = colorf::RGBA(0XFF, 0XFF, 0X00, 0XFF),
         },
     }};

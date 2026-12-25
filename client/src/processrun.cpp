@@ -103,8 +103,8 @@ ProcessRun::ProcessRun(const SMOnlineOK &smOOK)
           return coList;
       }())
 
-    , m_mousePixlLoc{{.font{.id = 0, .size = 15, .color = colorf::RGBA(0XFF, 0X00, 0X00, 0X00)}}}
-    , m_mouseGridLoc{{.font{.id = 0, .size = 15, .color = colorf::RGBA(0XFF, 0X00, 0X00, 0X00)}}}
+    , m_mousePixlLoc{{.font{.color = colorf::RGBA(0XFF, 0X00, 0X00, 0X00)}}}
+    , m_mouseGridLoc{{.font{.color = colorf::RGBA(0XFF, 0X00, 0X00, 0X00)}}}
     , m_teamFlag{{.texAniID = 0X00000210}}
     , m_guiManager(this)
 {

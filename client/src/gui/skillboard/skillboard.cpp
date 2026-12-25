@@ -396,12 +396,6 @@ void SkillBoard::drawTabName(Widget::ROIMap m) const
             // shouldn't reach here
             return str_printf(u8"元素【无】");
         }()),
-
-        .font
-        {
-            .id = 1,
-            .size = 12,
-        },
     }};
 
     drawAsChild(&tabName, DIR_UPLEFT, 30, 400, m);

@@ -254,8 +254,6 @@ void InventoryBoard::drawItem(int dstX, int dstY, size_t startRow, const PackBin
                         .label = to_u8rawstr(std::to_string(bin.item.count)).c_str(),
                         .font
                         {
-                            .id = 1,
-                            .size = 10,
                             .color = colorf::RGBA(0XFF, 0XFF, 0X00, 0XFF),
                         },
                     }};

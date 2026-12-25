@@ -64,12 +64,6 @@ class ModalStringBoardImpl: public Widget
             , m_board
               {{
                   .lineWidth = 300,
-                  .font
-                  {
-                      .id = 1,
-                      .size = 12,
-                  },
-
                   .lineAlign = LALIGN_JUSTIFY, // LALIGN_CENTER,
               }}
 

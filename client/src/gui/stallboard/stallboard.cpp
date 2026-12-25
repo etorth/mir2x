@@ -46,13 +46,6 @@ StallBoard::StallBoard(StallBoard::InitArgs args)
           .y = 26,
 
           .textFunc = [this]{ return m_runProc->getStallSellerName(m_stall.dbid); },
-          .font
-          {
-              .id = 1,
-              .size = 12,
-              .color = colorf::WHITE_A255,
-          },
-
           .parent{this},
       }}
 
@@ -65,8 +58,6 @@ StallBoard::StallBoard(StallBoard::InitArgs args)
           .textFunc = [this]{ return m_stall.name; },
           .font
           {
-              .id = 1,
-              .size = 12,
               .color = colorf::YELLOW_A255,
           },
 
@@ -99,13 +90,6 @@ StallBoard::StallBoard(StallBoard::InitArgs args)
               return str_printf(to_cstr(u8"物品：%zu/%zu"), m_stall.itemList.size(), SYS_STALLMAXITEM);
           },
 
-          .font
-          {
-              .id = 1,
-              .size = 12,
-              .color = colorf::WHITE_A255,
-          },
-
           .parent{this},
       }}
 
@@ -129,8 +113,6 @@ StallBoard::StallBoard(StallBoard::InitArgs args)
 
           .font
           {
-              .id = 1,
-              .size = 12,
               .color = colorf::YELLOW_A255,
           },
 

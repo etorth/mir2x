@@ -79,13 +79,6 @@ SearchAutoCompletionItem::SearchAutoCompletionItem(Widget::VarDir argDir,
       {{
           .x = 3 + SearchAutoCompletionItem::ICON_MARGIN + SearchAutoCompletionItem::ICON_WIDTH + SearchAutoCompletionItem::GAP,
           .y = 3,
-
-          .font
-          {
-              .id = 1,
-              .size = 14,
-          },
-
           .parent{this},
       }}
 {

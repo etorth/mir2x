@@ -63,12 +63,6 @@ ChatPreviewItem::ChatPreviewItem(
           .y = ChatPreviewItem::ITEM_MARGIN + ChatPreviewItem::NAME_HEIGHT / 2,
 
           .label = u8"未知用户",
-          .font
-          {
-              .id = 1,
-              .size = 14,
-          },
-
           .parent{this},
       }}
 
@@ -79,8 +73,6 @@ ChatPreviewItem::ChatPreviewItem(
 
           .font
           {
-              .id = 1,
-              .size = 12,
               .color = colorf::GREY_A255,
           },
       }}

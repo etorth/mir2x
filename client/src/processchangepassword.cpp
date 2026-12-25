@@ -17,10 +17,10 @@ extern SDLDevice *g_sdlDevice;
 
 ProcessChangePassword::ProcessChangePassword()
 	: Process()
-    , m_LBID           {{.label = u8"账号"    , .font{.size = 15}}}
-    , m_LBPwd          {{.label = u8"密码"    , .font{.size = 15}}}
-    , m_LBNewPwd       {{.label = u8"新密码"  , .font{.size = 15}}}
-    , m_LBNewPwdConfirm{{.label = u8"确认密码", .font{.size = 15}}}
+    , m_LBID           {{.label = u8"账号"    }}
+    , m_LBPwd          {{.label = u8"密码"    }}
+    , m_LBNewPwd       {{.label = u8"新密码"  }}
+    , m_LBNewPwdConfirm{{.label = u8"确认密码"}}
     , m_boxID
       {{
           .dir = DIR_LEFT,
@@ -30,12 +30,6 @@ ProcessChangePassword::ProcessChangePassword()
 
           .w = 186,
           .h =  28,
-
-          .font
-          {
-              .id = 2,
-              .size = 15,
-          },
 
           .cursor
           {
@@ -65,12 +59,6 @@ ProcessChangePassword::ProcessChangePassword()
 
           .w = 186,
           .h =  28,
-
-          .font
-          {
-              .id = 2,
-              .size = 15,
-          },
 
           .cursor
           {
@@ -106,12 +94,6 @@ ProcessChangePassword::ProcessChangePassword()
           .w = 186,
           .h =  28,
 
-          .font
-          {
-              .id = 2,
-              .size = 15,
-          },
-
           .cursor
           {
               .align = DIR_LEFT,
@@ -146,12 +128,6 @@ ProcessChangePassword::ProcessChangePassword()
           .w = 186,
           .h =  28,
 
-          .font
-          {
-              .id = 2,
-              .size = 15,
-          },
-
           .cursor
           {
               .align = DIR_LEFT,
@@ -176,10 +152,10 @@ ProcessChangePassword::ProcessChangePassword()
           },
       }}
 
-    , m_LBCheckID           {{.font{.id = 0, .size = 15, .color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
-    , m_LBCheckPwd          {{.font{.id = 0, .size = 15, .color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
-    , m_LBCheckNewPwd       {{.font{.id = 0, .size = 15, .color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
-    , m_LBCheckNewPwdConfirm{{.font{.id = 0, .size = 15, .color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
+    , m_LBCheckID           {{.font{.color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
+    , m_LBCheckPwd          {{.font{.color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
+    , m_LBCheckNewPwd       {{.font{.color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
+    , m_LBCheckNewPwdConfirm{{.font{.color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
 
     , m_submit
       {{
@@ -219,8 +195,6 @@ ProcessChangePassword::ProcessChangePassword()
 
           .font
           {
-              .id = 1,
-              .size = 15,
               .color = colorf::YELLOW_A255,
           },
       }}

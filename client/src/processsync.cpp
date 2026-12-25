@@ -51,12 +51,6 @@ ProcessSync::ProcessSync()
           .y = m_bar.dy() + (m_bar    .h() / 2),
 
           .textFunc = "Connecting...",
-          .font
-          {
-              .id = 1,
-              .size = 10,
-          },
-
           .parent{&m_canvas},
       }}
 {}

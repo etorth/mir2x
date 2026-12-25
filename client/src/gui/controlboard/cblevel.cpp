@@ -78,8 +78,6 @@ CBLevel::CBLevel(
 
                       .font
                       {
-                          .id = 0,
-                          .size = 12,
                           .color = colorf::YELLOW + colorf::A_SHF(255),
                       },
                   }},

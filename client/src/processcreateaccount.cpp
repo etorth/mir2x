@@ -17,9 +17,9 @@ extern SDLDevice *g_sdlDevice;
 
 ProcessCreateAccount::ProcessCreateAccount()
     : Process()
-    , m_LBID        {{.label = u8"账号"    , .font{.size = 15}}}
-    , m_LBPwd       {{.label = u8"密码"    , .font{.size = 15}}}
-    , m_LBPwdConfirm{{.label = u8"确认密码", .font{.size = 15}}}
+    , m_LBID        {{.label = u8"账号"    }}
+    , m_LBPwd       {{.label = u8"密码"    }}
+    , m_LBPwdConfirm{{.label = u8"确认密码"}}
     , m_boxID
       {{
           .dir = DIR_LEFT,
@@ -29,12 +29,6 @@ ProcessCreateAccount::ProcessCreateAccount()
 
           .w = 186,
           .h =  28,
-
-          .font
-          {
-              .id = 2,
-              .size = 15,
-          },
 
           .cursor
           {
@@ -63,12 +57,6 @@ ProcessCreateAccount::ProcessCreateAccount()
 
           .w = 186,
           .h =  28,
-
-          .font
-          {
-              .id = 2,
-              .size = 15,
-          },
 
           .cursor
           {
@@ -103,12 +91,6 @@ ProcessCreateAccount::ProcessCreateAccount()
           .w = 186,
           .h =  28,
 
-          .font
-          {
-              .id = 2,
-              .size = 15,
-          },
-
           .cursor
           {
               .align = DIR_LEFT,
@@ -132,9 +114,9 @@ ProcessCreateAccount::ProcessCreateAccount()
           },
       }}
 
-    , m_LBCheckID        {{.font{.id = 0, .size = 15, .color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
-    , m_LBCheckPwd       {{.font{.id = 0, .size = 15, .color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
-    , m_LBCheckPwdConfirm{{.font{.id = 0, .size = 15, .color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
+    , m_LBCheckID        {{.font{.color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
+    , m_LBCheckPwd       {{.font{.color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
+    , m_LBCheckPwdConfirm{{.font{.color = colorf::RGBA(0xFF, 0X00, 0X00, 0XFF)}}}
 
     , m_submit
       {{

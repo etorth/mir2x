@@ -297,12 +297,6 @@ CBLeft::CBLeft(
           {
               return getMapGLocStr();
           },
-
-          .font
-          {
-              .id = 10,
-              .size = 15,
-          },
       }}
 
     , m_mapGLoc

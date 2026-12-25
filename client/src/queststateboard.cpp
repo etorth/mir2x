@@ -57,14 +57,7 @@ QuestStateBoard::QuestStateBoard(
               .down = 5,
           },
 
-          .font
-          {
-              .id = 1,
-              .size = 12,
-          },
-
           .lineAlign = LALIGN_JUSTIFY,
-
           .onClickText = [this](const std::unordered_map<std::string, std::string> &attrList, int event)
           {
               if(event == BEVENT_RELEASE){

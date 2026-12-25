@@ -50,8 +50,6 @@ ProcessSelectChar::ProcessSelectChar()
           .width = 0,
           .font
           {
-              .id = 1,
-              .size = 15,
               .color = colorf::YELLOW_A255,
           },
           .showTime = 5000,
@@ -217,11 +215,6 @@ void ProcessSelectChar::drawCharName() const
         {{
             .lineWidth = 200,
             .initXML = to_cstr(xmlStr),
-            .font
-            {
-                .id = 1,
-                .size = 15,
-            },
         }};
 
         const auto [offX, offY] = centerOffset();

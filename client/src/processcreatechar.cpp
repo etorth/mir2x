@@ -38,11 +38,6 @@ ProcessCreateChar::ProcessCreateChar()
 
           .align = DIR_NONE,
           .enableIME = IME_EMBEDED,
-          .font
-          {
-              .id = 1,
-              .size = 12,
-          },
 
           .onCR = [this]
           {
@@ -58,8 +53,6 @@ ProcessCreateChar::ProcessCreateChar()
           .width = 0,
           .font
           {
-              .id = 1,
-              .size = 15,
               .color = colorf::YELLOW + colorf::A_SHF(255),
           },
           .showTime = 5000,

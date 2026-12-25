@@ -161,12 +161,6 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   .y = [    ]{ return 29; },
 
                   .label = u8"好友名称",
-                  .font
-                  {
-                      .id = 1,
-                      .size = 14,
-                  },
-
                   .parent{this},
               }},
 
@@ -292,12 +286,6 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   .y = 29,
 
                   .label = u8"【聊天记录】",
-                  .font
-                  {
-                      .id = 1,
-                      .size = 14,
-                  },
-
                   .parent{this},
               }},
 
@@ -366,13 +354,6 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   .y = 29,
 
                   .label = u8"【好友列表】",
-                  .font
-                  {
-                      .id = 1,
-                      .size = 14,
-                      .color = colorf::WHITE_A255,
-                  },
-
                   .parent{this},
               }},
 
@@ -469,12 +450,6 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   .y = 29,
 
                   .label = u8"【查找用户】",
-                  .font
-                  {
-                      .id = 1,
-                      .size = 14,
-                  },
-
                   .parent{this},
               }},
 
@@ -540,12 +515,6 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   .y = 29,
 
                   .label = u8"【创建群聊】",
-                  .font
-                  {
-                      .id = 1,
-                      .size = 14,
-                  },
-
                   .parent{this},
               }},
 

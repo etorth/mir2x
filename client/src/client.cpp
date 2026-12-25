@@ -102,9 +102,7 @@ corof::awaitable<> Client::startup()
         .width = 400,
         .font
         {
-            .id = 0,
-            .size = 15,
-            .color = colorf::RED + colorf::A_SHF(255),
+            .color = colorf::RED_A255,
         },
         .showTime = 0,
         .entryLimit = 5,
