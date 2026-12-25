@@ -33,9 +33,13 @@ DelayDriver::DelayDriver()
                       });
                   }
                   else{
-                      m_cond.wait_until(lock, m_timers.c.begin()->first, [this]()
+                      // wake up when addTimer() inserts an earlier timer
+                      // otherwise it fires at the old deadline
+
+                      const auto deadline = m_timers.c.begin()->first;
+                      m_cond.wait_until(lock, deadline, [deadline, this]()
                       {
-                          return m_stopRequested || !m_cancelledTimerArgs.empty();
+                          return m_stopRequested || !m_cancelledTimerArgs.empty() || m_timers.c.empty() || (m_timers.c.begin()->first < deadline);
                       });
                   }
 
