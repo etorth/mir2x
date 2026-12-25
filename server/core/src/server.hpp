@@ -43,7 +43,7 @@ class Server final
 
     private:
         // a graceful stop of the current run
-        // stop() resets them
+        // teardown() resets them
 
         std::atomic<bool> m_stopRequested {false};
         std::atomic<bool> m_gameFrozen    {false};
@@ -71,15 +71,15 @@ class Server final
     public:
         // a run needs mapBinDB, dbPod (master) and actorPool, each run gets new ones, the other modules stay
         // prepareLaunch() creates them, before launch(): slaves connect to the pool's peer port before the master launches
-        // stop() stops the pool and destroys them, call prepareLaunch() again to launch another run in this process
+        // teardown() stops the pool and destroys them, call prepareLaunch() again to launch another run in this process
         void prepareLaunch();
         void launch();
-        void stop();
+        void teardown();
 
     public:
         // graceful stop, from any thread, idempotent, false if there is no running pool to stop
         // ServiceCore removes the game world in order, see ServiceCore::on_AM_STOPSERVER(), then calls notifyGameStopped()
-        // the server main thread waits for it in ServerHandle::wait(), which calls stop(), the observer gets onGameStopped()
+        // the server main thread waits for it in ServerHandle::wait(), which calls teardown(), the observer gets onGameStopped()
         bool requestStop();
         bool stopRequested() const
         {

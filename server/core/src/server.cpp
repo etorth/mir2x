@@ -405,7 +405,7 @@ void Server::launch()
     actorPool->launch();
 }
 
-void Server::stop()
+void Server::teardown()
 {
     // stop the pool before destroying it
     // the actors it deletes still use it through g_server->actorPool

@@ -206,11 +206,11 @@ class ServerHandleImpl final: public ServerHandle
             }
 
             try{
-                g_server->stop();
+                g_server->teardown();
                 g_server.reset();
             }
             catch(...){
-                logError("Failed to stop server", std::current_exception());
+                logError("Failed to tear down server", std::current_exception());
                 return abortRun();
             }
 
@@ -320,7 +320,7 @@ class ServerHandleImpl final: public ServerHandle
                 }
 
                 try{
-                    g_server->stop();
+                    g_server->teardown();
                     if(status == SVRSTAT_READY){
                         g_server->prepareLaunch();
                     }
