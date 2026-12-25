@@ -32,24 +32,28 @@
 extern ServerGUI *g_gui;
 extern std::unique_ptr<Server> g_server;
 
-std::atomic<bool> ServerGUI::s_quitSignal {false};
+// set by the stop signal handler, the GUI timer quits
+// see signalQuit()
+static std::atomic<bool> g_quitSignal {false};
+static_assert(std::atomic<bool>::is_always_lock_free);
 
-namespace
+static void onTimer(void *)
 {
-    void onTimer(void *)
-    {
-        // a stop signal from the terminal quits like the Quit menu, main() lets the second one kill the process
-        if(ServerGUI::takeQuitSignal()){
-            if(g_server){
-                g_server->addLog(LOGTYPE_INFO, "Received stop signal, quit server");
-            }
-            g_gui->requestQuit();
-        }
+    // a stop signal from the terminal quits like the Quit menu
+    // main() lets the second one kill the process
 
-        // passes a stop request to the game world, the GUI thread is the server main thread
-        getServerHandle()->poll();
-        Fl::repeat_timeout(0.2, onTimer);
+    if(g_quitSignal.exchange(false)){
+        if(g_server){
+            g_server->addLog(LOGTYPE_INFO, "Received stop signal, quit server");
+        }
+        g_gui->requestQuit();
     }
+
+    // send stop request to game world
+    // the GUI thread is the server main thread
+
+    getServerHandle()->poll();
+    Fl::repeat_timeout(0.2, onTimer);
 }
 
 ServerGUI::ServerGUI(int argc, char *argv[], const ServerArgParser &argParserRef, ServerConfigHolder &configHolderRef)
@@ -186,7 +190,8 @@ void ServerGUI::requestQuit()
                     return;
                 }
 
-                // main() calls wait(), it doesn't wait for the game world
+                // main() calls wait()
+                // it doesn't wait for the game world
                 handle->requestStop(true);
                 break;
             }
@@ -200,12 +205,7 @@ void ServerGUI::requestQuit()
 
 void ServerGUI::signalQuit()
 {
-    s_quitSignal = true;
-}
-
-bool ServerGUI::takeQuitSignal()
-{
-    return s_quitSignal.exchange(false);
+    g_quitSignal = true;
 }
 
 void ServerGUI::awake(int message)

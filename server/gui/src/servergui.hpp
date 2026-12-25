@@ -64,11 +64,6 @@ class ServerGUI final: public ServerObserver
         const int m_argc;
         char ** const m_argv;
 
-    private:
-        // set by the stop signal handler, the GUI timer quits, see signalQuit()
-        static std::atomic<bool> s_quitSignal;
-        static_assert(std::atomic<bool>::is_always_lock_free);
-
     public:
         // not owned, servergui's main() creates them, they survive the server's runs
         // the game core reads them too, the configure window and Launch change the config
@@ -117,9 +112,6 @@ class ServerGUI final: public ServerObserver
     public:
         // any thread, a signal handler too, the GUI quits as by the Quit menu
         static void signalQuit();
-
-        // GUI thread, true once per signalQuit()
-        static bool takeQuitSignal();
 
     public:
         void regLuaExport(CommandLuaModule *, uint32_t); // the command windows' Lua functions
