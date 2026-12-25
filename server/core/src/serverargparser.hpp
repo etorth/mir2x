@@ -165,22 +165,22 @@ class ServerArgParser
             // master only
             , m_masterOnlyConfig
               {
-                  .textFont              = (argf::parseInteger<int> (parseString(parser, "--text-font",               this->slave, argf::OPT, argf::BAN            ), "text-font",               argf::checkNonNegative, 0          ).first),
-                  .autoLaunch            = (argf::parseInteger<bool>(parseString(parser, "--auto-launch",             this->slave, argf::OPT, argf::BAN, true, true), "auto-launch",             argf::checkPass<bool>,  false, true).first),
-                  .disableQuestScript    = (argf::parseInteger<bool>(parseString(parser, "--disable-quest-script",    this->slave, argf::OPT, argf::BAN, true, true), "disable-quest-script",    argf::checkPass<bool>,  false, true).first),
-                  .clientPort            = (argf::parseInteger<int> (parseString(parser, "--client-port",             this->slave, argf::OPT, argf::BAN            ), "client-port",             argf::checkUserListenPort(false), argf::defVal::clientPort)),
-                  .dbPath                = (                         parseString(parser, "--db-path",                 this->slave, argf::OPT, argf::BAN            ).value_or(std::string("mir2x.db3"))),
-                  .mapPath               = (                         parseString(parser, "--map-path",                this->slave, argf::OPT, argf::BAN            ).value_or(std::string("map/mapbin.zsdb"))),
-                  .scriptPath            = (                         parseString(parser, "--script-path",             this->slave, argf::OPT, argf::BAN            ).value_or(std::string("script"))),
-                  .password              = (                         parseString(parser, "--password",                this->slave, argf::OPT, argf::BAN, true      ).value_or(std::string{})),
+                  .textFont              = (argf::parseInteger<int>   (parseString(parser, "--text-font",               this->slave, argf::OPT, argf::BAN            ), "text-font",               argf::checkNonNegative, 0          ).first),
+                  .autoLaunch            = (argf::parseInteger<bool>  (parseString(parser, "--auto-launch",             this->slave, argf::OPT, argf::BAN, true, true), "auto-launch",             argf::checkPass<bool>,  false, true).first),
+                  .disableQuestScript    = (argf::parseInteger<bool>  (parseString(parser, "--disable-quest-script",    this->slave, argf::OPT, argf::BAN, true, true), "disable-quest-script",    argf::checkPass<bool>,  false, true).first),
+                  .clientPort            = (argf::parseInteger<int>   (parseString(parser, "--client-port",             this->slave, argf::OPT, argf::BAN            ), "client-port",             argf::checkUserListenPort(false), argf::defVal::clientPort)),
+                  .dbPath                = (                           parseString(parser, "--db-path",                 this->slave, argf::OPT, argf::BAN            ).value_or(std::string("mir2x.db3"))),
+                  .mapPath               = (                           parseString(parser, "--map-path",                this->slave, argf::OPT, argf::BAN            ).value_or(std::string("map/mapbin.zsdb"))),
+                  .scriptPath            = (                           parseString(parser, "--script-path",             this->slave, argf::OPT, argf::BAN            ).value_or(std::string("script"))),
+                  .password              = (                           parseString(parser, "--password",                this->slave, argf::OPT, argf::BAN, true      ).value_or(std::string{})),
                   .maxPlayerCount        = (argf::parseInteger<int>   (parseString(parser, "--max-player-count",        this->slave, argf::OPT, argf::BAN            ), "max-player-count",        argf::checkPositive,        5000).first),
                   .experienceRate        = (argf::parseDecimal<double>(parseString(parser, "--experience-rate",         this->slave, argf::OPT, argf::BAN            ), "experience-rate",         argf::checkNonNegativeReal, 1.0 ).first),
                   .dropRate              = (argf::parseDecimal<double>(parseString(parser, "--drop-rate",               this->slave, argf::OPT, argf::BAN            ), "drop-rate",               argf::checkNonNegativeReal, 1.0 ).first),
                   .goldRate              = (argf::parseDecimal<double>(parseString(parser, "--gold-rate",               this->slave, argf::OPT, argf::BAN            ), "gold-rate",               argf::checkNonNegativeReal, 1.0 ).first),
-                  .simulateNetworkDelay  = (argf::parseInteger<int> (parseString(parser, "--simulate-network-delay",  this->slave, argf::OPT, argf::BAN            ), "simulate-network-delay",  argf::checkNonNegative, 0          ).first),
-                  .simulateNetworkJitter = (argf::parseInteger<int> (parseString(parser, "--simulate-network-jitter", this->slave, argf::OPT, argf::BAN            ), "simulate-network-jitter", argf::checkNonNegative, 0          ).first),
-                  .preloadMap            = (argf::parseMapIDString  (parseString(parser, "--preload-map",             this->slave, argf::OPT, argf::BAN, true      ), "preload-map",             true, 0, 0)),
-                  .loadSingleQuest       = (                         parseString(parser, "--load-single-quest",       this->slave, argf::OPT, argf::BAN            ).value_or(std::string{})),
+                  .simulateNetworkDelay  = (argf::parseInteger<int>   (parseString(parser, "--simulate-network-delay",  this->slave, argf::OPT, argf::BAN            ), "simulate-network-delay",  argf::checkNonNegative, 0       ).first),
+                  .simulateNetworkJitter = (argf::parseInteger<int>   (parseString(parser, "--simulate-network-jitter", this->slave, argf::OPT, argf::BAN            ), "simulate-network-jitter", argf::checkNonNegative, 0       ).first),
+                  .preloadMap            = (argf::parseMapIDString    (parseString(parser, "--preload-map",             this->slave, argf::OPT, argf::BAN, true      ), "preload-map",             true, 0, 0)),
+                  .loadSingleQuest       = (                           parseString(parser, "--load-single-quest",       this->slave, argf::OPT, argf::BAN            ).value_or(std::string{})),
               }
 
             // master only, forward to slave
