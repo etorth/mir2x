@@ -40,6 +40,10 @@ RadioSelector::RadioSelector(RadioSelector::InitArgs args)
 
 void RadioSelector::append(Widget *widget, bool autoDelete)
 {
+    // compute before creating the button
+    // it is created with .parent{this}, so it would count in hasChild() and h()
+    const auto offsetY = hasChild() ? (h() + m_itemSpace) : 0;
+
     auto button = new RadioSelector::InternalRadioButton
     {{
         .gfxList
@@ -82,7 +86,7 @@ void RadioSelector::append(Widget *widget, bool autoDelete)
     }
 
     const auto startX = 0;
-    const auto startY = (hasChild() ? (h() + m_itemSpace) : 0) + std::max<int>(button->h(), widget->h()) / 2;
+    const auto startY = offsetY + std::max<int>(button->h(), widget->h()) / 2;
 
     addChildAt(button, DIR_LEFT, startX                      , startY, true);
     addChildAt(widget, DIR_LEFT, startX + button->w() + m_gap, startY, autoDelete);

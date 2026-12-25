@@ -73,7 +73,7 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
           .v = true,
           .align = ItemAlign::CENTER,
 
-          .itemSpace = 4,
+          .itemSpace = 10,
           .childList
           {
               {&m_textInfoInk, false},
