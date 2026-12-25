@@ -266,23 +266,16 @@ void InputStringBoard::waitChoice(std::u8string prompt, std::vector<std::u8strin
     resetChoice();
     if(!choiceList.empty()){
         m_choice = new RadioSelector
-        {
-            DIR_UPLEFT,
-            [this]{ return (w() - m_choice->w()) / 2; },
-            [this]{ return contentY() + textInfoH() + choiceGap(); },
+        {{
+            .x = [this]{ return (w() - m_choice->w()) / 2; },
+            .y = [this]{ return contentY() + textInfoH() + choiceGap(); },
 
-            5,
-            5,
-
-            {},
-
-            nullptr,
-            nullptr,
-            nullptr,
-
-            this,
-            true,
-        };
+            .parent
+            {
+                .widget = this,
+                .autoDelete = true,
+            },
+        }};
 
         for(const auto &choice: choiceList){
             auto choiceBoard = new LayoutBoard

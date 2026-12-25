@@ -624,21 +624,15 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                           }}, DIR_UPLEFT, 0, 0, true},
 
                           {new RadioSelector
-                          {
-                              DIR_UPLEFT, // ignored
-                              0,
-                              0,
-
-                              5,
-                              5,
-
+                          {{
+                              .itemList
                               {
                                   {new LabelBoard{{.label = u8"允许任何人加我微好友", .attrs{.data = to_d(FR_ACCEPT)}}}, true},
                                   {new LabelBoard{{.label = u8"拒绝任何人加我为好友", .attrs{.data = to_d(FR_REJECT)}}}, true},
                                   {new LabelBoard{{.label = u8"好友申请验证"        , .attrs{.data = to_d(FR_VERIFY)}}}, true},
                               },
 
-                              [this](const Widget *radioSelector)
+                              .getter = [this](const Widget *radioSelector)
                               {
                                   const Widget *selectedWidget = nullptr;
                                   const auto val = SDRuntimeConfig_getConfig<RTCFG_好友申请>(m_sdRuntimeConfig);
@@ -655,13 +649,12 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                                   return selectedWidget;
                               },
 
-                              [this](Widget *, Widget *radioWidget)
+                              .setter = [this](Widget *, Widget *radioWidget)
                               {
                                   SDRuntimeConfig_setConfig<RTCFG_好友申请>(m_sdRuntimeConfig, std::any_cast<int>(radioWidget->data()));
                                   reportRuntimeConfig<RTCFG_好友申请>();
                               },
-
-                          }, DIR_UPLEFT, 0, 20, true},
+                          }}, DIR_UPLEFT, 0, 20, true},
                       },
                   }},
                   true,

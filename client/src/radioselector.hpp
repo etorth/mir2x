@@ -28,6 +28,32 @@
 
 class RadioSelector: public Widget
 {
+    public:
+        using ValGetter   = std::function<const Widget *(const Widget * /* self */                                           )>;
+        using ValSetter   = std::function<void          (      Widget * /* self */, Widget * /* child */                     )>;
+        using ValOnChange = std::function<void          (      Widget * /* self */, Widget * /* child */, bool /* selected */)>;
+
+    public:
+        struct InitArgs final
+        {
+            Widget::VarDir dir = DIR_UPLEFT;
+
+            Widget::VarInt x = 0;
+            Widget::VarInt y = 0;
+
+            int gap       = 5;
+            int itemSpace = 5;
+
+            std::initializer_list<Widget::WADPair> itemList {};
+
+            RadioSelector::ValGetter   getter   = nullptr;
+            RadioSelector::ValSetter   setter   = nullptr;
+            RadioSelector::ValOnChange onChange = nullptr;
+
+            Widget::InstAttrs attrs {};
+            Widget::WADPair  parent {};
+        };
+
     private:
         class InternalRadioButton: public TrigfxButton
         {
@@ -42,9 +68,9 @@ class RadioSelector: public Widget
         Widget *m_selected = nullptr;
 
     private:
-        std::function<const Widget *(const Widget * /* self */                                           )> m_valGetter;
-        std::function<void          (      Widget * /* self */, Widget * /* child */                     )> m_valSetter;
-        std::function<void          (      Widget * /* self */, Widget * /* child */, bool /* selected */)> m_valOnChange;
+        RadioSelector::ValGetter   m_valGetter;
+        RadioSelector::ValSetter   m_valSetter;
+        RadioSelector::ValOnChange m_valOnChange;
 
     private:
         ImageBoard m_imgOff;
@@ -52,22 +78,7 @@ class RadioSelector: public Widget
         ImageBoard m_imgDown;
 
     public:
-        RadioSelector(Widget::VarDir,
-
-                Widget::VarInt,
-                Widget::VarInt,
-
-                int = 5, // gap
-                int = 5, // item space
-
-                std::initializer_list<std::tuple<Widget *, bool>> = {},
-
-                std::function<const Widget *(const Widget *                )> = nullptr,
-                std::function<void          (      Widget *, Widget *      )> = nullptr,
-                std::function<void          (      Widget *, Widget *, bool)> = nullptr,
-
-                Widget * = nullptr,
-                bool     = false);
+        RadioSelector(RadioSelector::InitArgs);
 
     public:
         void append(Widget *, bool);

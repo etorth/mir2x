@@ -4,52 +4,36 @@
 
 extern ProgUseDB *g_progUseDB;
 
-RadioSelector::RadioSelector(Widget::VarDir argDir,
-
-        Widget::VarInt argX,
-        Widget::VarInt argY,
-
-        int argGap,
-        int argItemSpace,
-
-        std::initializer_list<std::tuple<Widget *, bool>> argWidgetList,
-
-        std::function<const Widget *(const Widget *                )> argValGetter,
-        std::function<void          (      Widget *, Widget *      )> argValSetter,
-        std::function<void          (      Widget *, Widget *, bool)> argValOnChange,
-
-        Widget * argParent,
-        bool     argAutoDelete)
-
+RadioSelector::RadioSelector(RadioSelector::InitArgs args)
     : Widget
       {{
-          .dir = std::move(argDir),
+          .dir = std::move(args.dir),
 
-          .x = std::move(argX),
-          .y = std::move(argY),
+          .x = std::move(args.x),
+          .y = std::move(args.y),
           .w = std::nullopt,
           .h = std::nullopt,
 
-          .parent
+          .attrs
           {
-              .widget = argParent,
-              .autoDelete = argAutoDelete,
-          }
+              .inst = std::move(args.attrs),
+          },
+          .parent = std::move(args.parent),
       }}
 
-    , m_gap(std::max<int>(0, argGap))
-    , m_itemSpace(std::max<int>(0, argItemSpace))
+    , m_gap(std::max<int>(0, args.gap))
+    , m_itemSpace(std::max<int>(0, args.itemSpace))
 
-    , m_valGetter(std::move(argValGetter))
-    , m_valSetter(std::move(argValSetter))
-    , m_valOnChange(std::move(argValOnChange))
+    , m_valGetter(std::move(args.getter))
+    , m_valSetter(std::move(args.setter))
+    , m_valOnChange(std::move(args.onChange))
 
     , m_imgOff  {{.w=16, .h=16, .texLoadFunc=[](const Widget *){ return g_progUseDB->retrieve(0X00000370, 0); }, .modColor=colorf::WHITE_A255}}
     , m_imgOn   {{.w=16, .h=16, .texLoadFunc=[](const Widget *){ return g_progUseDB->retrieve(0X00000370, 1); }, .modColor=colorf::  RED_A255}}
     , m_imgDown {{.w=16, .h=16, .texLoadFunc=[](const Widget *){ return g_progUseDB->retrieve(0X00000370, 2); }, .modColor=colorf::WHITE_A255}}
 
 {
-    for(auto [widget, autoDelete]: argWidgetList){
+    for(const auto &[widget, autoDelete]: args.itemList){
         append(widget, autoDelete);
     }
 }
