@@ -207,6 +207,17 @@ void ActorPool::attach(Receiver *receiverPtr)
     }
 }
 
+void ActorPool::wakeupBucketSweep(int bucketId)
+{
+    // only the dedicated actor thread deletes a detached actor, in runOneMailboxBucket() once per logical frame
+    // the stop phases wait for the actors deleted, wake the thread to sweep now, it would wait up to 1 sec with the default logical FPS
+    // only after the FREEZE stop phase, which sets it on every peer, a running game keeps the per frame sweep, monsters die often
+
+    if(g_server->gameFrozen()){
+        m_bucketList.at(bucketId).uidQPending.wakeup();
+    }
+}
+
 void ActorPool::detach(const ActorPod *actorPtr, std::function<void()> fnAtExit)
 {
     logProfiler();
@@ -304,6 +315,8 @@ void ActorPool::detach(const ActorPod *actorPtr, std::function<void()> fnAtExit)
                     if(const auto detachWorkerId = mailboxPtr->schedLock.detach(); detachWorkerId != workerId){
                         throw fflpanic("locked actor flips to invalid status: ActorPod {:p}, UID {}, status {}", to_cvptr(actorPtr), to_cstr(uidf::getUIDString(uid)), workerId);
                     }
+
+                    wakeupBucketSweep(bucketId);
                     return;
                 }
             case MAILBOX_ACCESS_PUB:
@@ -366,6 +379,8 @@ void ActorPool::detach(const ActorPod *actorPtr, std::function<void()> fnAtExit)
 
                         mailboxPtr->actor = nullptr;
                         mailboxPtr->schedLock.detach();
+
+                        wakeupBucketSweep(bucketId);
                         return;
                     }
 
@@ -896,6 +911,9 @@ void ActorPool::launchPool()
                 UIDVec uidList;
                 uidList.vec.reserve(2048);
 
+                // set by E_WAKEUP, sweeps the bucket before the next logical frame, see wakeupBucketSweep()
+                bool mailboxSweep = false;
+
                 const _details::AutoCounter autoCounter(m_countRunning);
                 while(!m_stopRequested){
                     if(!uidList.empty()){
@@ -904,9 +922,10 @@ void ActorPool::launchPool()
                     }
                     else{
                         const uint64_t currTime = timer.diff_msec();
-                        if(currTime >= lastUpdateTime + maxUpdateWaitTime){
+                        if(mailboxSweep || (currTime >= lastUpdateTime + maxUpdateWaitTime)){
                             runOneMailboxBucket(bucketId);
                             lastUpdateTime = currTime;
+                            mailboxSweep = false;
                         }
 
                         if(g_server->argParser->actorPoolThreadSteal > 0){
@@ -940,6 +959,9 @@ void ActorPool::launchPool()
 
                             if(ec == E_QCLOSED){
                                 break;
+                            }
+                            else if(ec == E_WAKEUP){
+                                mailboxSweep = true;
                             }
                             else if(ec == E_TIMEOUT){
                                 // didn't get any pending UID

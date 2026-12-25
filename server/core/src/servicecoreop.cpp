@@ -369,7 +369,7 @@ corof::awaitable<> ServiceCore::on_AM_STOPSERVER(const ActorMsgPack &)
                 g_server->addLog(LOGTYPE_WARNING, "Stop phase %s timed out, %zu actors left, stopping the pool deletes them", stopPhaseName(phase), remain);
                 break;
             }
-            co_await asyncWait(200);
+            co_await asyncWait(10);
         }
         g_server->addLog(LOGTYPE_INFO, "Stop phase %s done in %llu ms", stopPhaseName(phase), to_llu(timer.diff_msec()));
     }

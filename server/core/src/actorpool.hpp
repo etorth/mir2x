@@ -216,12 +216,14 @@ class ActorPool final
             E_DONE    = 0,  // no error
             E_QCLOSED = 1,  // queue closed
             E_TIMEOUT = 2,  // wait timeout
+            E_WAKEUP  = 3,  // woken up by wakeup() without pending uid
         };
 
         class UIDQueue final
         {
             private:
                 bool m_closed = false;
+                bool m_wakeup = false;
                 UniqUIDVec m_uidUVec;
 
             private:
@@ -280,7 +282,7 @@ class ActorPool final
                     if(msec > 0){
                         const bool wait_res = m_cond.wait_for(lockGuard, std::chrono::milliseconds(msec), [this]() -> bool
                         {
-                            return m_closed || !m_uidUVec.empty();
+                            return m_closed || m_wakeup || !m_uidUVec.empty();
                         });
 
                         if(wait_res){
@@ -299,6 +301,12 @@ class ActorPool final
                             }
                             else if(m_closed){
                                 ec = E_QCLOSED;
+                            }
+                            else if(m_wakeup){
+                                // the uids go first
+                                // reported only when no uid is pending
+                                m_wakeup = false;
+                                ec = E_WAKEUP;
                             }
                             else{
                                 // UIDQueue is not closed and m_uidUVec is empty
@@ -319,7 +327,7 @@ class ActorPool final
                     else{
                         m_cond.wait(lockGuard, [this]() -> bool
                         {
-                            return m_closed || !m_uidUVec.empty();
+                            return m_closed || m_wakeup || !m_uidUVec.empty();
                         });
 
                         // when there is task in m_uidUVec
@@ -329,10 +337,26 @@ class ActorPool final
                             ec = E_DONE;
                             m_uidUVec.pop_front(uidList, maxPick);
                         }
-                        else{
+                        else if(m_closed){
                             ec = E_QCLOSED;
                         }
+                        else{
+                            m_wakeup = false;
+                            ec = E_WAKEUP;
+                        }
                     }
+                }
+
+            public:
+                // wakes up a blocked pop() with E_WAKEUP, or the next pop() if none is blocked
+                // pending UIDs are still returned first, E_WAKEUP is reported only when the queue is empty
+                void wakeup()
+                {
+                    {
+                        std::lock_guard<decltype(m_lock)> lockGuard(m_lock);
+                        m_wakeup = true;
+                    }
+                    m_cond.notify_one();
                 }
 
             public:
@@ -593,6 +617,9 @@ class ActorPool final
     private:
         void detach(const Receiver *);
         void detach(const ActorPod *, std::function<void()>);
+
+    private:
+        void wakeupBucketSweep(int);
 
     public:
         size_t peerCount() const
