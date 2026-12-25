@@ -44,7 +44,7 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
     , m_textInfoInk
       {{
           .w = [this]{ return m_textInfo.pw(); },
-          .h = [this]{ return m_textInfo.h(); },
+          .h = [this]{ return m_textInfo. h(); },
 
           .childList
           {
