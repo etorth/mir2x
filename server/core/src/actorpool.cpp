@@ -210,12 +210,10 @@ void ActorPool::attach(Receiver *receiverPtr)
 void ActorPool::wakeupBucketSweep(int bucketId)
 {
     // only the dedicated actor thread deletes a detached actor, in runOneMailboxBucket() once per logical frame
-    // the stop phases wait for the actors deleted, wake the thread to sweep now, it would wait up to 1 sec with the default logical FPS
-    // only after the FREEZE stop phase, which sets it on every peer, a running game keeps the per frame sweep, monsters die often
+    // wake it to sweep now, the stop phases wait for the actors deleted, with the default logical FPS it waits up to 1 sec
+    // wakeups before the sweep merge into one, an actor detaches not often, a sweep scans only its own bucket
 
-    if(g_server->gameFrozen()){
-        m_bucketList.at(bucketId).uidQPending.wakeup();
-    }
+    m_bucketList.at(bucketId).uidQPending.wakeup();
 }
 
 void ActorPool::detach(const ActorPod *actorPtr, std::function<void()> fnAtExit)
