@@ -9,24 +9,14 @@
 #include "logprof.hpp"
 #include "serverapi.hpp"
 
-namespace
+// SIGINT/SIGTERM support
+// a graceful stop, a second signal ends the process
+
+static ServerHandle *g_serverHandle = getServerHandle();
+static void onStopSignal(int sig)
 {
-    ServerHandle * const s_handle = getServerHandle();
-
-    // SIGINT/SIGTERM: a graceful stop, a second signal ends the process
-    void onStopSignal(int sig)
-    {
-        s_handle->requestStop();
-        std::signal(sig, SIG_DFL);
-    }
-
-    void printProfiling()
-    {
-        logProfiling([](const std::string &s)
-        {
-            std::printf("%s", s.c_str());
-        });
-    }
+    g_serverHandle->requestStop();
+    std::signal(sig, SIG_DFL);
 }
 
 int main(int argc, char *argv[])
@@ -36,14 +26,18 @@ int main(int argc, char *argv[])
     std::signal(SIGINT , onStopSignal);
     std::signal(SIGTERM, onStopSignal);
 
-    int rc = s_handle->initialize(argc, argv);
+    int rc = g_serverHandle->initialize(argc, argv);
     if(rc == SVRERR_NONE){
-        const int launchRc = s_handle->launch();
-        const int waitRc = s_handle->wait();
+        const int launchRc = g_serverHandle->launch();
+        const int   waitRc = g_serverHandle->  wait();
         rc = (waitRc != SVRERR_NONE) ? waitRc : launchRc;
     }
 
-    printProfiling();
+    logProfiling([](const std::string &s)
+    {
+        std::printf("%s", s.c_str());
+    });
+
     if(rc == SVRERR_ABORTED){
         // the server is kept, its actor threads may still run and use it
         // returning from main() would destroy it under them, end the process without destroying any static object
