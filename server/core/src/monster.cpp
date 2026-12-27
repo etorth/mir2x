@@ -70,6 +70,15 @@ void Monster::AStarCache::cache(uint32_t mapID, std::vector<pathf::PathNode> nod
     m_path.swap(nodeList);
 }
 
+Monster::LuaThreadRunner::LuaThreadRunner(Monster *monsterPtr)
+    : BattleObject::LuaThreadRunner(monsterPtr)
+{
+    auto classTable = createClassTable("monster", "battleobject");
+
+    fflassert(dynamic_cast<Monster *>(getSO()));
+    fflassert(dynamic_cast<Monster *>(getSO()) == monsterPtr);
+}
+
 Monster::Monster(
         uint32_t monID,
         uint64_t argMapUID,
@@ -569,6 +578,10 @@ corof::awaitable<> Monster::onActorMsg(const ActorMsgPack &rstMPK)
         case AM_MASTERHITTED:
             {
                 return on_AM_MASTERHITTED(rstMPK);
+            }
+        case AM_REMOTECALL:
+            {
+                return on_AM_REMOTECALL(rstMPK);
             }
         default:
             {

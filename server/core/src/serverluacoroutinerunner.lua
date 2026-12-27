@@ -504,7 +504,7 @@ do
         end
     end
 
-    -- only objects listed here take AM_REMOTECALL, monsters don't
+    -- only objects listed here take AM_REMOTECALL
     local remoteClassList =
     {
         serverobject    = isUIDTypeOf(UID_MAP, UID_NPC, UID_PLY, UID_QST, UID_SLO),
@@ -512,6 +512,7 @@ do
         battleobject    = isUIDTypeOf(UID_PLY),
         player          = isUIDTypeOf(UID_PLY),
         npchar          = isUIDTypeOf(UID_NPC),
+        monster         = isUIDTypeOf(UID_MON),
         quest           = isUIDTypeOf(UID_QST),
         servermap       = isUIDTypeOf(UID_MAP),
         serverluaobject = isUIDTypeOf(UID_SLO),
