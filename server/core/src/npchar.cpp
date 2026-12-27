@@ -1,3 +1,4 @@
+#include <memory>
 #include <cstdint>
 #include "uidf.hpp"
 #include "aesf.hpp"
@@ -166,11 +167,11 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         const auto monsterID = DBCOM_MONSTERID(monsterName.c_str());
         fflassert(monsterID, monsterName);
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         const auto monsterUID = co_await thisptr->getNPChar()->postAddMonster(monsterID, x, y, std::move(altName));
-        if(closed){
+        if(*closed){
             co_return;
         }
 

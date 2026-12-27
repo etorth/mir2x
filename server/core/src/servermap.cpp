@@ -1,4 +1,5 @@
 #include <regex>
+#include <memory>
 #include <sstream>
 #include <fstream>
 #include <algorithm>
@@ -322,11 +323,11 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
         // the name is taken before the wait so another call can't take it meanwhile, getNPCharUID() skips the 0
         mapPtr->m_npcList.emplace(npcName, 0);
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         const auto mpk = co_await mapPtr->m_actorPod->send(uidf::getServiceCoreUID(), {AM_ADDCO, cerealf::serialize<SDInitCharObject>(sdINPC)});
-        if(!closed){
+        if(!*closed){
             onDone.popOnClose();
         }
 
@@ -344,7 +345,7 @@ ServerMap::LuaThreadRunner::LuaThreadRunner(ServerMap *serverMapPtr)
             mapPtr->m_npcList.erase(npcName);
         }
 
-        if(!closed){
+        if(!*closed){
             if(npcUID){
                 onDone(npcUID);
             }

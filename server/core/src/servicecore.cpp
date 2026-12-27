@@ -23,6 +23,10 @@ ServiceCore::ServiceCore()
 corof::awaitable<> ServiceCore::onActorMsg(const ActorMsgPack &mpk)
 {
     switch(mpk.type()){
+        case AM_BADACTORPOD:
+            {
+                return {};
+            }
         case AM_BADCHANNEL:
             {
                 return on_AM_BADCHANNEL(mpk);

@@ -23,6 +23,10 @@ corof::awaitable<> ServerLuaObject::onActivate()
 corof::awaitable<> ServerLuaObject::onActorMsg(const ActorMsgPack &mpk)
 {
     switch(mpk.type()){
+        case AM_BADACTORPOD:
+            {
+                return {};
+            }
         case AM_REMOTECALL:
             {
                 return on_AM_REMOTECALL(mpk);

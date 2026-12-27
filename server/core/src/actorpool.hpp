@@ -12,6 +12,8 @@
 #include <cstdint>
 #include <shared_mutex>
 #include <unordered_map>
+#include <optional>
+#include <functional>
 #include <iostream>
 #include "uidf.hpp"
 #include "raiitimer.hpp"
@@ -404,9 +406,10 @@ class ActorPool final
                     : m_status(MAILBOX_READY)
                 {}
 
-                int detach()
+                bool detachFrom(int workerID)
                 {
-                    return m_status.exchange(MAILBOX_DETACHED);
+                    int expected = workerID;
+                    return m_status.compare_exchange_strong(expected, MAILBOX_DETACHED);
                 }
 
                 bool detached() const
@@ -453,6 +456,23 @@ class ActorPool final
                 }
 
             public:
+                // hand the locked mailbox over to the dedicated bucket thread
+                // after this call the mailbox can be freed by the bucket thread, so the dtor must not touch it
+                bool detachOwned()
+                {
+                    if(!locked()){
+                        return false;
+                    }
+
+                    if(!m_mutexRef.detachFrom(m_workerID)){
+                        return false;
+                    }
+
+                    m_expected = MAILBOX_DETACHED;
+                    return true;
+                }
+
+            public:
                 MailboxLock              (      MailboxLock &&) = delete;
                 MailboxLock              (const MailboxLock & ) = delete;
                 MailboxLock & operator = (      MailboxLock &&) = delete;
@@ -485,7 +505,7 @@ class ActorPool final
             std::vector<std::pair<ActorMsgPack, uint64_t>> currQ;
             std::vector<std::pair<ActorMsgPack, uint64_t>> nextQ;
 
-            std::function<void()> atExit;
+            std::optional<std::function<void()>> atExit;
 
             // pool can automatically send METRONOME to actorpod
             // this record last send time, in ms
@@ -670,8 +690,9 @@ class ActorPool final
 
     private:
         void runOneUID(uint64_t);
-        bool runOneMailbox(Mailbox *); // return false if mailbox detached
+        bool runOneMailbox(Mailbox *); // return false if detach requested or committed
         void runOneMailboxBucket(int);
+        void commitDeferredDetach(MailboxLock &, Mailbox *, int);
 
     private:
         void clearOneMailbox(Mailbox *);

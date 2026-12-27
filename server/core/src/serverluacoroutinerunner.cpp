@@ -218,8 +218,8 @@ ServerLuaCoroutineRunner::ServerLuaCoroutineRunner(ActorPod *podPtr)
     {
         fflassert(uid != thisptr->m_actorPod->UID());
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         const auto mpk = co_await thisptr->m_actorPod->send(uid, {AM_REMOTECALL, cerealf::serialize(SDRemoteCall
         {
@@ -227,7 +227,7 @@ ServerLuaCoroutineRunner::ServerLuaCoroutineRunner(ActorPod *podPtr)
             .args = luaf::buildLuaVar(args),
         })});
 
-        if(closed){
+        if(*closed){
             // even thread is closed, we still exam the remote call result to detect error
             // but will not resume the thread anymore since it's already closed
         }
@@ -240,7 +240,7 @@ ServerLuaCoroutineRunner::ServerLuaCoroutineRunner(ActorPod *podPtr)
                 {
                     auto sdRCR = mpk.template deserialize<SDRemoteCallResult>();
                     if(sdRCR.error.empty()){
-                        if(!closed){
+                        if(!*closed){
                             std::vector<sol::object> resList;
                             for(auto & var: sdRCR.varList){
                                 resList.emplace_back(luaf::buildLuaObj(s.getView(), std::move(var)));
@@ -259,7 +259,7 @@ ServerLuaCoroutineRunner::ServerLuaCoroutineRunner(ActorPod *podPtr)
                             g_server->addLog(LOGTYPE_WARNING, "%s", to_cstr(line));
                         }
 
-                        if(!closed){
+                        if(!*closed){
                             onDone(SYS_EXECERROR, str_join(sdRCR.error, "\n"));
                         }
                     }
@@ -267,7 +267,7 @@ ServerLuaCoroutineRunner::ServerLuaCoroutineRunner(ActorPod *podPtr)
                 }
             case AM_BADACTORPOD:
                 {
-                    if(!closed){
+                    if(!*closed){
                         onDone(SYS_EXECBADUID);
                     }
                     break;
@@ -319,11 +319,11 @@ ServerLuaCoroutineRunner::ServerLuaCoroutineRunner(ActorPod *podPtr)
             });
         }
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         const auto mpk = co_await thisptr->m_actorPod->send(monsterUID, {AM_SETDROPONDIE, cerealf::serialize(sdDropOnDie)});
-        if(closed){
+        if(*closed){
             co_return;
         }
 
@@ -366,8 +366,8 @@ ServerLuaCoroutineRunner::ServerLuaCoroutineRunner(ActorPod *podPtr)
         fflassert(uidf::validUID(dstUID));
         fflassert(dstThreadKey > 0);
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         const auto mpk = co_await thisptr->m_actorPod->send(dstUID, {AM_SENDNOTIFY, cerealf::serialize(SDSendNotify
         {
@@ -377,7 +377,7 @@ ServerLuaCoroutineRunner::ServerLuaCoroutineRunner(ActorPod *podPtr)
             .waitConsume = false,
         })});
 
-        if(closed){
+        if(*closed){
             co_return;
         }
 

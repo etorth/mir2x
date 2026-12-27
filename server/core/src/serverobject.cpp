@@ -1,3 +1,4 @@
+#include <memory>
 #include <cinttypes>
 #include "serdesmsg.hpp"
 #include "actorpod.hpp"
@@ -33,15 +34,15 @@ ServerObject::LuaThreadRunner::LuaThreadRunner(ServerObject *serverObject)
     {
         fflassert(thisptr->m_actorPod->UID() != uidf::getServiceCoreUID());
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         const auto rmpk = co_await thisptr->m_actorPod->send(uidf::getServiceCoreUID(), {AM_QUERYQUESTUID, cerealf::serialize(SDQueryQuestUID
         {
             .name = std::move(questName),
         })});
 
-        if(closed){
+        if(*closed){
             co_return;
         }
 
@@ -68,11 +69,11 @@ ServerObject::LuaThreadRunner::LuaThreadRunner(ServerObject *serverObject)
 
     bindCoop("_RSVD_NAME_queryQuestUIDList", [thisptr = this](this auto, LuaCoopResumer onDone) -> corof::awaitable<>
     {
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         const auto rmpk = co_await thisptr->m_actorPod->send(uidf::getServiceCoreUID(), AM_QUERYQUESTUIDLIST);
-        if(closed){
+        if(*closed){
             co_return;
         }
 
@@ -100,8 +101,8 @@ ServerObject::LuaThreadRunner::LuaThreadRunner(ServerObject *serverObject)
         const auto mapID = mapIDFromLuaObj(mapVar);
         fflassert(mapID);
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         AMLoadMap amLM;
         std::memset(&amLM, 0, sizeof(AMLoadMap));
@@ -110,7 +111,7 @@ ServerObject::LuaThreadRunner::LuaThreadRunner(ServerObject *serverObject)
         amLM.waitActivated = true;
 
         const auto mpk = co_await thisptr->m_actorPod->send(uidf::getServiceCoreUID(), {AM_LOADMAP, amLM});
-        if(closed){
+        if(*closed){
             co_return;
         }
 
@@ -137,8 +138,8 @@ ServerObject::LuaThreadRunner::LuaThreadRunner(ServerObject *serverObject)
         const auto exitMapID = mapIDFromLuaObj(exitMapIDVar);
         fflassert(exitMapID);
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         AMCloseMap amCM;
         std::memset(&amCM, 0, sizeof(amCM));
@@ -150,7 +151,7 @@ ServerObject::LuaThreadRunner::LuaThreadRunner(ServerObject *serverObject)
 
         const auto rmpk = co_await thisptr->m_actorPod->send(uidf::getServiceCoreUID(), {AM_CLOSEMAP, amCM});
 
-        if(closed){
+        if(*closed){
             co_return;
         }
 
@@ -161,12 +162,12 @@ ServerObject::LuaThreadRunner::LuaThreadRunner(ServerObject *serverObject)
 
     bindCoop("_RSVD_NAME_waitActivated", [thisptr = this](this auto, LuaCoopResumer onDone) -> corof::awaitable<>
     {
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         co_await thisptr->getSO()->waitActivated();
 
-        if(closed){
+        if(*closed){
             co_return;
         }
 

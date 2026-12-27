@@ -1,3 +1,4 @@
+#include <memory>
 #include "luaf.hpp"
 #include "uidf.hpp"
 #include "strf.hpp"
@@ -93,8 +94,8 @@ Quest::LuaThreadRunner::LuaThreadRunner(Quest *quest)
         fflassert(triggerType >= SYS_ON_BEGIN, triggerType);
         fflassert(triggerType <  SYS_ON_END  , triggerType);
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         AMModifyQuestTriggerType amMQTT;
         std::memset(&amMQTT, 0, sizeof(amMQTT));
@@ -103,7 +104,7 @@ Quest::LuaThreadRunner::LuaThreadRunner(Quest *quest)
 
         const auto rmpk = co_await thisptr->m_actorPod->send(uidf::getServiceCoreUID(), {AM_MODIFYQUESTTRIGGERTYPE, amMQTT});
 
-        if(closed){
+        if(*closed){
             co_return;
         }
 
@@ -167,6 +168,10 @@ corof::awaitable<> Quest::onActivate()
 corof::awaitable<> Quest::onActorMsg(const ActorMsgPack &mpk)
 {
     switch(mpk.type()){
+        case AM_BADACTORPOD:
+            {
+                return {};
+            }
         case AM_REMOTECALL:
             {
                 return on_AM_REMOTECALL(mpk);

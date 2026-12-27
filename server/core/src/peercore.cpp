@@ -104,6 +104,10 @@ corof::awaitable<> PeerCore::onStopPhase(const ActorMsgPack &mpk)
 corof::awaitable<> PeerCore::onActorMsg(const ActorMsgPack &mpk)
 {
     switch(mpk.type()){
+        case AM_BADACTORPOD:
+            {
+                return {};
+            }
         case AM_PEERCONFIG:
             {
                 return on_AM_PEERCONFIG(mpk);

@@ -125,8 +125,12 @@ void ActorPool::stop()
     for(auto &bucket: m_bucketList){
         for(auto &subBucket: bucket.subBucketList){
             for(auto &[uid, mailboxPtr]: subBucket.mailboxList){
-                if(mailboxPtr->atExit){
-                    std::exchange(mailboxPtr->atExit, nullptr)();
+                if(mailboxPtr->atExit.has_value()){
+                    auto fnAtExit = std::move(*mailboxPtr->atExit);
+                    mailboxPtr->atExit.reset();
+                    if(fnAtExit){
+                        fnAtExit();
+                    }
                 }
                 else if(mailboxPtr->actor && mailboxPtr->actor->getSO() != peerCorePtr){
                     delete mailboxPtr->actor->getSO();
@@ -257,7 +261,7 @@ void ActorPool::detach(const ActorPod *actorPtr, std::function<void()> fnAtExit)
 
     uint64_t backOffCount = 0;
     while(true){
-        switch(const MailboxLock grabLock(mailboxPtr->schedLock, workerId); const auto lockType = grabLock.lockType()){
+        switch(MailboxLock grabLock(mailboxPtr->schedLock, workerId); const auto lockType = grabLock.lockType()){
             case MAILBOX_DETACHED:
                 {
                     // we allow double detach an actor
@@ -292,25 +296,20 @@ void ActorPool::detach(const ActorPod *actorPtr, std::function<void()> fnAtExit)
 
                     // since we can grab the schedLock
                     // this means there is no actor thread running current actor
-                    //
-                    // and there is no public thread already grabbed it
-                    // because schedLock is exclusive, then we can call the atExit immediately here
+                    // and the handler stack is already fully exited
+                    // leave the cleanup to the dedicated bucket thread instead of running atExit inline
 
-                    // can we access sub-bucket through fnAtExit?
-                    // from here looks OK
-
-                    if(fnAtExit){
-                        fnAtExit();
+                    if(!mailboxPtr->atExit.has_value() || fnAtExit){
+                        mailboxPtr->atExit = std::move(fnAtExit);
                     }
 
-                    // detached
-                    // reset the actorPtr then no-one can access through the mailboxPtr
+                    // reset actorPtr before flipping to DETACHED
+                    // then a dying actor's ~ActorPod() can safely call detach(nullptr) later
                     mailboxPtr->actor = nullptr;
 
                     // detach a locked mailbox
-                    // remember any thread can't detach a mailbox before grab it
-                    // if the returned value is not current thread id, means there is severe logic error
-                    if(const auto detachWorkerId = mailboxPtr->schedLock.detach(); detachWorkerId != workerId){
+                    // hand ownership over to the dedicated bucket thread
+                    if(!grabLock.detachOwned()){
                         throw fflpanic("locked actor flips to invalid status: ActorPod {:p}, UID {}, status {}", to_cvptr(actorPtr), to_cstr(uidf::getUIDString(uid)), workerId);
                     }
 
@@ -351,7 +350,8 @@ void ActorPool::detach(const ActorPod *actorPtr, std::function<void()> fnAtExit)
                     }
 
                     // inside actor threads
-                    // if calling detach() in the actor's message handler we can only mark the DETACHED status
+                    // if calling detach() in the actor's message handler we can only record the pending detach
+                    // the worker commits DETACHED after the handler stack exits
 
                     if(lockType == workerId){
                         // current actor thread has already grabbed the schedLock
@@ -367,18 +367,14 @@ void ActorPool::detach(const ActorPod *actorPtr, std::function<void()> fnAtExit)
                             throw fflpanic("different actors ({:p}, {:p}) has the same UID: {}", to_cvptr(actorPtr), to_cvptr(mailboxPtr->actor), to_cstr(uidf::getUIDString(uid)));
                         }
 
-                        // this is from inside the actor's actor thread
-                        // have to delay calling the atExit() since the message handler is not done yet
-                        // the fnAtExit can be [](){ delete this; }
+                        // this is from inside the actor's message handler
+                        // keep schedLock owned by current worker until the handler stack fully exits
+                        // runOneMailbox() stops scheduling more handlers, then the worker commits the detach
+                        // the fnAtExit can be [](){ delete this; }, it only runs in the dedicated bucket thread
 
-                        if(fnAtExit){
+                        if(!mailboxPtr->atExit.has_value() || fnAtExit){
                             mailboxPtr->atExit = std::move(fnAtExit);
                         }
-
-                        mailboxPtr->actor = nullptr;
-                        mailboxPtr->schedLock.detach();
-
-                        wakeupBucketSweep(bucketId);
                         return;
                     }
 
@@ -524,6 +520,24 @@ bool ActorPool::postMessage(uint64_t uid, ActorMsgPack msg)
     }
 }
 
+void ActorPool::commitDeferredDetach(MailboxLock &grabLock, Mailbox *mailboxPtr, int bucketId)
+{
+    fflassert(mailboxPtr);
+    fflassert(mailboxPtr->atExit.has_value());
+    fflassert(mailboxPtr->actor);
+
+    // handler stack has fully exited
+    // clear actor before making DETACHED visible to the bucket thread
+    mailboxPtr->actor = nullptr;
+    if(!grabLock.detachOwned()){
+        throw fflpanic("failed to commit deferred detach: UID {}", to_cstr(uidf::getUIDString(mailboxPtr->uid)));
+    }
+
+    // do not access mailboxPtr after detachOwned()
+    // the dedicated bucket thread may already clean and delete the mailbox
+    wakeupBucketSweep(bucketId);
+}
+
 void ActorPool::runOneUID(uint64_t uid)
 {
     const auto workerId = getWorkerID();
@@ -554,7 +568,9 @@ void ActorPool::runOneUID(uint64_t uid)
                     lockGuard.unlock();
                 }
 
-                runOneMailbox(mailboxPtr);
+                if(!runOneMailbox(mailboxPtr)){
+                    commitDeferredDetach(grabLock, mailboxPtr, getBucketID(uid));
+                }
                 return;
             }
         default:
@@ -569,9 +585,14 @@ bool ActorPool::runOneMailbox(Mailbox *mailboxPtr)
     fflassert(mailboxPtr);
     fflassert(isActorThread());
 
-    if(mailboxPtr->schedLock.detached()){   // don't need this check
-        return false;                       // any thread want to call runOneMailbox should first grab the schedLoc
-    }                                       // means it's in grabbed status rather than detached status if we can reach here
+    const auto fnDetachRequested = [mailboxPtr]() -> bool
+    {
+        return mailboxPtr->schedLock.detached() || mailboxPtr->atExit.has_value();
+    };
+
+    if(fnDetachRequested()){
+        return false; // a pending detach can only be seen while the schedLock is grabbed here
+    }
 
     // before every call to innHandler()
     // check if it's detached in case actor call detach() in its message handler
@@ -605,7 +626,7 @@ bool ActorPool::runOneMailbox(Mailbox *mailboxPtr)
         // we may leave unhandled message in currQ
 
         for(auto p = mailboxPtr->currQ.begin(); p != mailboxPtr->currQ.end(); ++p){
-            if(mailboxPtr->schedLock.detached()){
+            if(fnDetachRequested()){
                 // need to erase messages already done: [begin, p)
                 // otherwise in clearOneMailbox() it will get handled again with AM_BADACTORPOD
                 mailboxPtr->currQ.erase(mailboxPtr->currQ.begin(), p);
@@ -623,6 +644,13 @@ bool ActorPool::runOneMailbox(Mailbox *mailboxPtr)
                 mailboxPtr->actor->innHandler(p->first);
             }
             mailboxPtr->monitor.messageDone.fetch_add(1);
+
+            if(fnDetachRequested()){
+                // current handler requested detach
+                // erase all processed messages including p, leave the rest to clearOneMailbox()
+                mailboxPtr->currQ.erase(mailboxPtr->currQ.begin(), p + 1);
+                return false;
+            }
         }
 
         mailboxPtr->currQ.clear();
@@ -709,7 +737,7 @@ void ActorPool::runOneMailboxBucket(int bucketId)
         throw fflpanic("udpate mailbox bucket {} by thread {}", bucketId, workerId);
     }
 
-    const auto fnRunMailbox = [workerId, this](Mailbox *mailboxPtr) -> bool
+    const auto fnRunMailbox = [workerId, bucketId, this](Mailbox *mailboxPtr) -> bool
     {
         // we can use raw mailboxPtr here because it's in dedicated actor thread
         // no one else can remove {uid, mailboxPtr} from the sub-bucket
@@ -722,14 +750,18 @@ void ActorPool::runOneMailboxBucket(int bucketId)
             case MAILBOX_READY:
                 {
                     // we grabbed the mailbox successfully
-                    // but it can flip to detached if call detach() in its message handler
+                    // a handler can request detach(), runOneMailbox() then stops and runOneMailboxBucket() commits it
 
-                    // if between message handling it flips to detached
-                    // we just return immediately and leave the rest handled message there
+                    // if the handler requests detach
+                    // commit it after the handler stack exits and leave the rest to the cleanup below
 
                     // don't try clean it
                     // we can't guarentee to clean it complately
-                    return runOneMailbox(mailboxPtr);
+                    if(!runOneMailbox(mailboxPtr)){
+                        commitDeferredDetach(grabLock, mailboxPtr, bucketId);
+                        return false;
+                    }
+                    return true;
                 }
             case MAILBOX_ACCESS_PUB:
                 {
@@ -812,9 +844,12 @@ void ActorPool::runOneMailboxBucket(int bucketId)
                 throw fflpanic("clear mailbox while it's not detached: uid {}", to_cstr(uidf::getUIDString(mailboxPtr->uid)));
             }
 
-            if(mailboxPtr->atExit){
-                mailboxPtr->atExit();
-                mailboxPtr->atExit = nullptr;
+            if(mailboxPtr->atExit.has_value()){
+                auto fnAtExit = std::move(*mailboxPtr->atExit);
+                mailboxPtr->atExit.reset();
+                if(fnAtExit){
+                    fnAtExit();
+                }
             }
 
             clearOneMailbox(mailboxPtr);

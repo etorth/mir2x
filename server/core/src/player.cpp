@@ -1,3 +1,4 @@
+#include <memory>
 #include <cstring>
 #include <cinttypes>
 #include "dbpod.hpp"
@@ -149,11 +150,11 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
 
     bindCoop("_RSVD_NAME_getTeamMemberList", [thisptr = this](this auto, LuaCoopResumer onDone) -> corof::awaitable<>
     {
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         const auto sdTMLOpt = co_await thisptr->getPlayer()->pullTeamMemberList();
-        if(closed){
+        if(*closed){
             co_return;
         }
 
@@ -439,8 +440,8 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
     // resolves to the base copy: an instance map can only be reached by uid
     bindCoop("_RSVD_NAME_spaceMove", [thisptr = this](this auto, LuaCoopResumer onDone, uint64_t argMap, int argX, int argY) -> corof::awaitable<>
     {
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         const auto argMapUID = uidf::isMap(argMap) ? argMap : uidsf::getBaseMapUID(to_u32(argMap));
 
@@ -452,7 +453,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
 
         if(argMapUID == thisptr->getPlayer()->mapUID()){
             const auto moved = co_await thisptr->getPlayer()->requestSpaceMove(argX, argY, false);
-            if(closed){
+            if(*closed){
                 co_return;
             }
 
@@ -466,7 +467,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         }
         else{
             const auto switched = co_await thisptr->getPlayer()->requestMapSwitch(argMapUID, argX, argY, false);
-            if(closed){
+            if(*closed){
                 co_return;
             }
 
@@ -497,15 +498,15 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
             co_return;
         }
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         const auto oldX = thisptr->getPlayer()->X();
         const auto oldY = thisptr->getPlayer()->Y();
         const auto [newX, newY] = newGLocOpt.value();
 
         const auto moved = co_await thisptr->getPlayer()->requestMove(newX, newY, SYS_DEFSPEED, false, false);
-        if(closed){
+        if(*closed){
             co_return;
         }
 
@@ -550,8 +551,8 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
     // monsters in view without master and not guards, alive, nearest first
     bindCoop("_RSVD_NAME_getWildMonsterList", [thisptr = this](this auto, LuaCoopResumer onDone) -> corof::awaitable<>
     {
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         // copy, m_inViewCOList changes during the queries
         std::vector<COLocation> coLocList;
@@ -570,7 +571,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         for(const auto &coLoc: coLocList){
             // a monster without master is its own final master, 0 if it's gone
             const auto finalMasterUID = co_await thisptr->getPlayer()->queryFinalMaster(coLoc.uid);
-            if(closed){
+            if(*closed){
                 co_return;
             }
 
@@ -579,7 +580,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
             }
 
             const auto dead = co_await thisptr->getPlayer()->queryDead(coLoc.uid);
-            if(closed){
+            if(*closed){
                 co_return;
             }
 
@@ -622,8 +623,8 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
             co_return;
         }
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         thisptr->getPlayer()->cancelDirectTrade();
 
@@ -632,7 +633,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         const auto [newX, newY] = nextGLocOpt.value();
 
         const auto moved = co_await thisptr->getPlayer()->requestMove(newX, newY, SYS_DEFSPEED, false, false);
-        if(closed){
+        if(*closed){
             co_return;
         }
 
@@ -669,12 +670,12 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
             co_return;
         }
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         // canDamageTarget() doesn't check death, a corpse stays in view till it fades out
         const auto dead = co_await thisptr->getPlayer()->queryDead(targetUID);
-        if(closed){
+        if(*closed){
             co_return;
         }
 
@@ -705,7 +706,7 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
 
         // same path as a client attack, it does the range check, damage and weapon wear
         co_await thisptr->getPlayer()->onCMActionAttack(cmA);
-        if(closed){
+        if(*closed){
             co_return;
         }
 
@@ -719,15 +720,15 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         fflassert(triggerType >= SYS_ON_BEGIN, triggerType);
         fflassert(triggerType <  SYS_ON_END  , triggerType);
 
-        bool closed = false;
-        onDone.pushOnClose([&closed](){ closed = true; });
+        auto closed = std::make_shared<bool>(false);
+        onDone.pushOnClose([closed](){ *closed = true; });
 
         AMQueryQuestTriggerList amQQTL;
         std::memset(&amQQTL, 0, sizeof(amQQTL));
         amQQTL.type = triggerType;
 
         const auto rmpk = co_await thisptr->getPlayer()->m_actorPod->send(uidf::getServiceCoreUID(), {AM_QUERYQUESTTRIGGERLIST, amQQTL});
-        if(closed){
+        if(*closed){
             co_return;
         }
 
