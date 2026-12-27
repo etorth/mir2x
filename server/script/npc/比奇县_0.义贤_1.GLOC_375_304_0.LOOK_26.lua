@@ -6,9 +6,8 @@ local dialog = require('include.dialog')
 -- 褐色马 or 白马 back. checks, payment and the horse change run in one player-side
 -- call so closing the conversation can not leave a half-finished exchange.
 --
--- the horse shop also tells the 被盗灵魂任务 story: the legacy [203] story flag is
--- kept as a player db flag so the menu stage and the first conversation survive
--- logouts. The quest state itself remains owned by 被盗灵魂任务.lua.
+-- quest interactions are not part of this vendor script: quest scripts inject
+-- their own behavior through quest.setupNPCQuestBehavior().
 
 local HORSE_BROWN = 1
 local HORSE_WHITE = 2

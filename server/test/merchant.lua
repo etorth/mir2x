@@ -138,14 +138,6 @@ api = {player = {
             state.inventory[name] = (state.inventory[name] or 0) + count
         end
     end,
-    getQuestState = function(uid, quest)
-        if state.questStates and quest then
-            return state.questStates[quest]
-        end
-        return state.questState
-    end,
-    dbHasFlag = function(uid, flag) return state.flags[flag] == true end,
-    dbAddFlag = function(uid, flag) state.flags[flag] = true end,
     removeGold = function(uid, gold)
         assert(gold > 0)
         state.charges = state.charges + 1
@@ -288,7 +280,7 @@ end
 local function reset()
     npchar.deleteEventHandler()
     handler, captured = nil, nil
-    state = {gold = 10000, red = false, charges = 0, repairs = 0, purchases = 0, unbound = 0, removed = 0, inventory = {}, warnings = {}, remoteCalls = 0, flags = {}, horse = 0, riding = false}
+    state = {gold = 10000, red = false, charges = 0, repairs = 0, purchases = 0, unbound = 0, removed = 0, inventory = {}, warnings = {}, remoteCalls = 0, horse = 0, riding = false}
 end
 
 do
@@ -993,79 +985,23 @@ for _, case in ipairs(horseMarketCases) do
 end
 
 do
-    -- 义贤's legacy menu stages and the first 王丽灵 story conversation
+    -- 义贤 is a plain horse vendor; quest interactions belong to the quest script
     loadHorse('09HorseMarket_Bichon-0')
     state.level, state.gold = 15, 0
+    state.questState = SYS_ENTER
     call(SYS_ENTER)
     contains('欢迎光临比奇马厩。马是高价产品，请慎重选择。')
     contains('购买 褐色马（50万金币，需要等级15）')
     contains('>卖所拥有的马。</event>')
-    assert(not state.xml:find('npc_quest_1', 1, true))
-    assert(not state.xml:find('npc_quest_2', 1, true))
-
-    for _, questState in ipairs({SYS_ENTER, 'quest_heard_story'}) do
-        loadHorse('09HorseMarket_Bichon-0')
-        state.questState = questState
-        call(SYS_ENTER)
-        contains('>卖所拥有的马</event>')
-        contains('<event id="npc_quest_1" single="1">谈论</event><t color="red">王丽灵小姐</t>')
-        assert(not state.xml:find('npc_quest_2', 1, true))
-    end
-
-    loadHorse('09HorseMarket_Bichon-0')
-    state.questState = SYS_ENTER
-    call('npc_quest_1')
-    contains('王小二那个朋友的女儿？可怜的小八啊<t wrap="0">···</t>太年轻了只知道工作，还死了老婆，唯一剩下的一个女儿也变成了那样，以后可怎么办呢！')
-    contains('id="npc_quest_1_story" single="1">能给我讲讲她女儿失踪的那天发生的事儿吗？')
-    assert(state.flags['quest_younghon_203'] ~= true)
-
-    call('npc_quest_1_story')
-    contains('丽灵唯一的爱好就是骑着马去散心！')
-    contains('现在不是不是说这种话的时候')
-    contains('<t color="red">半兽洞穴</t>')
-    contains('id="' .. SYS_EXIT .. '" single="1" close="1">结束')
-    assert(state.flags['quest_younghon_203'] == true)
-
-    call(SYS_ENTER)
-    contains('关于<t color="red">半兽洞穴</t><event id="npc_quest_2" single="1">进行谈话</event>')
-    assert(not state.xml:find('npc_quest_1', 1, true))
-    call('npc_quest_2')
-    contains('我已经跟小八说过了半兽洞穴是最值得怀疑的地方这样的话。')
-    call('npc_quest_3')
-    contains('好好去调查一下半兽洞穴的话，一定能够找到什么线索的。')
-
-    for _, questState in ipairs({'quest_help_scholar', 'quest_taoist_left', 'quest_scholar_thanks', 'quest_got_bottle'}) do
-        loadHorse('09HorseMarket_Bichon-0')
-        state.questState = questState
-        state.flags['quest_younghon_203'] = true
-        call(SYS_ENTER)
-        contains('关于<t color="red">半兽洞穴</t><event id="npc_quest_3" single="1">进行谈话</event>')
-        assert(not state.xml:find('npc_quest_2', 1, true))
-        call('npc_quest_3')
-        contains('好好去调查一下半兽洞穴的话，一定能够找到什么线索的。')
-    end
-
-    for _, questState in ipairs({'quest_liling_awake', SYS_DONE}) do
-        loadHorse('09HorseMarket_Bichon-0')
-        state.questState = questState
-        state.flags['quest_younghon_203'] = true
-        call(SYS_ENTER)
-        contains('>卖所拥有的马。</event>')
-        assert(not state.xml:find('npc_quest_1', 1, true))
-        assert(not state.xml:find('npc_quest_2', 1, true))
-        assert(not state.xml:find('npc_quest_3', 1, true))
-    end
-
-    -- red-name refusal also guards his story callbacks
-    loadHorse('09HorseMarket_Bichon-0')
-    state.red = true
-    state.questState = SYS_ENTER
+    assert(not state.xml:find('npc_quest_', 1, true))
     for _, tag in ipairs({'npc_quest_1', 'npc_quest_1_story', 'npc_quest_2', 'npc_quest_3'}) do
-        call(tag)
-        contains('跟你这种人我无话可说。')
-        contains('id="' .. SYS_EXIT .. '" single="1" close="1">结束')
+        assert(handler[tag] == nil, 'horse vendor must not own quest callbacks: ' .. tag)
     end
-    assert(state.flags['quest_younghon_203'] ~= true)
+
+    -- an active quest state does not change the plain vendor menu
+    call(SYS_ENTER)
+    contains('>卖所拥有的马。</event>')
+    assert(not state.xml:find('npc_quest_', 1, true))
 end
 
 do

@@ -57,8 +57,10 @@ that state when the script loads. Book help can retain NPC-specific prose in
 
 If a merchant cannot be expressed faithfully by its type, add a type-specific
 branch or write its script directly. Do not weaken all other merchant types to
-accommodate the exception. Quest state machines remain in the quest scripts;
-an empty placeholder conversation is not a replacement for one.
+accommodate the exception. NPC main scripts must not embed quest logic or quest
+state checks. Quest state machines remain in the quest scripts; extended quest
+conversations are injected into the NPC with `quest.setupNPCQuestBehavior()`,
+and an empty placeholder conversation is not a replacement for one.
 
 For scripted exchanges, perform profession selection, material removal,
 payment and rewards together in one player-side call. Return only serializable
@@ -117,5 +119,6 @@ registrations and checks NPC entry through `api.player.hasJob()`, including
 multiple professions, level requirements and completed quests. NPC clicks run
 quest eligibility checks before entering the merchant's own dialog. The three
 horse markets are loaded directly and checked for atomic buy/sell exchanges,
-level and gold boundaries, gold caps, riding/horse-type refusals, red-name
-policy.
+level and gold boundaries, gold caps, riding/horse-type refusals and red-name
+policy. They are also checked to ensure vendor scripts do not own quest
+callbacks; quest interactions stay in quest scripts.
