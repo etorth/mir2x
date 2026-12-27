@@ -507,7 +507,7 @@ do
 end
 
 do
-    local f = fixture('脚本调试工具人')
+    local f = fixture('任务调试工具人')
     f:enter('SYS_ENTER')
     f.handlers['物品展示商人'].npc_done_test(11)
     assert(f.state == 'SYS_DONE')
