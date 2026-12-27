@@ -139,7 +139,7 @@ SkillBoard::SkillBoard(Widget::VarInt argX, Widget::VarInt argY, ProcessRun *run
                   .radioMode = true,
                   .modColor = colorf::WHITE_A255,
 
-                  .parent{this},
+                  .parent{this, true},
               }});
 
               if(i == m_selectedTabIndex){

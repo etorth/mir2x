@@ -161,7 +161,7 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   .y = [    ]{ return 29; },
 
                   .label = u8"好友名称",
-                  .parent{this},
+                  .parent{this, true},
               }},
 
               .control = new PageControl
@@ -286,7 +286,7 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   .y = 29,
 
                   .label = u8"【聊天记录】",
-                  .parent{this},
+                  .parent{this, true},
               }},
 
               .control = new PageControl
@@ -354,7 +354,7 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   .y = 29,
 
                   .label = u8"【好友列表】",
-                  .parent{this},
+                  .parent{this, true},
               }},
 
               .control = new PageControl
@@ -450,7 +450,7 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   .y = 29,
 
                   .label = u8"【查找用户】",
-                  .parent{this},
+                  .parent{this, true},
               }},
 
               .control = new PageControl
@@ -515,7 +515,7 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   .y = 29,
 
                   .label = u8"【创建群聊】",
-                  .parent{this},
+                  .parent{this, true},
               }},
 
               .control = new PageControl
