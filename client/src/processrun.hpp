@@ -563,6 +563,7 @@ class ProcessRun: public Process
         }
 
         void flipRepeatSpell(std::optional<bool> = std::nullopt);
+        bool repeatAttack();
         bool repeatMagic();
 
     private:

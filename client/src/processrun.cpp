@@ -3200,6 +3200,31 @@ void ProcessRun::flipRepeatSpell(std::optional<bool> repeatSpell)
     m_repeatSpell = repeatSpell.value_or(!m_repeatSpell);
 }
 
+bool ProcessRun::repeatAttack()
+{
+    const auto uid = getFocusUID(FOCUS_ATTACK);
+    if(!uid){
+        return false;
+    }
+
+    if(getMyHero()->onHorse()){
+        setFocusUID(FOCUS_ATTACK, 0);
+        return false;
+    }
+
+    if(!getMyHero()->stayIdle()){
+        return false;
+    }
+
+    const auto coPtr = findUID(uid);
+    if(!coPtr || !coPtr->alive()){
+        setFocusUID(FOCUS_ATTACK, 0);
+        return false;
+    }
+
+    return trackAttack(false, uid);
+}
+
 bool ProcessRun::repeatMagic()
 {
     if(!m_repeatSpell || !m_repeatMagicID){

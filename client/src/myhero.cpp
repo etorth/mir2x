@@ -29,7 +29,11 @@ bool MyHero::queueActionOnIdle()
         return emplaceAction(action.value());
     }
 
-    return m_processRun->repeatMagic();
+    if(m_processRun->repeatMagic()){
+        return true;
+    }
+
+    return m_processRun->repeatAttack();
 }
 
 bool MyHero::moveNextMotion()
@@ -1023,6 +1027,10 @@ bool MyHero::emplaceAction(const ActionNode &action)
         }
     }
 
+    if(action.type != ACTION_ATTACK){
+        m_processRun->setFocusUID(FOCUS_ATTACK, 0);
+    }
+
     m_motionQueue.clear();
     m_actionQueue.clear();
     m_actionQueue.push_back(action);
@@ -1036,6 +1044,7 @@ bool MyHero::emplaceInterrupt(std::function<ActionNode(int, int)> interruptReq)
         return false;
     }
 
+    m_processRun->setFocusUID(FOCUS_ATTACK, 0);
     m_motionQueue.clear();
     m_actionQueue.clear();
     m_interruptReq = std::move(interruptReq);
