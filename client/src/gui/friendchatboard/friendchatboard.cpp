@@ -243,7 +243,7 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   },
 
                   .index = 3,
-                  .parent{this},
+                  .parent{this, true},
               }},
 
               .page = new ChatPage
@@ -328,7 +328,7 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   },
 
                   .index = 3,
-                  .parent{this},
+                  .parent{this, true},
               }},
 
               .page = new ChatPreviewPage
@@ -424,7 +424,7 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   },
 
                   .index = 3,
-                  .parent{this},
+                  .parent{this, true},
               }},
 
               .page = new FriendListPage
@@ -492,7 +492,7 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   },
 
                   .index = 3,
-                  .parent{this},
+                  .parent{this, true},
               }},
 
               .page = new SearchPage
@@ -648,7 +648,7 @@ FriendChatBoard::FriendChatBoard(Widget::VarInt argX, Widget::VarInt argY, Proce
                   },
 
                   .index = 3,
-                  .parent{this},
+                  .parent{this, true},
               }},
 
               .page = new FriendListPage

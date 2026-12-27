@@ -98,6 +98,7 @@ TexSlider::TexSlider(TexSlider::InitArgs args)
                       true},
                   }
               }},
+              .autoDelete = true,
           },
 
           .onChange = std::move(args.onChange),
