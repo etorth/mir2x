@@ -186,8 +186,12 @@ SDL_AppResult Client::iterate()
         }
 
         updateTickRate();
+
+        // not before connectServer()
+        // polling an io_context without work stops it
+
         if(m_netIO){
-            m_netIO->poll(); // not before connectServer(), polling an io_context without work stops it
+            m_netIO->poll();
         }
     }
 
