@@ -80,7 +80,23 @@ npchar.setEventHandler(
             '我也可以帮你测试一些功能。',
         },
         {
-            dialog.link('event_post_sell', '购买'),
+            dialog.link('npc_post_sell', '购买'),
+            dialog.link('npc_test_entry', '功能测试入口'),
+            dialog.link(SYS_EXIT, '关闭'),
+        })
+    end,
+
+    npc_post_sell = function(uid, value)
+        npchar.uidPostSell(uid)
+    end,
+
+    npc_test_entry = function(uid, value)
+        dialog.post(uid,
+        {
+            '欢迎来到功能测试入口。',
+            '你可以在这里测试一些非任务基本功能。',
+        },
+        {
             dialog.link('npc_test_deliver_iterms', '测试邮寄'),
             dialog.link('npc_test_switch_map', '测试地图切换', {close = true, args = [[{'比奇县_0',390,400}]]}),
             dialog.link('npc_test_random_move', '狂奔', {close = true}),
@@ -91,10 +107,6 @@ npchar.setEventHandler(
             npchar.getNPCMapLocXML("event", {id="npc_test_switch_map", close="1"}),
             dialog.link(SYS_EXIT, '关闭'),
         })
-    end,
-
-    ["event_post_sell"] = function(uid, value)
-        npchar.uidPostSell(uid)
     end,
 
     npc_test_switch_map = function(uid, value)
