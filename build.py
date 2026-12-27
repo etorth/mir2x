@@ -163,7 +163,7 @@ def parse_args():
     parser.add_argument(
         "--build-type",
         default="Release",
-        help="CMAKE_BUILD_TYPE.",
+        help="CMAKE_BUILD_TYPE. Release strips installed binaries.",
     )
     parser.add_argument(
         "--sanitizer",
@@ -514,6 +514,8 @@ def main():
     elif not args.no_install:
         log(f"Installing into {install_prefix}")
         install_args = ["cmake", "--install", str(cmake_build_dir), "--config", args.build_type]
+        if args.build_type == "Release":
+            install_args.append("--strip")
         if args.verbose:
             install_args.append("--verbose")
         run(install_args)
