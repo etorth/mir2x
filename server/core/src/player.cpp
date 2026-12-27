@@ -248,6 +248,11 @@ Player::LuaThreadRunner::LuaThreadRunner(Player *playerPtr)
         getPlayer()->setHorse(horse);
     });
 
+    bindFunction(classTable, "onHorse", [this]() -> bool
+    {
+        return getPlayer()->onHorse();
+    });
+
     bindFunction(classTable, "addViewRange", [this](int added) -> int
     {
         getPlayer()->setViewRange(getPlayer()->viewRange() + added);

@@ -93,6 +93,13 @@ so it is not offered. The dark-element Shizun bracelet restoration branch uses
 garbled inline source text with no close link instead of the clean, unused
 dialog include; that discrepancy is deliberately retained.
 
+The three horse markets (`09HorseMarket_*`) are direct scripts because horse
+ownership is player state rather than inventory. Their checks, payment and
+horse change run together in one player-side call using `player.getHorse()`,
+`player.setHorse()` and `player.onHorse()`. Encore has no red-name check in
+the legacy source and must allow red-name players; Bichon and Numa keep the
+exact `跟你这种人我无话可说。` refusal.
+
 ## Regression coverage
 
 From the repository root, with Lua 5.4:
@@ -108,4 +115,7 @@ coverage includes stale requests, profession priority and cancellation before
 the player-side reply arrives. It also loads the Wild Rush quest's real merchant
 registrations and checks NPC entry through `api.player.hasJob()`, including
 multiple professions, level requirements and completed quests. NPC clicks run
-quest eligibility checks before entering the merchant's own dialog.
+quest eligibility checks before entering the merchant's own dialog. The three
+horse markets are loaded directly and checked for atomic buy/sell exchanges,
+level and gold boundaries, gold caps, riding/horse-type refusals, red-name
+policy.

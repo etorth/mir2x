@@ -132,8 +132,20 @@ api = {player = {
     end,
     addItem = function(uid, name, count)
         assert(dbcom.getItemID(name))
-        state.inventory[name] = (state.inventory[name] or 0) + count
+        if name == '金币' then
+            state.gold = state.gold + count
+        else
+            state.inventory[name] = (state.inventory[name] or 0) + count
+        end
     end,
+    getQuestState = function(uid, quest)
+        if state.questStates and quest then
+            return state.questStates[quest]
+        end
+        return state.questState
+    end,
+    dbHasFlag = function(uid, flag) return state.flags[flag] == true end,
+    dbAddFlag = function(uid, flag) state.flags[flag] = true end,
     removeGold = function(uid, gold)
         assert(gold > 0)
         state.charges = state.charges + 1
@@ -187,6 +199,14 @@ function uidRemoteCall(uid, ...)
         end,
         hasMagic = function(name) return state.magic == name end,
         dbGetQuestState = function(uid, fsm) return state.questState end,
+        getHorse = function() return state.horse end,
+        onHorse = function() return state.riding end,
+        setHorse = function(horse)
+            state.horse = horse
+            if horse == 0 then
+                state.riding = false
+            end
+        end,
         removeGold = function(gold) return api.player.removeGold(uid, gold) end,
         hasItem = function(id, seq, count) return api.player.hasItem(uid, dbcom.getItemName(id), count) end,
         removeItem = function(id, seq, count) return api.player.removeItem(uid, dbcom.getItemName(id), count) end,
@@ -268,7 +288,7 @@ end
 local function reset()
     npchar.deleteEventHandler()
     handler, captured = nil, nil
-    state = {gold = 10000, red = false, charges = 0, repairs = 0, purchases = 0, unbound = 0, removed = 0, inventory = {}, warnings = {}, remoteCalls = 0}
+    state = {gold = 10000, red = false, charges = 0, repairs = 0, purchases = 0, unbound = 0, removed = 0, inventory = {}, warnings = {}, remoteCalls = 0, flags = {}, horse = 0, riding = false}
 end
 
 do
@@ -756,8 +776,336 @@ for _, path in ipairs(arg) do
         npcCount = npcCount + 1
     end
 end
+local horseScripts = {}
+for _, path in ipairs(arg) do
+    local market = read(path):match('converted from Envir/Market_Def/(09HorseMarket_[%w%-]+)%.txt')
+    if market then
+        horseScripts[market] = path
+    end
+end
+assert(horseScripts['09HorseMarket_Bichon-0'])
+assert(horseScripts['09HorseMarket_Encore-9'])
+assert(horseScripts['09HorseMarket_Numa-41'])
+
+local function loadHorse(market)
+    reset()
+    assert(loadfile(horseScripts[market]))()
+    assert(handler and handler[SYS_ALLOWREDNAME] == true)
+    return handler
+end
+
+local horseMarketCases =
+{
+    {
+        name = '09HorseMarket_Bichon-0',
+        level = 15,
+        price = 500000,
+        horse = 1,
+        redNameRefused = true,
+        levelFail = '我不能把这么宝贵的马卖给你。你再修炼一段时间等练到15级再来吧。',
+        noMoney = '你的钱不够，准备好钱以后再来吧。',
+        hasHorse = '你不是有马嘛，为什么还要买？',
+        complete = '好好骑吧。',
+        brownCap = 99749999,
+        whiteCap = 89999999,
+        sellFail = '你已骑着马的情况下我不能卖给你<t wrap="0">···</t>你在确认一下你的马吧<t wrap="0">···</t>',
+    },
+    {
+        name = '09HorseMarket_Encore-9',
+        level = 40,
+        price = 20000000,
+        horse = 2,
+        redNameRefused = false,
+        levelFail = '想骑白马需要等级是40以上<t wrap="0">···</t>等练到40级再来吧<t wrap="0">···</t>',
+        noMoney = '白马的价格是2000万金币<t wrap="0">···</t>你连钱也没有就想购买白马吗？',
+        hasHorse = '你已经有了马<t wrap="0">···</t>我不能把这个<t color="red">名品</t>白马给已有马的人<t wrap="0">···</t>',
+        complete = '名品白马在这里<t wrap="0">···</t>虽然贵，不过这个<t color="red">名品</t>白马是物有所值<t wrap="0">···</t>',
+        brownCap = 99749999,
+        whiteCap = 89999999,
+        sellFail = '你已骑着马的情况下我不能卖给你<t wrap="0">···</t>你在确认一下你的马吧<t wrap="0">···</t>',
+    },
+    {
+        name = '09HorseMarket_Numa-41',
+        level = 50,
+        price = 90000000,
+        horse = 3,
+        redNameRefused = true,
+        levelFail = '我不能把这么宝贵的马卖给你。你再修炼一段时间等练到50级再来吧。',
+        noMoney = '你的钱不够，准备好钱以后再来吧。',
+        hasHorse = '你不是有马嘛，为什么还要买？',
+        complete = '好好骑吧。',
+        brownCap = 1999749999,
+        whiteCap = 1989999999,
+        sellFail = '你已骑着马的情况下我不能卖给你<t wrap="0">···</t>你在确认一下你的马吧<t wrap="0">···</t>或者您所携带的金币太多了',
+    },
+}
+
+for _, case in ipairs(horseMarketCases) do
+    local function fresh()
+        loadHorse(case.name)
+        state.level = case.level
+        state.gold = 0
+        state.horse = 0
+        state.riding = false
+        state.failPayment = false
+        state.deferRemoteReply = false
+        state.red = false
+    end
+    local function assertUnchanged(gold, horse, riding, charges, remoteCalls)
+        assert(state.gold == gold and state.horse == horse, case.name)
+        assert((state.riding == true) == (riding == true), case.name)
+        assert(state.charges == charges and state.remoteCalls == remoteCalls, case.name)
+    end
+
+    -- buy failure precedence and boundaries: level, then gold, then existing horse
+    fresh()
+    state.level, state.gold, state.horse = case.level - 1, case.price, 2
+    call('npc_buy_horse')
+    contains(case.levelFail)
+    assertUnchanged(case.price, 2, false, 0, 1)
+
+    fresh()
+    state.gold, state.horse = case.price - 1, 0
+    call('npc_buy_horse')
+    contains(case.noMoney)
+    assertUnchanged(case.price - 1, 0, false, 0, 1)
+
+    fresh()
+    state.gold, state.horse = case.price, 1
+    call('npc_buy_horse')
+    contains(case.hasHorse)
+    assertUnchanged(case.price, 1, false, 0, 1)
+
+    fresh()
+    state.level, state.gold, state.horse = case.level - 1, 0, 2
+    call('npc_buy_horse')
+    contains(case.levelFail)
+    state.level = case.level
+    call('npc_buy_horse')
+    contains(case.noMoney)
+    assertUnchanged(0, 2, false, 0, 2)
+
+    -- one player-side call checks, charges and changes the horse
+    fresh()
+    state.gold = case.price
+    call('npc_buy_horse')
+    contains(case.complete)
+    assertUnchanged(0, case.horse, false, 1, 1)
+
+    -- if the player-side charge fails nothing is granted
+    fresh()
+    state.gold, state.failPayment = case.price, true
+    call('npc_buy_horse')
+    contains(case.noMoney)
+    assertUnchanged(case.price, 0, false, 1, 1)
+
+    -- closing the dialogue while the player call is in flight still completes once
+    fresh()
+    state.gold, state.deferRemoteReply = case.price, true
+    local pending = coroutine.create(function() call('npc_buy_horse') end)
+    local resumed, reason = coroutine.resume(pending)
+    assert(resumed and reason == 'player remote response pending', case.name)
+    assert(coroutine.status(pending) == 'suspended')
+    assert(state.gold == 0 and state.horse == case.horse, case.name)
+    assert(coroutine.close(pending))
+    state.deferRemoteReply = false
+    call('npc_buy_horse')
+    contains(case.noMoney)
+    assertUnchanged(0, case.horse, false, 1, 2)
+
+    -- selling brown/white horses, caps, riding refusal and unknown horses
+    for _, sale in ipairs({
+        {horse = 1, reward = 250000, cap = case.brownCap},
+        {horse = 2, reward = 10000000, cap = case.whiteCap},
+    }) do
+        fresh()
+        state.horse = sale.horse
+        call('npc_sell_horse')
+        contains('我所拥有的马已经卖出去了。')
+        assertUnchanged(sale.reward, 0, false, 0, 1)
+
+        fresh()
+        state.horse, state.gold = sale.horse, sale.cap - 1
+        call('npc_sell_horse')
+        contains('我所拥有的马已经卖出去了。')
+        assertUnchanged(sale.cap - 1 + sale.reward, 0, false, 0, 1)
+
+        fresh()
+        state.horse, state.gold = sale.horse, sale.cap
+        call('npc_sell_horse')
+        contains(case.sellFail)
+        assertUnchanged(sale.cap, sale.horse, false, 0, 1)
+
+        fresh()
+        state.horse, state.riding = sale.horse, true
+        call('npc_sell_horse')
+        contains(case.sellFail)
+        assertUnchanged(0, sale.horse, true, 0, 1)
+    end
+
+    fresh()
+    state.horse = 3
+    call('npc_sell_horse')
+    contains(case.sellFail)
+    assertUnchanged(0, 3, false, 0, 1)
+
+    fresh()
+    call('npc_sell_horse')
+    contains(case.sellFail)
+    assertUnchanged(0, 0, false, 0, 1)
+
+    -- selling is atomic and the stale second click can not sell twice
+    fresh()
+    state.horse, state.deferRemoteReply = 2, true
+    pending = coroutine.create(function() call('npc_sell_horse') end)
+    resumed, reason = coroutine.resume(pending)
+    assert(resumed and reason == 'player remote response pending', case.name)
+    assert(state.gold == 10000000 and state.horse == 0, case.name)
+    assert(coroutine.close(pending))
+    state.deferRemoteReply = false
+    call('npc_sell_horse')
+    contains(case.sellFail)
+    assertUnchanged(10000000, 0, false, 0, 2)
+
+    if case.redNameRefused then
+        fresh()
+        state.red = true
+        for _, tag in ipairs({SYS_ENTER, 'npc_buy_horse', 'npc_sell_horse'}) do
+            call(tag)
+            contains('跟你这种人我无话可说。')
+            contains('id="' .. SYS_EXIT .. '" single="1" close="1">结束')
+            assert(not state.xml:find('欢迎光临', 1, true))
+            assert(not state.xml:find('我所拥有', 1, true))
+            assertUnchanged(0, 0, false, 0, 0)
+        end
+    else
+        fresh()
+        state.red = true
+        state.gold = 10000000
+        call(SYS_ENTER)
+        contains('我对贵重物品没兴趣<t wrap="0">···</t>要看我带着的物品吗？')
+        assert(not state.xml:find('无话可说', 1, true))
+        state.gold = case.price
+        call('npc_buy_horse')
+        contains(case.complete)
+        assertUnchanged(0, case.horse, false, 1, 1)
+    end
+end
+
+do
+    -- 义贤's legacy menu stages and the first 王丽灵 story conversation
+    loadHorse('09HorseMarket_Bichon-0')
+    state.level, state.gold = 15, 0
+    call(SYS_ENTER)
+    contains('欢迎光临比奇马厩。马是高价产品，请慎重选择。')
+    contains('购买 褐色马（50万金币，需要等级15）')
+    contains('>卖所拥有的马。</event>')
+    assert(not state.xml:find('npc_quest_1', 1, true))
+    assert(not state.xml:find('npc_quest_2', 1, true))
+
+    for _, questState in ipairs({SYS_ENTER, 'quest_heard_story'}) do
+        loadHorse('09HorseMarket_Bichon-0')
+        state.questState = questState
+        call(SYS_ENTER)
+        contains('>卖所拥有的马</event>')
+        contains('<event id="npc_quest_1" single="1">谈论</event><t color="red">王丽灵小姐</t>')
+        assert(not state.xml:find('npc_quest_2', 1, true))
+    end
+
+    loadHorse('09HorseMarket_Bichon-0')
+    state.questState = SYS_ENTER
+    call('npc_quest_1')
+    contains('王小二那个朋友的女儿？可怜的小八啊<t wrap="0">···</t>太年轻了只知道工作，还死了老婆，唯一剩下的一个女儿也变成了那样，以后可怎么办呢！')
+    contains('id="npc_quest_1_story" single="1">能给我讲讲她女儿失踪的那天发生的事儿吗？')
+    assert(state.flags['quest_younghon_203'] ~= true)
+
+    call('npc_quest_1_story')
+    contains('丽灵唯一的爱好就是骑着马去散心！')
+    contains('现在不是不是说这种话的时候')
+    contains('<t color="red">半兽洞穴</t>')
+    contains('id="' .. SYS_EXIT .. '" single="1" close="1">结束')
+    assert(state.flags['quest_younghon_203'] == true)
+
+    call(SYS_ENTER)
+    contains('关于<t color="red">半兽洞穴</t><event id="npc_quest_2" single="1">进行谈话</event>')
+    assert(not state.xml:find('npc_quest_1', 1, true))
+    call('npc_quest_2')
+    contains('我已经跟小八说过了半兽洞穴是最值得怀疑的地方这样的话。')
+    call('npc_quest_3')
+    contains('好好去调查一下半兽洞穴的话，一定能够找到什么线索的。')
+
+    for _, questState in ipairs({'quest_help_scholar', 'quest_taoist_left', 'quest_scholar_thanks', 'quest_got_bottle'}) do
+        loadHorse('09HorseMarket_Bichon-0')
+        state.questState = questState
+        state.flags['quest_younghon_203'] = true
+        call(SYS_ENTER)
+        contains('关于<t color="red">半兽洞穴</t><event id="npc_quest_3" single="1">进行谈话</event>')
+        assert(not state.xml:find('npc_quest_2', 1, true))
+        call('npc_quest_3')
+        contains('好好去调查一下半兽洞穴的话，一定能够找到什么线索的。')
+    end
+
+    for _, questState in ipairs({'quest_liling_awake', SYS_DONE}) do
+        loadHorse('09HorseMarket_Bichon-0')
+        state.questState = questState
+        state.flags['quest_younghon_203'] = true
+        call(SYS_ENTER)
+        contains('>卖所拥有的马。</event>')
+        assert(not state.xml:find('npc_quest_1', 1, true))
+        assert(not state.xml:find('npc_quest_2', 1, true))
+        assert(not state.xml:find('npc_quest_3', 1, true))
+    end
+
+    -- red-name refusal also guards his story callbacks
+    loadHorse('09HorseMarket_Bichon-0')
+    state.red = true
+    state.questState = SYS_ENTER
+    for _, tag in ipairs({'npc_quest_1', 'npc_quest_1_story', 'npc_quest_2', 'npc_quest_3'}) do
+        call(tag)
+        contains('跟你这种人我无话可说。')
+        contains('id="' .. SYS_EXIT .. '" single="1" close="1">结束')
+    end
+    assert(state.flags['quest_younghon_203'] ~= true)
+end
+
+do
+    -- 世山 only opens his shop for players carrying at least 1000万
+    loadHorse('09HorseMarket_Encore-9')
+    state.gold = 9999999
+    call(SYS_ENTER)
+    contains('我跟穷人不说话！')
+    contains('id="' .. SYS_EXIT .. '" single="1" close="1">结束')
+    assert(not state.xml:find('npc_buy_horse', 1, true))
+
+    loadHorse('09HorseMarket_Encore-9')
+    state.gold = 10000000
+    call(SYS_ENTER)
+    contains('我对贵重物品没兴趣<t wrap="0">···</t>要看我带着的物品吗？')
+    contains('<event id="npc_buy_horse" single="1">购入</event> <t color="red">名品</t>白马（2000万金币，需要等级40）')
+    contains('>卖所拥有的马。</event>')
+end
+
+do
+    -- the 诺玛 shop texts and its different sell-failure wording
+    loadHorse('09HorseMarket_Numa-41')
+    state.level, state.gold, state.horse = 50, 90000000, 0
+    call(SYS_ENTER)
+    contains('欢迎光临诺玛马厩。马是高价产品，请慎重选择。')
+    contains('购买 黑马（9000万金币，需要等级50）')
+    contains('>卖所拥有的马。</event>')
+    assert(not state.xml:find('npc_quest_', 1, true))
+    call('npc_buy_horse')
+    contains('好好骑吧。')
+    assert(state.gold == 0 and state.horse == 3)
+
+    state.gold = 1999749999
+    call('npc_sell_horse')
+    contains('或者您所携带的金币太多了')
+end
+
 print(string.format('Passed %d merchant contracts and %d NPC scripts', #contracts, npcCount))
 print(string.format('Passed %d quest-aware merchant entry paths', questNPCCount))
+print(string.format('Passed %d horse markets', #horseMarketCases))
 
 return
 {
