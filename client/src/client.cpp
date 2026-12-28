@@ -119,9 +119,7 @@ corof::awaitable<> Client::startup()
     {
         switchProcess(PROCESSID_LOGO);
 
-        if(g_localServer){
-            g_localServer.reset();
-        }
+        g_localServer.reset();
         connectServer(g_clientArgParser->serverIP, g_clientArgParser->serverPort.first);
     }
 
