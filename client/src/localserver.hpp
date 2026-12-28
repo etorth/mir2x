@@ -27,6 +27,9 @@ class LocalServer final: public ServerObserver
         // the SVRERR_xxx of the last run, set by the server main thread before m_threadDone
         int m_result = 0;
 
+    private:
+        std::string m_adminKey;
+
     public:
         LocalServer() = default;
 
@@ -53,6 +56,12 @@ class LocalServer final: public ServerObserver
 
         // SVRSTAT_xxx, the client connects when it's SVRSTAT_RUNNING
         int status() const;
+
+        // the admin key of the current run, empty before the first start
+        const std::string &adminKey() const
+        {
+            return m_adminKey;
+        }
 
         // the last run failed to start or launch, or aborted, the error is in the client's log
         bool failed();

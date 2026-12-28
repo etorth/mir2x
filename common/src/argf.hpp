@@ -8,6 +8,7 @@
 #include "totype.hpp"
 #include "fflerror.hpp"
 #include "dbcomid.hpp"
+#include "sysconst.hpp"
 
 namespace argf
 {
@@ -186,6 +187,14 @@ namespace argf
     {
         return std::move(val);
     }
+
+    const auto checkAdminKey = [](const char *name, std::string adminKey)
+    {
+        if(!adminKey.empty() && adminKey.size() != SYS_ADMINKEYSIZE){
+            throw fflpanic("invalid {}length: {}, expected {}", _details::strAppendSpace(name), adminKey.size(), SYS_ADMINKEYSIZE);
+        }
+        return adminKey;
+    };
 
     constexpr auto checkPort = [](const char *name, int port)
     {

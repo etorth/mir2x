@@ -46,6 +46,7 @@
 #include "clienttaodog.hpp"
 #include "clienttaoskeleton.hpp"
 #include "clienttaoskeletonext.hpp"
+#include "localserver.hpp"
 
 extern Log *g_mir2xLog;
 extern Client *g_client;
@@ -58,6 +59,7 @@ extern SoundEffectDB *g_seffDB;
 extern PNGTexDB *g_itemDB;
 extern MessageStackBoard *g_notifyBoard;
 extern ClientArgParser *g_clientArgParser;
+extern std::unique_ptr<LocalServer> g_localServer;
 
 ProcessRun::ProcessRun(const SMOnlineOK &smOOK)
     : Process()
@@ -1401,8 +1403,7 @@ void ProcessRun::RegisterUserCommand()
             return 1;
         }
 
-        // the server checks GM
-        g_client->send(CM_STOPSERVER);
+        requestStopServer();
         return 0;
     });
 
@@ -2456,6 +2457,25 @@ void ProcessRun::requestHostOffline()
 void ProcessRun::requestKillPets()
 {
     g_client->send(CM_REQUESTKILLPETS);
+}
+
+void ProcessRun::requestStopServer()
+{
+    const auto adminKey = []() -> std::string
+    {
+        const auto &[host, port] = g_client->serverAddress();
+        if(g_localServer && g_localServer->running() && port == g_clientArgParser->serverPort.first && (host == "127.0.0.1" || host == "localhost")){
+            return g_localServer->adminKey();
+        }
+        return g_clientArgParser->adminKey;
+    }();
+
+    CMStopServer cmSS;
+    std::memset(&cmSS, 0, sizeof(cmSS));
+    if(!adminKey.empty()){
+        cmSS.adminKey.assign(adminKey);
+    }
+    g_client->send({CM_STOPSERVER, cmSS});
 }
 
 void ProcessRun::requestAddHealth(int hp, int mp)

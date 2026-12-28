@@ -5,6 +5,7 @@
 #include <cstring>
 #include <optional>
 #include <expected>
+#include <string_view>
 #include <type_traits>
 #include "totype.hpp"
 #include "colorf.hpp"
@@ -401,6 +402,7 @@ class Player final: public BattleObject
         corof::awaitable<> net_CM_STOPSERVER                (uint8_t, const uint8_t *, size_t, uint64_t);
 
     protected:
+        bool hasAdminAuth(std::string_view) const;
         void reportGold();
         void reportStand();
         void reportHealth();

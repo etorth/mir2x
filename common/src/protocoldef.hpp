@@ -285,7 +285,7 @@ enum MountErrorType: uint8_t
 enum StopServerErrorType: uint8_t
 {
     STOPERR_NONE = 0,
-    STOPERR_NOTGM,      // only a GM can stop the server
+    STOPERR_NOTGM,      // not a GM and the admin key does not match
     STOPERR_STOPPING,   // a stop is in progress
     STOPERR_FAILED,     // Server::requestStop() failed
 };

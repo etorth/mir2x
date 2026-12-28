@@ -279,6 +279,11 @@ struct CMMount
     uint8_t mount; // 0: dismount, otherwise ride the owned horse
 };
 
+struct CMStopServer
+{
+    StaticBuffer<SYS_ADMINKEYSIZE> adminKey;
+};
+
 struct CMNPCEvent
 {
     uint64_t uid;
@@ -640,7 +645,7 @@ namespace
         _RSVD_register_clientmsg(CM_GUILDCHAT,                  1, sizeof(CMGuildChat)                 );
         _RSVD_register_clientmsg(CM_CLIENTPLATFORM,             1, sizeof(CMClientPlatform)            );
         _RSVD_register_clientmsg(CM_MOUNT,                      1, sizeof(CMMount)                     );
-        _RSVD_register_clientmsg(CM_STOPSERVER,                 0                                      );
+        _RSVD_register_clientmsg(CM_STOPSERVER,                 1, sizeof(CMStopServer)                );
 
 #undef _RSVD_register_clientmsg
         return result;

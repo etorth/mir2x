@@ -49,6 +49,7 @@ class ServerArgParser
             const std::string mapPath;                  // "--map-path"
             const std::string scriptPath;               // "--script-path"
             const std::string password;                 // "--password", the launch password, empty by default as --auto-launch uses
+            const std::string adminKey;                 // "--admin-key", 16-byte key for server admin operations, empty disables
 
             const int maxPlayerCount;                   // "--max-player-count"
 
@@ -173,6 +174,7 @@ class ServerArgParser
                   .mapPath               = (                           parseString(parser, "--map-path",                this->slave, argf::OPT, argf::BAN            ).value_or(std::string("map/mapbin.zsdb"))),
                   .scriptPath            = (                           parseString(parser, "--script-path",             this->slave, argf::OPT, argf::BAN            ).value_or(std::string("script"))),
                   .password              = (                           parseString(parser, "--password",                this->slave, argf::OPT, argf::BAN, true      ).value_or(std::string{})),
+                  .adminKey              = (argf::checkAdminKey("admin-key", parseString(parser, "--admin-key",          this->slave, argf::OPT, argf::BAN            ).value_or(std::string{}))),
                   .maxPlayerCount        = (argf::parseInteger<int>   (parseString(parser, "--max-player-count",        this->slave, argf::OPT, argf::BAN            ), "max-player-count",        argf::checkPositive,        5000).first),
                   .experienceRate        = (argf::parseDecimal<double>(parseString(parser, "--experience-rate",         this->slave, argf::OPT, argf::BAN            ), "experience-rate",         argf::checkNonNegativeReal, 1.0 ).first),
                   .dropRate              = (argf::parseDecimal<double>(parseString(parser, "--drop-rate",               this->slave, argf::OPT, argf::BAN            ), "drop-rate",               argf::checkNonNegativeReal, 1.0 ).first),

@@ -138,6 +138,7 @@ constexpr int SYS_MAXACTOR  = 65521;
 
 constexpr size_t SYS_IDSIZE = 64;
 constexpr size_t SYS_PWDSIZE = 64;
+constexpr size_t SYS_ADMINKEYSIZE = 16;
 constexpr size_t SYS_NAMESIZE = 64;
 constexpr size_t SYS_DELIVERYRECORDSIZE = 32;
 constexpr size_t SYS_AUCTIONNOTESIZE = 128;

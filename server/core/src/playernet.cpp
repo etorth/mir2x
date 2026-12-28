@@ -1643,7 +1643,25 @@ corof::awaitable<> Player::net_CM_MOUNT(uint8_t, const uint8_t *buf, size_t, uin
     return {};
 }
 
-corof::awaitable<> Player::net_CM_STOPSERVER(uint8_t, const uint8_t *, size_t, uint64_t)
+bool Player::hasAdminAuth(std::string_view adminKey) const
+{
+    if(uidf::isGM(UID())){
+        return true;
+    }
+
+    const auto &expected = g_server->argParser->masterConfig().adminKey;
+    if(expected.size() != SYS_ADMINKEYSIZE || adminKey.size() != SYS_ADMINKEYSIZE){
+        return false;
+    }
+
+    uint8_t diff = 0;
+    for(size_t i = 0; i < expected.size(); ++i){
+        diff |= static_cast<uint8_t>(expected[i]) ^ static_cast<uint8_t>(adminKey[i]);
+    }
+    return diff == 0;
+}
+
+corof::awaitable<> Player::net_CM_STOPSERVER(uint8_t, const uint8_t *buf, size_t bufSize, uint64_t)
 {
     // no reply if the stop starts, SM_SERVERSTOPPING comes to every client
     const auto fnStopServerError = [this](int error)
@@ -1655,7 +1673,8 @@ corof::awaitable<> Player::net_CM_STOPSERVER(uint8_t, const uint8_t *, size_t, u
         postNetMessage(SM_STOPSERVERERROR, smSSE);
     };
 
-    if(!uidf::isGM(UID())){
+    const auto cmSS = ClientMsg::conv<CMStopServer>(buf, bufSize);
+    if(!hasAdminAuth(cmSS.adminKey.as_sv())){
         fnStopServerError(STOPERR_NOTGM);
         return {};
     }
@@ -1665,7 +1684,13 @@ corof::awaitable<> Player::net_CM_STOPSERVER(uint8_t, const uint8_t *, size_t, u
         return {};
     }
 
-    g_server->addLog(LOGTYPE_INFO, "GM %s requested server stop", to_cstr(name()));
+    if(uidf::isGM(UID())){
+        g_server->addLog(LOGTYPE_INFO, "GM %s requested server stop", to_cstr(name()));
+    }
+    else{
+        g_server->addLog(LOGTYPE_INFO, "Player %s requested server stop with admin key", to_cstr(name()));
+    }
+
     if(!g_server->requestStop()){
         fnStopServerError(STOPERR_FAILED);
     }

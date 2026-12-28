@@ -491,6 +491,7 @@ class ProcessRun: public Process
     public:
         void requestDie();
         void requestKillPets();
+        void requestStopServer();
         void requestAddHealth(int, int);
         void requestAddExp(uint64_t);
         bool requestSpaceMove(uint64_t, int, int);

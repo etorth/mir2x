@@ -11,6 +11,8 @@
 #endif
 
 #include "log.hpp"
+#include "mathf.hpp"
+#include "sysconst.hpp"
 #include "serverapi.hpp"
 #include "localserver.hpp"
 #include "clientargparser.hpp"
@@ -121,6 +123,8 @@ bool LocalServer::start(int port)
     // the client's resources pack the server's map too, the scripts are installed in server/script
     // Android: both are asset paths inside the APK, a res directory in the app's files directory isn't used
     // iOS: both are in the app bundle, SDL makes it the working directory
+    m_adminKey = mathf::randstr(SYS_ADMINKEYSIZE);
+
     m_args =
     {
         "server",
@@ -132,6 +136,7 @@ bool LocalServer::start(int port)
 #endif
         "--script-path=server/script",
         "--db-path=" + dbPath,
+        "--admin-key=" + m_adminKey,
     };
 
     if(!g_clientArgParser->logDir.empty()){
@@ -156,7 +161,8 @@ bool LocalServer::start(int port)
     m_argv.clear();
 
     for(auto &arg: m_args){
-        cmdLine += (cmdLine.empty() ? "" : " ") + arg;
+        const auto &shownArg = arg.starts_with("--admin-key=") ? std::string("--admin-key=***") : arg;
+        cmdLine += (cmdLine.empty() ? "" : " ") + shownArg;
         m_argv.push_back(arg.data());
     }
     m_argv.push_back(nullptr);

@@ -43,6 +43,7 @@ struct ClientArgParser
     const std::string resPath;             // "--res-path"
     const std::string inputScript;         // "--input-script"
 
+    const std::string adminKey;                                         // "--admin-key", 16-byte key for server admin operations
     const std::optional<std::pair<std::string, std::string>> autoLogin; // "--auto-login"
 
     ClientArgParser(const argf::parser &parser)
@@ -82,6 +83,7 @@ struct ClientArgParser
         , resPath    (parseString(parser, "--res-path",     argf::OPT).value_or("res"))
         , inputScript(parseString(parser, "--input-script", argf::OPT).value_or(std::string{}))
 
+        , adminKey(argf::checkAdminKey("admin-key", parseString(parser, "--admin-key", argf::OPT).value_or(std::string{})))
         , autoLogin([&parser]() -> std::optional<std::pair<std::string, std::string>>
           {
               if(const auto autoLoginStr = parseString(parser, "--auto-login", argf::OPT); autoLoginStr.has_value()){
