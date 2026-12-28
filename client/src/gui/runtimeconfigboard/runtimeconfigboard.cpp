@@ -530,6 +530,27 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                   }},
                   true,
               },
+
+              {
+                  u8"本地服务器",
+                  new Widget
+                  {{
+                      .w = std::nullopt,
+                      .h = std::nullopt,
+
+                      .childList
+                      {
+                          {
+                              .widget = new TextBoard
+                              {{
+                                  .textFunc = "IP: localhost",
+                              }},
+                              .autoDelete = true,
+                          }
+                      },
+                  }},
+                  true,
+              },
           },
 
           this,
