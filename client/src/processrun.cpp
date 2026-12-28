@@ -61,11 +61,6 @@ extern MessageStackBoard *g_notifyBoard;
 extern ClientArgParser *g_clientArgParser;
 extern std::unique_ptr<LocalServer> g_localServer;
 
-static bool isLocalServerConnection()
-{
-    return g_localServer != nullptr;
-}
-
 ProcessRun::ProcessRun(const SMOnlineOK &smOOK)
     : Process()
     , m_myHeroUID(smOOK.uid)
@@ -1402,7 +1397,7 @@ void ProcessRun::RegisterUserCommand()
 
     m_userCommandList.emplace_back("stopServer", [this](const std::vector<std::string> &) -> int
     {
-        if(!isLocalServerConnection() && !uidf::isGM(getMyHeroUID()) && g_clientArgParser->adminKey.empty()){
+        if(!g_localServer && !uidf::isGM(getMyHeroUID()) && g_clientArgParser->adminKey.empty()){
             addCBLog(CBLOG_ERR, u8"你没有权限关闭服务器");
             return 1;
         }
@@ -2472,7 +2467,7 @@ void ProcessRun::requestKillPets()
 
 void ProcessRun::requestStopServer()
 {
-    const std::string adminKey = isLocalServerConnection() ? g_localServer->adminKey() : g_clientArgParser->adminKey;
+    const std::string adminKey = g_localServer ? g_localServer->adminKey() : g_clientArgParser->adminKey;
 
     CMStopServer cmSS;
     std::memset(&cmSS, 0, sizeof(cmSS));
