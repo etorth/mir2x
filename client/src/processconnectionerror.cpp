@@ -260,7 +260,7 @@ void ProcessConnectionError::update(double elapsed)
         {
             s_localServerDeadline = 0;
             g_client->requestProcess(PROCESSID_LOGIN);
-        });
+        }, true);
     }
     m_board.update(elapsed);
 }

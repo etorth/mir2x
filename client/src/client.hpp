@@ -275,7 +275,7 @@ class Client final
         void switchProcess(int, int);
 
     public:
-        void connectServer(std::string, int, std::function<void()> = nullptr);
+        void connectServer(std::string, int, std::function<void()> = nullptr, bool embeddedServer = false);
 
     public:
         std::pair<const std::string &, int> serverAddress() const

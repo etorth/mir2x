@@ -31,12 +31,14 @@
 #include "buildconfig.hpp"
 #include "processlogin.hpp"
 #include "clientargparser.hpp"
+#include "localserver.hpp"
 
 extern Log *g_mir2xLog;
 extern SDLDevice *g_sdlDevice;
 extern IMEBoard *g_imeBoard;
 extern MessageStackBoard *g_notifyBoard;
 extern ClientArgParser *g_clientArgParser;
+extern std::unique_ptr<LocalServer> g_localServer;
 
 Client::Client()
     : m_clientMonitor()
@@ -271,11 +273,15 @@ void Client::failPendingReplies()
     }
 }
 
-void Client::connectServer(std::string host, int port, std::function<void()> onConnectionDone)
+void Client::connectServer(std::string host, int port, std::function<void()> onConnectionDone, bool embeddedServer)
 {
     fflassert(str_haschar(host));
     fflassert(port >      0, port);
     fflassert(port <= 65535, port);
+
+    if(!embeddedServer && g_localServer){
+        g_localServer.reset();
+    }
 
     m_serverHost = std::move(host);
     m_serverPort = port;

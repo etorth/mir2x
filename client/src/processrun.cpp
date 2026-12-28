@@ -63,8 +63,7 @@ extern std::unique_ptr<LocalServer> g_localServer;
 
 static bool isLocalServerConnection()
 {
-    const auto &[host, port] = g_client->serverAddress();
-    return g_localServer && g_localServer->running() && port == g_clientArgParser->serverPort.first && (host == "127.0.0.1" || host == "localhost");
+    return g_localServer != nullptr;
 }
 
 ProcessRun::ProcessRun(const SMOnlineOK &smOOK)
