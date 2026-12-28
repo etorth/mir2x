@@ -37,7 +37,7 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
 
     , m_textInfo
       {{
-          .lineWidth = 250,
+          .lineWidth = 300,
           .lineAlign = LALIGN_JUSTIFY,
       }}
 
