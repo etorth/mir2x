@@ -14,12 +14,14 @@
 #include "processrun.hpp"
 #include "inventoryboard.hpp"
 #include "fontselector.hpp"
+#include "localserver.hpp"
 #include "gui/runtimeconfigboard/dropitemruleboard.hpp"
 
 extern Client *g_client;
 extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
 extern ClientArgParser *g_clientArgParser;
+extern std::unique_ptr<LocalServer> g_localServer;
 
 // child of RTCFG_NAME, its label is NAME, inactive if RTCFG_NAME is mandatory on this platform
 // optional args go before autoDelete, i.e. dir, x, y for a child at given location
@@ -550,7 +552,7 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
 
                   [] -> bool
                   {
-                      return true;
+                      return g_localServer != nullptr;
                   },
               },
           },
