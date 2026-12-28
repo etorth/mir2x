@@ -12,7 +12,7 @@ MenuPage::MenuPage(
         Widget::VarSizeOpt argSeperatorW,
         int argGap,
 
-        std::initializer_list<std::tuple<const char8_t *, Widget *, bool>> argTabList,
+        std::vector<MenuPage::AddTabArgs> argTabList,
 
         Widget *argParent,
         bool    argAutoDelete)
@@ -37,66 +37,67 @@ MenuPage::MenuPage(
       {{
           .drawFunc = [this](const Widget *self, int drawDstX, int drawDstY)
           {
-              if(m_selectedHeader){
-                  g_sdlDevice->fillRectangle(colorf::RGBA(231, 231, 189, 100),
-                          drawDstX + m_selectedHeader->dx(),
-                          drawDstY + m_selectedHeader->dy(),
+              if(const auto header = selectedHeader()){
+                  const int headerX = header->rdx(self);
+                  const int headerY = header->rdy(self);
 
-                          m_selectedHeader->w(),
-                          m_selectedHeader->h());
+                  g_sdlDevice->fillRectangle(colorf::RGBA(231, 231, 189, 100),
+                          drawDstX + headerX,
+                          drawDstY + headerY,
+
+                          header->w(),
+                          header->h());
 
                   g_sdlDevice->drawLine(colorf::RGBA(231, 231, 189, 100),
                           drawDstX,
-                          drawDstY + m_selectedHeader->dy() + m_selectedHeader->h(),
+                          drawDstY + headerY + header->h(),
 
                           drawDstX + self->w(),
-                          drawDstY + m_selectedHeader->dy() + m_selectedHeader->h());
+                          drawDstY + headerY + header->h());
               }
           },
 
           .parent{this},
       }}
+
+    , m_tabHeaderFlex
+      {{
+          .v = false,
+          .align = ItemAlign::UPLEFT,
+          .itemSpace = 10,
+
+          .parent{this},
+      }}
 {
-    TabHeader *lastHeader = nullptr;
-    TabHeader *currHeader = nullptr;
-
     fflassert(argGap >= 0, argGap);
-    fflassert(!std::empty(argTabList));
 
-    for(auto &[tabName, tab, autoDelete]: argTabList){
-        fflassert(str_haschar(tabName));
-        fflassert(tab);
+    for(auto &args: argTabList){
+        fflassert(str_haschar(args.header));
+        fflassert(args.tab.widget);
 
-        addChild(tab, autoDelete);
-        addChild(currHeader = new TabHeader
+        auto tab = args.tab.widget;
+        addChild(tab, args.tab.autoDelete);
+
+        auto header = new TabHeader
         {
             DIR_UPLEFT,
-            lastHeader ? (lastHeader->dx() + lastHeader->w() + 10) : 0,
+            0,
             0,
 
-            tabName,
-            [this, tab = tab](Widget *self, int)
+            args.header,
+            [this](Widget *self, int)
             {
-                if(m_selectedHeader){
-                    std::any_cast<Widget *>(m_selectedHeader->data())->setShow(false);
-                }
-
-                tab->setShow(true);
                 m_selectedHeader = self->parent();
             },
 
             tab,
+        };
 
-        }, true);
+        header->setShow(std::move(args.show));
+        m_tabHeaderFlex.addItem(header, true);
 
-        tab->setShow(lastHeader == nullptr);
-        tab->moveAt(DIR_UPLEFT, 0, currHeader->dy() + currHeader->h() + argGap);
-
-        lastHeader = currHeader;
-
-        if(!m_selectedHeader){
-            m_selectedHeader = currHeader;
-        }
+        tab->setShow([this, header]{ return selectedHeader() == header; });
+        tab->moveAt(DIR_UPLEFT, 0, [this, argGap]{ return m_tabHeaderFlex.h() + argGap; });
     }
 
     m_tabHeaderBg.setSize([argSeperatorW = std::move(argSeperatorW), this]
@@ -110,4 +111,23 @@ MenuPage::MenuPage(
     },
 
     [this]{ return maxChildCoverHExcept(&m_tabHeaderBg); });
+}
+
+Widget *MenuPage::selectedHeader() const
+{
+    if(m_selectedHeader && m_selectedHeader->localShow()){
+        return m_selectedHeader;
+    }
+
+    Widget *first = nullptr;
+    m_tabHeaderFlex.foreachItem([&first](Widget *item, bool)
+    {
+        if(item->localShow()){
+            first = item;
+            return true;
+        }
+        return false;
+    });
+
+    return first;
 }

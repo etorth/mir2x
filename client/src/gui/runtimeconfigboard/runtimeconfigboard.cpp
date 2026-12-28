@@ -387,7 +387,7 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
           {
               {
                   u8"系统",
-                  new Widget
+                  {new Widget
                   {{
                       .w = std::nullopt,
                       .h = std::nullopt,
@@ -506,13 +506,12 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
 
                           {&m_pageSystem_soundEffectSlider, DIR_UPLEFT, 0, 280, false},
                       },
-                  }},
-                  true,
+                  }}, true},
               },
 
               {
                   u8"外观",
-                  new Widget
+                  {new Widget
                   {{
                       .w = std::nullopt,
                       .h = std::nullopt,
@@ -527,13 +526,12 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                               .autoDelete = true,
                           }
                       },
-                  }},
-                  true,
+                  }}, true},
               },
 
               {
                   u8"本地服务器",
-                  new Widget
+                  {new Widget
                   {{
                       .w = std::nullopt,
                       .h = std::nullopt,
@@ -548,8 +546,7 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                               .autoDelete = true,
                           }
                       },
-                  }},
-                  true,
+                  }}, true},
               },
           },
 
@@ -569,7 +566,7 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
           {
               {
                   u8"社交",
-                  new ItemBox
+                  {new ItemBox
                   {{
                       .v = false,
 
@@ -620,13 +617,12 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                               },
                           }}, true},
                       },
-                  }},
-                  true,
+                  }}, true},
               },
 
               {
                   u8"好友",
-                  new Widget
+                  {new Widget
                   {{
                       .w = std::nullopt,
                       .h = std::nullopt,
@@ -671,8 +667,7 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                               },
                           }}, DIR_UPLEFT, 0, 20, true},
                       },
-                  }},
-                  true,
+                  }}, true},
               },
           },
 
@@ -692,7 +687,7 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
           {
               {
                   u8"常用",
-                  new ItemBox
+                  {new ItemBox
                   {{
                       .v = false,
 
@@ -744,13 +739,12 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                               },
                           }}, true},
                       },
-                  }},
-                  true,
+                  }}, true},
               },
 
               {
                   u8"辅助",
-                  new Widget
+                  {new Widget
                   {{
                       .w = std::nullopt,
                       .h = std::nullopt,
@@ -763,13 +757,12 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                           _ADD_CHECKLABEL(持续破血, DIR_UPLEFT, 0, 100),
                           _ADD_CHECKLABEL(持续铁布衫, DIR_UPLEFT, 0, 125),
                       },
-                  }},
-                  true,
+                  }}, true},
               },
 
               {
                   u8"保护",
-                  new Widget
+                  {new Widget
                   {{
                       .w = std::nullopt,
                       .h = std::nullopt,
@@ -783,13 +776,12 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
 
                           {new TextInput{{.labelFirst=u8"等待", .labelSecond=u8"秒", .inputSize{50, 20}}}, DIR_UPLEFT, 0, 110, true},
                       },
-                  }},
-                  true,
+                  }}, true},
               },
 
               {
                   u8"掉落",
-                  new Widget
+                  {new Widget
                   {{
                       .w = std::nullopt,
                       .h = std::nullopt,
@@ -798,8 +790,7 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                       {
                           {new DropItemRuleBoard(this), DIR_UPLEFT, 0, 0, true},
                       },
-                  }},
-                  true,
+                  }}, true},
               },
           },
 
@@ -820,8 +811,8 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
           20,
 
           {
-              {u8"等级", &m_rankLevel, false},
-              {u8"金币", &m_rankGold , false},
+              {u8"等级", {&m_rankLevel, false}},
+              {u8"金币", {&m_rankGold , false}},
           },
 
           this,
