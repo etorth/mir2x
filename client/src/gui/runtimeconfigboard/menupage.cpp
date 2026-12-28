@@ -63,10 +63,8 @@ MenuPage::MenuPage(
     , m_tabHeaderFlex
       {{
           .v = false,
-          .align = ItemAlign::UPLEFT,
           .itemSpace = 10,
-
-          .parent{this},
+          .parent{this, false},
       }}
 {
     fflassert(argGap >= 0, argGap);
@@ -75,9 +73,7 @@ MenuPage::MenuPage(
         fflassert(str_haschar(args.header));
         fflassert(args.tab.widget);
 
-        auto tab = args.tab.widget;
-        addChild(tab, args.tab.autoDelete);
-
+        addChild(args.tab.widget, args.tab.autoDelete);
         auto header = new TabHeader
         {
             DIR_UPLEFT,
@@ -90,14 +86,14 @@ MenuPage::MenuPage(
                 m_selectedHeader = self->parent();
             },
 
-            tab,
+            args.tab.widget,
         };
 
         header->setShow(std::move(args.show));
         m_tabHeaderFlex.addItem(header, true);
 
-        tab->setShow([this, header]{ return selectedHeader() == header; });
-        tab->moveAt(DIR_UPLEFT, 0, [this, argGap]{ return m_tabHeaderFlex.h() + argGap; });
+        args.tab.widget->setShow([this, header]{ return selectedHeader() == header; });
+        args.tab.widget->moveAt(DIR_UPLEFT, 0, [this, argGap]{ return m_tabHeaderFlex.h() + argGap; });
     }
 
     m_tabHeaderBg.setSize([argSeperatorW = std::move(argSeperatorW), this]
