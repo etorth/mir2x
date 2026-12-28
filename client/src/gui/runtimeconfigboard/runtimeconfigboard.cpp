@@ -543,7 +543,11 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                           {
                               .widget = new TextBoard
                               {{
-                                  .textFunc = "IP: localhost",
+                                  .textFunc = []
+                                  {
+                                      const static std::string ip = g_client->localIP();
+                                      return std::format("IP: {}:{}", ip.empty() ? "localhost" : ip, g_clientArgParser->serverPort.first);
+                                  },
                               }},
                               .autoDelete = true,
                           }

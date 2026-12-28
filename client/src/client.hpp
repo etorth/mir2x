@@ -288,6 +288,11 @@ class Client final
             return m_serverStopping;
         }
 
+        std::string localIP() const
+        {
+            return m_netIO ? m_netIO->localIP() : std::string{};
+        }
+
     private:
         void onServerMessage(uint8_t, const uint8_t *, size_t);
         void failPendingReplies();

@@ -68,6 +68,8 @@ class NetIO final
                    std::function<void(uint8_t, const uint8_t *, size_t, uint64_t)>); // message handler
 
     public:
+        std::string localIP() const;
+
         void poll()
         {
             m_io.poll();
