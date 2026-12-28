@@ -30,6 +30,9 @@ class LocalServer final: public ServerObserver
     public:
         LocalServer() = default;
 
+    public:
+        ~LocalServer();
+
     private:
         void joinThread();
 

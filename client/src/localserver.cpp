@@ -62,6 +62,19 @@ static AAssetManager *getAssetManager()
 }
 #endif
 
+LocalServer::~LocalServer()
+{
+    try{
+        stop();
+    }
+    catch(const std::exception &e){
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to stop local server in destructor: %s", e.what());
+    }
+    catch(...){
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to stop local server in destructor: unknown error");
+    }
+}
+
 void LocalServer::onLog(int logType, const std::vector<std::string> &lines)
 {
     // the server writes all lines to its own log file too

@@ -28,6 +28,7 @@
 #include "clientargparser.hpp"
 #include "emojidb.hpp"
 #include "fontexdb.hpp"
+#include "localserver.hpp"
 #include "log.hpp"
 #include "sdldevice.hpp"
 #include "totype.hpp"
@@ -49,7 +50,6 @@ class SoundEffectDB;
 class IMEBoard;
 class MessageStackBoard;
 class Client;
-class LocalServer;
 
 ClientArgParser   *g_clientArgParser = nullptr;
 Log               *g_mir2xLog        = nullptr;
@@ -74,7 +74,7 @@ SDLDevice         *g_sdlDevice       = nullptr;
 IMEBoard          *g_imeBoard        = nullptr;
 MessageStackBoard *g_notifyBoard     = nullptr;
 Client            *g_client          = nullptr;
-LocalServer       *g_localServer     = nullptr;
+std::unique_ptr<LocalServer> g_localServer;
 
 namespace
 {

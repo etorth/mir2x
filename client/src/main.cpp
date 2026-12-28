@@ -1,5 +1,6 @@
 #include <cstdio>
 #include <ctime>
+#include <memory>
 #include <cstdlib>
 
 #define SDL_MAIN_USE_CALLBACKS 1
@@ -47,7 +48,10 @@ SDLDevice         *g_sdlDevice       = nullptr; // for SDL hardware device
 IMEBoard          *g_imeBoard        = nullptr; // created by Client::startup() after loading, needs the fonts
 MessageStackBoard *g_notifyBoard     = nullptr; // created by Client::startup() after loading, needs the fonts
 Client            *g_client          = nullptr; // gobal instance
-LocalServer       *g_localServer     = nullptr; // the server in this process, not started till the player picks it
+
+// the server in this process, created when the player picks it
+// can start/restart during the game runtime
+std::unique_ptr<LocalServer> g_localServer = nullptr;
 
 template<typename F> static SDL_AppResult runCallback(F &&f)
 {
@@ -90,8 +94,6 @@ SDL_AppResult SDL_AppInit(void **, int argc, char *argv[])
         else{
             g_mir2xLog = new Log("mir2x-client-v0.1", g_clientArgParser->logDir.c_str());
         }
-
-        g_localServer = new LocalServer();
     }
     catch(const std::exception &e){
         std::fprintf(stderr, "Caught exception: %s\n", e.what());

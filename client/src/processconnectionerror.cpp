@@ -1,6 +1,7 @@
 #include <utility>
 #include <variant>
 #include <optional>
+#include <memory>
 #include <algorithm>
 #include "log.hpp"
 #include "strf.hpp"
@@ -17,8 +18,7 @@ extern Log *g_mir2xLog;
 extern Client *g_client;
 extern SDLDevice *g_sdlDevice;
 extern ClientArgParser *g_clientArgParser;
-
-extern LocalServer *g_localServer;
+extern std::unique_ptr<LocalServer> g_localServer;
 
 // the local server takes a few seconds to load, connections fail till it listens
 // has to outlive ProcessConnectionError since each failure creates a new ProcessConnectionError, they retry till this SDL_GetTicks(), 0 if not waiting
@@ -235,7 +235,7 @@ void ProcessConnectionError::update(double elapsed)
 
         // the run may have ended while waiting, e.g. a stop by a GM before the player picked the local server
         // a stopped server starts again, a failed one doesn't
-        if(!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(localServerPort()))){
+        if(!g_localServer || (!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(localServerPort())))){
             s_localServerDeadline = 0;
             setState(StateChoose{.localServerFailed = true});
             return;
@@ -267,6 +267,10 @@ void ProcessConnectionError::update(double elapsed)
 
 bool ProcessConnectionError::requestLocalServer()
 {
+    if(!g_localServer){
+        g_localServer = std::make_unique<LocalServer>();
+    }
+
     // a run still on, e.g. stopping, is waited for, update() starts it again when it ends
     // start() logs why it fails
     if(!g_localServer->running() && !g_localServer->start(localServerPort())){
