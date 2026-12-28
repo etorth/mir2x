@@ -154,7 +154,8 @@ target_link_libraries(mir2x_header_deps INTERFACE
 if(WIN32)
     target_link_libraries(mir2x_header_deps INTERFACE
         ws2_32
-        mswsock)
+        mswsock
+        iphlpapi)
 endif()
 
 add_library(mir2x_common_deps INTERFACE)

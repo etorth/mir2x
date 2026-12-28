@@ -14,6 +14,7 @@
 #include "processrun.hpp"
 #include "inventoryboard.hpp"
 #include "fontselector.hpp"
+#include "ipf.hpp"
 #include "localserver.hpp"
 #include "gui/runtimeconfigboard/dropitemruleboard.hpp"
 
@@ -545,7 +546,7 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                               {{
                                   .textFunc = []
                                   {
-                                      const static std::string ip = g_client->localIP();
+                                      const static std::string ip = ipf::getLocalIP();
                                       return std::format("IP: {}:{}", ip.empty() ? "localhost" : ip, g_clientArgParser->serverPort.first);
                                   },
                               }},

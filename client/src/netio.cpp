@@ -7,31 +7,6 @@
 
 extern Log *g_mir2xLog;
 
-std::string NetIO::localIP() const
-{
-    asio::error_code ec;
-    asio::io_context io;
-    asio::ip::udp::socket socket(io);
-
-    socket.open(asio::ip::udp::v4(), ec);
-    if(ec){
-        return {};
-    }
-
-    // UDP connect picks the outbound interface without sending any packet
-    socket.connect(asio::ip::udp::endpoint(asio::ip::make_address_v4("8.8.8.8"), 53), ec);
-    if(ec){
-        return {};
-    }
-
-    const auto addr = socket.local_endpoint(ec).address();
-    if(ec || !addr.is_v4() || addr.is_loopback()){
-        return {};
-    }
-
-    return addr.to_string();
-}
-
 void NetIO::afterReadPacketHeadCode()
 {
     switch(m_serverMsg->type()){
