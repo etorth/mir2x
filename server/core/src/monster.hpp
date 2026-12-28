@@ -2,7 +2,6 @@
 #include <optional>
 #include <functional>
 #include <unordered_set>
-#include <memory>
 #include "corof.hpp"
 #include "fflerror.hpp"
 #include "serdesmsg.hpp"
@@ -44,19 +43,6 @@ class Monster: public BattleObject
             public:
                 void cache(uint32_t, std::vector<pathf::PathNode>);
                 std::optional<pathf::PathNode> retrieve(uint32_t, int, int, int, int);
-        };
-
-    protected:
-        class LuaThreadRunner: public BattleObject::LuaThreadRunner
-        {
-            public:
-                LuaThreadRunner(Monster *);
-
-            public:
-                Monster *getMonster() const
-                {
-                    return static_cast<Monster *>(getBO());
-                }
         };
 
     protected:
@@ -141,10 +127,6 @@ class Monster: public BattleObject
         DamageNode getAttackDamage(int, int) const override;
 
     private:
-        uint64_t m_threadKey = 1;
-        std::unique_ptr<Monster::LuaThreadRunner> m_luaRunner;
-
-    private:
         corof::awaitable<> on_AM_EXP             (const ActorMsgPack &);
         corof::awaitable<> on_AM_MISS            (const ActorMsgPack &);
         corof::awaitable<> on_AM_HEAL            (const ActorMsgPack &);
@@ -174,7 +156,6 @@ class Monster: public BattleObject
         corof::awaitable<> on_AM_QUERYNAMECOLOR  (const ActorMsgPack &);
         corof::awaitable<> on_AM_QUERYFRIENDTYPE (const ActorMsgPack &);
         corof::awaitable<> on_AM_QUERYFINALMASTER(const ActorMsgPack &);
-        corof::awaitable<> on_AM_REMOTECALL      (const ActorMsgPack &);
 
     protected:
         corof::awaitable<> onActorMsg(const ActorMsgPack &) override;

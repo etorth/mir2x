@@ -1,5 +1,4 @@
 #include <algorithm>
-#include <memory>
 #include "player.hpp"
 #include "monster.hpp"
 #include "sysconst.hpp"
@@ -375,18 +374,4 @@ corof::awaitable<> Monster::on_AM_SETDROPONDIE(const ActorMsgPack &mpk)
 corof::awaitable<> Monster::on_AM_MASTERHITTED(const ActorMsgPack &mpk)
 {
     co_await onAMMasterHitted(mpk);
-}
-
-corof::awaitable<> Monster::on_AM_REMOTECALL(const ActorMsgPack &mpk)
-{
-    // lazily create the Lua VM
-    // only monsters that receive a remote call get one
-
-    if(!m_luaRunner){
-        m_luaRunner = std::make_unique<Monster::LuaThreadRunner>(this);
-    }
-
-    auto sdRC = mpk.deserialize<SDRemoteCall>();
-    m_luaRunner->spawn(m_threadKey++, mpk.fromAddr(), std::move(sdRC.code), std::move(sdRC.args));
-    return {};
 }

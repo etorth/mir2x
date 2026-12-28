@@ -1,5 +1,0 @@
--- common monster APIs
--- to be added here, e.g. functions on the monster class table
---
--- the monster class table is created by the C++ side (createClassTable("monster", "battleobject"))
--- this file only adds functions to it, like charobject.lua / npchar.lua / quest.lua
