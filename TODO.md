@@ -6,6 +6,7 @@
 - Monster/Magic configurable and editable interface
 - follow UID magic should vanish when tracking
 - regenerate APNGs since SDL_image has fixed issues I opened
+- Differ LuaRunner threads and the QuestStateThread, so closeThread() is safe in Quest envrionment, use different thread model for these two
 
 # Missing features, compared with Mir2/Mir3 and Zircon
 Most of the core Mir2 game is already in mir2x. What's missing is mainly Mir3/Zircon-era systems, item upgrading,
