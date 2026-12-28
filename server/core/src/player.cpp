@@ -1097,6 +1097,7 @@ corof::awaitable<> Player::operateNet(uint8_t nType, const uint8_t *pData, size_
         _support_cm(CM_CLIENTPLATFORM            );
         _support_cm(CM_MOUNT                     );
         _support_cm(CM_STOPSERVER                );
+        _support_cm(CM_QUERYSERVERSTATUS         );
         default:
             {
                 throw fflvalue(ClientMsg(nType).name());

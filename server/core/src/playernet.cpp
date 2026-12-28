@@ -15,6 +15,9 @@
 #include "parserf.hpp"
 #include "stalldb.hpp"
 #include "serverargparser.hpp"
+#include "serverconfig.hpp"
+#include "servermsg.hpp"
+#include "serdesmsg.hpp"
 #include "auctiondb.hpp"
 #include "chatdb.hpp"
 #include "inventorydb.hpp"
@@ -1694,6 +1697,52 @@ corof::awaitable<> Player::net_CM_STOPSERVER(uint8_t, const uint8_t *buf, size_t
     if(!g_server->requestStop()){
         fnStopServerError(STOPERR_FAILED);
     }
+    return {};
+}
+
+corof::awaitable<> Player::net_CM_QUERYSERVERSTATUS(uint8_t, const uint8_t *buf, size_t bufSize, uint64_t)
+{
+    const auto cmQSS = ClientMsg::conv<CMQueryServerStatus>(buf, bufSize);
+    const auto fnSendError = [this](uint8_t error)
+    {
+        SMServerStatusError smSSE;
+        std::memset(&smSSE, 0, sizeof(smSSE));
+
+        smSSE.error = error;
+        postNetMessage(SM_SERVERSTATUSERROR, smSSE);
+    };
+
+    if(!hasAdminAuth(cmQSS.adminKey.as_sv())){
+        fnSendError(SVRSTSERR_UNAUTHORIZED);
+        return {};
+    }
+
+    if(!g_server->actorPool){
+        fnSendError(SVRSTSERR_FAILED);
+        return {};
+    }
+
+    SDServerStatus sdSS
+    {
+        .uptime = g_server->uptime(),
+        .playerCount = g_server->actorPool->countActors(UID_PLY),
+        .monsterCount = g_server->actorPool->countActors(UID_MON),
+    };
+
+    if(const auto *configHolder = g_server->configHolder){
+        const auto config = configHolder->get();
+        sdSS.experienceRate = config.experienceRate;
+        sdSS.dropRate       = config.dropRate;
+        sdSS.goldRate       = config.goldRate;
+    }
+    else if(g_server->argParser){
+        const auto &config = g_server->argParser->masterConfig();
+        sdSS.experienceRate = config.experienceRate;
+        sdSS.dropRate       = config.dropRate;
+        sdSS.goldRate       = config.goldRate;
+    }
+
+    postNetMessage(SM_SERVERSTATUS, cerealf::serialize(sdSS));
     return {};
 }
 

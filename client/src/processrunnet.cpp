@@ -1484,6 +1484,42 @@ void ProcessRun::on_SM_STOPSERVERERROR(const uint8_t *buf, size_t bufSize)
     }
 }
 
+void ProcessRun::on_SM_SERVERSTATUS(const uint8_t *buf, size_t bufSize)
+{
+    auto sdSS = cerealf::deserialize<SDServerStatus>(buf, bufSize);
+    auto rb = dynamic_cast<RuntimeConfigBoard *>(getWidget("RuntimeConfigBoard"));
+
+    if(rb){
+        rb->setServerStatus(std::move(sdSS));
+    }
+}
+
+void ProcessRun::on_SM_SERVERSTATUSERROR(const uint8_t *buf, size_t bufSize)
+{
+    auto smSSE = ServerMsg::conv<SMServerStatusError>(buf, bufSize);
+    auto rb = dynamic_cast<RuntimeConfigBoard *>(getWidget("RuntimeConfigBoard"));
+
+    switch(smSSE.error){
+        case SVRSTSERR_UNAUTHORIZED:
+            {
+                addCBLog(CBLOG_ERR, u8"没有权限获取服务器状态");
+                break;
+            }
+        case SVRSTSERR_FAILED:
+            {
+                addCBLog(CBLOG_ERR, u8"获取服务器状态失败");
+                break;
+            }
+        default:
+            {
+                addCBLog(CBLOG_ERR, u8"未知的服务器状态: %d", to_d(smSSE.error));
+                return;
+            }
+    }
+
+    rb->setServerStatus(std::unexpected(smSSE.error)); // we still setup the error code for GUI text display
+}
+
 void ProcessRun::on_SM_QUERYSTALLOK(const uint8_t *buf, size_t bufSize)
 {
     auto sdS = cerealf::deserialize<SDStall>(buf, bufSize);

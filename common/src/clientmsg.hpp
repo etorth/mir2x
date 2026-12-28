@@ -105,6 +105,7 @@ enum CMType: uint8_t
     CM_CLIENTPLATFORM,
     CM_MOUNT,
     CM_STOPSERVER,
+    CM_QUERYSERVERSTATUS,
     CM_END,
 };
 
@@ -280,6 +281,11 @@ struct CMMount
 };
 
 struct CMStopServer
+{
+    StaticBuffer<SYS_ADMINKEYSIZE> adminKey;
+};
+
+struct CMQueryServerStatus
 {
     StaticBuffer<SYS_ADMINKEYSIZE> adminKey;
 };
@@ -646,6 +652,7 @@ namespace
         _RSVD_register_clientmsg(CM_CLIENTPLATFORM,             1, sizeof(CMClientPlatform)            );
         _RSVD_register_clientmsg(CM_MOUNT,                      1, sizeof(CMMount)                     );
         _RSVD_register_clientmsg(CM_STOPSERVER,                 1, sizeof(CMStopServer)                );
+        _RSVD_register_clientmsg(CM_QUERYSERVERSTATUS,          1, sizeof(CMQueryServerStatus)         );
 
 #undef _RSVD_register_clientmsg
         return result;

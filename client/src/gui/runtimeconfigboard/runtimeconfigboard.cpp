@@ -1,5 +1,7 @@
 #include <any>
+#include <cstring>
 #include <memory>
+#include "ipf.hpp"
 #include "luaf.hpp"
 #include "client.hpp"
 #include "imeboard.hpp"
@@ -9,13 +11,15 @@
 #include "clientargparser.hpp"
 #include "itembox.hpp"
 #include "textboard.hpp"
+#include "clientmsg.hpp"
+#include "textbutton.hpp"
 #include "radioselector.hpp"
 #include "soundeffectdb.hpp"
 #include "processrun.hpp"
 #include "inventoryboard.hpp"
 #include "fontselector.hpp"
-#include "ipf.hpp"
 #include "localserver.hpp"
+#include "itemflex.hpp"
 #include "gui/runtimeconfigboard/dropitemruleboard.hpp"
 
 extern Client *g_client;
@@ -542,16 +546,126 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                       .childList
                       {
                           {
-                              .widget = new TextBoard
+                              .widget = new ItemFlex
                               {{
-                                  .textFunc = []
+                                  .itemSpace = 5,
+                                  .childList
                                   {
-                                      const static std::string ip = ipf::getLocalIP();
-                                      return std::format("IP: {}:{}", ip.empty() ? "localhost" : ip, g_clientArgParser->serverPort.first);
-                                  },
+                                      {new ItemFlex
+                                      {{
+                                          .v = false,
+                                          .itemSpace = 10,
+                                          .childList
+                                          {
+                                              {new TextBoard
+                                              {{
+                                                  .textFunc = []()
+                                                  {
+                                                      const static auto ip = ipf::getLocalIP();
+                                                      return std::format("IP: {}:{}", ip.empty() ? "localhost" : ip, g_clientArgParser->serverPort.first);
+                                                  },
+                                              }}, true},
+
+                                              {new TextButton
+                                              {{
+                                                  .textFunc = to_cstr(u8"刷新"),
+                                                  .onTrigger = [this](Widget *, int)
+                                                  {
+                                                      m_processRun->requestServerStatus();
+                                                      m_serverStatus = std::unexpected(SVRSTSERR_PENDING);
+                                                  },
+                                              }}, true},
+                                          }
+                                      }}, true},
+
+                                      {new TextBoard
+                                      {{
+                                          .textFunc = [this]()
+                                          {
+                                              if(m_serverStatus.has_value()){
+                                                  const auto days = m_serverStatus.value().uptime / 86400;
+                                                  const auto rem  = m_serverStatus.value().uptime % 86400;
+
+                                                  const auto hrs = rem / 3600;
+                                                  const auto min = rem % 3600 / 60;
+                                                  const auto sec = rem % 60;
+
+                                                  return std::format("运行时间: {} 天 {:02}:{:02}:{:02}", days, hrs, min, sec);
+                                              }
+                                              else{
+                                                  return std::string("运行时间: 获取中...");
+                                              }
+                                          },
+                                      }}, true},
+
+                                      {new TextBoard
+                                      {{
+                                          .textFunc = [this]()
+                                          {
+                                              if(m_serverStatus.has_value()){
+                                                  return std::format("在线玩家: {}", m_serverStatus.value().playerCount);
+                                              }
+                                              else{
+                                                  return std::string("在线玩家: 获取中...");
+                                              }
+                                          },
+                                      }}, true},
+
+                                      {new TextBoard
+                                      {{
+                                          .textFunc = [this]()
+                                          {
+                                              if(m_serverStatus.has_value()){
+                                                  return std::format("运行怪物: {}", m_serverStatus.value().monsterCount);
+                                              }
+                                              else{
+                                                  return std::string("运行怪物: 获取中...");
+                                              }
+                                          },
+                                      }}, true},
+
+                                      {new TextBoard
+                                      {{
+                                          .textFunc = [this]()
+                                          {
+                                              if(m_serverStatus.has_value()){
+                                                  return std::format("经验倍率: x{:.2f}", m_serverStatus.value().experienceRate);
+                                              }
+                                              else{
+                                                  return std::string("经验倍率: 获取中...");
+                                              }
+                                          },
+                                      }}, true},
+
+                                      {new TextBoard
+                                      {{
+                                          .textFunc = [this]()
+                                          {
+                                              if(m_serverStatus.has_value()){
+                                                  return std::format("金币倍率: x{:.2f}", m_serverStatus.value().goldRate);
+                                              }
+                                              else{
+                                                  return std::string("金币倍率: 获取中...");
+                                              }
+                                          },
+                                      }}, true},
+
+                                      {new TextBoard
+                                      {{
+                                          .textFunc = [this]()
+                                          {
+                                              if(m_serverStatus.has_value()){
+                                                  return std::format("掉落倍率: x{:.2f}", m_serverStatus.value().dropRate);
+                                              }
+                                              else{
+                                                  return std::string("掉落倍率: 获取中...");
+                                              }
+                                          },
+                                      }}, true},
+                                  }
                               }},
                               .autoDelete = true,
-                          }
+                          },
                       },
                   }}, true},
 
@@ -989,6 +1103,11 @@ void RuntimeConfigBoard::setRankingList(const SDRankingList &rankingList)
         case RANKING_LEVEL: m_rankLevel.setRankingList(rankingList); break;
         default: break;
     }
+}
+
+void RuntimeConfigBoard::setServerStatus(std::expected<SDServerStatus, uint8_t> serverStatus)
+{
+    m_serverStatus = std::move(serverStatus);
 }
 
 void RuntimeConfigBoard::applyAudioConfig()

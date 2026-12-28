@@ -288,6 +288,16 @@ enum StopServerErrorType: uint8_t
     STOPERR_NOTGM,      // not a GM and the admin key does not match
     STOPERR_STOPPING,   // a stop is in progress
     STOPERR_FAILED,     // Server::requestStop() failed
+    STOPERR_END,
+};
+
+enum ServerStatusErrorType: uint8_t
+{
+    SVRSTSERR_NONE = 0,
+    SVRSTSERR_UNAUTHORIZED,
+    SVRSTSERR_FAILED,
+    SVRSTSERR_PENDING, // client only, server never reply this
+    SVRSTSERR_END,
 };
 
 enum GuildRankType: int

@@ -2467,14 +2467,30 @@ void ProcessRun::requestKillPets()
 
 void ProcessRun::requestStopServer()
 {
-    const std::string adminKey = g_localServer ? g_localServer->adminKey() : g_clientArgParser->adminKey;
+    const auto adminKey = g_localServer ? g_localServer->adminKey() : g_clientArgParser->adminKey;
 
     CMStopServer cmSS;
     std::memset(&cmSS, 0, sizeof(cmSS));
+
     if(!adminKey.empty()){
         cmSS.adminKey.assign(adminKey);
     }
+
     g_client->send({CM_STOPSERVER, cmSS});
+}
+
+void ProcessRun::requestServerStatus()
+{
+    const auto adminKey = g_localServer ? g_localServer->adminKey() : g_clientArgParser->adminKey;
+
+    CMStopServer cmQSS;
+    std::memset(&cmQSS, 0, sizeof(cmQSS));
+
+    if(!adminKey.empty()){
+        cmQSS.adminKey.assign(adminKey);
+    }
+
+    g_client->send({CM_QUERYSERVERSTATUS, cmQSS});
 }
 
 void ProcessRun::requestAddHealth(int hp, int mp)

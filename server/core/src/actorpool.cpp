@@ -1059,7 +1059,7 @@ bool ActorPool::checkUIDExist(uint64_t uid) const
     return subBucketCRef.mailboxList.contains(uid);
 }
 
-size_t ActorPool::countActors(int uidType) const
+size_t ActorPool::countActors(int uidType, bool liveOnly) const
 {
     // r-lock one sub-bucket at a time
     // a detached actor is counted till its dedicated thread deletes it and erases the mailbox
@@ -1069,7 +1069,7 @@ size_t ActorPool::countActors(int uidType) const
         for(const auto &subBucketCRef: bucketCRef.subBucketList){
             MailboxSubBucket::RLockGuard lockGuard(subBucketCRef.lock);
             for(const auto &p: subBucketCRef.mailboxList){
-                if(uidf::getUIDType(p.first) == uidType){
+                if((uidf::getUIDType(p.first) == uidType) && (!liveOnly || !p.second->schedLock.detached())){
                     result++;
                 }
             }
@@ -1078,14 +1078,14 @@ size_t ActorPool::countActors(int uidType) const
     return result;
 }
 
-std::vector<uint64_t> ActorPool::getUIDList(int uidType) const
+std::vector<uint64_t> ActorPool::getUIDList(int uidType, bool liveOnly) const
 {
     std::vector<uint64_t> result;
     for(const auto &bucketCRef: m_bucketList){
         for(const auto &subBucketCRef: bucketCRef.subBucketList){
             MailboxSubBucket::RLockGuard lockGuard(subBucketCRef.lock);
             for(const auto &p: subBucketCRef.mailboxList){
-                if(uidf::getUIDType(p.first) == uidType && !p.second->schedLock.detached()){
+                if(uidf::getUIDType(p.first) == uidType && (!liveOnly || !p.second->schedLock.detached())){
                     result.push_back(p.first);
                 }
             }

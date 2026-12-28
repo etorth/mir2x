@@ -361,6 +361,8 @@ class ProcessRun: public Process
         _support_sm(SM_PLAYERHORSE);
         _support_sm(SM_MOUNTERROR);
         _support_sm(SM_STOPSERVERERROR);
+        _support_sm(SM_SERVERSTATUS);
+        _support_sm(SM_SERVERSTATUSERROR);
         _support_sm(SM_QUERYSTALLOK);
         _support_sm(SM_PLAYERGUILD);
         _support_sm(SM_GUILDERROR);
@@ -492,6 +494,7 @@ class ProcessRun: public Process
         void requestDie();
         void requestKillPets();
         void requestStopServer();
+        void requestServerStatus();
         void requestAddHealth(int, int);
         void requestAddExp(uint64_t);
         bool requestSpaceMove(uint64_t, int, int);

@@ -2,7 +2,9 @@
 #include <cstdint>
 #include <tuple>
 #include <string>
+#include <expected>
 #include "mathf.hpp"
+#include "serdesmsg.hpp"
 #include "widget.hpp"
 #include "menuboard.hpp"
 #include "imageboard.hpp"
@@ -64,6 +66,9 @@ class RuntimeConfigBoard: public Widget
     private:
         ProcessRun *m_processRun;
 
+    private:
+        std::expected<SDServerStatus, uint8_t> m_serverStatus;
+
     public:
         RuntimeConfigBoard(Widget::VarInt, Widget::VarInt, int, int, ProcessRun *, Widget * = nullptr, bool = false);
 
@@ -113,6 +118,9 @@ class RuntimeConfigBoard: public Widget
 
     public:
         void setRankingList(const SDRankingList &);
+
+    public:
+        void setServerStatus(std::expected<SDServerStatus, uint8_t>);
 
     public:
         void onWindowChanged();

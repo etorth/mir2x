@@ -127,6 +127,8 @@ enum SMType: uint8_t
     SM_MOUNTERROR,
     SM_SERVERSTOPPING,
     SM_STOPSERVERERROR,
+    SM_SERVERSTATUS,
+    SM_SERVERSTATUSERROR,
     SM_END,
 };
 
@@ -490,6 +492,11 @@ struct SMStopServerError
     uint8_t error; // StopServerErrorType
 };
 
+struct SMServerStatusError
+{
+    uint8_t error; // ServerStatusErrorType
+};
+
 struct SMNPCError
 {
     uint8_t error;
@@ -670,6 +677,8 @@ namespace
         _RSVD_register_servermsg(SM_MOUNTERROR,             1, sizeof(SMMountError)            );
         _RSVD_register_servermsg(SM_SERVERSTOPPING,         0                                  );
         _RSVD_register_servermsg(SM_STOPSERVERERROR,        1, sizeof(SMStopServerError)       );
+        _RSVD_register_servermsg(SM_SERVERSTATUS,           3                                  );
+        _RSVD_register_servermsg(SM_SERVERSTATUSERROR,      1, sizeof(SMServerStatusError)     );
 
 #undef _RSVD_register_servermsg
         return result;

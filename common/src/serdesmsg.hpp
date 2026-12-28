@@ -1740,3 +1740,20 @@ struct SDRankingList
         ar(type, entries);
     }
 };
+
+struct SDServerStatus
+{
+    uint64_t uptime = 0;
+
+    size_t  playerCount = 0;
+    size_t monsterCount = 0;
+
+    double experienceRate = 0.0;
+    double       dropRate = 0.0;
+    double       goldRate = 0.0;
+
+    template<typename Archive> void serialize(Archive & ar)
+    {
+        ar(uptime, playerCount, monsterCount, experienceRate, dropRate, goldRate);
+    }
+};
