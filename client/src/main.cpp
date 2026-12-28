@@ -47,7 +47,6 @@ SDLDevice         *g_sdlDevice       = nullptr; // for SDL hardware device
 IMEBoard          *g_imeBoard        = nullptr; // created by Client::startup() after loading, needs the fonts
 MessageStackBoard *g_notifyBoard     = nullptr; // created by Client::startup() after loading, needs the fonts
 Client            *g_client          = nullptr; // gobal instance
-
 LocalServer       *g_localServer     = nullptr; // the server in this process, not started till the player picks it
 
 template<typename F> static SDL_AppResult runCallback(F &&f)

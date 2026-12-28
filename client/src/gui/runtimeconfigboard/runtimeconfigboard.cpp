@@ -14,11 +14,13 @@
 #include "processrun.hpp"
 #include "inventoryboard.hpp"
 #include "fontselector.hpp"
+#include "localserver.hpp"
 #include "gui/runtimeconfigboard/dropitemruleboard.hpp"
 
 extern Client *g_client;
 extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
+extern LocalServer *g_localServer;
 extern ClientArgParser *g_clientArgParser;
 
 // child of RTCFG_NAME, its label is NAME, inactive if RTCFG_NAME is mandatory on this platform
@@ -547,6 +549,11 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                           }
                       },
                   }}, true},
+
+                  [] -> bool
+                  {
+                      return g_localServer;
+                  },
               },
           },
 
