@@ -61,6 +61,12 @@ extern MessageStackBoard *g_notifyBoard;
 extern ClientArgParser *g_clientArgParser;
 extern std::unique_ptr<LocalServer> g_localServer;
 
+static bool isLocalServerConnection()
+{
+    const auto &[host, port] = g_client->serverAddress();
+    return g_localServer && g_localServer->running() && port == g_clientArgParser->serverPort.first && (host == "127.0.0.1" || host == "localhost");
+}
+
 ProcessRun::ProcessRun(const SMOnlineOK &smOOK)
     : Process()
     , m_myHeroUID(smOOK.uid)
@@ -1395,15 +1401,21 @@ void ProcessRun::RegisterUserCommand()
         return 0;
     });
 
-    m_userCommandList.emplace_back("stopServer", [this](const std::vector<std::string> &parms) -> int
+    m_userCommandList.emplace_back("stopServer", [this](const std::vector<std::string> &) -> int
     {
-        // user commands match by prefix, don't stop the server by a typo like @s
-        if(parms.at(0) != "stopServer"){
-            addCBLog(CBLOG_ERR, u8"请输入完整命令 @stopServer 关闭服务器");
+        if(!isLocalServerConnection() && !uidf::isGM(getMyHeroUID()) && g_clientArgParser->adminKey.empty()){
+            addCBLog(CBLOG_ERR, u8"你没有权限关闭服务器");
             return 1;
         }
 
-        requestStopServer();
+        auto inputBoard = dynamic_cast<InputStringBoard *>(getWidget("InputStringBoard"));
+        fflassert(inputBoard);
+        inputBoard->waitChoice(u8"<layout><par>你确定要关闭服务器吗？</par></layout>", {}, false, [this](size_t)
+        {
+            requestStopServer();
+        },
+        []{});
+
         return 0;
     });
 
@@ -2461,14 +2473,7 @@ void ProcessRun::requestKillPets()
 
 void ProcessRun::requestStopServer()
 {
-    const auto adminKey = []() -> std::string
-    {
-        const auto &[host, port] = g_client->serverAddress();
-        if(g_localServer && g_localServer->running() && port == g_clientArgParser->serverPort.first && (host == "127.0.0.1" || host == "localhost")){
-            return g_localServer->adminKey();
-        }
-        return g_clientArgParser->adminKey;
-    }();
+    const std::string adminKey = isLocalServerConnection() ? g_localServer->adminKey() : g_clientArgParser->adminKey;
 
     CMStopServer cmSS;
     std::memset(&cmSS, 0, sizeof(cmSS));
