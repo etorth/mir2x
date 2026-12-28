@@ -118,6 +118,10 @@ corof::awaitable<> Client::startup()
     else
     {
         switchProcess(PROCESSID_LOGO);
+
+        if(g_localServer){
+            g_localServer.reset();
+        }
         connectServer(g_clientArgParser->serverIP, g_clientArgParser->serverPort.first);
     }
 
@@ -273,15 +277,11 @@ void Client::failPendingReplies()
     }
 }
 
-void Client::connectServer(std::string host, int port, std::function<void()> onConnectionDone, bool embeddedServer)
+void Client::connectServer(std::string host, int port, std::function<void()> onConnectionDone)
 {
     fflassert(str_haschar(host));
     fflassert(port >      0, port);
     fflassert(port <= 65535, port);
-
-    if(!embeddedServer && g_localServer){
-        g_localServer.reset();
-    }
 
     m_serverHost = std::move(host);
     m_serverPort = port;

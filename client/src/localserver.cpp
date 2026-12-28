@@ -139,6 +139,10 @@ bool LocalServer::start(int port)
         "--admin-key=" + m_adminKey,
     };
 
+    if(!g_clientArgParser->localServerPassword.empty()){
+        m_args.push_back("--password=" + g_clientArgParser->localServerPassword);
+    }
+
     if(!g_clientArgParser->logDir.empty()){
         m_args.push_back("--log-dir=" + g_clientArgParser->logDir);
     }
@@ -161,8 +165,18 @@ bool LocalServer::start(int port)
     m_argv.clear();
 
     for(auto &arg: m_args){
-        const auto &shownArg = arg.starts_with("--admin-key=") ? std::string("--admin-key=***") : arg;
-        cmdLine += (cmdLine.empty() ? "" : " ") + shownArg;
+        const auto showArg = [&arg]() -> std::string
+        {
+            if(arg.starts_with("--admin-key=")){
+                return "--admin-key=***";
+            }
+            if(arg.starts_with("--password=")){
+                return "--password=***";
+            }
+            return arg;
+        }();
+
+        cmdLine += (cmdLine.empty() ? "" : " ") + showArg;
         m_argv.push_back(arg.data());
     }
     m_argv.push_back(nullptr);

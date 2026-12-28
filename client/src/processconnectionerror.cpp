@@ -150,6 +150,9 @@ void ProcessConnectionError::setState(State state)
             // the callback must not capture this
             // switching to PROCESSID_LOGIN destroys this process
 
+            if(g_localServer){
+                g_localServer.reset();
+            }
             g_client->connectServer(connectingState.host, connectingState.port, []
             {
                 g_client->requestProcess(PROCESSID_LOGIN);
@@ -260,7 +263,7 @@ void ProcessConnectionError::update(double elapsed)
         {
             s_localServerDeadline = 0;
             g_client->requestProcess(PROCESSID_LOGIN);
-        }, true);
+        });
     }
     m_board.update(elapsed);
 }

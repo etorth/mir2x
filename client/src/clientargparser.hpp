@@ -43,7 +43,9 @@ struct ClientArgParser
     const std::string resPath;             // "--res-path"
     const std::string inputScript;         // "--input-script"
 
-    const std::string adminKey;                                         // "--admin-key", 16-byte key for server admin operations
+    const std::string adminKey;            // "--admin-key", 16-byte key for server admin operations
+    const std::string localServerPassword; // "--local-server-password", forwarded to the embedded server as --password
+
     const std::optional<std::pair<std::string, std::string>> autoLogin; // "--auto-login"
 
     ClientArgParser(const argf::parser &parser)
@@ -84,6 +86,8 @@ struct ClientArgParser
         , inputScript(parseString(parser, "--input-script", argf::OPT).value_or(std::string{}))
 
         , adminKey(argf::checkAdminKey("admin-key", parseString(parser, "--admin-key", argf::OPT).value_or(std::string{})))
+        , localServerPassword(parseString(parser, "--local-server-password", argf::OPT).value_or(std::string{}))
+
         , autoLogin([&parser]() -> std::optional<std::pair<std::string, std::string>>
           {
               if(const auto autoLoginStr = parseString(parser, "--auto-login", argf::OPT); autoLoginStr.has_value()){
