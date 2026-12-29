@@ -25,12 +25,6 @@ extern std::unique_ptr<LocalServer> g_localServer;
 // the local server takes a few seconds to load, connections fail till it listens
 // has to outlive ProcessConnectionError since each failure creates a new ProcessConnectionError, they retry till this SDL_GetTicks(), 0 if not waiting
 static uint64_t s_localServerDeadline = 0;
-
-static int localServerPort()
-{
-    return g_clientArgParser->serverPort.first;
-}
-
 static std::u8string escapeXML(const std::u8string_view &text)
 {
     std::u8string result;
@@ -337,12 +331,8 @@ std::vector<ProcessConnectionError::ChooseOption> ProcessConnectionError::buildC
     if(m_lanBrowser){
         for(const auto &server: m_lanBrowser->servers()){
             const auto &reply = server.reply;
-            const std::string hostName = reply.hostName.empty() ? reply.ip : reply.hostName;
-            std::u8string label = u8"局域网 ";
-            label += to_u8rawstr(hostName);
-            label += u8" 在线人数 ";
-            label += to_u8rawstr(std::to_string(reply.playerCount));
-
+            const auto &hname = reply.hostName.empty() ? reply.ip : reply.hostName;
+            const auto &label = str_printf(u8"局域网 %s 在线人数 %d", to_cstr(hname), to_d(reply.playerCount));
             optionList.push_back(ChooseOption
             {
                 .type = ChooseOption::Type::lan,
@@ -430,7 +420,7 @@ void ProcessConnectionError::update(double elapsed)
 
         // the run may have ended while waiting, e.g. a stop by a GM before the player picked the local server
         // a stopped server starts again, a failed one doesn't
-        if(!g_localServer || (!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(localServerPort())))){
+        if(!g_localServer || (!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(g_clientArgParser->serverPort.first)))){
             s_localServerDeadline = 0;
             setState(StateChoose{.localServerFailed = true});
             return;
@@ -451,7 +441,7 @@ void ProcessConnectionError::update(double elapsed)
         // connectServer() only has callback when it succeeds
         // when failed we recreate a new ProcessConnectionError and retry till s_localServerDeadline
 
-        g_client->connectServer("127.0.0.1", localServerPort(), []
+        g_client->connectServer("127.0.0.1", g_clientArgParser->serverPort.first, []
         {
             s_localServerDeadline = 0;
             g_client->requestProcess<ProcessLogin>();
@@ -468,7 +458,7 @@ bool ProcessConnectionError::requestLocalServer()
 
     // a run still on, e.g. stopping, is waited for, update() starts it again when it ends
     // start() logs why it fails
-    if(!g_localServer->running() && !g_localServer->start(localServerPort())){
+    if(!g_localServer->running() && !g_localServer->start(g_clientArgParser->serverPort.first)){
         return false;
     }
 
