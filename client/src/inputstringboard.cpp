@@ -32,6 +32,54 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
           },
 
           .blendMode = SDL_BLENDMODE_BLEND,
+      }}
+
+    , m_bgUp
+      {{
+          .getter = &m_bg,
+          .vr
+          {
+              0,
+              0,
+              358,
+              90,
+          },
+
+          .parent{this},
+      }}
+
+    , m_bgMiddle
+      {{
+          .y = [this]{ return m_bgUp.dy() + m_bgUp.h(); },
+
+          .w = 358,
+          .h = [this]{ return std::max<int>(m_flex.h(), 80); },
+
+          .getter = &m_bg,
+          .vro
+          {
+              0,
+              90,
+              358,
+              80,
+          },
+
+          .parent{this},
+      }}
+
+    , m_bgDown
+      {{
+          .y = [this]{ return m_bgMiddle.dy() + m_bgMiddle.h(); },
+
+          .getter = &m_bg,
+          .vr
+          {
+              0,
+              170,
+              358,
+              98,
+          },
+
           .parent{this},
       }}
 
@@ -68,7 +116,7 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
           .dir = DIR_NONE,
 
           .x = [this]{ return w() / 2; },
-          .y = 132, // the dark area of 0X07000000, y in [81, 183)
+          .y = [this]{ return m_bgMiddle.dy() + 2 + m_bgMiddle.h() / 2; }, // the dark area of 0X07000000
 
           .v = true,
           .align = ItemAlign::CENTER,
@@ -85,7 +133,7 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
     , m_inputBg
       {{
           .x = 22,
-          .y = 225,
+          .y = [this]{ return m_bgDown.dy() + 55; },
 
           .w = 315,
           .h = 23,
@@ -134,7 +182,7 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
                   return (w() - m_yesButton.w()) / 2;
               }
           },
-          .y = 190,
+          .y = [this]{ return m_bgDown.dy() + 20; },
 
           .texAniOpt = 0X07000001,
 
@@ -158,7 +206,7 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
                   return (w() - m_nopButton.w()) / 2;
               }
           },
-          .y = 190,
+          .y = [this]{ return m_bgDown.dy() + 20; },
 
           .texAniOpt = 0X07000004,
 
@@ -181,7 +229,7 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
 {
     setShow(false);
     setSize([this]{ return m_bg.w(); },
-            [this]{ return m_bg.h(); });
+            [this]{ return m_bgDown.dy() + m_bgDown.h(); });
 
     m_yesButton.setShow([this]{ return static_cast<bool>(m_onAccept) || !m_onReject; });
     m_nopButton.setShow([this]{ return static_cast<bool>(m_onReject)               ; });

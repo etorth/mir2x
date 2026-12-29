@@ -4,6 +4,8 @@
 #include "widget.hpp"
 #include "itemflex.hpp"
 #include "imageboard.hpp"
+#include "gfxcropboard.hpp"
+#include "gfxdupboard.hpp"
 #include "inputline.hpp"
 #include "layoutboard.hpp"
 #include "tritexbutton.hpp"
@@ -49,6 +51,11 @@ class InputStringBoard: public Widget
 
     private:
         ImageBoard m_bg;
+
+    private:
+        GfxCropBoard m_bgUp;
+        GfxDupBoard  m_bgMiddle;
+        GfxCropBoard m_bgDown;
 
     private:
         LayoutBoard m_textInfo;
