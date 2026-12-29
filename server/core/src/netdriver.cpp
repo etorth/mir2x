@@ -5,9 +5,11 @@
 #include "channel.hpp"
 #include "netdriver.hpp"
 #include "server.hpp"
+#include "ipf.hpp"
 #include "asiof.hpp"
 #include "serverconfig.hpp"
 #include "serverargparser.hpp"
+#include "landiscovery.hpp"
 
 extern std::unique_ptr<Server> g_server;
 static thread_local bool t_netThreadFlag = false; // use bool since only has 1 net thread
@@ -59,6 +61,8 @@ void NetDriver::launch(uint32_t port)
             std::rethrow_exception(e);
         }
     });
+
+    launchDiscovery();
 
     m_thread = std::thread([this]()
     {
@@ -122,6 +126,86 @@ asio::awaitable<void> NetDriver::listener()
             g_server->addLog(LOGTYPE_INFO, "Channel %d has been established for endpoint (%s:%d)", to_d(channPtr->id()), to_cstr(channPtr->ip()), to_d(channPtr->port()));
 
             channPtr->launch();
+        }
+    }
+}
+
+void NetDriver::launchDiscovery()
+{
+    try{
+        m_discoveryHostName = asio::ip::host_name();
+    }
+    catch(...){
+        m_discoveryHostName.clear();
+    }
+
+    if(m_discoveryHostName.empty()){
+        m_discoveryHostName = "mir2x";
+    }
+
+    for(const int port: SYS_UDPPORTS){
+        try{
+            auto socketPtr = std::make_unique<asio::ip::udp::socket>(*m_context);
+            socketPtr->open(asio::ip::udp::v4());
+            socketPtr->bind(asio::ip::udp::endpoint(asio::ip::udp::v4(), static_cast<asio::ip::port_type>(port)));
+            m_discoverySocket = std::move(socketPtr);
+            break;
+        }
+        catch(const std::system_error &){
+            // used by another service or server, try the next port
+        }
+    }
+
+    if(!m_discoverySocket){
+        g_server->addLog(LOGTYPE_WARNING, "No UDP LAN discovery port available, LAN discovery disabled");
+        return;
+    }
+
+    g_server->addLog(LOGTYPE_INFO, "LAN discovery listens on UDP port %d", to_d(m_discoverySocket->local_endpoint().port()));
+    asio::co_spawn(*m_context, discoveryListener(), [](std::exception_ptr e)
+    {
+        if(e){
+            std::rethrow_exception(e);
+        }
+    });
+}
+
+asio::awaitable<void> NetDriver::discoveryListener()
+{
+    fflassert(isNetThread());
+    std::array<uint8_t, landiscovery::MAX_PACKET_SIZE> recvBuf;
+
+    while(true){
+        asio::ip::udp::endpoint sender;
+        asio::error_code ec;
+        const auto recvSize = co_await m_discoverySocket->async_receive_from(asio::buffer(recvBuf), sender, asio::redirect_error(asio::use_awaitable, ec));
+        if(ec){
+            if(ec != asio::error::operation_aborted && ec != asio::error::bad_descriptor){
+                g_server->addLog(LOGTYPE_WARNING, "LAN discovery receive error: %s", ec.message().c_str());
+            }
+            co_return;
+        }
+
+        if(!landiscovery::isRequest(recvBuf.data(), recvSize)){
+            continue;
+        }
+
+        const auto config = g_server->configHolder->get();
+        const auto &bindAddress = g_server->argParser->bindAddress;
+
+        landiscovery::Reply reply
+        {
+            .hostName = m_discoveryHostName,
+            .ip = (!bindAddress.empty() && bindAddress != "0.0.0.0" && bindAddress != "::") ? bindAddress : ipf::getLocalIP(),
+            .tcpPort = static_cast<uint16_t>(config.clientPort),
+            .playerCount = static_cast<uint32_t>(g_server->actorPool ? g_server->actorPool->countActors(UID_PLY) : 0),
+            .maxPlayerCount = static_cast<uint32_t>(config.maxPlayerCount),
+        };
+
+        const auto replyBuf = landiscovery::encodeReply(reply);
+        co_await m_discoverySocket->async_send_to(asio::buffer(replyBuf), sender, asio::redirect_error(asio::use_awaitable, ec));
+        if(ec){
+            g_server->addLog(LOGTYPE_WARNING, "LAN discovery reply to %s:%d failed: %s", sender.address().to_string().c_str(), to_d(sender.port()), ec.message().c_str());
         }
     }
 }
@@ -325,6 +409,12 @@ void NetDriver::stop()
 
     if(m_thread.joinable()){
         m_thread.join();
+    }
+
+    if(m_discoverySocket){
+        asio::error_code ec;
+        m_discoverySocket->close(ec);
+        m_discoverySocket.reset();
     }
 }
 

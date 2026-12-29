@@ -267,6 +267,30 @@ void InputStringBoard::resetChoice()
     }
 }
 
+void InputStringBoard::buildChoice(const std::vector<std::u8string> &choiceList, size_t selectedIndex)
+{
+    resetChoice();
+    if(choiceList.empty()){
+        return;
+    }
+
+    selectedIndex = std::min<size_t>(selectedIndex, choiceList.size() - 1);
+    m_choice = new RadioSelector{{}};
+
+    for(size_t i = 0; i < choiceList.size(); ++i){
+        auto choiceBoard = new LayoutBoard
+        {{
+            .initXML = to_cstr(choiceList[i]),
+        }};
+
+        if(i == selectedIndex){
+            m_choice->setter(choiceBoard);
+        }
+        m_choice->append(choiceBoard, true);
+    }
+    m_flex.addItem(m_choice, true);
+}
+
 size_t InputStringBoard::selectedChoice() const
 {
     size_t index = 0;
@@ -321,23 +345,7 @@ void InputStringBoard::waitChoice(std::u8string prompt, std::vector<std::u8strin
         m_textInfo.loadXML(to_cstr(prompt), 0);
     }
 
-    resetChoice();
-    if(!choiceList.empty()){
-        m_choice = new RadioSelector{{}};
-
-        for(const auto &choice: choiceList){
-            auto choiceBoard = new LayoutBoard
-            {{
-                .initXML = to_cstr(choice),
-            }};
-
-            if(!m_choice->getter()){
-                m_choice->setter(choiceBoard);
-            }
-            m_choice->append(choiceBoard, true);
-        }
-        m_flex.addItem(m_choice, true);
-    }
+    buildChoice(choiceList, 0);
 
     if(onAccept){
         m_onAccept = [onAccept = std::move(onAccept), this](std::u8string){ onAccept(selectedChoice()); };
@@ -356,4 +364,9 @@ void InputStringBoard::waitChoice(std::u8string prompt, std::vector<std::u8strin
 
     setShow(true);
     setFocus(true);
+}
+
+void InputStringBoard::updateChoices(std::vector<std::u8string> choiceList, size_t selectedIndex)
+{
+    buildChoice(choiceList, selectedIndex);
 }

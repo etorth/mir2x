@@ -84,7 +84,10 @@ class InputStringBoard: public Widget
         void acceptInput();
 
     private:
-        void   resetChoice();
+        void resetChoice();
+        void buildChoice(const std::vector<std::u8string> &, size_t);
+
+    public:
         size_t selectedChoice() const;
 
     public:
@@ -102,4 +105,7 @@ class InputStringBoard: public Widget
     public:
         void waitInput(InputStringBoard::WaitInputArgs);
         void waitChoice(std::u8string, std::vector<std::u8string>, bool, std::function<void(size_t)>, std::function<void()> = {});
+
+    public:
+        void updateChoices(std::vector<std::u8string>, size_t);
 };

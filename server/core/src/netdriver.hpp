@@ -5,6 +5,7 @@
 #include <atomic>
 #include <thread>
 #include <queue>
+#include <string>
 #include <cstdint>
 #include <asio.hpp>
 #include "uidf.hpp"
@@ -39,6 +40,8 @@ class NetDriver final
     private:
         std::unique_ptr<asio::io_context> m_context;
         std::unique_ptr<asio::ip::tcp::acceptor> m_acceptor; // destroyed before m_context
+        std::unique_ptr<asio::ip::udp::socket> m_discoverySocket;
+        std::string m_discoveryHostName;
 
     private:
         std::thread m_thread;
@@ -76,6 +79,10 @@ class NetDriver final
 
     private:
         asio::awaitable<void> listener();
+
+    private:
+        void launchDiscovery();
+        asio::awaitable<void> discoveryListener();
 
     private:
         void doClose(uint32_t);

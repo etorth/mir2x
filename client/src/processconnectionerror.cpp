@@ -11,6 +11,7 @@
 #include "clientargparser.hpp"
 #include "processconnectionerror.hpp"
 #include "processlogin.hpp"
+#include "lanbrowser.hpp"
 
 #include "serverapi.hpp"
 #include "localserver.hpp"
@@ -28,6 +29,30 @@ static uint64_t s_localServerDeadline = 0;
 static int localServerPort()
 {
     return g_clientArgParser->serverPort.first;
+}
+
+static std::u8string escapeXML(const std::u8string_view &text)
+{
+    std::u8string result;
+    for(const char8_t ch: text){
+        switch(ch){
+            case u8'&': result += u8"&amp;";  break;
+            case u8'<': result += u8"&lt;";   break;
+            case u8'>': result += u8"&gt;";   break;
+            case u8'"': result += u8"&quot;"; break;
+            case u8'\'': result += u8"&apos;"; break;
+            default: result.push_back(ch);    break;
+        }
+    }
+    return result;
+}
+
+static std::u8string optionXML(const std::u8string &label)
+{
+    std::u8string result = u8"<layout><par>";
+    result += escapeXML(label);
+    result += u8"</par></layout>";
+    return result;
 }
 
 ProcessConnectionError::ProcessConnectionError(InitArgs initArgs)
@@ -57,6 +82,8 @@ ProcessConnectionError::ProcessConnectionError(InitArgs initArgs)
     });
 }
 
+ProcessConnectionError::~ProcessConnectionError() = default;
+
 void ProcessConnectionError::setState(State state)
 {
     m_state = std::move(state);
@@ -69,6 +96,7 @@ void ProcessConnectionError::setState(State state)
     {
         [&fnExit, this](const StateInput &inputState)
         {
+            m_lanBrowser.reset();
             const auto [host, port] = g_client->serverAddress();
             const bool hasServer = !host.empty();
             const int defaultPort = g_clientArgParser->serverPort.first;
@@ -172,6 +200,7 @@ void ProcessConnectionError::setState(State state)
 
         [&fnExit, this](const StateConnecting &connectingState)
         {
+            m_lanBrowser.reset();
             m_board.waitChoice(to_u8rawstr(str_printf
             (
                 R"###( <layout>                                                                                )###""\n"
@@ -197,20 +226,31 @@ void ProcessConnectionError::setState(State state)
 
         [&fnExit, this](const StateChoose &chooseState)
         {
+            ensureLanBrowser();
+            m_chooseOptions = buildChooseOptions();
+
             std::string promptXMLStr;
+            const char *chooseInstruction = R"###( 选择加入局域网服务器，或者创建本地服务器，选择<t color="red">NO</t>退出游戏 )###";
             if(chooseState.localServerFailed){
-                promptXMLStr =
+                promptXMLStr = str_printf
+                (
                     R"###( <layout>                                                                                  )###""\n"
                     R"###(     <par align="center">本地服务器启动失败，详见日志</par>                                )###""\n"
-                    R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                           )###""\n"
-                    R"###( </layout>                                                                                 )###""\n";
+                    R"###(     <par align="center">%s</par>                                                           )###""\n"
+                    R"###( </layout>                                                                                 )###""\n",
+
+                    chooseInstruction
+                );
             }
             else if(chooseState.noServer){
-                promptXMLStr =
-                    R"###( <layout>                                                        )###""\n"
-                    R"###(     <par align="center">请选择服务器</par>                      )###""\n"
-                    R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par> )###""\n"
-                    R"###( </layout>                                                       )###""\n";
+                promptXMLStr = str_printf
+                (
+                    R"###( <layout>                                                                                  )###""\n"
+                    R"###(     <par align="center">%s</par>                                                           )###""\n"
+                    R"###( </layout>                                                                                 )###""\n",
+
+                    chooseInstruction
+                );
             }
             else{
                 const auto [host, port] = g_client->serverAddress();
@@ -220,31 +260,45 @@ void ProcessConnectionError::setState(State state)
                     R"###( <layout>                                                                                  )###""\n"
                     R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>             )###""\n"
                     R"###(     <par align="center">%s</par>                                                          )###""\n"
-                    R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                           )###""\n"
+                    R"###(     <par align="center">%s</par>                                                           )###""\n"
                     R"###( </layout>                                                                                 )###""\n",
 
                     stopped ? "服务器" : "无法连接到服务器",
                     host.c_str(),
                     port,
                     stopped ? "已关闭" : "",
-                    chooseState.errorMessage.c_str()
+                    chooseState.errorMessage.c_str(),
+                    chooseInstruction
                 );
+            }
+
+            std::vector<std::u8string> choiceXMLList;
+            choiceXMLList.reserve(m_chooseOptions.size());
+            for(const auto &option: m_chooseOptions){
+                choiceXMLList.push_back(optionXML(option.label));
             }
 
             m_board.waitChoice(to_u8rawstr(promptXMLStr),
 
-            {
-                u8R"###(<layout><par>输入服务器地址</par></layout>)###",
-                u8R"###(<layout><par>使用本地服务器</par></layout>)###",
-            },
+            std::move(choiceXMLList),
 
             false, [this](size_t choice)
             {
-                if(choice == 0){
-                    setState(StateInput{});
+                if(choice >= m_chooseOptions.size()){
+                    return;
                 }
-                else{
-                    startLocalServer();
+
+                const auto option = m_chooseOptions[choice];
+                switch(option.type){
+                    case ChooseOption::Type::lan:
+                        setState(StateConnecting{.host = option.host, .port = option.port});
+                        break;
+                    case ChooseOption::Type::createLocal:
+                        startLocalServer();
+                        break;
+                    case ChooseOption::Type::input:
+                        setState(StateInput{});
+                        break;
                 }
             },
 
@@ -253,6 +307,7 @@ void ProcessConnectionError::setState(State state)
 
         [&fnExit, this](const StateLocalServer &)
         {
+            m_lanBrowser.reset();
             m_board.waitChoice(to_u8rawstr
             (
                 R"###( <layout>                                                        )###""\n"
@@ -268,6 +323,92 @@ void ProcessConnectionError::setState(State state)
     m_state);
 }
 
+void ProcessConnectionError::ensureLanBrowser()
+{
+    if(!m_lanBrowser){
+        m_lanBrowser = std::make_unique<LanBrowser>();
+    }
+}
+
+std::vector<ProcessConnectionError::ChooseOption> ProcessConnectionError::buildChooseOptions() const
+{
+    std::vector<ChooseOption> optionList;
+
+    if(m_lanBrowser){
+        for(const auto &server: m_lanBrowser->servers()){
+            const std::string hostName = server.hostName.empty() ? server.host : server.hostName;
+            std::u8string label = u8"局域网 ";
+            label += to_u8rawstr(hostName);
+            label += u8" 在线人数 ";
+            label += to_u8rawstr(std::to_string(server.playerCount));
+
+            optionList.push_back(ChooseOption
+            {
+                .type = ChooseOption::Type::lan,
+                .key = "lan:" + server.host + ":" + std::to_string(server.tcpPort),
+                .host = server.host,
+                .port = server.tcpPort,
+                .label = std::move(label),
+            });
+        }
+    }
+
+    optionList.push_back(ChooseOption
+    {
+        .type = ChooseOption::Type::createLocal,
+        .key = "create-local",
+        .label = u8"创建本地服务器",
+    });
+
+    optionList.push_back(ChooseOption
+    {
+        .type = ChooseOption::Type::input,
+        .key = "input",
+        .label = u8"输入服务器地址",
+    });
+
+    return optionList;
+}
+
+void ProcessConnectionError::refreshChooseOptions()
+{
+    if(!m_lanBrowser || !std::holds_alternative<StateChoose>(m_state)){
+        return;
+    }
+
+    auto newOptions = buildChooseOptions();
+    bool unchanged = (newOptions.size() == m_chooseOptions.size());
+    for(size_t i = 0; unchanged && i < newOptions.size(); ++i){
+        unchanged = (newOptions[i].key == m_chooseOptions[i].key) && (newOptions[i].label == m_chooseOptions[i].label);
+    }
+    if(unchanged){
+        return;
+    }
+
+    const auto oldSelected = m_board.selectedChoice();
+    std::string oldKey;
+    if(oldSelected < m_chooseOptions.size()){
+        oldKey = m_chooseOptions[oldSelected].key;
+    }
+
+    size_t newSelected = 0;
+    for(size_t i = 0; i < newOptions.size(); ++i){
+        if(newOptions[i].key == oldKey){
+            newSelected = i;
+            break;
+        }
+    }
+
+    m_chooseOptions = std::move(newOptions);
+
+    std::vector<std::u8string> choiceXMLList;
+    choiceXMLList.reserve(m_chooseOptions.size());
+    for(const auto &option: m_chooseOptions){
+        choiceXMLList.push_back(optionXML(option.label));
+    }
+    m_board.updateChoices(std::move(choiceXMLList), newSelected);
+}
+
 void ProcessConnectionError::draw() const
 {
     const SDLDeviceHelper::RenderNewFrame newFrame;
@@ -276,6 +417,11 @@ void ProcessConnectionError::draw() const
 
 void ProcessConnectionError::update(double elapsed)
 {
+    if(std::holds_alternative<StateChoose>(m_state) && m_lanBrowser){
+        m_lanBrowser->poll();
+        refreshChooseOptions();
+    }
+
     if(auto localServer = std::get_if<StateLocalServer>(&m_state);
             localServer &&
             localServer->retryTime &&
