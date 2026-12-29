@@ -336,18 +336,19 @@ std::vector<ProcessConnectionError::ChooseOption> ProcessConnectionError::buildC
 
     if(m_lanBrowser){
         for(const auto &server: m_lanBrowser->servers()){
-            const std::string hostName = server.hostName.empty() ? server.host : server.hostName;
+            const auto &reply = server.reply;
+            const std::string hostName = reply.hostName.empty() ? reply.ip : reply.hostName;
             std::u8string label = u8"局域网 ";
             label += to_u8rawstr(hostName);
             label += u8" 在线人数 ";
-            label += to_u8rawstr(std::to_string(server.playerCount));
+            label += to_u8rawstr(std::to_string(reply.playerCount));
 
             optionList.push_back(ChooseOption
             {
                 .type = ChooseOption::Type::lan,
-                .key = "lan:" + server.host + ":" + std::to_string(server.tcpPort),
-                .host = server.host,
-                .port = server.tcpPort,
+                .key = "lan:" + reply.ip + ":" + std::to_string(reply.port),
+                .host = reply.ip,
+                .port = reply.port,
                 .label = std::move(label),
             });
         }

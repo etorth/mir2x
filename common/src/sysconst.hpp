@@ -76,6 +76,9 @@ constexpr int SYS_DEFRPS = 30; // refresh per second, decides screen refresh rat
 // server binds the first available one and clients probe all
 constexpr int SYS_UDPPORTS[] = {22731, 33451, 39713, 46289, 51427};
 
+constexpr char SYS_LANDISCOVERYMAGIC[] = "mir2x_landiscovery";
+constexpr size_t SYS_LANDISCOVERYBUFSIZE = 255; // size info uses 1 byte only
+
 constexpr int SYS_TARGETRGN_GAPX = 10;
 constexpr int SYS_TARGETRGN_GAPY = 8;
 

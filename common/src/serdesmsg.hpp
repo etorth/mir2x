@@ -1757,3 +1757,19 @@ struct SDServerStatus
         ar(uptime, playerCount, monsterCount, experienceRate, dropRate, goldRate);
     }
 };
+
+struct SDLanDiscoveryReply
+{
+    std::string hostName;
+
+    std::string ip;
+    uint16_t port = 0;
+
+    uint32_t    playerCount = 0;
+    uint32_t maxPlayerCount = 0;
+
+    template<typename Archive> void serialize(Archive & ar)
+    {
+        ar(hostName, ip, port, playerCount, maxPlayerCount);
+    }
+};

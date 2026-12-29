@@ -1,9 +1,13 @@
 #include <algorithm>
+#include <cstring>
+#include <string>
 #include <memory>
 #include <utility>
 #include "log.hpp"
+#include "cerealf.hpp"
 #include "sysconst.hpp"
-#include "landiscovery.hpp"
+#include "raiitimer.hpp"
+#include "serdesmsg.hpp"
 #include "lanbrowser.hpp"
 
 extern Log *g_mir2xLog;
@@ -25,7 +29,7 @@ LanBrowser::LanBrowser()
 
     doReceive();
     sendRequests();
-    m_nextBroadcast = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+    m_nextBroadcast = hres_tstamp().to_sec() + 1;
 }
 
 LanBrowser::~LanBrowser()
@@ -43,21 +47,21 @@ void LanBrowser::poll()
 
     m_io.poll();
 
-    const auto now = std::chrono::steady_clock::now();
+    const auto now = hres_tstamp().to_sec();
     if(now >= m_nextBroadcast){
         sendRequests();
-        m_nextBroadcast = now + std::chrono::seconds(1);
+        m_nextBroadcast = now + 1;
     }
 
     std::erase_if(m_serverList, [now](const Server &server)
     {
-        return now - server.lastSeen > std::chrono::seconds(5);
+        return now > server.lastSeen && now - server.lastSeen > 5;
     });
 }
 
 void LanBrowser::sendRequests()
 {
-    const auto request = landiscovery::encodeRequest();
+    const std::string request(SYS_LANDISCOVERYMAGIC, sizeof(SYS_LANDISCOVERYMAGIC));
     const asio::ip::address_v4 destinationList[]
     {
         asio::ip::address_v4::broadcast(),
@@ -66,7 +70,7 @@ void LanBrowser::sendRequests()
 
     for(const int port: SYS_UDPPORTS){
         for(const auto &address: destinationList){
-            auto bufPtr = std::make_shared<std::vector<uint8_t>>(request);
+            auto bufPtr = std::make_shared<std::string>(request);
             asio::ip::udp::endpoint endpoint(address, static_cast<asio::ip::port_type>(port));
             m_socket.async_send_to(asio::buffer(*bufPtr), endpoint, [bufPtr](std::error_code, size_t)
             {
@@ -89,32 +93,44 @@ void LanBrowser::doReceive()
             return;
         }
 
-        if(const auto reply = landiscovery::decodeReply(m_recvBuf.data(), recvSize)){
-            std::string host = reply->ip;
-            if(host.empty() || host == "0.0.0.0" || host == "::"){
-                host = m_sender.address().to_string();
+        constexpr size_t magicSize = sizeof(SYS_LANDISCOVERYMAGIC);
+        constexpr size_t headerSize = magicSize + sizeof(uint8_t);
+
+        if(recvSize >= headerSize && std::memcmp(m_recvBuf.data(), SYS_LANDISCOVERYMAGIC, magicSize) == 0){
+            uint8_t replySize = 0;
+            std::memcpy(&replySize, m_recvBuf.data() + magicSize, sizeof(replySize));
+
+            if(replySize >= 1 && replySize <= SYS_LANDISCOVERYBUFSIZE && recvSize == headerSize + replySize){
+                try{
+                    onReply(cerealf::deserialize<SDLanDiscoveryReply>(m_recvBuf.data() + headerSize, replySize), m_sender);
+                }
+                catch(const std::exception &e){
+                    g_mir2xLog->addLog(LOGTYPE_WARNING, "LAN discovery invalid reply: %s", e.what());
+                }
+                catch(...){
+                    g_mir2xLog->addLog(LOGTYPE_WARNING, "LAN discovery invalid reply");
+                }
             }
-            onReply(reply->hostName, host, reply->tcpPort, reply->playerCount, reply->maxPlayerCount, m_sender);
         }
 
         doReceive();
     });
 }
 
-void LanBrowser::onReply(const std::string &hostName, const std::string &host, int tcpPort, uint32_t playerCount, uint32_t maxPlayerCount, const asio::ip::udp::endpoint &sender)
+void LanBrowser::onReply(SDLanDiscoveryReply reply, const asio::ip::udp::endpoint &sender)
 {
-    if(tcpPort <= 0 || tcpPort > 65535){
+    if(reply.port == 0){
         return;
     }
 
-    const auto now = std::chrono::steady_clock::now();
-    const auto displayName = hostName.empty() ? (host.empty() ? sender.address().to_string() : host) : hostName;
+    if(reply.ip.empty() || reply.ip == "0.0.0.0" || reply.ip == "::"){
+        reply.ip = sender.address().to_string();
+    }
 
+    const auto now = hres_tstamp().to_sec();
     for(auto &server: m_serverList){
-        if(server.host == host && server.tcpPort == tcpPort){
-            server.hostName = displayName;
-            server.playerCount = playerCount;
-            server.maxPlayerCount = maxPlayerCount;
+        if(server.reply.ip == reply.ip && server.reply.port == reply.port){
+            server.reply = std::move(reply);
             server.lastSeen = now;
             return;
         }
@@ -122,22 +138,18 @@ void LanBrowser::onReply(const std::string &hostName, const std::string &host, i
 
     m_serverList.push_back(Server
     {
-        .hostName = displayName,
-        .host = host,
-        .tcpPort = tcpPort,
-        .playerCount = playerCount,
-        .maxPlayerCount = maxPlayerCount,
+        .reply = std::move(reply),
         .lastSeen = now,
     });
 
     std::sort(m_serverList.begin(), m_serverList.end(), [](const Server &lhs, const Server &rhs)
     {
-        if(lhs.hostName != rhs.hostName){
-            return lhs.hostName < rhs.hostName;
+        if(lhs.reply.hostName != rhs.reply.hostName){
+            return lhs.reply.hostName < rhs.reply.hostName;
         }
-        if(lhs.host != rhs.host){
-            return lhs.host < rhs.host;
+        if(lhs.reply.ip != rhs.reply.ip){
+            return lhs.reply.ip < rhs.reply.ip;
         }
-        return lhs.tcpPort < rhs.tcpPort;
+        return lhs.reply.port < rhs.reply.port;
     });
 }
