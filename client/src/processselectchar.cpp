@@ -9,6 +9,7 @@
 #include "sdldevice.hpp"
 #include "layoutboard.hpp"
 #include "processselectchar.hpp"
+#include "processcreatechar.hpp"
 
 extern Log *g_mir2xLog;
 extern Client *g_client;
@@ -18,7 +19,7 @@ extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
 extern PNGTexOffDB *g_selectCharDB;
 
-ProcessSelectChar::ProcessSelectChar()
+ProcessSelectChar::ProcessSelectChar(InitArgs)
     : Process()
     , m_canvas
       {{
@@ -146,7 +147,7 @@ void ProcessSelectChar::onCreate()
 {
     if(m_smChar.has_value()){
         if(m_smChar.value().name.empty()){
-            g_client->requestProcess(PROCESSID_CREATECHAR);
+            g_client->requestProcess<ProcessCreateChar>();
         }
         else{
             m_notifyBoard.addMessage(u8"一个账号只能创建一个游戏角色");
@@ -191,7 +192,7 @@ void ProcessSelectChar::onDelete()
 
 void ProcessSelectChar::onExit()
 {
-    g_client->requestProcess(PROCESSID_SELECTCHAR);
+    g_client->requestProcess<ProcessSelectChar>();
 }
 
 void ProcessSelectChar::drawCharName() const

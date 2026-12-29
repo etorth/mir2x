@@ -111,12 +111,16 @@ corof::awaitable<> Client::startup()
     }};
 
     if(g_clientArgParser->localServer){
-        // no logo, the player waits for the local server, then logs in, see ProcessConnectionError
-        ProcessConnectionError::requestLocalServer();
-        switchProcess(PROCESSID_CONNECTIONERROR);
+        const bool localServerStarted = ProcessConnectionError::requestLocalServer();
+        switchProcess(PROCESSID_NONE, PROCESSID_CONNECTIONERROR, [localServerStarted]
+        {
+            return std::make_unique<ProcessConnectionError>(ProcessConnectionError::InitArgs
+            {
+                .localServerFailed = !localServerStarted,
+            });
+        });
     }
-    else
-    {
+    else{
         switchProcess(PROCESSID_LOGO);
 
         g_localServer.reset();
@@ -302,7 +306,10 @@ void Client::connectServer(std::string host, int port, std::function<void()> onC
     {
         g_mir2xLog->addLog(LOGTYPE_WARNING, "Connection error: %s (%s:%d)", ec.message().c_str(), ec.category().name(), ec.value());
         failPendingReplies();
-        requestProcess(PROCESSID_CONNECTIONERROR);
+        requestProcess<ProcessConnectionError>(ProcessConnectionError::InitArgs
+        {
+            .initialMessage = ec.message(),
+        });
         checkProcessSwitch();
     },
 
@@ -495,17 +502,22 @@ void Client::onServerMessage(uint8_t headCode, const uint8_t *buf, size_t bufSiz
 void Client::checkProcessSwitch()
 {
     if(m_requestProcess >= PROCESSID_BEGIN && m_requestProcess < PROCESSID_END){
-        switchProcess(m_currentProcess ? m_currentProcess->id() : PROCESSID_NONE, m_requestProcess);
+        const int oldID = m_currentProcess ? m_currentProcess->id() : PROCESSID_NONE;
+        const int newID = std::exchange(m_requestProcess, PROCESSID_NONE);
+        switchProcess(oldID, newID, std::exchange(m_requestProcessFunc, nullptr));
     }
-    m_requestProcess = PROCESSID_NONE;
+    else{
+        m_requestProcess = PROCESSID_NONE;
+        m_requestProcessFunc = nullptr;
+    }
 }
 
 void Client::switchProcess(int newID)
 {
-    switchProcess((m_currentProcess ? m_currentProcess->id() : PROCESSID_NONE), newID);
+    switchProcess((m_currentProcess ? m_currentProcess->id() : PROCESSID_NONE), newID, nullptr);
 }
 
-void Client::switchProcess(int oldID, int newID)
+void Client::switchProcess(int oldID, int newID, std::move_only_function<std::unique_ptr<Process>()> fnCreateFunc)
 {
     // Drop pending server-response callbacks -- they capture widget pointers
     // into m_currentProcess and would UAF on late replies.
@@ -525,6 +537,19 @@ void Client::switchProcess(int oldID, int newID)
         g_sdlDevice->scaleFullscreen(std::min<float>(to_f(pixelW) / SDLDevice::WINDOW_INIT_W, to_f(pixelH) / SDLDevice::WINDOW_INIT_H));
     }
 
+    const auto fnCreateProcess = [&fnCreateFunc]<typename P>() -> std::unique_ptr<Process>
+    {
+        if(fnCreateFunc){
+            auto newProc = fnCreateFunc();
+
+            fflassert(newProc);
+            fflassert(newProc && newProc->id() == P::processID);
+
+            return newProc;
+        }
+        return std::make_unique<P>(typename P::InitArgs{});
+    };
+
     switch(oldID){
         case PROCESSID_NONE:
             {
@@ -533,13 +558,13 @@ void Client::switchProcess(int oldID, int newID)
                     case PROCESSID_LOGO:
                         {
                             // on initialization
-                            m_currentProcess = std::make_unique<ProcessLogo>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessLogo>();
                             SDL_HideCursor();
                             break;
                         }
                     case PROCESSID_CONNECTIONERROR:
                         {
-                            m_currentProcess = std::make_unique<ProcessConnectionError>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessConnectionError>();
                             SDL_ShowCursor();
                             break;
                         }
@@ -562,13 +587,13 @@ void Client::switchProcess(int oldID, int newID)
                     case PROCESSID_SYRC:
                         {
                             // on initialization
-                            m_currentProcess = std::make_unique<ProcessSync>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessSync>();
                             SDL_ShowCursor();
                             break;
                         }
                     case PROCESSID_CONNECTIONERROR:
                         {
-                            m_currentProcess = std::make_unique<ProcessConnectionError>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessConnectionError>();
                             SDL_ShowCursor();
                             break;
                         }
@@ -590,13 +615,13 @@ void Client::switchProcess(int oldID, int newID)
                 {
                     case PROCESSID_LOGIN:
                         {
-                            m_currentProcess = std::make_unique<ProcessLogin>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessLogin>();
                             SDL_ShowCursor();
                             break;
                         }
                     case PROCESSID_CONNECTIONERROR:
                         {
-                            m_currentProcess = std::make_unique<ProcessConnectionError>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessConnectionError>();
                             SDL_ShowCursor();
                             break;
                         }
@@ -613,22 +638,22 @@ void Client::switchProcess(int oldID, int newID)
                 switch(newID){
                     case PROCESSID_SELECTCHAR:
                         {
-                            m_currentProcess = std::make_unique<ProcessSelectChar>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessSelectChar>();
                             break;
                         }
                     case PROCESSID_CREATEACCOUNT:
                         {
-                            m_currentProcess = std::make_unique<ProcessCreateAccount>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessCreateAccount>();
                             break;
                         }
                     case PROCESSID_CHANGEPASSWORD:
                         {
-                            m_currentProcess = std::make_unique<ProcessChangePassword>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessChangePassword>();
                             break;
                         }
                     case PROCESSID_CONNECTIONERROR:
                         {
-                            m_currentProcess = std::make_unique<ProcessConnectionError>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessConnectionError>();
                             SDL_ShowCursor();
                             break;
                         }
@@ -644,12 +669,12 @@ void Client::switchProcess(int oldID, int newID)
                 switch(newID){
                     case PROCESSID_LOGIN:
                         {
-                            m_currentProcess = std::make_unique<ProcessLogin>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessLogin>();
                             break;
                         }
                     case PROCESSID_CONNECTIONERROR:
                         {
-                            m_currentProcess = std::make_unique<ProcessConnectionError>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessConnectionError>();
                             SDL_ShowCursor();
                             break;
                         }
@@ -665,12 +690,12 @@ void Client::switchProcess(int oldID, int newID)
                 switch(newID){
                     case PROCESSID_LOGIN:
                         {
-                            m_currentProcess = std::make_unique<ProcessLogin>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessLogin>();
                             break;
                         }
                     case PROCESSID_CONNECTIONERROR:
                         {
-                            m_currentProcess = std::make_unique<ProcessConnectionError>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessConnectionError>();
                             SDL_ShowCursor();
                             break;
                         }
@@ -686,18 +711,17 @@ void Client::switchProcess(int oldID, int newID)
                 switch(newID){
                     case PROCESSID_RUN:
                         {
-                            fflassert(m_smOOK.has_value());
-                            m_currentProcess = std::make_unique<ProcessRun>(m_smOOK.value());
+                            m_currentProcess = fnCreateProcess.operator()<ProcessRun>();
                             break;
                         }
                     case PROCESSID_CREATECHAR:
                         {
-                            m_currentProcess = std::make_unique<ProcessCreateChar>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessCreateChar>();
                             break;
                         }
                     case PROCESSID_CONNECTIONERROR:
                         {
-                            m_currentProcess = std::make_unique<ProcessConnectionError>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessConnectionError>();
                             SDL_ShowCursor();
                             break;
                         }
@@ -713,12 +737,12 @@ void Client::switchProcess(int oldID, int newID)
                 switch(newID){
                     case PROCESSID_SELECTCHAR:
                         {
-                            m_currentProcess = std::make_unique<ProcessSelectChar>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessSelectChar>();
                             break;
                         }
                     case PROCESSID_CONNECTIONERROR:
                         {
-                            m_currentProcess = std::make_unique<ProcessConnectionError>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessConnectionError>();
                             SDL_ShowCursor();
                             break;
                         }
@@ -734,12 +758,12 @@ void Client::switchProcess(int oldID, int newID)
                 switch(newID){
                     case PROCESSID_SELECTCHAR:
                         {
-                            m_currentProcess = std::make_unique<ProcessSelectChar>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessSelectChar>();
                             break;
                         }
                     case PROCESSID_CONNECTIONERROR:
                         {
-                            m_currentProcess = std::make_unique<ProcessConnectionError>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessConnectionError>();
                             SDL_ShowCursor();
                             break;
                         }
@@ -755,12 +779,12 @@ void Client::switchProcess(int oldID, int newID)
                 switch(newID){
                     case PROCESSID_LOGIN:
                         {
-                            m_currentProcess = std::make_unique<ProcessLogin>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessLogin>();
                             break;
                         }
                     case PROCESSID_CONNECTIONERROR:
                         {
-                            m_currentProcess = std::make_unique<ProcessConnectionError>();
+                            m_currentProcess = fnCreateProcess.operator()<ProcessConnectionError>();
                             break;
                         }
                     default:

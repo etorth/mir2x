@@ -32,6 +32,13 @@ class ClientPathFinder;
 class ProcessRun: public Process
 {
     public:
+        constexpr static int processID = PROCESSID_RUN;
+        struct InitArgs
+        {
+            SMOnlineOK smOnlineOK;
+        };
+
+    public:
         enum
         {
             CURSOR_NONE  = 0,
@@ -208,7 +215,7 @@ class ProcessRun: public Process
         GUIManager m_guiManager;
 
     public:
-        ProcessRun(const SMOnlineOK &);
+        explicit ProcessRun(InitArgs);
 
     private:
         void preloadMapBin(uint64_t);
@@ -223,7 +230,7 @@ class ProcessRun: public Process
     public:
         int id() const override
         {
-            return PROCESSID_RUN;
+            return processID;
         }
 
         uint64_t mapUID() const

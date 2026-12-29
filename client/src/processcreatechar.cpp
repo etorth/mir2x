@@ -10,6 +10,7 @@
 #include "imeboard.hpp"
 #include "clientargparser.hpp"
 #include "processcreatechar.hpp"
+#include "processselectchar.hpp"
 
 extern Client *g_client;
 extern SDLDevice *g_sdlDevice;
@@ -20,7 +21,7 @@ extern ProgUseDB *g_progUseDB;
 extern PNGTexOffDB *g_selectCharDB;
 extern ClientArgParser *g_clientArgParser;
 
-ProcessCreateChar::ProcessCreateChar()
+ProcessCreateChar::ProcessCreateChar(InitArgs)
     : Process()
     , m_warrior{{.x = 339, .y = 539, .texAniOpt = 0X0D000030, .onTrigger = [this](Widget *, int){ m_job = JOB_WARRIOR; }}}
     , m_wizard {{.x = 381, .y = 539, .texAniOpt = 0X0D000040, .onTrigger = [this](Widget *, int){ m_job = JOB_WIZARD ; }}}
@@ -229,7 +230,7 @@ void ProcessCreateChar::onSubmit()
 
 void ProcessCreateChar::onExit()
 {
-    g_client->requestProcess(PROCESSID_SELECTCHAR);
+    g_client->requestProcess<ProcessSelectChar>();
 }
 
 void ProcessCreateChar::setGUIActive(bool active)

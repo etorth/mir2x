@@ -256,7 +256,7 @@ CBLeft::CBLeft(
                   true, [this](size_t choice)
                   {
                       if(choice == 0){
-                          g_client->requestProcess(PROCESSID_EXIT);
+                          g_client->requestExit();
                       }
                       else{
                           m_processRun->requestHostOffline();

@@ -7,6 +7,10 @@
 
 class ProcessSync: public Process
 {
+    public:
+        constexpr static int processID = PROCESSID_SYRC;
+        struct InitArgs {};
+
     private:
         int m_ratio = 0;
 
@@ -24,7 +28,7 @@ class ProcessSync: public Process
         TextBoard m_barText;
 
     public:
-        ProcessSync();
+        explicit ProcessSync(InitArgs);
 
     public:
         ~ProcessSync() = default;
@@ -32,7 +36,7 @@ class ProcessSync: public Process
     public:
         int id() const override
         {
-            return PROCESSID_SYRC;
+            return processID;
         }
 
     public:

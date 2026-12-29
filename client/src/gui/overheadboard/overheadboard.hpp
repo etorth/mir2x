@@ -29,8 +29,8 @@ class OverHeadBoard: public Widget
         };
 
     public:
-        static constexpr int BAR_W_MIN    = 40;
-        static constexpr int BAR_W_MARGIN =  0; // disable inset currently
+        constexpr static int BAR_W_MIN    = 40;
+        constexpr static int BAR_W_MARGIN =  0; // disable inset currently
 
     private:
         ProcessRun *m_runProc;

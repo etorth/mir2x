@@ -19,8 +19,8 @@ class MyHeroStateBoard: public Widget
         };
 
     private:
-        static constexpr int m_equipCharX =  90;
-        static constexpr int m_equipCharY = 200;
+        constexpr static int m_equipCharX =  90;
+        constexpr static int m_equipCharY = 200;
 
     private:
         const std::array<WearGrid, WLG_END> m_gridList;

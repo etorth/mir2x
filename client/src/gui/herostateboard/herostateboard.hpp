@@ -23,8 +23,8 @@ class HeroStateBoard final: public Widget
         };
 
     private:
-        static constexpr int m_equipCharX = 103;
-        static constexpr int m_equipCharY = 229;
+        constexpr static int m_equipCharX = 103;
+        constexpr static int m_equipCharY = 229;
 
     public:
         struct InitArgs final

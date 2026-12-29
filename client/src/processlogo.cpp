@@ -2,6 +2,7 @@
 #include "progusedb.hpp"
 #include "sdldevice.hpp"
 #include "processlogo.hpp"
+#include "processsync.hpp"
 #include "clientargparser.hpp"
 
 extern Client *g_client;
@@ -18,7 +19,7 @@ void ProcessLogo::processEvent(const SDL_Event &event)
                     case SDLK_SPACE:
                     case SDLK_ESCAPE:
                         {
-                            g_client->requestProcess(PROCESSID_SYRC);
+                            g_client->requestProcess<ProcessSync>();
                         }
                         break;
                     default:
@@ -35,7 +36,7 @@ void ProcessLogo::update(double fDTime)
 {
     m_totalTime += fDTime;
     if(m_totalTime >= m_fullTime || g_clientArgParser->autoLogin){
-        g_client->requestProcess(PROCESSID_SYRC);
+        g_client->requestProcess<ProcessSync>();
     }
 }
 

@@ -4,12 +4,13 @@
 #include "sdldevice.hpp"
 #include "fontstyle.hpp"
 #include "processsync.hpp"
+#include "processlogin.hpp"
 
 extern Client *g_client;
 extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
 
-ProcessSync::ProcessSync()
+ProcessSync::ProcessSync(InitArgs)
     : Process()
     , m_canvas
       {{
@@ -61,7 +62,7 @@ void ProcessSync::processEvent(const SDL_Event &event)
         case SDL_EVENT_KEY_DOWN:
             {
                 if(event.key.key == SDLK_ESCAPE){
-                    g_client->requestProcess(PROCESSID_LOGIN);
+                    g_client->requestProcess<ProcessLogin>();
                 }
                 break;
             }
@@ -75,7 +76,7 @@ void ProcessSync::processEvent(const SDL_Event &event)
 void ProcessSync::update(double fUpdateTime)
 {
     if(m_ratio >= 100){
-        g_client->requestProcess(PROCESSID_LOGIN);
+        g_client->requestProcess<ProcessLogin>();
         return;
     }
 

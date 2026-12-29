@@ -14,6 +14,10 @@
 
 class ProcessLogin: public Process
 {
+    public:
+        constexpr static int processID = PROCESSID_LOGIN;
+        struct InitArgs {};
+
     private:
         Widget m_canvas;
 
@@ -35,13 +39,13 @@ class ProcessLogin: public Process
         MessageStackBoard m_notifyBoard;
 
     public:
-        ProcessLogin();
+        explicit ProcessLogin(InitArgs);
         virtual ~ProcessLogin() = default;
 
     public:
         int id() const override
         {
-            return PROCESSID_LOGIN;
+            return processID;
         }
 
     public:

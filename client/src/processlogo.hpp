@@ -4,6 +4,10 @@
 
 class ProcessLogo: public Process
 {
+    public:
+        constexpr static int processID = PROCESSID_LOGO;
+        struct InitArgs {};
+
     private:
         const double m_timeR1 = 0.3;
         const double m_timeR2 = 0.3;
@@ -15,7 +19,7 @@ class ProcessLogo: public Process
         double m_totalTime = 0.0;
 
     public:
-        ProcessLogo(): Process() {}
+        explicit ProcessLogo(InitArgs): Process() {}
 
     public:
         virtual ~ProcessLogo() = default;
@@ -23,7 +27,7 @@ class ProcessLogo: public Process
     public:
         int id() const override
         {
-            return PROCESSID_LOGO;
+            return processID;
         }
 
     public:

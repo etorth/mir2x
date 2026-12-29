@@ -19,6 +19,7 @@
 #include "raiitimer.hpp"
 #include "sdldevice.hpp"
 #include "processrun.hpp"
+#include "processselectchar.hpp"
 #include "cerealf.hpp"
 #include "imeboard.hpp"
 #include "minimapboard.hpp"
@@ -707,7 +708,7 @@ void ProcessRun::on_SM_REVIVE(const uint8_t *bufPtr, size_t)
 
 void ProcessRun::on_SM_LOGOUTOK(const uint8_t *, size_t)
 {
-    g_client->requestProcess(PROCESSID_SELECTCHAR);
+    g_client->requestProcess<ProcessSelectChar>();
 }
 
 void ProcessRun::on_SM_PICKUPERROR(const uint8_t *buf, size_t)

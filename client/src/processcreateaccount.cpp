@@ -10,12 +10,13 @@
 #include "progusedb.hpp"
 #include "sdldevice.hpp"
 #include "processcreateaccount.hpp"
+#include "processlogin.hpp"
 
 extern Client *g_client;
 extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
 
-ProcessCreateAccount::ProcessCreateAccount()
+ProcessCreateAccount::ProcessCreateAccount(InitArgs)
     : Process()
     , m_LBID        {{.label = u8"账号"    }}
     , m_LBPwd       {{.label = u8"密码"    }}
@@ -292,7 +293,7 @@ void ProcessCreateAccount::processEvent(const SDL_Event &event)
 
 void ProcessCreateAccount::doExit()
 {
-    g_client->requestProcess(PROCESSID_LOGIN);
+    g_client->requestProcess<ProcessLogin>();
 }
 
 void ProcessCreateAccount::doPostAccount()

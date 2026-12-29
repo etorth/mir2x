@@ -4,6 +4,7 @@
 #include <memory>
 #include <vector>
 #include <variant>
+#include <functional>
 #include <optional>
 #include <coroutine>
 #include <type_traits>
@@ -188,6 +189,9 @@ class Client final
 
     private:
         int m_requestProcess = PROCESSID_NONE;
+        std::move_only_function<std::unique_ptr<Process>()> m_requestProcessFunc = nullptr;
+
+    private:
         std::unique_ptr<Process> m_currentProcess;
 
     private:
@@ -204,9 +208,6 @@ class Client final
     private:
         Scheduler m_scheduler;
         corof::registry m_coroList; // after m_scheduler: destroying the coroutines unregisters their timers
-
-    private:
-        std::optional<SMOnlineOK> m_smOOK;
 
     private:
         std::string m_clipboardBuf;
@@ -264,15 +265,25 @@ class Client final
         }
 
     public:
-        void requestProcess(int processID)
+        template<typename P> void requestProcess(typename P::InitArgs args = {})
         {
-            m_requestProcess = processID;
+            m_requestProcess = P::processID;
+            m_requestProcessFunc = [args = std::move(args)]() mutable
+            {
+                return std::make_unique<P>(std::move(args));
+            };
+        }
+
+        void requestExit()
+        {
+            m_requestProcess = PROCESSID_EXIT;
+            m_requestProcessFunc = nullptr;
         }
 
     private:
         void checkProcessSwitch();
         void switchProcess(int);
-        void switchProcess(int, int);
+        void switchProcess(int, int, std::move_only_function<std::unique_ptr<Process>()>);
 
     public:
         void connectServer(std::string, int, std::function<void()> = nullptr);
@@ -318,12 +329,6 @@ class Client final
         template<typename T> auto getProcess() const
         {
             return m_currentProcess ? dynamic_cast<T *>(m_currentProcess.get()) : nullptr;
-        }
-
-    public:
-        void setOnlineOK(const SMOnlineOK &smOOK)
-        {
-            m_smOOK = smOOK;
         }
 
     private:

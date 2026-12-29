@@ -9,11 +9,19 @@
 
 class ProcessConnectionError: public Process
 {
+    public:
+        constexpr static int processID = PROCESSID_CONNECTIONERROR;
+        struct InitArgs
+        {
+            std::string initialMessage;
+            bool localServerFailed = false;
+        };
+
     private:
         struct StateInput       { std::string badInput; };           // type a server address, badInput is the input rejected last time, empty for the first prompt
         struct StateConnecting  { std::string host; int port = 0; }; // waits for g_client->connectServer(), a failure creates a new ProcessConnectionError
 
-        struct StateChoose      { bool localServerFailed = false; }; // type a server address, or start the local server, localServerFailed shows the local server failed
+        struct StateChoose      { bool localServerFailed = false; std::string errorMessage; }; // type a server address, or start the local server, localServerFailed shows the local server failed, errorMessage shows the last connection error
         struct StateLocalServer { uint64_t retryTime = 0; };         // connects 127.0.0.1 at this SDL_GetTicks(), 0 means there is a connection attempt in progress
 
         using State = std::variant<StateInput, StateConnecting, StateChoose, StateLocalServer>;
@@ -25,12 +33,12 @@ class ProcessConnectionError: public Process
         State m_state;
 
     public:
-        ProcessConnectionError();
+        explicit ProcessConnectionError(InitArgs);
 
     public:
         int id() const override
         {
-            return PROCESSID_CONNECTIONERROR;
+            return processID;
         }
 
     private:

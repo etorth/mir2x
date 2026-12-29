@@ -61,22 +61,22 @@ extern MessageStackBoard *g_notifyBoard;
 extern ClientArgParser *g_clientArgParser;
 extern std::unique_ptr<LocalServer> g_localServer;
 
-ProcessRun::ProcessRun(const SMOnlineOK &smOOK)
+ProcessRun::ProcessRun(InitArgs initArgs)
     : Process()
-    , m_myHeroUID(smOOK.uid)
+    , m_myHeroUID(initArgs.smOnlineOK.uid)
     , m_luaModule(this)
     , m_defaultChatPeer
       {
-          .id = uidf::getPlayerDBID(smOOK.uid),
-          .name = smOOK.name.as_rawcstr(),
+          .id = uidf::getPlayerDBID(initArgs.smOnlineOK.uid),
+          .name = initArgs.smOnlineOK.name.as_rawcstr(),
           .despvar = SDChatPeerPlayerVar
           {
-              .gender = to_bool(smOOK.gender),
-              .job = smOOK.job,
+              .gender = to_bool(initArgs.smOnlineOK.gender),
+              .job = initArgs.smOnlineOK.job,
           },
       }
 
-    , m_coList([&smOOK, this]
+    , m_coList([&smOOK = initArgs.smOnlineOK, this]
       {
           // prepare MyHero in m_coList
           // make sure getMyHero() always possible
@@ -110,7 +110,7 @@ ProcessRun::ProcessRun(const SMOnlineOK &smOOK)
     , m_teamFlag{{.texAniID = 0X00000210}}
     , m_guiManager(this)
 {
-    loadMap(smOOK.mapUID, smOOK.action.x, smOOK.action.y);
+    loadMap(initArgs.smOnlineOK.mapUID, initArgs.smOnlineOK.action.x, initArgs.smOnlineOK.action.y);
     RegisterUserCommand();
 }
 
@@ -772,7 +772,7 @@ void ProcessRun::processEvent(const SDL_Event &event)
                                 switch(SDLDeviceHelper::getKeyChar(event, false)){
                                     case 'e':
                                         {
-                                            g_client->requestProcess(PROCESSID_EXIT);
+                                            g_client->requestExit();
                                             break;
                                         }
                                     case 'f':

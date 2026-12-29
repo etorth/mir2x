@@ -49,7 +49,7 @@ class TexSlider: public SliderBase
         };
 
     private:
-        static constexpr auto getSliderTexInfo(int index)
+        constexpr static auto getSliderTexInfo(int index)
         {
             fflassert(index >= 0);
             fflassert(index < static_cast<int>(std::size(m_sliderTexInfoList)));

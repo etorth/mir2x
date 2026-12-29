@@ -1,11 +1,12 @@
 #include "client.hpp"
 #include "servermsg.hpp"
 #include "processcreatechar.hpp"
+#include "processselectchar.hpp"
 
 extern Client *g_client;
 void ProcessCreateChar::on_SM_CREATECHAROK(const uint8_t *, size_t)
 {
-    g_client->requestProcess(PROCESSID_SELECTCHAR);
+    g_client->requestProcess<ProcessSelectChar>();
 }
 
 void ProcessCreateChar::on_SM_CREATECHARERROR(const uint8_t *buf, size_t)

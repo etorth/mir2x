@@ -10,6 +10,10 @@
 
 class ProcessChangePassword: public Process
 {
+    public:
+        constexpr static int processID = PROCESSID_CHANGEPASSWORD;
+        struct InitArgs {};
+
     private:
         constexpr static int m_x = 180;
         constexpr static int m_y = 145;
@@ -42,13 +46,13 @@ class ProcessChangePassword: public Process
         hres_timer m_infoStrTimer;
 
     public:
-        ProcessChangePassword();
+        explicit ProcessChangePassword(InitArgs);
         virtual ~ProcessChangePassword() = default;
 
     public:
         int id() const override
         {
-            return PROCESSID_CHANGEPASSWORD;
+            return processID;
         }
 
     public:

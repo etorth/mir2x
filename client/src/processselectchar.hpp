@@ -12,6 +12,10 @@
 
 class ProcessSelectChar: public Process
 {
+    public:
+        constexpr static int processID = PROCESSID_SELECTCHAR;
+        struct InitArgs {};
+
     private:
         std::optional<SMQueryCharOK> m_smChar;
 
@@ -37,7 +41,7 @@ class ProcessSelectChar: public Process
         InputStringBoard m_deleteInput;
 
     public:
-        ProcessSelectChar();
+        explicit ProcessSelectChar(InitArgs);
 
     public:
         ~ProcessSelectChar() override;
@@ -45,7 +49,7 @@ class ProcessSelectChar: public Process
     public:
         int id() const override
         {
-            return PROCESSID_SELECTCHAR;
+            return processID;
         }
 
     public:

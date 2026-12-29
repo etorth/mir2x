@@ -10,6 +10,10 @@
 
 class ProcessCreateAccount: public Process
 {
+    public:
+        constexpr static int processID = PROCESSID_CREATEACCOUNT;
+        struct InitArgs {};
+
     private:
         constexpr static int m_x = 180;
         constexpr static int m_y = 145;
@@ -42,13 +46,13 @@ class ProcessCreateAccount: public Process
         hres_timer m_infoStrTimer {};
 
     public:
-        ProcessCreateAccount();
+        explicit ProcessCreateAccount(InitArgs);
         virtual ~ProcessCreateAccount() = default;
 
     public:
         int id() const override
         {
-            return PROCESSID_CREATEACCOUNT;
+            return processID;
         }
 
     public:

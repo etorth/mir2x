@@ -5,6 +5,7 @@
 #include "platform.hpp"
 #include "clientargparser.hpp"
 #include "processselectchar.hpp"
+#include "processrun.hpp"
 
 extern Client *g_client;
 extern ClientArgParser *g_clientArgParser;
@@ -87,8 +88,7 @@ void ProcessSelectChar::on_SM_ONLINEOK(const uint8_t *buf, size_t)
     fflassert(uidf::isPlayer(smOOK.uid), smOOK.uid, uidf::getUIDString(smOOK.uid));
     fflassert(DBCOM_MAPRECORD(uidf::getMapID(smOOK.mapUID)), smOOK.mapUID);
 
-    g_client->setOnlineOK(smOOK);
-    g_client->requestProcess(PROCESSID_RUN);
+    g_client->requestProcess<ProcessRun>(ProcessRun::InitArgs{.smOnlineOK = smOOK});
 
     g_client->send({CM_CLIENTPLATFORM, CMClientPlatform
     {

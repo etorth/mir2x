@@ -10,12 +10,13 @@
 #include "progusedb.hpp"
 #include "sdldevice.hpp"
 #include "processchangepassword.hpp"
+#include "processlogin.hpp"
 
 extern Client *g_client;
 extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
 
-ProcessChangePassword::ProcessChangePassword()
+ProcessChangePassword::ProcessChangePassword(InitArgs)
 	: Process()
     , m_LBID           {{.label = u8"账号"    }}
     , m_LBPwd          {{.label = u8"密码"    }}
@@ -322,7 +323,7 @@ void ProcessChangePassword::processEvent(const SDL_Event &event)
 
 void ProcessChangePassword::doExit()
 {
-    g_client->requestProcess(PROCESSID_LOGIN);
+    g_client->requestProcess<ProcessLogin>();
 }
 
 void ProcessChangePassword::doPostPasswordChange()

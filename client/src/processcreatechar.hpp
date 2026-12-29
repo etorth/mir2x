@@ -10,6 +10,10 @@
 
 class ProcessCreateChar: public Process
 {
+    public:
+        constexpr static int processID = PROCESSID_CREATECHAR;
+        struct InitArgs {};
+
     private:
         int m_job = JOB_WARRIOR;
         bool m_activeGender = true;
@@ -34,7 +38,7 @@ class ProcessCreateChar: public Process
         uint32_t m_lastStartAbsFrame = 0;
 
     public:
-        ProcessCreateChar();
+        explicit ProcessCreateChar(InitArgs);
 
     public:
         ~ProcessCreateChar() override;
@@ -42,7 +46,7 @@ class ProcessCreateChar: public Process
     public:
         int id() const override
         {
-            return PROCESSID_CREATECHAR;
+            return processID;
         }
 
     private:

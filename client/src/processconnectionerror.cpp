@@ -10,6 +10,7 @@
 #include "sdldevice.hpp"
 #include "clientargparser.hpp"
 #include "processconnectionerror.hpp"
+#include "processlogin.hpp"
 
 #include "serverapi.hpp"
 #include "localserver.hpp"
@@ -24,15 +25,12 @@ extern std::unique_ptr<LocalServer> g_localServer;
 // has to outlive ProcessConnectionError since each failure creates a new ProcessConnectionError, they retry till this SDL_GetTicks(), 0 if not waiting
 static uint64_t s_localServerDeadline = 0;
 
-// requestLocalServer() failed, the next ProcessConnectionError shows it
-static bool s_localServerFailed = false;
-
 static int localServerPort()
 {
     return g_clientArgParser->serverPort.first;
 }
 
-ProcessConnectionError::ProcessConnectionError()
+ProcessConnectionError::ProcessConnectionError(InitArgs initArgs)
     : m_board
       {{
           .dir = DIR_NONE,
@@ -51,7 +49,11 @@ ProcessConnectionError::ProcessConnectionError()
         // StateChoose says 127.0.0.1 can't be connected
         s_localServerDeadline = 0;
     }
-    setState(StateChoose{.localServerFailed = std::exchange(s_localServerFailed, false)});
+    setState(StateChoose
+    {
+        .localServerFailed = initArgs.localServerFailed,
+        .errorMessage = std::move(initArgs.initialMessage),
+    });
 }
 
 void ProcessConnectionError::setState(State state)
@@ -59,7 +61,7 @@ void ProcessConnectionError::setState(State state)
     m_state = std::move(state);
     const auto fnExit = []
     {
-        g_client->requestProcess(PROCESSID_EXIT);
+        g_client->requestExit();
     };
 
     std::visit(stdf::VarDispatcher
@@ -153,7 +155,7 @@ void ProcessConnectionError::setState(State state)
             g_localServer.reset();
             g_client->connectServer(connectingState.host, connectingState.port, []
             {
-                g_client->requestProcess(PROCESSID_LOGIN);
+                g_client->requestProcess<ProcessLogin>();
             });
         },
 
@@ -174,13 +176,15 @@ void ProcessConnectionError::setState(State state)
                 (
                     R"###( <layout>                                                                                  )###""\n"
                     R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>             )###""\n"
+                    R"###(     <par align="center">%s</par>                                                          )###""\n"
                     R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                           )###""\n"
                     R"###( </layout>                                                                                 )###""\n",
 
                     stopped ? "服务器" : "无法连接到服务器",
                     host.c_str(),
                     port,
-                    stopped ? "已关闭" : ""
+                    stopped ? "已关闭" : "",
+                    chooseState.errorMessage.c_str()
                 );
             }
 
@@ -260,7 +264,7 @@ void ProcessConnectionError::update(double elapsed)
         g_client->connectServer("127.0.0.1", localServerPort(), []
         {
             s_localServerDeadline = 0;
-            g_client->requestProcess(PROCESSID_LOGIN);
+            g_client->requestProcess<ProcessLogin>();
         });
     }
     m_board.update(elapsed);
@@ -275,11 +279,9 @@ bool ProcessConnectionError::requestLocalServer()
     // a run still on, e.g. stopping, is waited for, update() starts it again when it ends
     // start() logs why it fails
     if(!g_localServer->running() && !g_localServer->start(localServerPort())){
-        s_localServerFailed = true;
         return false;
     }
 
-    s_localServerFailed = false;
     s_localServerDeadline = SDL_GetTicks() + 30000;
     return true;
 }
@@ -290,14 +292,17 @@ void ProcessConnectionError::startLocalServer()
         setState(StateLocalServer{.retryTime = SDL_GetTicks()}); // connects at the next update()
     }
     else{
-        setState(StateChoose{.localServerFailed = std::exchange(s_localServerFailed, false)});
+        setState(StateChoose
+        {
+            .localServerFailed = true,
+        });
     }
 }
 
 void ProcessConnectionError::processEvent(const SDL_Event &event)
 {
     if(event.type == SDL_EVENT_QUIT){
-        g_client->requestProcess(PROCESSID_EXIT);
+        g_client->requestExit();
         return;
     }
     m_board.processEventRoot(event, true, {});

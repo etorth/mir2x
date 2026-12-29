@@ -142,7 +142,7 @@ void InitView::processEvent(const SDL_Event &event)
             {
                 if(inButton(event.button.x, event.button.y)){
                     if(m_buttonState == BEVENT_DOWN){
-                        g_client->requestProcess(PROCESSID_EXIT);
+                        g_client->requestExit();
                     }
                     else{
                         m_buttonState = BEVENT_ON;

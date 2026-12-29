@@ -1,11 +1,12 @@
 #include "client.hpp"
 #include "fflerror.hpp"
 #include "processlogin.hpp"
+#include "processselectchar.hpp"
 
 extern Client *g_client;
 void ProcessLogin::on_SM_LOGINOK(const uint8_t *, size_t)
 {
-    g_client->requestProcess(PROCESSID_SELECTCHAR);
+    g_client->requestProcess<ProcessSelectChar>();
 }
 
 void ProcessLogin::on_SM_LOGINERROR(const uint8_t *buf, size_t)

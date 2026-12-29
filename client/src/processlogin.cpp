@@ -12,6 +12,8 @@
 #include "buildconfig.hpp"
 #include "messagestackboard.hpp"
 #include "processlogin.hpp"
+#include "processcreateaccount.hpp"
+#include "processchangepassword.hpp"
 #include "clientargparser.hpp"
 
 extern Log *g_mir2xLog;
@@ -21,7 +23,7 @@ extern SDLDevice *g_sdlDevice;
 extern BGMusicDB *g_bgmDB;
 extern ClientArgParser *g_clientArgParser;
 
-ProcessLogin::ProcessLogin()
+ProcessLogin::ProcessLogin(InitArgs)
 	: Process()
         , m_canvas
           {{
@@ -216,19 +218,19 @@ void ProcessLogin::doLogin()
 
 void ProcessLogin::doCreateAccount()
 {
-    g_client->requestProcess(PROCESSID_CREATEACCOUNT);
+    g_client->requestProcess<ProcessCreateAccount>();
 }
 
 void ProcessLogin::doChangePassword()
 {
-    g_client->requestProcess(PROCESSID_CHANGEPASSWORD);
+    g_client->requestProcess<ProcessChangePassword>();
 }
 
 void ProcessLogin::doExit()
 {
     // don't call std::exit(0) directly
     // returning from the main loop lets android finish the activity
-    g_client->requestProcess(PROCESSID_EXIT);
+    g_client->requestExit();
 }
 
 void ProcessLogin::sendLogin(const std::string &id, const std::string &password)

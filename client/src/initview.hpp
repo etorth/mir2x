@@ -38,14 +38,14 @@ class InitView final
         };
 
     private:
-        static constexpr int m_boardW = 388;
-        static constexpr int m_boardH = 160;
+        constexpr static int m_boardW = 388;
+        constexpr static int m_boardH = 160;
 
     private:
-        static constexpr int m_buttonX = 345;
-        static constexpr int m_buttonY = 117;
-        static constexpr int m_buttonW =  32;
-        static constexpr int m_buttonH =  30;
+        constexpr static int m_buttonX = 345;
+        constexpr static int m_buttonY = 117;
+        constexpr static int m_buttonW =  32;
+        constexpr static int m_buttonH =  30;
 
     private:
         std::atomic<size_t> m_doneWeight{0};

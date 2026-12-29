@@ -38,8 +38,8 @@ class BaseFrameBoard: public Widget
         };
 
     private:
-        static constexpr      int m_cornerSize = 58;
-        static constexpr uint32_t m_frameTexID = 0X00000450;
+        constexpr static      int m_cornerSize = 58;
+        constexpr static uint32_t m_frameTexID = 0X00000450;
 
     private:
         ImageBoard m_frame;
