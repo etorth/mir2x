@@ -11,7 +11,6 @@
 #include "lanbrowser.hpp"
 
 extern Log *g_mir2xLog;
-
 LanBrowser::LanBrowser()
     : m_io()
     , m_socket(m_io)
@@ -24,6 +23,10 @@ LanBrowser::LanBrowser()
     }
     catch(const std::exception &e){
         g_mir2xLog->addLog(LOGTYPE_WARNING, "LAN discovery unavailable: %s", e.what());
+        return;
+    }
+    catch(...){
+        g_mir2xLog->addLog(LOGTYPE_WARNING, "LAN discovery unavailable: unknown error");
         return;
     }
 
@@ -53,7 +56,7 @@ void LanBrowser::poll()
         m_nextBroadcast = now + 1;
     }
 
-    std::erase_if(m_serverList, [now](const Server &server)
+    std::erase_if(m_serverList, [now](const ServerReply &server)
     {
         return now > server.lastSeen && now - server.lastSeen > 5;
     });
@@ -61,19 +64,17 @@ void LanBrowser::poll()
 
 void LanBrowser::sendRequests()
 {
-    const std::string request(SYS_LANDISCOVERYMAGIC, sizeof(SYS_LANDISCOVERYMAGIC));
-    const asio::ip::address_v4 destinationList[]
-    {
-        asio::ip::address_v4::broadcast(),
-        asio::ip::address_v4::loopback(),
-    };
-
     for(const int port: SYS_UDPPORTS){
-        for(const auto &address: destinationList){
-            auto bufPtr = std::make_shared<std::string>(request);
+        for(const auto &address:
+        {
+            asio::ip::address_v4::broadcast(),
+            asio::ip::address_v4::loopback(),
+        }){
             asio::ip::udp::endpoint endpoint(address, static_cast<asio::ip::port_type>(port));
-            m_socket.async_send_to(asio::buffer(*bufPtr), endpoint, [bufPtr](std::error_code, size_t)
+            m_socket.async_send_to(asio::buffer(SYS_LANDISCOVERYMAGIC, sizeof(SYS_LANDISCOVERYMAGIC)), endpoint, [](std::error_code, size_t)
             {
+                // ignore send error
+                // don't care if the broadcast fails, just try again next time
             });
         }
     }
@@ -93,24 +94,8 @@ void LanBrowser::doReceive()
             return;
         }
 
-        constexpr size_t magicSize = sizeof(SYS_LANDISCOVERYMAGIC);
-        constexpr size_t headerSize = magicSize + sizeof(uint8_t);
-
-        if(recvSize >= headerSize && std::memcmp(m_recvBuf.data(), SYS_LANDISCOVERYMAGIC, magicSize) == 0){
-            uint8_t replySize = 0;
-            std::memcpy(&replySize, m_recvBuf.data() + magicSize, sizeof(replySize));
-
-            if(replySize >= 1 && replySize <= SYS_LANDISCOVERYBUFSIZE && recvSize == headerSize + replySize){
-                try{
-                    onReply(cerealf::deserialize<SDLanDiscoveryReply>(m_recvBuf.data() + headerSize, replySize), m_sender);
-                }
-                catch(const std::exception &e){
-                    g_mir2xLog->addLog(LOGTYPE_WARNING, "LAN discovery invalid reply: %s", e.what());
-                }
-                catch(...){
-                    g_mir2xLog->addLog(LOGTYPE_WARNING, "LAN discovery invalid reply");
-                }
-            }
+        if(auto replyOpt = decodeRecvBuf(m_recvBuf.data(), recvSize); replyOpt.has_value()){
+            onReply(std::move(replyOpt.value()), m_sender);
         }
 
         doReceive();
@@ -136,13 +121,13 @@ void LanBrowser::onReply(SDLanDiscoveryReply reply, const asio::ip::udp::endpoin
         }
     }
 
-    m_serverList.push_back(Server
+    m_serverList.push_back(ServerReply
     {
         .reply = std::move(reply),
         .lastSeen = now,
     });
 
-    std::sort(m_serverList.begin(), m_serverList.end(), [](const Server &lhs, const Server &rhs)
+    std::sort(m_serverList.begin(), m_serverList.end(), [](const ServerReply &lhs, const ServerReply &rhs)
     {
         if(lhs.reply.hostName != rhs.reply.hostName){
             return lhs.reply.hostName < rhs.reply.hostName;
@@ -152,4 +137,26 @@ void LanBrowser::onReply(SDLanDiscoveryReply reply, const asio::ip::udp::endpoin
         }
         return lhs.reply.port < rhs.reply.port;
     });
+}
+
+std::optional<SDLanDiscoveryReply> LanBrowser::decodeRecvBuf(const uint8_t *recvBuf, size_t recvSize)
+{
+    fflassert(recvBuf);
+
+    if(recvSize < sizeof(SYS_LANDISCOVERYMAGIC) + 1){
+        return std::nullopt;
+    }
+
+    if(std::memcmp(recvBuf, SYS_LANDISCOVERYMAGIC, sizeof(SYS_LANDISCOVERYMAGIC))){
+        return std::nullopt;
+    }
+
+    uint8_t replySize = 0;
+    std::memcpy(&replySize, recvBuf + sizeof(SYS_LANDISCOVERYMAGIC), sizeof(replySize));
+
+    fflassert(replySize >= 1); // cerealf::serialize never return empty buffer
+    fflassert(replySize <= SYS_LANDISCOVERYBUFSIZE);
+    fflassert(replySize == recvSize - sizeof(SYS_LANDISCOVERYMAGIC) - 1);
+
+    return cerealf::deserialize<SDLanDiscoveryReply>(recvBuf + sizeof(SYS_LANDISCOVERYMAGIC) + 1, replySize);
 }
