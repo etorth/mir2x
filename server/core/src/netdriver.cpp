@@ -174,12 +174,13 @@ void NetDriver::launchDiscovery()
 asio::awaitable<void> NetDriver::discoveryListener()
 {
     fflassert(isNetThread());
-    std::array<uint8_t, SYS_LANDISCOVERYBUFSIZE> recvBuf;
-    constexpr size_t magicSize = sizeof(SYS_LANDISCOVERYMAGIC);
+    constexpr size_t extraBytes = 64;
+    std::array<uint8_t, SYS_LANDISCOVERYBUFSIZE + extraBytes> recvBuf;
 
     while(true){
-        asio::ip::udp::endpoint sender;
         asio::error_code ec;
+        asio::ip::udp::endpoint sender;
+
         const auto recvSize = co_await m_discoverySocket->async_receive_from(asio::buffer(recvBuf), sender, asio::redirect_error(asio::use_awaitable, ec));
         if(ec){
             if(ec != asio::error::operation_aborted && ec != asio::error::bad_descriptor){
@@ -188,33 +189,46 @@ asio::awaitable<void> NetDriver::discoveryListener()
             co_return;
         }
 
-        if(recvSize != magicSize || std::memcmp(recvBuf.data(), SYS_LANDISCOVERYMAGIC, magicSize) != 0){
+        if(recvSize != sizeof(SYS_LANDISCOVERYMAGIC)){
+            continue;
+        }
+
+        if(std::memcmp(recvBuf.data(), SYS_LANDISCOVERYMAGIC, sizeof(SYS_LANDISCOVERYMAGIC))){
             continue;
         }
 
         const auto config = g_server->configHolder->get();
-        const auto &bindAddress = g_server->argParser->bindAddress;
-
-        const SDLanDiscoveryReply reply
+        const auto replyData = cerealf::serialize(SDLanDiscoveryReply
         {
             .hostName = m_discoveryHostName,
-            .ip = (!bindAddress.empty() && bindAddress != "0.0.0.0" && bindAddress != "::") ? bindAddress : ipf::getLocalIP(),
+            .ip = [] -> std::string
+            {
+                if(const auto &bindAddress = g_server->argParser->bindAddress;
+                        bindAddress.empty() ||
+                        bindAddress == "::" ||
+                        bindAddress == "0.0.0.0"){
+                    return ipf::getLocalIP();
+                }
+                else{
+                    return bindAddress;
+                }
+            }(),
+
             .port = static_cast<uint16_t>(config.clientPort),
             .playerCount = static_cast<uint32_t>(g_server->actorPool ? g_server->actorPool->countActors(UID_PLY) : 0),
             .maxPlayerCount = static_cast<uint32_t>(config.maxPlayerCount),
-        };
+        });
 
-        const auto replyData = cerealf::serialize(reply);
         if(replyData.size() > SYS_LANDISCOVERYBUFSIZE){
             g_server->addLog(LOGTYPE_WARNING, "LAN discovery reply too large: %d > %d, ignore request", to_d(replyData.size()), to_d(SYS_LANDISCOVERYBUFSIZE));
             continue;
         }
 
-        const uint8_t replySize = static_cast<uint8_t>(replyData.size());
         std::string replyPacket;
-        replyPacket.reserve(magicSize + sizeof(replySize) + replyData.size());
-        replyPacket.append(SYS_LANDISCOVERYMAGIC, magicSize);
-        replyPacket.append(reinterpret_cast<const char *>(&replySize), sizeof(replySize));
+        replyPacket.reserve(sizeof(SYS_LANDISCOVERYMAGIC) + 1 + replyData.size());
+
+        replyPacket.append(SYS_LANDISCOVERYMAGIC, sizeof(SYS_LANDISCOVERYMAGIC));
+        replyPacket.push_back(static_cast<char>(replyData.size()));
         replyPacket.append(replyData);
 
         co_await m_discoverySocket->async_send_to(asio::buffer(replyPacket), sender, asio::redirect_error(asio::use_awaitable, ec));

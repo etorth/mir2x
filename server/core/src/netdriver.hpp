@@ -40,6 +40,8 @@ class NetDriver final
     private:
         std::unique_ptr<asio::io_context> m_context;
         std::unique_ptr<asio::ip::tcp::acceptor> m_acceptor; // destroyed before m_context
+
+    private:
         std::unique_ptr<asio::ip::udp::socket> m_discoverySocket;
         std::string m_discoveryHostName;
 
