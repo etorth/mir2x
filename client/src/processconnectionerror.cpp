@@ -51,6 +51,7 @@ ProcessConnectionError::ProcessConnectionError(InitArgs initArgs)
     }
     setState(StateChoose
     {
+        .noServer = initArgs.noServer,
         .localServerFailed = initArgs.localServerFailed,
         .errorMessage = std::move(initArgs.initialMessage),
     });
@@ -69,38 +70,68 @@ void ProcessConnectionError::setState(State state)
         [&fnExit, this](const StateInput &inputState)
         {
             const auto [host, port] = g_client->serverAddress();
+            const bool hasServer = !host.empty();
+            const int defaultPort = g_clientArgParser->serverPort.first;
             std::string promptXMLStr;
 
             if(inputState.badInput.empty()){
-                const bool stopped = g_client->serverStopping();
-                promptXMLStr = str_printf
-                (
-                    R"###( <layout>                                                                                                      )###""\n"
-                    R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>                                 )###""\n"
-                    R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>       )###""\n"
-                    R"###(     <par align="center">留空并选择<t color="red">YES</t>重试此服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
-                    R"###( </layout>                                                                                                     )###""\n",
+                if(hasServer){
+                    const bool stopped = g_client->serverStopping();
+                    promptXMLStr = str_printf
+                    (
+                        R"###( <layout>                                                                                                      )###""\n"
+                        R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>                                 )###""\n"
+                        R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>       )###""\n"
+                        R"###(     <par align="center">留空并选择<t color="red">YES</t>重试此服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
+                        R"###( </layout>                                                                                                     )###""\n",
 
-                    stopped ? "服务器" : "无法连接到服务器",
-                    host.c_str(),
-                    port,
-                    stopped ? "已关闭" : "",
-                    g_clientArgParser->serverPort.first
-                );
+                        stopped ? "服务器" : "无法连接到服务器",
+                        host.c_str(),
+                        port,
+                        stopped ? "已关闭" : "",
+                        defaultPort
+                    );
+                }
+                else{
+                    promptXMLStr = str_printf
+                    (
+                        R"###( <layout>                                                                                                )###""\n"
+                        R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par> )###""\n"
+                        R"###(     <par align="center">选择<t color="red">YES</t>连接，选择<t color="red">NO</t>退出游戏</par>         )###""\n"
+                        R"###( </layout>                                                                                               )###""\n",
+
+                        defaultPort
+                    );
+                }
             }
             else{
-                promptXMLStr = str_printf
-                (
-                    R"###( <layout>                                                                                                                                               )###""\n"
-                    R"###(     <par align="center">无效的输入<t color="red">%s</t></par>                                                                                          )###""\n"
-                    R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>                                                )###""\n"
-                    R"###(     <par align="center">留空并选择<t color="red">YES</t>重试服务器<t color="red">%s</t>:<t color="red">%d</t>，选择<t color="red">NO</t>退出游戏</par> )###""\n"
-                    R"###( </layout>                                                                                                                                              )###""\n",
+                if(hasServer){
+                    promptXMLStr = str_printf
+                    (
+                        R"###( <layout>                                                                                                                                               )###""\n"
+                        R"###(     <par align="center">无效的输入<t color="red">%s</t></par>                                                                                          )###""\n"
+                        R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>                                                )###""\n"
+                        R"###(     <par align="center">留空并选择<t color="red">YES</t>重试服务器<t color="red">%s</t>:<t color="red">%d</t>，选择<t color="red">NO</t>退出游戏</par> )###""\n"
+                        R"###( </layout>                                                                                                                                              )###""\n",
 
-                    inputState.badInput.c_str(),
-                    g_clientArgParser->serverPort.first,
-                    host.c_str(), port
-                );
+                        inputState.badInput.c_str(),
+                        defaultPort,
+                        host.c_str(), port
+                    );
+                }
+                else{
+                    promptXMLStr = str_printf
+                    (
+                        R"###( <layout>                                                                                                )###""\n"
+                        R"###(     <par align="center">无效的输入<t color="red">%s</t></par>                                           )###""\n"
+                        R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par> )###""\n"
+                        R"###(     <par align="center">选择<t color="red">YES</t>连接，选择<t color="red">NO</t>退出游戏</par>         )###""\n"
+                        R"###( </layout>                                                                                               )###""\n",
+
+                        inputState.badInput.c_str(),
+                        defaultPort
+                    );
+                }
             }
 
             m_board.waitInput(
@@ -113,7 +144,12 @@ void ProcessConnectionError::setState(State state)
                     const std::string addr(input.begin(), input.end());
                     if(addr.empty()){
                         const auto [lastHost, lastPort] = g_client->serverAddress();
-                        setState(StateConnecting{.host = lastHost, .port = lastPort});
+                        if(!lastHost.empty()){
+                            setState(StateConnecting{.host = lastHost, .port = lastPort});
+                        }
+                        else{
+                            setState(StateInput{});
+                        }
                     }
                     else if(auto parsed = parseServerAddress(addr)){
                         setState(StateConnecting{.host = std::move(parsed->first), .port = parsed->second >= 0 ? parsed->second : g_clientArgParser->serverPort.first});
@@ -168,6 +204,13 @@ void ProcessConnectionError::setState(State state)
                     R"###(     <par align="center">本地服务器启动失败，详见日志</par>                                )###""\n"
                     R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                           )###""\n"
                     R"###( </layout>                                                                                 )###""\n";
+            }
+            else if(chooseState.noServer){
+                promptXMLStr =
+                    R"###( <layout>                                                        )###""\n"
+                    R"###(     <par align="center">请选择服务器</par>                      )###""\n"
+                    R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par> )###""\n"
+                    R"###( </layout>                                                       )###""\n";
             }
             else{
                 const auto [host, port] = g_client->serverAddress();

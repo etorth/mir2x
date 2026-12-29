@@ -120,11 +120,21 @@ corof::awaitable<> Client::startup()
             });
         });
     }
-    else{
+    else if(!g_clientArgParser->serverIP.empty()){
         switchProcess(PROCESSID_LOGO);
 
         g_localServer.reset();
         connectServer(g_clientArgParser->serverIP, g_clientArgParser->serverPort.first);
+    }
+    else{
+        g_localServer.reset();
+        switchProcess(PROCESSID_NONE, PROCESSID_CONNECTIONERROR, []
+        {
+            return std::make_unique<ProcessConnectionError>(ProcessConnectionError::InitArgs
+            {
+                .noServer = true,
+            });
+        });
     }
 
     m_started = true;

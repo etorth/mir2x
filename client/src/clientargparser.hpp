@@ -78,7 +78,7 @@ struct ClientArgParser
         , simulateNetworkDelay (argf::parseInteger<int> (parseString(parser, "--simulate-network-delay",   argf::OPT      ), "simulate-network-delay",   argf::checkNonNegative,    0     ).first)
         , simulateNetworkJitter(argf::parseInteger<int> (parseString(parser, "--simulate-network-jitter",  argf::OPT      ), "simulate-network-jitter",  argf::checkNonNegative,    0     ).first)
 
-        , serverIP(parseString(parser, "--server-ip", argf::OPT).value_or("localhost"))
+        , serverIP(parseString(parser, "--server-ip", argf::OPT).value_or(std::string{}))
         , serverPort(argf::parseInteger<int>(parseString(parser, "--server-port", argf::OPT), "server-port", argf::checkUserListenPort(false), argf::defVal::clientPort))
 
         , logDir     (parseString(parser, "--log-dir",      argf::OPT).value_or(std::string{}))

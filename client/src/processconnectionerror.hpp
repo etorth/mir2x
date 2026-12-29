@@ -15,13 +15,14 @@ class ProcessConnectionError: public Process
         {
             std::string initialMessage;
             bool localServerFailed = false;
+            bool noServer = false; // no --server-ip given: show the server choice without a connection attempt
         };
 
     private:
         struct StateInput       { std::string badInput; };           // type a server address, badInput is the input rejected last time, empty for the first prompt
         struct StateConnecting  { std::string host; int port = 0; }; // waits for g_client->connectServer(), a failure creates a new ProcessConnectionError
 
-        struct StateChoose      { bool localServerFailed = false; std::string errorMessage; }; // type a server address, or start the local server, localServerFailed shows the local server failed, errorMessage shows the last connection error
+        struct StateChoose      { bool noServer = false; bool localServerFailed = false; std::string errorMessage; }; // type a server address, or start the local server, noServer means no address was given yet, localServerFailed shows the local server failed, errorMessage shows the last connection error
         struct StateLocalServer { uint64_t retryTime = 0; };         // connects 127.0.0.1 at this SDL_GetTicks(), 0 means there is a connection attempt in progress
 
         using State = std::variant<StateInput, StateConnecting, StateChoose, StateLocalServer>;
