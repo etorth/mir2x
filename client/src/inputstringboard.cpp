@@ -173,43 +173,17 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
 
     , m_yesButton
       {{
-          .x = [this]
-          {
-              if(m_onAccept && m_onReject){
-                  return 66;
-              }
-              else{
-                  return (w() - m_yesButton.w()) / 2;
-              }
-          },
-          .y = [this]{ return m_bgDown.dy() + 20; },
-
           .texAniOpt = 0X07000001,
-
           .onTrigger = [this](Widget *, int)
           {
               setShow(false); // before the callback, it may open the next prompt
               acceptInput();
           },
-
-          .parent{this},
       }}
 
     , m_nopButton
       {{
-          .x = [this]
-          {
-              if(m_onAccept && m_onReject){
-                  return 212;
-              }
-              else{
-                  return (w() - m_nopButton.w()) / 2;
-              }
-          },
-          .y = [this]{ return m_bgDown.dy() + 20; },
-
           .texAniOpt = 0X07000004,
-
           .onTrigger = [this](Widget *, int)
           {
               setShow(false);
@@ -222,6 +196,24 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
               if(auto onReject = std::move(m_onReject)){
                   onReject();
               }
+          },
+      }}
+
+    , m_buttonFlex
+      {{
+          .dir = DIR_UP,
+
+          .x = [this]{ return w() / 2; },
+          .y = [this]{ return m_bgDown.dy() + 20; },
+
+          .v = false,
+          .align = ItemAlign::CENTER,
+          .itemSpace = 60,
+
+          .childList
+          {
+              {&m_yesButton, false},
+              {&m_nopButton, false},
           },
 
           .parent{this},

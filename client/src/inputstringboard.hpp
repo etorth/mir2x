@@ -76,6 +76,7 @@ class InputStringBoard: public Widget
     private:
         TritexButton m_yesButton;
         TritexButton m_nopButton;
+        ItemFlex     m_buttonFlex;
 
     public:
         InputStringBoard(InputStringBoard::InitArgs);
