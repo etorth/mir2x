@@ -53,7 +53,7 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
           .y = [this]{ return m_bgUp.dy() + m_bgUp.h(); },
 
           .w = 358,
-          .h = [this]{ return std::max<int>(m_flex.h(), 80); },
+          .h = 0, // setup after m_flex is initialized
 
           .getter = &m_bg,
           .vro
@@ -116,7 +116,7 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
           .dir = DIR_NONE,
 
           .x = [this]{ return w() / 2; },
-          .y = [this]{ return m_bgMiddle.dy() + 2 + m_bgMiddle.h() / 2; }, // the dark area of 0X07000000
+          .y = [this]{ return m_bgMiddle.dy() + m_bgMiddle.h() / 2; }, // the dark area of 0X07000000
 
           .v = true,
           .align = ItemAlign::CENTER,
@@ -230,6 +230,8 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
     setShow(false);
     setSize([this]{ return m_bg.w(); },
             [this]{ return m_bgDown.dy() + m_bgDown.h(); });
+
+    m_bgMiddle.setH([this]{ return std::max<int>(m_flex.h(), 80); });
 
     m_yesButton.setShow([this]{ return static_cast<bool>(m_onAccept) || !m_onReject; });
     m_nopButton.setShow([this]{ return static_cast<bool>(m_onReject)               ; });
