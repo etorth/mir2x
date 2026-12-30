@@ -173,19 +173,12 @@ void ProcessConnectionCenter::enterState(const StateChoose &chooseState)
     });
 }
 
-void ProcessConnectionCenter::enterState(const StateLocalServer &)
+void ProcessConnectionCenter::enterState(const StateLocalServer &chooseLocalServer)
 {
     m_lanBrowser.reset();
     m_board.waitChoice(
     {
-        .layoutString = to_u8rawstr
-        (
-            R"###( <layout>                                                        )###""\n"
-            R"###(     <par align="center">正在启动本地服务器</par>                )###""\n"
-            R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par> )###""\n"
-            R"###( </layout>                                                       )###""\n"
-        ),
-
+        .layoutString = to_u8rawstr(buildLocalServerPrompt(chooseLocalServer)),
         .onReject = []{ g_client->requestExit(); },
     });
 }
@@ -327,6 +320,15 @@ std::string ProcessConnectionCenter::buildChoosePrompt(const StateChoose &choose
             chooseState.errorMessage.c_str()
         );
     }
+}
+
+std::string ProcessConnectionCenter::buildLocalServerPrompt(const StateLocalServer &) const
+{
+    return
+        R"###( <layout>                                                        )###""\n"
+        R"###(     <par align="center">正在启动本地服务器</par>                )###""\n"
+        R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par> )###""\n"
+        R"###( </layout>                                                       )###""\n";
 }
 
 std::vector<std::u8string> ProcessConnectionCenter::buildChoiceXML() const

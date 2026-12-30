@@ -77,6 +77,9 @@ class ProcessConnectionCenter: public Process
         std::string buildInputPrompt(const StateInput &) const;
         std::string buildConnectingPrompt(const StateConnecting &) const;
         std::string buildChoosePrompt(const StateChoose &) const;
+        std::string buildLocalServerPrompt(const StateLocalServer &) const;
+
+    private:
         std::vector<std::u8string> buildChoiceXML() const;
 
     private:
