@@ -515,7 +515,6 @@ void ProcessConnectionCenter::refreshChooseOptions()
     }
 
     m_board.updateChoices(buildChoiceXML(), newSelected);
-    std::cout << str_any(m_choiceList) << "  " << str_any(newSelected) << std::endl;
 }
 
 void ProcessConnectionCenter::draw() const

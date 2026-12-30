@@ -296,6 +296,11 @@ void InputStringBoard::buildChoice(const std::vector<std::u8string> &choiceList,
                 m_onChoiceChange(index);
             }
         },
+
+        .attrs
+        {
+            .moveOnFocus = false,
+        },
     }};
 
     for(size_t i = 0; i < choiceList.size(); ++i){
