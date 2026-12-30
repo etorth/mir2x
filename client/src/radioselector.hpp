@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <optional>
 #include <functional>
 #include <initializer_list>
 #include "widget.hpp"
@@ -86,6 +87,9 @@ class RadioSelector: public Widget
     public:
         const Widget *getter(        ) const;
         void          setter(Widget *);
+
+    public:
+        std::optional<size_t> selectedIndex() const;
 
     public:
         auto foreachRadioButton(std::invocable<Widget *> auto f)

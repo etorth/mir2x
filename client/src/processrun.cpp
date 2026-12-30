@@ -1404,11 +1404,17 @@ void ProcessRun::RegisterUserCommand()
 
         auto inputBoard = dynamic_cast<InputStringBoard *>(getWidget("InputStringBoard"));
         fflassert(inputBoard);
-        inputBoard->waitChoice(u8"<layout><par>你确定要关闭服务器吗？</par></layout>", {}, false, [this](size_t)
+        inputBoard->waitChoice(
         {
-            requestStopServer();
-        },
-        []{});
+            .layoutString = u8"<layout><par>你确定要关闭服务器吗？</par></layout>",
+
+            .onAccept = [this](size_t)
+            {
+                requestStopServer();
+            },
+
+            .onReject = []{},
+        });
 
         return 0;
     });

@@ -111,4 +111,38 @@ void RadioSelector::setter(Widget *selected)
     if(m_valSetter){
         m_valSetter(this, selected);
     }
+
+    const auto selectedWidget = getter();
+    foreachRadioButton([selectedWidget](Widget *button)
+    {
+        if(getRadioWidget(button) == selectedWidget){
+            dynamic_cast<TrigfxButton *>(button)->setDown();
+        }
+        else{
+            dynamic_cast<TrigfxButton *>(button)->setOff();
+        }
+    });
+}
+
+std::optional<size_t> RadioSelector::selectedIndex() const
+{
+    const auto selectedWidget = getter();
+    if(!selectedWidget){
+        return std::nullopt;
+    }
+
+    std::optional<size_t> selected;
+    size_t index = 0;
+
+    foreachRadioWidget([&index, &selected, selectedWidget](const Widget *widget)
+    {
+        if(widget == selectedWidget){
+            selected = index;
+            return true;
+        }
+
+        index++;
+        return false;
+    });
+    return selected;
 }

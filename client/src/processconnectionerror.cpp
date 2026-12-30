@@ -195,18 +195,21 @@ void ProcessConnectionError::setState(State state)
         [&fnExit, this](const StateConnecting &connectingState)
         {
             m_lanBrowser.reset();
-            m_board.waitChoice(to_u8rawstr(str_printf
-            (
-                R"###( <layout>                                                                                )###""\n"
-                R"###(     <par align="center">正在连接服务器<t color="red">%s</t>:<t color="red">%d</t></par> )###""\n"
-                R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                         )###""\n"
-                R"###( </layout>                                                                               )###""\n",
+            m_board.waitChoice(
+            {
+                .layoutString = to_u8rawstr(str_printf
+                (
+                    R"###( <layout>                                                                                )###""\n"
+                    R"###(     <par align="center">正在连接服务器<t color="red">%s</t>:<t color="red">%d</t></par> )###""\n"
+                    R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                         )###""\n"
+                    R"###( </layout>                                                                               )###""\n",
 
-                connectingState.host.c_str(),
-                connectingState.port
-            )),
+                    connectingState.host.c_str(),
+                    connectingState.port
+                )),
 
-            {}, false, nullptr, fnExit);
+                .onReject = fnExit,
+            });
 
             // the callback must not capture this
             // switching to PROCESSID_LOGIN destroys this process
@@ -272,45 +275,50 @@ void ProcessConnectionError::setState(State state)
                 choiceXMLList.push_back(optionXML(option.label));
             }
 
-            m_board.waitChoice(to_u8rawstr(promptXMLStr),
-
-            std::move(choiceXMLList),
-
-            false, [this](size_t choice)
+            m_board.waitChoice(
             {
-                if(choice >= m_chooseOptions.size()){
-                    return;
-                }
+                .layoutString = to_u8rawstr(promptXMLStr),
+                .choiceList = std::move(choiceXMLList),
 
-                const auto option = m_chooseOptions[choice];
-                switch(option.type){
-                    case ChooseOption::Type::lan:
-                        setState(StateConnecting{.host = option.host, .port = option.port});
-                        break;
-                    case ChooseOption::Type::createLocal:
-                        startLocalServer();
-                        break;
-                    case ChooseOption::Type::input:
-                        setState(StateInput{});
-                        break;
-                }
-            },
+                .onAccept = [this](size_t choice)
+                {
+                    if(choice >= m_chooseOptions.size()){
+                        return;
+                    }
 
-            fnExit);
+                    const auto option = m_chooseOptions[choice];
+                    switch(option.type){
+                        case ChooseOption::Type::lan:
+                            setState(StateConnecting{.host = option.host, .port = option.port});
+                            break;
+                        case ChooseOption::Type::createLocal:
+                            startLocalServer();
+                            break;
+                        case ChooseOption::Type::input:
+                            setState(StateInput{});
+                            break;
+                    }
+                },
+
+                .onReject = fnExit,
+            });
         },
 
         [&fnExit, this](const StateLocalServer &)
         {
             m_lanBrowser.reset();
-            m_board.waitChoice(to_u8rawstr
-            (
-                R"###( <layout>                                                        )###""\n"
-                R"###(     <par align="center">正在启动本地服务器</par>                )###""\n"
-                R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par> )###""\n"
-                R"###( </layout>                                                       )###""\n"
-            ),
+            m_board.waitChoice(
+            {
+                .layoutString = to_u8rawstr
+                (
+                    R"###( <layout>                                                        )###""\n"
+                    R"###(     <par align="center">正在启动本地服务器</par>                )###""\n"
+                    R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par> )###""\n"
+                    R"###( </layout>                                                       )###""\n"
+                ),
 
-            {}, false, nullptr, fnExit);
+                .onReject = fnExit,
+            });
         },
     },
 
@@ -376,17 +384,22 @@ void ProcessConnectionError::refreshChooseOptions()
         return;
     }
 
-    const auto oldSelected = m_board.selectedChoice();
-    std::string oldKey;
-    if(oldSelected < m_chooseOptions.size()){
-        oldKey = m_chooseOptions[oldSelected].key;
-    }
+    const auto oldSelected = m_board.selectedIndex();
+    std::optional<size_t> newSelected;
 
-    size_t newSelected = 0;
-    for(size_t i = 0; i < newOptions.size(); ++i){
-        if(newOptions[i].key == oldKey){
-            newSelected = i;
-            break;
+    if(oldSelected){
+        newSelected = 0;
+
+        std::string oldKey;
+        if(*oldSelected < m_chooseOptions.size()){
+            oldKey = m_chooseOptions[*oldSelected].key;
+        }
+
+        for(size_t i = 0; i < newOptions.size(); ++i){
+            if(newOptions[i].key == oldKey){
+                newSelected = i;
+                break;
+            }
         }
     }
 

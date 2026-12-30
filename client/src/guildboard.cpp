@@ -952,12 +952,17 @@ void GuildBoard::removeMember()
     auto inputBoard = dynamic_cast<InputStringBoard *>(m_processRun->getWidget("InputStringBoard"));
     fflassert(inputBoard);
 
-    inputBoard->waitChoice(to_u8rawstr("<layout>" + xmlf::toParString("确定要将%s逐出行会吗？", member->name.c_str()) + "</layout>"), {}, false, [dbid = member->dbid, this](size_t)
+    inputBoard->waitChoice(
     {
-        m_processRun->requestKickGuildMember(dbid);
-    },
+        .layoutString = to_u8rawstr("<layout>" + xmlf::toParString("确定要将%s逐出行会吗？", member->name.c_str()) + "</layout>"),
 
-    []{});
+        .onAccept = [dbid = member->dbid, this](size_t)
+        {
+            m_processRun->requestKickGuildMember(dbid);
+        },
+
+        .onReject = []{},
+    });
 }
 
 void GuildBoard::leaveGuild()
@@ -970,20 +975,30 @@ void GuildBoard::leaveGuild()
     fflassert(inputBoard);
 
     if(isLeader()){
-        inputBoard->waitChoice(u8"<layout><par>确定要解散行会吗？</par></layout>", {}, false, [this](size_t)
+        inputBoard->waitChoice(
         {
-            m_processRun->requestDisbandGuild();
-        },
+            .layoutString = u8"<layout><par>确定要解散行会吗？</par></layout>",
 
-        []{});
+            .onAccept = [this](size_t)
+            {
+                m_processRun->requestDisbandGuild();
+            },
+
+            .onReject = []{},
+        });
     }
     else{
-        inputBoard->waitChoice(u8"<layout><par>确定要退出行会吗？</par></layout>", {}, false, [this](size_t)
+        inputBoard->waitChoice(
         {
-            m_processRun->requestLeaveGuild();
-        },
+            .layoutString = u8"<layout><par>确定要退出行会吗？</par></layout>",
 
-        []{});
+            .onAccept = [this](size_t)
+            {
+                m_processRun->requestLeaveGuild();
+            },
+
+            .onReject = []{},
+        });
     }
 }
 
@@ -1011,21 +1026,27 @@ void GuildBoard::editMemberPosition()
     auto inputBoard = dynamic_cast<InputStringBoard *>(m_processRun->getWidget("InputStringBoard"));
     fflassert(inputBoard);
 
-    inputBoard->waitChoice(to_u8rawstr("<layout>" + xmlf::toParString("编辑%s的职位", member->name.c_str()) + "</layout>"), std::move(choiceList), false, [dbid = member->dbid, name = member->name, this](size_t choice)
+    inputBoard->waitChoice(
     {
-        // InputStringBoard hides itself after onAccept returns, open the next dialog on the next tick
-        m_processRun->addDelay(0, [choice, dbid, name, this]
-        {
-            if(choice == 0){
-                editMemberTitle(dbid);
-            }
-            else{
-                transferLeader(dbid, name);
-            }
-        });
-    },
+        .layoutString = to_u8rawstr("<layout>" + xmlf::toParString("编辑%s的职位", member->name.c_str()) + "</layout>"),
+        .choiceList = std::move(choiceList),
 
-    []{});
+        .onAccept = [dbid = member->dbid, name = member->name, this](size_t choice)
+        {
+            // InputStringBoard hides itself after onAccept returns, open the next dialog on the next tick
+            m_processRun->addDelay(0, [choice, dbid, name, this]
+            {
+                if(choice == 0){
+                    editMemberTitle(dbid);
+                }
+                else{
+                    transferLeader(dbid, name);
+                }
+            });
+        },
+
+        .onReject = []{},
+    });
 }
 
 void GuildBoard::editMemberTitle(uint32_t dbid)
@@ -1060,10 +1081,15 @@ void GuildBoard::transferLeader(uint32_t dbid, const std::string &name)
     auto inputBoard = dynamic_cast<InputStringBoard *>(m_processRun->getWidget("InputStringBoard"));
     fflassert(inputBoard);
 
-    inputBoard->waitChoice(to_u8rawstr("<layout>" + xmlf::toParString("确定要将掌门人转让给%s吗？", name.c_str()) + "</layout>"), {}, false, [dbid, this](size_t)
+    inputBoard->waitChoice(
     {
-        m_processRun->requestTransferGuildLeader(dbid);
-    },
+        .layoutString = to_u8rawstr("<layout>" + xmlf::toParString("确定要将掌门人转让给%s吗？", name.c_str()) + "</layout>"),
 
-    []{});
+        .onAccept = [dbid, this](size_t)
+        {
+            m_processRun->requestTransferGuildLeader(dbid);
+        },
+
+        .onReject = []{},
+    });
 }

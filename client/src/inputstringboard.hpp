@@ -1,6 +1,7 @@
 #pragma once
 #include <vector>
 #include <cstdint>
+#include <optional>
 #include "widget.hpp"
 #include "itemflex.hpp"
 #include "imageboard.hpp"
@@ -39,6 +40,17 @@ class InputStringBoard: public Widget
             std::function<void(std::u8string)>            onAccept = nullptr;
             std::function<void()>                         onReject = nullptr;
             std::function<bool(std::string, std::string)> validate = nullptr;
+        };
+
+        struct WaitChoiceArgs final
+        {
+            std::u8string layoutString {};
+            std::vector<std::u8string> choiceList {};
+            bool modal = false;
+            std::optional<size_t> selectedIndex = 0;
+
+            std::function<void(size_t)> onAccept = nullptr;
+            std::function<void()>       onReject = nullptr;
         };
 
     private:
@@ -86,10 +98,13 @@ class InputStringBoard: public Widget
 
     private:
         void resetChoice();
-        void buildChoice(const std::vector<std::u8string> &, size_t);
+        void buildChoice(const std::vector<std::u8string> &, std::optional<size_t>);
 
     public:
-        size_t selectedChoice() const;
+        std::optional<size_t> selectedIndex() const
+        {
+            return m_choice ? m_choice->selectedIndex() : std::nullopt;
+        }
 
     public:
         void clear()
@@ -105,8 +120,8 @@ class InputStringBoard: public Widget
 
     public:
         void waitInput(InputStringBoard::WaitInputArgs);
-        void waitChoice(std::u8string, std::vector<std::u8string>, bool, std::function<void(size_t)>, std::function<void()> = {});
+        void waitChoice(InputStringBoard::WaitChoiceArgs);
 
     public:
-        void updateChoices(std::vector<std::u8string>, size_t);
+        void updateChoices(std::vector<std::u8string>, std::optional<size_t>);
 };

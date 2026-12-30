@@ -455,9 +455,14 @@ void AuctionBoard::confirmBuy()
     prompt += xmlf::toParString("%s", to_cstr(u8"购买成功后，物品会通过系统投递发送。"));
     prompt += "</layout>";
 
-    inputBoard->waitChoice(to_u8rawstr(prompt), {}, false, [auctionID = item->auctionID, itemName = std::string(to_cstr(ir.name)), this](size_t)
+    inputBoard->waitChoice(
     {
-        buyItem(auctionID, itemName);
+        .layoutString = to_u8rawstr(prompt),
+
+        .onAccept = [auctionID = item->auctionID, itemName = std::string(to_cstr(ir.name)), this](size_t)
+        {
+            buyItem(auctionID, itemName);
+        },
     });
 }
 
@@ -547,9 +552,14 @@ void AuctionBoard::confirmUnregister()
     prompt += xmlf::toParString("%s", to_cstr(u8"下架后，物品会通过系统投递退回。"));
     prompt += "</layout>";
 
-    inputBoard->waitChoice(to_u8rawstr(prompt), {}, false, [auctionID = item->auctionID, itemName = std::string(to_cstr(ir.name)), this](size_t)
+    inputBoard->waitChoice(
     {
-        unregisterItem(auctionID, itemName);
+        .layoutString = to_u8rawstr(prompt),
+
+        .onAccept = [auctionID = item->auctionID, itemName = std::string(to_cstr(ir.name)), this](size_t)
+        {
+            unregisterItem(auctionID, itemName);
+        },
     });
 }
 
