@@ -22,31 +22,68 @@ extern SDLDevice *g_sdlDevice;
 extern ClientArgParser *g_clientArgParser;
 extern std::unique_ptr<LocalServer> g_localServer;
 
-// the local server takes a few seconds to load, connections fail till it listens
-// has to outlive ProcessConnectionError since each failure creates a new ProcessConnectionError, they retry till this SDL_GetTicks(), 0 if not waiting
-static uint64_t s_localServerDeadline = 0;
-static std::u8string escapeXML(const std::u8string_view &text)
+namespace
 {
-    std::u8string result;
-    for(const char8_t ch: text){
-        switch(ch){
-            case u8'&': result += u8"&amp;";  break;
-            case u8'<': result += u8"&lt;";   break;
-            case u8'>': result += u8"&gt;";   break;
-            case u8'"': result += u8"&quot;"; break;
-            case u8'\'': result += u8"&apos;"; break;
-            default: result.push_back(ch);    break;
-        }
-    }
-    return result;
-}
+    // the local server takes a few seconds to load, connections fail till it listens
+    // has to outlive ProcessConnectionError since each failure creates a new ProcessConnectionError, they retry till this SDL_GetTicks(), 0 if not waiting
+    uint64_t s_localServerDeadline = 0;
 
-static std::u8string optionXML(const std::u8string &label)
-{
-    std::u8string result = u8"<layout><par>";
-    result += escapeXML(label);
-    result += u8"</par></layout>";
-    return result;
+    bool localServerRetryStarted()
+    {
+        return s_localServerDeadline > 0;
+    }
+
+    bool localServerRetryExpired()
+    {
+        return s_localServerDeadline > 0 && SDL_GetTicks() >= s_localServerDeadline;
+    }
+
+    void beginLocalServerRetry()
+    {
+        s_localServerDeadline = SDL_GetTicks() + 30000;
+    }
+
+    void clearLocalServerRetry()
+    {
+        s_localServerDeadline = 0;
+    }
+
+    void requestExit()
+    {
+        g_client->requestExit();
+    }
+
+    std::u8string escapeXML(const std::u8string_view &text)
+    {
+        std::u8string result;
+        for(const char8_t ch: text){
+            switch(ch){
+                case u8'&': result += u8"&amp;";  break;
+                case u8'<': result += u8"&lt;";   break;
+                case u8'>': result += u8"&gt;";   break;
+                case u8'"': result += u8"&quot;"; break;
+                case u8'\'': result += u8"&apos;"; break;
+                default: result.push_back(ch);    break;
+            }
+        }
+        return result;
+    }
+
+    std::u8string optionXML(const std::u8string &label)
+    {
+        std::u8string result = u8"<layout><par>";
+        result += escapeXML(label);
+        result += u8"</par></layout>";
+        return result;
+    }
+
+    bool validServerAddressInput(const std::string &input)
+    {
+        return std::ranges::all_of(input, [](char ch)
+        {
+            return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch == '.') || (ch == '-') || (ch == ':');
+        });
+    }
 }
 
 ProcessConnectionError::ProcessConnectionError(InitArgs initArgs)
@@ -58,15 +95,15 @@ ProcessConnectionError::ProcessConnectionError(InitArgs initArgs)
           .y = []{ return std::get<1>(g_sdlDevice->getWindowLogicalSize()) / 2; },
       }}
 {
-    if(s_localServerDeadline > 0){
-        if(SDL_GetTicks() < s_localServerDeadline){
+    if(localServerRetryStarted()){
+        if(!localServerRetryExpired()){
             setState(StateLocalServer{.retryTime = SDL_GetTicks() + 500});
             return;
         }
 
         // tried but gave up
         // StateChoose says 127.0.0.1 can't be connected
-        s_localServerDeadline = 0;
+        clearLocalServerRetry();
     }
     setState(StateChoose
     {
@@ -81,248 +118,295 @@ ProcessConnectionError::~ProcessConnectionError() = default;
 void ProcessConnectionError::setState(State state)
 {
     m_state = std::move(state);
-    const auto fnExit = []
+    std::visit([this](const auto &state){ enterState(state); }, m_state);
+}
+
+void ProcessConnectionError::enterState(const StateInput &inputState)
+{
+    m_lanBrowser.reset();
+    m_board.waitInput(
     {
-        g_client->requestExit();
-    };
+        .layoutString = to_u8rawstr(buildInputPrompt(inputState)),
+        .ime = IME_SYSTEM,
 
-    std::visit(stdf::VarDispatcher
+        .onAccept = [this](std::u8string input)
+        {
+            submitServerAddress(std::string(input.begin(), input.end()));
+        },
+
+        .onReject = []{ requestExit(); },
+        .validate = [](std::string, std::string input)
+        {
+            return validServerAddressInput(input);
+        },
+    });
+}
+
+void ProcessConnectionError::enterState(const StateConnecting &connectingState)
+{
+    m_lanBrowser.reset();
+    m_board.waitChoice(
     {
-        [&fnExit, this](const StateInput &inputState)
+        .layoutString = to_u8rawstr(buildConnectingPrompt(connectingState)),
+        .onReject = []{ requestExit(); },
+    });
+
+    connectToServer(connectingState.host, connectingState.port);
+}
+
+void ProcessConnectionError::enterState(const StateChoose &chooseState)
+{
+    ensureLanBrowser();
+    m_chooseOptions = buildChooseOptions();
+
+    m_board.waitChoice(
+    {
+        .layoutString = to_u8rawstr(buildChoosePrompt(chooseState)),
+        .choiceList = buildChoiceXML(),
+
+        .onAccept = [this](size_t choice)
         {
-            m_lanBrowser.reset();
-            const auto [host, port] = g_client->serverAddress();
-            const bool hasServer = !host.empty();
-            const int defaultPort = g_clientArgParser->serverPort.first;
-            std::string promptXMLStr;
-
-            if(inputState.badInput.empty()){
-                if(hasServer){
-                    const bool stopped = g_client->serverStopping();
-                    promptXMLStr = str_printf
-                    (
-                        R"###( <layout>                                                                                                      )###""\n"
-                        R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>                                 )###""\n"
-                        R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>       )###""\n"
-                        R"###(     <par align="center">留空并选择<t color="red">YES</t>重试此服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
-                        R"###( </layout>                                                                                                     )###""\n",
-
-                        stopped ? "服务器" : "无法连接到服务器",
-                        host.c_str(),
-                        port,
-                        stopped ? "已关闭" : "",
-                        defaultPort
-                    );
-                }
-                else{
-                    promptXMLStr = str_printf
-                    (
-                        R"###( <layout>                                                                                                )###""\n"
-                        R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par> )###""\n"
-                        R"###(     <par align="center">选择<t color="red">YES</t>连接，选择<t color="red">NO</t>退出游戏</par>         )###""\n"
-                        R"###( </layout>                                                                                               )###""\n",
-
-                        defaultPort
-                    );
-                }
-            }
-            else{
-                if(hasServer){
-                    promptXMLStr = str_printf
-                    (
-                        R"###( <layout>                                                                                                                                               )###""\n"
-                        R"###(     <par align="center">无效的输入<t color="red">%s</t></par>                                                                                          )###""\n"
-                        R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>                                                )###""\n"
-                        R"###(     <par align="center">留空并选择<t color="red">YES</t>重试服务器<t color="red">%s</t>:<t color="red">%d</t>，选择<t color="red">NO</t>退出游戏</par> )###""\n"
-                        R"###( </layout>                                                                                                                                              )###""\n",
-
-                        inputState.badInput.c_str(),
-                        defaultPort,
-                        host.c_str(), port
-                    );
-                }
-                else{
-                    promptXMLStr = str_printf
-                    (
-                        R"###( <layout>                                                                                                )###""\n"
-                        R"###(     <par align="center">无效的输入<t color="red">%s</t></par>                                           )###""\n"
-                        R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par> )###""\n"
-                        R"###(     <par align="center">选择<t color="red">YES</t>连接，选择<t color="red">NO</t>退出游戏</par>         )###""\n"
-                        R"###( </layout>                                                                                               )###""\n",
-
-                        inputState.badInput.c_str(),
-                        defaultPort
-                    );
-                }
-            }
-
-            m_board.waitInput(
-            {
-                .layoutString = to_u8rawstr(promptXMLStr),
-                .ime = IME_SYSTEM, // shows the on-screen keyboard on Android
-
-                .onAccept = [this](std::u8string input)
-                {
-                    const std::string addr(input.begin(), input.end());
-                    if(addr.empty()){
-                        const auto [lastHost, lastPort] = g_client->serverAddress();
-                        if(!lastHost.empty()){
-                            setState(StateConnecting{.host = lastHost, .port = lastPort});
-                        }
-                        else{
-                            setState(StateInput{});
-                        }
-                    }
-                    else if(auto parsed = parseServerAddress(addr)){
-                        setState(StateConnecting{.host = std::move(parsed->first), .port = parsed->second >= 0 ? parsed->second : g_clientArgParser->serverPort.first});
-                    }
-                    else{
-                        setState(StateInput{.badInput = addr});
-                    }
-                },
-
-                .onReject = fnExit,
-                .validate = [](std::string, std::string input)
-                {
-                    return std::ranges::all_of(input, [](char ch)
-                    {
-                        return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch == '.') || (ch == '-') || (ch == ':');
-                    });
-                },
-            });
+            chooseOption(choice);
         },
 
-        [&fnExit, this](const StateConnecting &connectingState)
-        {
-            m_lanBrowser.reset();
-            m_board.waitChoice(
-            {
-                .layoutString = to_u8rawstr(str_printf
-                (
-                    R"###( <layout>                                                                                )###""\n"
-                    R"###(     <par align="center">正在连接服务器<t color="red">%s</t>:<t color="red">%d</t></par> )###""\n"
-                    R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                         )###""\n"
-                    R"###( </layout>                                                                               )###""\n",
+        .onReject = []{ requestExit(); },
+    });
+}
 
-                    connectingState.host.c_str(),
-                    connectingState.port
-                )),
+void ProcessConnectionError::enterState(const StateLocalServer &)
+{
+    m_lanBrowser.reset();
+    m_board.waitChoice(
+    {
+        .layoutString = to_u8rawstr
+        (
+            R"###( <layout>                                                        )###""\n"
+            R"###(     <par align="center">正在启动本地服务器</par>                )###""\n"
+            R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par> )###""\n"
+            R"###( </layout>                                                       )###""\n"
+        ),
 
-                .onReject = fnExit,
-            });
+        .onReject = []{ requestExit(); },
+    });
+}
 
-            // the callback must not capture this
-            // switching to PROCESSID_LOGIN destroys this process
+std::string ProcessConnectionError::buildInputPrompt(const StateInput &inputState) const
+{
+    const auto [host, port] = g_client->serverAddress();
+    const bool hasServer = !host.empty();
+    const int defaultPort = g_clientArgParser->serverPort.first;
 
-            g_localServer.reset();
-            g_client->connectServer(connectingState.host, connectingState.port, []
-            {
-                g_client->requestProcess<ProcessLogin>();
-            });
-        },
+    if(inputState.badInput.empty()){
+        if(hasServer){
+            const bool stopped = g_client->serverStopping();
+            return str_printf
+            (
+                R"###( <layout>                                                                                                      )###""\n"
+                R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>                                 )###""\n"
+                R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>       )###""\n"
+                R"###(     <par align="center">留空并选择<t color="red">YES</t>重试此服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
+                R"###( </layout>                                                                                                     )###""\n",
 
-        [&fnExit, this](const StateChoose &chooseState)
-        {
-            ensureLanBrowser();
-            m_chooseOptions = buildChooseOptions();
+                stopped ? "服务器" : "无法连接到服务器",
+                host.c_str(),
+                port,
+                stopped ? "已关闭" : "",
+                defaultPort
+            );
+        }
 
-            std::string promptXMLStr;
-            const char *chooseInstruction = R"###( 选择加入局域网服务器，或者创建本地服务器，选择<t color="red">NO</t>退出游戏 )###";
-            if(chooseState.localServerFailed){
-                promptXMLStr = str_printf
-                (
-                    R"###( <layout>                                                                                  )###""\n"
-                    R"###(     <par align="center">本地服务器启动失败，详见日志</par>                                )###""\n"
-                    R"###(     <par align="center">%s</par>                                                           )###""\n"
-                    R"###( </layout>                                                                                 )###""\n",
+        return str_printf
+        (
+            R"###( <layout>                                                                                                )###""\n"
+            R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par> )###""\n"
+            R"###(     <par align="center">选择<t color="red">YES</t>连接，选择<t color="red">NO</t>退出游戏</par>         )###""\n"
+            R"###( </layout>                                                                                               )###""\n",
 
-                    chooseInstruction
-                );
-            }
-            else if(chooseState.noServer){
-                promptXMLStr = str_printf
-                (
-                    R"###( <layout>                                                                                  )###""\n"
-                    R"###(     <par align="center">%s</par>                                                           )###""\n"
-                    R"###( </layout>                                                                                 )###""\n",
+            defaultPort
+        );
+    }
 
-                    chooseInstruction
-                );
-            }
-            else{
-                const auto [host, port] = g_client->serverAddress();
-                const bool stopped = g_client->serverStopping();
-                promptXMLStr = str_printf
-                (
-                    R"###( <layout>                                                                                  )###""\n"
-                    R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>             )###""\n"
-                    R"###(     <par align="center">%s</par>                                                          )###""\n"
-                    R"###(     <par align="center">%s</par>                                                           )###""\n"
-                    R"###( </layout>                                                                                 )###""\n",
+    if(hasServer){
+        return str_printf
+        (
+            R"###( <layout>                                                                                                                                               )###""\n"
+            R"###(     <par align="center">无效的输入<t color="red">%s</t></par>                                                                                          )###""\n"
+            R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>                                                )###""\n"
+            R"###(     <par align="center">留空并选择<t color="red">YES</t>重试服务器<t color="red">%s</t>:<t color="red">%d</t>，选择<t color="red">NO</t>退出游戏</par> )###""\n"
+            R"###( </layout>                                                                                                                                              )###""\n",
 
-                    stopped ? "服务器" : "无法连接到服务器",
-                    host.c_str(),
-                    port,
-                    stopped ? "已关闭" : "",
-                    chooseState.errorMessage.c_str(),
-                    chooseInstruction
-                );
-            }
+            inputState.badInput.c_str(),
+            defaultPort,
+            host.c_str(), port
+        );
+    }
 
-            std::vector<std::u8string> choiceXMLList;
-            choiceXMLList.reserve(m_chooseOptions.size());
-            for(const auto &option: m_chooseOptions){
-                choiceXMLList.push_back(optionXML(option.label));
-            }
+    return str_printf
+    (
+        R"###( <layout>                                                                                                )###""\n"
+        R"###(     <par align="center">无效的输入<t color="red">%s</t></par>                                           )###""\n"
+        R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par> )###""\n"
+        R"###(     <par align="center">选择<t color="red">YES</t>连接，选择<t color="red">NO</t>退出游戏</par>         )###""\n"
+        R"###( </layout>                                                                                               )###""\n",
 
-            m_board.waitChoice(
-            {
-                .layoutString = to_u8rawstr(promptXMLStr),
-                .choiceList = std::move(choiceXMLList),
+        inputState.badInput.c_str(),
+        defaultPort
+    );
+}
 
-                .onAccept = [this](size_t choice)
-                {
-                    if(choice >= m_chooseOptions.size()){
-                        return;
-                    }
+std::string ProcessConnectionError::buildConnectingPrompt(const StateConnecting &connectingState) const
+{
+    return str_printf
+    (
+        R"###( <layout>                                                                                )###""\n"
+        R"###(     <par align="center">正在连接服务器<t color="red">%s</t>:<t color="red">%d</t></par> )###""\n"
+        R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>                         )###""\n"
+        R"###( </layout>                                                                               )###""\n",
 
-                    const auto option = m_chooseOptions[choice];
-                    switch(option.type){
-                        case ChooseOption::Type::lan:
-                            setState(StateConnecting{.host = option.host, .port = option.port});
-                            break;
-                        case ChooseOption::Type::createLocal:
-                            startLocalServer();
-                            break;
-                        case ChooseOption::Type::input:
-                            setState(StateInput{});
-                            break;
-                    }
-                },
+        connectingState.host.c_str(),
+        connectingState.port
+    );
+}
 
-                .onReject = fnExit,
-            });
-        },
+std::string ProcessConnectionError::buildChoosePrompt(const StateChoose &chooseState) const
+{
+    const char *chooseInstruction = R"###( 选择加入局域网服务器，或者创建本地服务器，选择<t color="red">NO</t>退出游戏 )###";
+    if(chooseState.localServerFailed){
+        return str_printf
+        (
+            R"###( <layout>                                                                                  )###""\n"
+            R"###(     <par align="center">本地服务器启动失败，详见日志</par>                                )###""\n"
+            R"###(     <par align="center">%s</par>                                                           )###""\n"
+            R"###( </layout>                                                                                 )###""\n",
 
-        [&fnExit, this](const StateLocalServer &)
-        {
-            m_lanBrowser.reset();
-            m_board.waitChoice(
-            {
-                .layoutString = to_u8rawstr
-                (
-                    R"###( <layout>                                                        )###""\n"
-                    R"###(     <par align="center">正在启动本地服务器</par>                )###""\n"
-                    R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par> )###""\n"
-                    R"###( </layout>                                                       )###""\n"
-                ),
+            chooseInstruction
+        );
+    }
 
-                .onReject = fnExit,
-            });
-        },
-    },
+    if(chooseState.noServer){
+        return str_printf
+        (
+            R"###( <layout>                                                                                  )###""\n"
+            R"###(     <par align="center">%s</par>                                                           )###""\n"
+            R"###( </layout>                                                                                 )###""\n",
 
-    m_state);
+            chooseInstruction
+        );
+    }
+
+    const auto [host, port] = g_client->serverAddress();
+    const bool stopped = g_client->serverStopping();
+    return str_printf
+    (
+        R"###( <layout>                                                                                  )###""\n"
+        R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>             )###""\n"
+        R"###(     <par align="center">%s</par>                                                          )###""\n"
+        R"###(     <par align="center">%s</par>                                                           )###""\n"
+        R"###( </layout>                                                                                 )###""\n",
+
+        stopped ? "服务器" : "无法连接到服务器",
+        host.c_str(),
+        port,
+        stopped ? "已关闭" : "",
+        chooseState.errorMessage.c_str(),
+        chooseInstruction
+    );
+}
+
+std::vector<std::u8string> ProcessConnectionError::buildChoiceXML() const
+{
+    std::vector<std::u8string> choiceXMLList;
+    choiceXMLList.reserve(m_chooseOptions.size());
+    for(const auto &option: m_chooseOptions){
+        choiceXMLList.push_back(optionXML(option.label));
+    }
+    return choiceXMLList;
+}
+
+void ProcessConnectionError::submitServerAddress(std::string addr)
+{
+    if(addr.empty()){
+        const auto [lastHost, lastPort] = g_client->serverAddress();
+        if(!lastHost.empty()){
+            setState(StateConnecting{.host = lastHost, .port = lastPort});
+        }
+        else{
+            setState(StateInput{});
+        }
+    }
+    else if(auto parsed = parseServerAddress(addr)){
+        setState(StateConnecting{.host = std::move(parsed->first), .port = parsed->second >= 0 ? parsed->second : g_clientArgParser->serverPort.first});
+    }
+    else{
+        setState(StateInput{.badInput = addr});
+    }
+}
+
+void ProcessConnectionError::connectToServer(std::string host, int port)
+{
+    // the callback must not capture this
+    // switching to PROCESSID_LOGIN destroys this process
+
+    g_localServer.reset();
+    g_client->connectServer(std::move(host), port, []
+    {
+        g_client->requestProcess<ProcessLogin>();
+    });
+}
+
+void ProcessConnectionError::chooseOption(size_t choice)
+{
+    if(choice >= m_chooseOptions.size()){
+        return;
+    }
+
+    const auto option = m_chooseOptions[choice];
+    switch(option.type){
+        case ChooseOption::Type::lan:
+            setState(StateConnecting{.host = option.host, .port = option.port});
+            break;
+        case ChooseOption::Type::createLocal:
+            startLocalServer();
+            break;
+        case ChooseOption::Type::input:
+            setState(StateInput{});
+            break;
+    }
+}
+
+bool ProcessConnectionError::advanceLocalServer(StateLocalServer &localServer)
+{
+    if(!localServer.retryTime || localServer.retryTime > SDL_GetTicks()){
+        return true;
+    }
+
+    // the run may have ended while waiting, e.g. a stop by a GM before the player picked the local server
+    // a stopped server starts again, a failed one doesn't
+    if(!g_localServer || (!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(g_clientArgParser->serverPort.first)))){
+        clearLocalServerRetry();
+        setState(StateChoose{.localServerFailed = true});
+        return false;
+    }
+
+    // loading takes long in a debug build, it doesn't count for the deadline
+    if(g_localServer->status() != SVRSTAT_RUNNING){
+        localServer.retryTime = SDL_GetTicks() + 500;
+        beginLocalServerRetry();
+        return true;
+    }
+
+    // there is a connection attempt in progress
+    // don't retry again
+    localServer.retryTime = 0;
+
+    // connectServer() only has callback when it succeeds
+    // when failed we recreate a new ProcessConnectionError and retry till s_localServerDeadline
+    g_client->connectServer("127.0.0.1", g_clientArgParser->serverPort.first, []
+    {
+        clearLocalServerRetry();
+        g_client->requestProcess<ProcessLogin>();
+    });
+    return true;
 }
 
 void ProcessConnectionError::ensureLanBrowser()
@@ -404,13 +488,7 @@ void ProcessConnectionError::refreshChooseOptions()
     }
 
     m_chooseOptions = std::move(newOptions);
-
-    std::vector<std::u8string> choiceXMLList;
-    choiceXMLList.reserve(m_chooseOptions.size());
-    for(const auto &option: m_chooseOptions){
-        choiceXMLList.push_back(optionXML(option.label));
-    }
-    m_board.updateChoices(std::move(choiceXMLList), newSelected);
+    m_board.updateChoices(buildChoiceXML(), newSelected);
 }
 
 void ProcessConnectionError::draw() const
@@ -426,39 +504,10 @@ void ProcessConnectionError::update(double elapsed)
         refreshChooseOptions();
     }
 
-    if(auto localServer = std::get_if<StateLocalServer>(&m_state);
-            localServer &&
-            localServer->retryTime &&
-            localServer->retryTime <= SDL_GetTicks()){
-
-        // the run may have ended while waiting, e.g. a stop by a GM before the player picked the local server
-        // a stopped server starts again, a failed one doesn't
-        if(!g_localServer || (!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(g_clientArgParser->serverPort.first)))){
-            s_localServerDeadline = 0;
-            setState(StateChoose{.localServerFailed = true});
+    if(auto localServer = std::get_if<StateLocalServer>(&m_state); localServer){
+        if(!advanceLocalServer(*localServer)){
             return;
         }
-
-        // loading takes long in a debug build, it doesn't count for the deadline
-        if(g_localServer->status() != SVRSTAT_RUNNING){
-            localServer->retryTime = SDL_GetTicks() + 500;
-            s_localServerDeadline = SDL_GetTicks() + 30000;
-            m_board.update(elapsed);
-            return;
-        }
-
-        // there is a connection attempt in progress
-        // don't retry again
-        localServer->retryTime = 0;
-
-        // connectServer() only has callback when it succeeds
-        // when failed we recreate a new ProcessConnectionError and retry till s_localServerDeadline
-
-        g_client->connectServer("127.0.0.1", g_clientArgParser->serverPort.first, []
-        {
-            s_localServerDeadline = 0;
-            g_client->requestProcess<ProcessLogin>();
-        });
     }
     m_board.update(elapsed);
 }
@@ -475,7 +524,7 @@ bool ProcessConnectionError::requestLocalServer()
         return false;
     }
 
-    s_localServerDeadline = SDL_GetTicks() + 30000;
+    beginLocalServerRetry();
     return true;
 }
 

@@ -67,6 +67,26 @@ class ProcessConnectionError: public Process
 
     private:
         void setState(State);
+
+    private:
+        void enterState(const StateInput &);
+        void enterState(const StateConnecting &);
+        void enterState(const StateChoose &);
+        void enterState(const StateLocalServer &);
+
+    private:
+        std::string buildInputPrompt(const StateInput &) const;
+        std::string buildConnectingPrompt(const StateConnecting &) const;
+        std::string buildChoosePrompt(const StateChoose &) const;
+        std::vector<std::u8string> buildChoiceXML() const;
+
+    private:
+        void submitServerAddress(std::string);
+        void connectToServer(std::string, int);
+        void chooseOption(size_t);
+        bool advanceLocalServer(StateLocalServer &);
+
+    private:
         void ensureLanBrowser();
         std::vector<ChooseOption> buildChooseOptions() const;
         void refreshChooseOptions();
