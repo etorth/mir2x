@@ -192,6 +192,7 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
 
               m_modal = false;
               m_onAccept = {};
+              m_onChoiceChange = {};
               m_input.setValidateFunc({});
               if(auto onReject = std::move(m_onReject)){
                   onReject();
@@ -245,6 +246,7 @@ void InputStringBoard::acceptInput()
 
     m_modal = false;
     m_onReject = {};
+    m_onChoiceChange = {};
     m_input.setValidateFunc({});
     if(auto onAccept = std::move(m_onAccept)){
         onAccept(to_u8rawstr(realInput));
@@ -270,7 +272,31 @@ void InputStringBoard::buildChoice(const std::vector<std::u8string> &choiceList,
         selectedIndex = std::min<size_t>(*selectedIndex, choiceList.size() - 1);
     }
 
-    m_choice = new RadioSelector{{}};
+    m_choice = new RadioSelector
+    {{
+        .onChange = [this](Widget *, Widget *child, bool selected)
+        {
+            if(!selected){
+                return;
+            }
+
+            size_t index = 0;
+            bool found = false;
+            m_choice->foreachRadioWidget([&index, &found, child](const Widget *widget)
+            {
+                if(widget == child){
+                    found = true;
+                    return true;
+                }
+                index++;
+                return false;
+            });
+
+            if(found && m_onChoiceChange){
+                m_onChoiceChange(index);
+            }
+        },
+    }};
 
     for(size_t i = 0; i < choiceList.size(); ++i){
         auto choiceBoard = new LayoutBoard
@@ -292,6 +318,7 @@ void InputStringBoard::waitInput(InputStringBoard::WaitInputArgs args)
     m_textInfo.loadXML(to_cstr(args.layoutString), 0);
     m_onAccept = std::move(args.onAccept);
     m_onReject = std::move(args.onReject);
+    m_onChoiceChange = {};
     m_modal = args.modal;
     m_ime = args.security ? IME_DISABLE : args.ime;
 
@@ -339,6 +366,7 @@ void InputStringBoard::waitChoice(InputStringBoard::WaitChoiceArgs args)
         m_onAccept = nullptr;
     }
     m_onReject = std::move(args.onReject);
+    m_onChoiceChange = std::move(args.onChoiceChange);
     m_modal = args.modal;
 
     clear();

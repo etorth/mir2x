@@ -49,13 +49,15 @@ class InputStringBoard: public Widget
             bool modal = false;
             std::optional<size_t> selectedIndex = 0;
 
-            std::function<void(size_t)> onAccept = nullptr;
-            std::function<void()>       onReject = nullptr;
+            std::function<void(size_t)> onAccept       = nullptr;
+            std::function<void()>       onReject       = nullptr;
+            std::function<void(size_t)> onChoiceChange = nullptr;
         };
 
     private:
         std::function<void(std::u8string)> m_onAccept;
-        std::function<void()> m_onReject;
+        std::function<void()>              m_onReject;
+        std::function<void(size_t)>        m_onChoiceChange;
 
     private:
         bool m_modal = false;
