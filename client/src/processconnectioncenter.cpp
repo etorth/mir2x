@@ -308,13 +308,13 @@ std::string ProcessConnectionCenter::buildLocalServerPrompt(const StateLocalServ
 
 std::vector<std::u8string> ProcessConnectionCenter::buildChoiceXML() const
 {
-    std::vector<std::u8string> choiceXMLList;
-    choiceXMLList.reserve(m_choiceList.size());
+    std::vector<std::u8string> result;
+    result.reserve(m_choiceList.size());
 
     for(const auto &option: m_choiceList){
-        choiceXMLList.push_back(std::visit(stdf::VarDispatcher{[](const auto &choice){ return choice.label; }}, option));
+        result.push_back(std::visit(stdf::VarDispatcher{[](const auto &choice){ return choice.label; }}, option));
     }
-    return choiceXMLList;
+    return result;
 }
 
 void ProcessConnectionCenter::submitServerAddress(std::string addr)
@@ -469,54 +469,57 @@ void ProcessConnectionCenter::refreshChooseOptions()
         return;
     }
 
-    const auto choiceTag = [](const ChoiceVar &choice)
+    const auto fnGetChoiceTag = [](const ChoiceVar &choice)
     {
         return std::visit(stdf::VarDispatcher{[](const auto &choice){ return choice.tag(); }}, choice);
     };
 
-    const auto choiceLabel = [](const ChoiceVar &choice)
+    const auto fnGetChoiceTagSet = [&fnGetChoiceTag](const std::vector<ChoiceVar> &choices)
     {
-        return std::visit(stdf::VarDispatcher{[](const auto &choice){ return choice.label; }}, choice);
+        std::unordered_set<std::string> result;
+        for(const auto &choice: choices){
+            result.insert(fnGetChoiceTag(choice));
+        }
+        return result;
     };
 
     auto newChoiceList = buildChoiceList();
-    bool unchanged = (newChoiceList.size() == m_choiceList.size());
-    for(size_t i = 0; unchanged && i < newChoiceList.size(); ++i){
-        unchanged = (choiceTag(newChoiceList[i]) == choiceTag(m_choiceList[i])) &&
-                    (choiceLabel(newChoiceList[i]) == choiceLabel(m_choiceList[i]));
-    }
-    if(unchanged){
+    if(fnGetChoiceTagSet(m_choiceList) == fnGetChoiceTagSet(newChoiceList)){
         return;
     }
 
-    const auto oldSelected = m_board.selectedIndex();
-    std::optional<size_t> newSelected;
-
-    if(oldSelected){
-        newSelected = 0;
-
-        std::string oldTag = m_choiceTag;
-        if(oldTag.empty() && *oldSelected < m_choiceList.size()){
-            oldTag = choiceTag(m_choiceList[*oldSelected]);
+    std::string oldTag = m_choiceTag;
+    if(oldTag.empty()){
+        if(const auto oldSelected = m_board.selectedIndex(); oldSelected.has_value() && oldSelected.value() < m_choiceList.size()){
+            oldTag = fnGetChoiceTag(m_choiceList[oldSelected.value()]);
         }
+    }
 
-        for(size_t i = 0; i < newChoiceList.size(); ++i){
-            if(choiceTag(newChoiceList[i]) == oldTag){
+    m_choiceList = std::move(newChoiceList);
+
+    std::optional<size_t> newSelected;
+    if(!oldTag.empty()){
+        for(size_t i = 0; i < m_choiceList.size(); ++i){
+            if(fnGetChoiceTag(m_choiceList[i]) == oldTag){
                 newSelected = i;
                 break;
             }
         }
     }
 
-    m_choiceList = std::move(newChoiceList);
-    if(newSelected && *newSelected < m_choiceList.size()){
-        m_choiceTag = choiceTag(m_choiceList[*newSelected]);
+    if(!newSelected && !m_choiceList.empty()){
+        newSelected = 0;
+    }
+
+    if(newSelected.has_value()){
+        m_choiceTag = fnGetChoiceTag(m_choiceList[newSelected.has_value()]);
     }
     else{
         m_choiceTag.clear();
     }
 
     m_board.updateChoices(buildChoiceXML(), newSelected);
+    std::cout << str_any(m_choiceList) << "  " << str_any(newSelected) << std::endl;
 }
 
 void ProcessConnectionCenter::draw() const
