@@ -7,9 +7,9 @@
 #include <variant>
 #include <optional>
 #include "process.hpp"
+#include "lanbrowser.hpp"
 #include "inputstringboard.hpp"
 
-class LanBrowser;
 class ProcessConnectionCenter: public Process
 {
     public:
@@ -57,7 +57,6 @@ class ProcessConnectionCenter: public Process
 
     public:
         explicit ProcessConnectionCenter(InitArgs);
-        ~ProcessConnectionCenter() override;
 
     public:
         int id() const override

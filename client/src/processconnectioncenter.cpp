@@ -106,6 +106,7 @@ ProcessConnectionCenter::ProcessConnectionCenter(InitArgs initArgs)
         // StateChoose says 127.0.0.1 can't be connected
         s_localServerTimer.clearRetry();
     }
+
     setState(StateChoose
     {
         .noServer = initArgs.noServer,
@@ -113,8 +114,6 @@ ProcessConnectionCenter::ProcessConnectionCenter(InitArgs initArgs)
         .errorMessage = std::move(initArgs.initialMessage),
     });
 }
-
-ProcessConnectionCenter::~ProcessConnectionCenter() = default;
 
 void ProcessConnectionCenter::setState(State state)
 {
@@ -199,21 +198,34 @@ std::string ProcessConnectionCenter::buildInputPrompt(const StateInput &inputSta
 
     if(inputState.badInput.empty()){
         if(hasServer){
-            const bool stopped = g_client->serverStopping();
-            return str_printf
-            (
-                R"###( <layout>                                                                                                      )###""\n"
-                R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>                                 )###""\n"
-                R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>       )###""\n"
-                R"###(     <par align="center">留空并选择<t color="red">YES</t>重试此服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
-                R"###( </layout>                                                                                                     )###""\n",
+            if(g_client->serverStopping()){
+                return str_printf
+                (
+                    R"###( <layout>                                                                                                      )###""\n"
+                    R"###(     <par align="center">服务器<t color="red">%s</t>:<t color="red">%d</t>已关闭</par>                         )###""\n"
+                    R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>       )###""\n"
+                    R"###(     <par align="center">留空并选择<t color="red">YES</t>重试此服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
+                    R"###( </layout>                                                                                                     )###""\n",
 
-                stopped ? "服务器" : "无法连接到服务器",
-                host.c_str(),
-                port,
-                stopped ? "已关闭" : "",
-                defaultPort
-            );
+                    host.c_str(),
+                    port,
+                    defaultPort
+                );
+            }
+            else{
+                return str_printf
+                (
+                    R"###( <layout>                                                                                                      )###""\n"
+                    R"###(     <par align="center">无法连接到服务器<t color="red">%s</t>:<t color="red">%d</t></par>                     )###""\n"
+                    R"###(     <par align="center">请输入服务器<t color="red">地址</t>:<t color="red">端口</t>，默认端口为%d</par>       )###""\n"
+                    R"###(     <par align="center">留空并选择<t color="red">YES</t>重试此服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
+                    R"###( </layout>                                                                                                     )###""\n",
+
+                    host.c_str(),
+                    port,
+                    defaultPort
+                );
+            }
         }
 
         return str_printf
@@ -271,47 +283,50 @@ std::string ProcessConnectionCenter::buildConnectingPrompt(const StateConnecting
 
 std::string ProcessConnectionCenter::buildChoosePrompt(const StateChoose &chooseState) const
 {
-    const char *chooseInstruction = R"###( 选择加入局域网服务器，或者创建本地服务器，选择<t color="red">NO</t>退出游戏 )###";
     if(chooseState.localServerFailed){
-        return str_printf
-        (
-            R"###( <layout>                                                                                  )###""\n"
-            R"###(     <par align="center">本地服务器启动失败，详见日志</par>                                )###""\n"
-            R"###(     <par align="center">%s</par>                                                           )###""\n"
-            R"###( </layout>                                                                                 )###""\n",
-
-            chooseInstruction
-        );
+        return
+            R"###( <layout>                                                                                                  )###""\n"
+            R"###(     <par align="center">本地服务器启动失败，详见日志</par>                                                )###""\n"
+            R"###(     <par align="center">选择加入局域网服务器，或者创建本地服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
+            R"###( </layout>                                                                                                 )###""\n";
     }
 
     if(chooseState.noServer){
-        return str_printf
-        (
-            R"###( <layout>                                                                                  )###""\n"
-            R"###(     <par align="center">%s</par>                                                           )###""\n"
-            R"###( </layout>                                                                                 )###""\n",
-
-            chooseInstruction
-        );
+        return
+            R"###( <layout>                                                                                                  )###""\n"
+            R"###(     <par align="center">选择加入局域网服务器，或者创建本地服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
+            R"###( </layout>                                                                                                 )###""\n";
     }
 
     const auto [host, port] = g_client->serverAddress();
-    const bool stopped = g_client->serverStopping();
-    return str_printf
-    (
-        R"###( <layout>                                                                                  )###""\n"
-        R"###(     <par align="center">%s<t color="red">%s</t>:<t color="red">%d</t>%s</par>             )###""\n"
-        R"###(     <par align="center">%s</par>                                                          )###""\n"
-        R"###(     <par align="center">%s</par>                                                           )###""\n"
-        R"###( </layout>                                                                                 )###""\n",
+    if(g_client->serverStopping()){
+        return str_printf
+        (
+            R"###( <layout>                                                                                                  )###""\n"
+            R"###(     <par align="center">服务器<t color="red">%s</t>:<t color="red">%d</t>已关闭</par>                     )###""\n"
+            R"###(     <par align="center">%s</par>                                                                          )###""\n"
+            R"###(     <par align="center">选择加入局域网服务器，或者创建本地服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
+            R"###( </layout>                                                                                                 )###""\n",
 
-        stopped ? "服务器" : "无法连接到服务器",
-        host.c_str(),
-        port,
-        stopped ? "已关闭" : "",
-        chooseState.errorMessage.c_str(),
-        chooseInstruction
-    );
+            host.c_str(),
+            port,
+            chooseState.errorMessage.c_str()
+        );
+    }
+    else{
+        return str_printf
+        (
+            R"###( <layout>                                                                                                  )###""\n"
+            R"###(     <par align="center">无法连接到服务器<t color="red">%s</t>:<t color="red">%d</t></par>                 )###""\n"
+            R"###(     <par align="center">%s</par>                                                                          )###""\n"
+            R"###(     <par align="center">选择加入局域网服务器，或者创建本地服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
+            R"###( </layout>                                                                                                 )###""\n",
+
+            host.c_str(),
+            port,
+            chooseState.errorMessage.c_str()
+        );
+    }
 }
 
 std::vector<std::u8string> ProcessConnectionCenter::buildChoiceXML() const
