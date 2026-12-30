@@ -4,15 +4,16 @@
 #include <memory>
 #include <algorithm>
 #include "log.hpp"
-#include "strf.hpp"
 #include "stdf.hpp"
+#include "strf.hpp"
+#include "xmlf.hpp"
+#include "totype.hpp"
 #include "client.hpp"
 #include "sdldevice.hpp"
 #include "clientargparser.hpp"
 #include "processconnectioncenter.hpp"
 #include "processlogin.hpp"
 #include "lanbrowser.hpp"
-
 #include "serverapi.hpp"
 #include "localserver.hpp"
 
@@ -51,41 +52,6 @@ static class LocalServerRetryTimer
         }
 }
 s_localServerTimer {};
-
-namespace
-{
-    std::u8string escapeXML(const std::u8string_view &text)
-    {
-        std::u8string result;
-        for(const char8_t ch: text){
-            switch(ch){
-                case u8'&': result += u8"&amp;";  break;
-                case u8'<': result += u8"&lt;";   break;
-                case u8'>': result += u8"&gt;";   break;
-                case u8'"': result += u8"&quot;"; break;
-                case u8'\'': result += u8"&apos;"; break;
-                default: result.push_back(ch);    break;
-            }
-        }
-        return result;
-    }
-
-    std::u8string optionXML(const std::u8string &label)
-    {
-        std::u8string result = u8"<layout><par>";
-        result += escapeXML(label);
-        result += u8"</par></layout>";
-        return result;
-    }
-
-    bool validServerAddressInput(const std::string &input)
-    {
-        return std::ranges::all_of(input, [](char ch)
-        {
-            return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch == '.') || (ch == '-') || (ch == ':');
-        });
-    }
-}
 
 ProcessConnectionCenter::ProcessConnectionCenter(InitArgs initArgs)
     : m_board
@@ -137,7 +103,10 @@ void ProcessConnectionCenter::enterState(const StateInput &inputState)
         .onReject = []{ g_client->requestExit(); },
         .validate = [](std::string, std::string input)
         {
-            return validServerAddressInput(input);
+            return std::ranges::all_of(input, [](char ch)
+            {
+                return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch == '.') || (ch == '-') || (ch == ':');
+            });
         },
     });
 }
@@ -149,6 +118,7 @@ void ProcessConnectionCenter::enterState(const StateConnecting &connectingState)
     {
         .layoutString = to_u8rawstr(buildConnectingPrompt(connectingState)),
         .onReject = []{ g_client->requestExit(); },
+        .onChoiceChange = [this](size_t index){ changeChoice(index); },
     });
 
     connectToServer(connectingState.host, connectingState.port);
@@ -157,7 +127,10 @@ void ProcessConnectionCenter::enterState(const StateConnecting &connectingState)
 void ProcessConnectionCenter::enterState(const StateChoose &chooseState)
 {
     ensureLanBrowser();
-    m_chooseOptions = buildChooseOptions();
+    m_choiceList = buildChoiceList();
+    if(!m_choiceList.empty()){
+        changeChoice(0);
+    }
 
     m_board.waitChoice(
     {
@@ -170,6 +143,7 @@ void ProcessConnectionCenter::enterState(const StateChoose &chooseState)
         },
 
         .onReject = []{ g_client->requestExit(); },
+        .onChoiceChange = [this](size_t index){ changeChoice(index); },
     });
 }
 
@@ -180,6 +154,7 @@ void ProcessConnectionCenter::enterState(const StateLocalServer &chooseLocalServ
     {
         .layoutString = to_u8rawstr(buildLocalServerPrompt(chooseLocalServer)),
         .onReject = []{ g_client->requestExit(); },
+        .onChoiceChange = [this](size_t index){ changeChoice(index); },
     });
 }
 
@@ -334,9 +309,10 @@ std::string ProcessConnectionCenter::buildLocalServerPrompt(const StateLocalServ
 std::vector<std::u8string> ProcessConnectionCenter::buildChoiceXML() const
 {
     std::vector<std::u8string> choiceXMLList;
-    choiceXMLList.reserve(m_chooseOptions.size());
-    for(const auto &option: m_chooseOptions){
-        choiceXMLList.push_back(optionXML(option.label));
+    choiceXMLList.reserve(m_choiceList.size());
+
+    for(const auto &option: m_choiceList){
+        choiceXMLList.push_back(std::visit(stdf::VarDispatcher{[](const auto &choice){ return choice.label; }}, option));
     }
     return choiceXMLList;
 }
@@ -374,22 +350,42 @@ void ProcessConnectionCenter::connectToServer(std::string host, int port)
 
 void ProcessConnectionCenter::chooseOption(size_t choice)
 {
-    if(choice >= m_chooseOptions.size()){
+    if(choice >= m_choiceList.size()){
         return;
     }
 
-    const auto option = m_chooseOptions[choice];
-    switch(option.type){
-        case ChooseOption::Type::lan:
-            setState(StateConnecting{.host = option.host, .port = option.port});
-            break;
-        case ChooseOption::Type::createLocal:
+    std::visit(stdf::VarDispatcher
+    {
+        [this](const ChoiceLanServer &choice)
+        {
+            setState(StateConnecting
+            {
+                .host = choice.ip,
+                .port = choice.port,
+            });
+        },
+
+        [this](const ChoiceCreateLocalServer &)
+        {
             startLocalServer();
-            break;
-        case ChooseOption::Type::input:
+        },
+
+        [this](const ChoiceInputServerAddress &)
+        {
             setState(StateInput{});
-            break;
+        }
+    },
+
+    m_choiceList[choice]);
+}
+
+void ProcessConnectionCenter::changeChoice(size_t choice)
+{
+    if(choice >= m_choiceList.size()){
+        return;
     }
+
+    std::visit(stdf::VarDispatcher{[this](const auto &choice){ m_choiceTag = choice.tag(); }}, m_choiceList[choice]);
 }
 
 bool ProcessConnectionCenter::advanceLocalServer(StateLocalServer &localServer)
@@ -434,41 +430,37 @@ void ProcessConnectionCenter::ensureLanBrowser()
     }
 }
 
-std::vector<ProcessConnectionCenter::ChooseOption> ProcessConnectionCenter::buildChooseOptions() const
+std::vector<ProcessConnectionCenter::ChoiceVar> ProcessConnectionCenter::buildChoiceList() const
 {
-    std::vector<ChooseOption> optionList;
-
+    std::vector<ChoiceVar> result;
     if(m_lanBrowser){
         for(const auto &server: m_lanBrowser->servers()){
             const auto &reply = server.reply;
             const auto &hname = reply.hostName.empty() ? reply.ip : reply.hostName;
-            const auto &label = str_printf(u8"局域网 %s 在线人数 %d", to_cstr(hname), to_d(reply.playerCount));
-            optionList.push_back(ChooseOption
+            result.push_back(ChoiceLanServer
             {
-                .type = ChooseOption::Type::lan,
-                .key = "lan:" + reply.ip + ":" + std::to_string(reply.port),
-                .host = reply.ip,
+                .ip = reply.ip,
                 .port = reply.port,
-                .label = std::move(label),
+                .label = std::u8string(u8"<layout><par>局域网 ")
+                       + to_u8str(xmlf::buildXMLString("t", hname, {{"color","green"}}))
+                       + u8" 在线人数 "
+                       + to_u8str(xmlf::buildXMLString("t", std::to_string(reply.playerCount), {{"color","green"}}))
+                       + u8"</par></layout>",
             });
         }
     }
 
-    optionList.push_back(ChooseOption
+    result.push_back(ChoiceCreateLocalServer
     {
-        .type = ChooseOption::Type::createLocal,
-        .key = "create-local",
-        .label = u8"创建本地服务器",
+        .label = u8"<layout><par>创建本地服务器</par></layout>",
     });
 
-    optionList.push_back(ChooseOption
+    result.push_back(ChoiceInputServerAddress
     {
-        .type = ChooseOption::Type::input,
-        .key = "input",
-        .label = u8"输入服务器地址",
+        .label = u8"<layout><par>输入服务器地址</par></layout>",
     });
 
-    return optionList;
+    return result;
 }
 
 void ProcessConnectionCenter::refreshChooseOptions()
@@ -477,10 +469,21 @@ void ProcessConnectionCenter::refreshChooseOptions()
         return;
     }
 
-    auto newOptions = buildChooseOptions();
-    bool unchanged = (newOptions.size() == m_chooseOptions.size());
-    for(size_t i = 0; unchanged && i < newOptions.size(); ++i){
-        unchanged = (newOptions[i].key == m_chooseOptions[i].key) && (newOptions[i].label == m_chooseOptions[i].label);
+    const auto choiceTag = [](const ChoiceVar &choice)
+    {
+        return std::visit(stdf::VarDispatcher{[](const auto &choice){ return choice.tag(); }}, choice);
+    };
+
+    const auto choiceLabel = [](const ChoiceVar &choice)
+    {
+        return std::visit(stdf::VarDispatcher{[](const auto &choice){ return choice.label; }}, choice);
+    };
+
+    auto newChoiceList = buildChoiceList();
+    bool unchanged = (newChoiceList.size() == m_choiceList.size());
+    for(size_t i = 0; unchanged && i < newChoiceList.size(); ++i){
+        unchanged = (choiceTag(newChoiceList[i]) == choiceTag(m_choiceList[i])) &&
+                    (choiceLabel(newChoiceList[i]) == choiceLabel(m_choiceList[i]));
     }
     if(unchanged){
         return;
@@ -492,20 +495,27 @@ void ProcessConnectionCenter::refreshChooseOptions()
     if(oldSelected){
         newSelected = 0;
 
-        std::string oldKey;
-        if(*oldSelected < m_chooseOptions.size()){
-            oldKey = m_chooseOptions[*oldSelected].key;
+        std::string oldTag = m_choiceTag;
+        if(oldTag.empty() && *oldSelected < m_choiceList.size()){
+            oldTag = choiceTag(m_choiceList[*oldSelected]);
         }
 
-        for(size_t i = 0; i < newOptions.size(); ++i){
-            if(newOptions[i].key == oldKey){
+        for(size_t i = 0; i < newChoiceList.size(); ++i){
+            if(choiceTag(newChoiceList[i]) == oldTag){
                 newSelected = i;
                 break;
             }
         }
     }
 
-    m_chooseOptions = std::move(newOptions);
+    m_choiceList = std::move(newChoiceList);
+    if(newSelected && *newSelected < m_choiceList.size()){
+        m_choiceTag = choiceTag(m_choiceList[*newSelected]);
+    }
+    else{
+        m_choiceTag.clear();
+    }
+
     m_board.updateChoices(buildChoiceXML(), newSelected);
 }
 

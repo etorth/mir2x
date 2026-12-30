@@ -6,6 +6,7 @@
 #include <utility>
 #include <variant>
 #include <optional>
+#include <format>
 #include "process.hpp"
 #include "lanbrowser.hpp"
 #include "inputstringboard.hpp"
@@ -31,26 +32,45 @@ class ProcessConnectionCenter: public Process
         using State = std::variant<StateInput, StateConnecting, StateChoose, StateLocalServer>;
 
     private:
-        struct ChooseOption
+        struct ChoiceLanServer
         {
-            enum class Type
-            {
-                lan,
-                createLocal,
-                input,
-            };
-
-            Type type = Type::input;
-            std::string key;
-            std::string host;
+            std::string ip;
             int port = 0;
+
             std::u8string label;
+            std::string tag() const
+            {
+                return std::format("LanServer:{}:{}", ip, port);
+            }
         };
+
+        struct ChoiceCreateLocalServer
+        {
+            std::u8string label;
+            std::string tag() const
+            {
+                return "CreateLocalServer";
+            }
+        };
+
+        struct ChoiceInputServerAddress
+        {
+            std::u8string label;
+            std::string tag() const
+            {
+                return "InputServerAddress";
+            }
+        };
+
+        using ChoiceVar = std::variant<ChoiceLanServer, ChoiceCreateLocalServer, ChoiceInputServerAddress>;
 
     private:
         InputStringBoard m_board;
         std::unique_ptr<LanBrowser> m_lanBrowser;
-        std::vector<ChooseOption> m_chooseOptions;
+
+    private:
+        std::string m_choiceTag;
+        std::vector<ChoiceVar> m_choiceList;
 
     private:
         State m_state;
@@ -86,11 +106,12 @@ class ProcessConnectionCenter: public Process
         void submitServerAddress(std::string);
         void connectToServer(std::string, int);
         void chooseOption(size_t);
+        void changeChoice(size_t);
         bool advanceLocalServer(StateLocalServer &);
 
     private:
         void ensureLanBrowser();
-        std::vector<ChooseOption> buildChooseOptions() const;
+        std::vector<ChoiceVar> buildChoiceList() const;
         void refreshChooseOptions();
 
     public:
