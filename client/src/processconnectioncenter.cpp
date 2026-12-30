@@ -22,37 +22,38 @@ extern SDLDevice *g_sdlDevice;
 extern ClientArgParser *g_clientArgParser;
 extern std::unique_ptr<LocalServer> g_localServer;
 
+// the local server takes a few seconds to load, connections fail till it listens
+// has to outlive ProcessConnectionCenter since each failure creates a new ProcessConnectionCenter, they retry till this SDL_GetTicks(), 0 if not waiting
+static class LocalServerRetryTimer
+{
+    private:
+        uint64_t m_deadline = 0;
+
+    public:
+        bool isStarted()
+        {
+            return m_deadline > 0;
+        }
+
+        bool isExpired()
+        {
+            return m_deadline > 0 && SDL_GetTicks() >= m_deadline;
+        }
+
+        void beginRetry()
+        {
+            m_deadline = SDL_GetTicks() + 30000;
+        }
+
+        void clearRetry()
+        {
+            m_deadline = 0;
+        }
+}
+s_localServerTimer {};
+
 namespace
 {
-    // the local server takes a few seconds to load, connections fail till it listens
-    // has to outlive ProcessConnectionCenter since each failure creates a new ProcessConnectionCenter, they retry till this SDL_GetTicks(), 0 if not waiting
-    uint64_t s_localServerDeadline = 0;
-
-    bool localServerRetryStarted()
-    {
-        return s_localServerDeadline > 0;
-    }
-
-    bool localServerRetryExpired()
-    {
-        return s_localServerDeadline > 0 && SDL_GetTicks() >= s_localServerDeadline;
-    }
-
-    void beginLocalServerRetry()
-    {
-        s_localServerDeadline = SDL_GetTicks() + 30000;
-    }
-
-    void clearLocalServerRetry()
-    {
-        s_localServerDeadline = 0;
-    }
-
-    void requestExit()
-    {
-        g_client->requestExit();
-    }
-
     std::u8string escapeXML(const std::u8string_view &text)
     {
         std::u8string result;
@@ -95,15 +96,15 @@ ProcessConnectionCenter::ProcessConnectionCenter(InitArgs initArgs)
           .y = []{ return std::get<1>(g_sdlDevice->getWindowLogicalSize()) / 2; },
       }}
 {
-    if(localServerRetryStarted()){
-        if(!localServerRetryExpired()){
+    if(s_localServerTimer.isStarted()){
+        if(!s_localServerTimer.isExpired()){
             setState(StateLocalServer{.retryTime = SDL_GetTicks() + 500});
             return;
         }
 
         // tried but gave up
         // StateChoose says 127.0.0.1 can't be connected
-        clearLocalServerRetry();
+        s_localServerTimer.clearRetry();
     }
     setState(StateChoose
     {
@@ -134,7 +135,7 @@ void ProcessConnectionCenter::enterState(const StateInput &inputState)
             submitServerAddress(std::string(input.begin(), input.end()));
         },
 
-        .onReject = []{ requestExit(); },
+        .onReject = []{ g_client->requestExit(); },
         .validate = [](std::string, std::string input)
         {
             return validServerAddressInput(input);
@@ -148,7 +149,7 @@ void ProcessConnectionCenter::enterState(const StateConnecting &connectingState)
     m_board.waitChoice(
     {
         .layoutString = to_u8rawstr(buildConnectingPrompt(connectingState)),
-        .onReject = []{ requestExit(); },
+        .onReject = []{ g_client->requestExit(); },
     });
 
     connectToServer(connectingState.host, connectingState.port);
@@ -169,7 +170,7 @@ void ProcessConnectionCenter::enterState(const StateChoose &chooseState)
             chooseOption(choice);
         },
 
-        .onReject = []{ requestExit(); },
+        .onReject = []{ g_client->requestExit(); },
     });
 }
 
@@ -186,7 +187,7 @@ void ProcessConnectionCenter::enterState(const StateLocalServer &)
             R"###( </layout>                                                       )###""\n"
         ),
 
-        .onReject = []{ requestExit(); },
+        .onReject = []{ g_client->requestExit(); },
     });
 }
 
@@ -383,7 +384,7 @@ bool ProcessConnectionCenter::advanceLocalServer(StateLocalServer &localServer)
     // the run may have ended while waiting, e.g. a stop by a GM before the player picked the local server
     // a stopped server starts again, a failed one doesn't
     if(!g_localServer || (!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(g_clientArgParser->serverPort.first)))){
-        clearLocalServerRetry();
+        s_localServerTimer.clearRetry();
         setState(StateChoose{.localServerFailed = true});
         return false;
     }
@@ -391,7 +392,7 @@ bool ProcessConnectionCenter::advanceLocalServer(StateLocalServer &localServer)
     // loading takes long in a debug build, it doesn't count for the deadline
     if(g_localServer->status() != SVRSTAT_RUNNING){
         localServer.retryTime = SDL_GetTicks() + 500;
-        beginLocalServerRetry();
+        s_localServerTimer.beginRetry();
         return true;
     }
 
@@ -400,10 +401,10 @@ bool ProcessConnectionCenter::advanceLocalServer(StateLocalServer &localServer)
     localServer.retryTime = 0;
 
     // connectServer() only has callback when it succeeds
-    // when failed we recreate a new ProcessConnectionCenter and retry till s_localServerDeadline
+    // when failed we recreate a new ProcessConnectionCenter and retry till s_localServerTimer
     g_client->connectServer("127.0.0.1", g_clientArgParser->serverPort.first, []
     {
-        clearLocalServerRetry();
+        s_localServerTimer.clearRetry();
         g_client->requestProcess<ProcessLogin>();
     });
     return true;
@@ -524,7 +525,7 @@ bool ProcessConnectionCenter::requestLocalServer()
         return false;
     }
 
-    beginLocalServerRetry();
+    s_localServerTimer.beginRetry();
     return true;
 }
 
