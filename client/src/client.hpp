@@ -189,7 +189,7 @@ class Client final
 
     private:
         int m_requestProcess = PROCESSID_NONE;
-        std::move_only_function<std::unique_ptr<Process>()> m_requestProcessFunc = nullptr;
+        std::function<std::unique_ptr<Process>()> m_requestProcessFunc = nullptr;
 
     private:
         std::unique_ptr<Process> m_currentProcess;
@@ -283,7 +283,7 @@ class Client final
     private:
         void checkProcessSwitch();
         void switchProcess(int);
-        void switchProcess(int, int, std::move_only_function<std::unique_ptr<Process>()>);
+        void switchProcess(int, int, std::function<std::unique_ptr<Process>()>);
 
     public:
         void connectServer(std::string, int, std::function<void()> = nullptr);

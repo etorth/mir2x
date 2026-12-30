@@ -527,7 +527,7 @@ void Client::switchProcess(int newID)
     switchProcess((m_currentProcess ? m_currentProcess->id() : PROCESSID_NONE), newID, nullptr);
 }
 
-void Client::switchProcess(int oldID, int newID, std::move_only_function<std::unique_ptr<Process>()> fnCreateFunc)
+void Client::switchProcess(int oldID, int newID, std::function<std::unique_ptr<Process>()> fnCreateFunc)
 {
     // Drop pending server-response callbacks -- they capture widget pointers
     // into m_currentProcess and would UAF on late replies.
