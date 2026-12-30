@@ -126,7 +126,10 @@ void ProcessConnectionCenter::enterState(const StateConnecting &connectingState)
 
 void ProcessConnectionCenter::enterState(const StateChoose &chooseState)
 {
-    ensureLanBrowser();
+    if(!m_lanBrowser){
+        m_lanBrowser = std::make_unique<LanBrowser>();
+    }
+
     m_choiceList = buildChoiceList();
     if(!m_choiceList.empty()){
         changeChoice(0);
@@ -421,13 +424,6 @@ bool ProcessConnectionCenter::advanceLocalServer(StateLocalServer &localServer)
         g_client->requestProcess<ProcessLogin>();
     });
     return true;
-}
-
-void ProcessConnectionCenter::ensureLanBrowser()
-{
-    if(!m_lanBrowser){
-        m_lanBrowser = std::make_unique<LanBrowser>();
-    }
 }
 
 std::vector<ProcessConnectionCenter::ChoiceVar> ProcessConnectionCenter::buildChoiceList() const

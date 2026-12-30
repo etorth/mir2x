@@ -110,7 +110,6 @@ class ProcessConnectionCenter: public Process
         bool advanceLocalServer(StateLocalServer &);
 
     private:
-        void ensureLanBrowser();
         std::vector<ChoiceVar> buildChoiceList() const;
         void refreshChooseOptions();
 
