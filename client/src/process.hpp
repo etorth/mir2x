@@ -1,6 +1,8 @@
 #pragma once
 #include <tuple>
+#include <optional>
 #include <SDL3/SDL.h>
+#include "sdldevice.hpp"
 
 enum ProcessID: int
 {
@@ -22,7 +24,7 @@ enum ProcessID: int
 class Process
 {
     public:
-        Process() = default;
+        explicit Process(std::optional<std::tuple<int, int>> = std::make_tuple(SDLDevice::WINDOW_INIT_W, SDLDevice::WINDOW_INIT_H));
 
     public:
         virtual ~Process() = default;

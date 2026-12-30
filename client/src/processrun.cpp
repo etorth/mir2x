@@ -62,7 +62,7 @@ extern ClientArgParser *g_clientArgParser;
 extern std::unique_ptr<LocalServer> g_localServer;
 
 ProcessRun::ProcessRun(InitArgs initArgs)
-    : Process()
+    : Process(std::nullopt)
     , m_myHeroUID(initArgs.smOnlineOK.uid)
     , m_luaModule(this)
     , m_defaultChatPeer

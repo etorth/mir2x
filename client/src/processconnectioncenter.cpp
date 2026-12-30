@@ -54,7 +54,9 @@ static class LocalServerRetryTimer
 s_localServerTimer {};
 
 ProcessConnectionCenter::ProcessConnectionCenter(InitArgs initArgs)
-    : m_board
+    : Process(SDLDevice::onlyFullscreen() ? std::make_tuple(640, 480)
+                                          : std::make_tuple(SDLDevice::WINDOW_INIT_W, SDLDevice::WINDOW_INIT_H))
+    , m_board
       {{
           .dir = DIR_NONE,
 

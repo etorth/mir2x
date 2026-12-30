@@ -17,7 +17,7 @@ extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
 
 ProcessChangePassword::ProcessChangePassword(InitArgs)
-	: Process()
+    : Process()
     , m_LBID           {{.label = u8"账号"    }}
     , m_LBPwd          {{.label = u8"密码"    }}
     , m_LBNewPwd       {{.label = u8"新密码"  }}
