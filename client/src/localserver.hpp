@@ -1,4 +1,4 @@
-// the server embedded in the client, "使用本地服务器" or --local-server runs it, see ProcessConnectionError
+// the server embedded in the client, "使用本地服务器" or --local-server runs it, see ProcessConnectionCenter
 // a full server on its own thread in this process: the host plays through 127.0.0.1, players in the LAN can join
 // the client controls it only through ServerHandle, see serverapi.hpp, it never touches the game world
 // Android: the server reads the map and the scripts from the APK

@@ -10,10 +10,10 @@
 #include "inputstringboard.hpp"
 
 class LanBrowser;
-class ProcessConnectionError: public Process
+class ProcessConnectionCenter: public Process
 {
     public:
-        constexpr static int processID = PROCESSID_CONNECTIONERROR;
+        constexpr static int processID = PROCESSID_CONNECTIONCENTER;
         struct InitArgs
         {
             std::string initialMessage;
@@ -23,7 +23,7 @@ class ProcessConnectionError: public Process
 
     private:
         struct StateInput       { std::string badInput; };           // type a server address, badInput is the input rejected last time, empty for the first prompt
-        struct StateConnecting  { std::string host; int port = 0; }; // waits for g_client->connectServer(), a failure creates a new ProcessConnectionError
+        struct StateConnecting  { std::string host; int port = 0; }; // waits for g_client->connectServer(), a failure creates a new ProcessConnectionCenter
 
         struct StateChoose      { bool noServer = false; bool localServerFailed = false; std::string errorMessage; }; // choose a discovered LAN server, type an address, or start the local server, noServer means no address was given yet, localServerFailed shows the local server failed, errorMessage shows the last connection error
         struct StateLocalServer { uint64_t retryTime = 0; };         // connects 127.0.0.1 at this SDL_GetTicks(), 0 means there is a connection attempt in progress
@@ -56,8 +56,8 @@ class ProcessConnectionError: public Process
         State m_state;
 
     public:
-        explicit ProcessConnectionError(InitArgs);
-        ~ProcessConnectionError() override;
+        explicit ProcessConnectionCenter(InitArgs);
+        ~ProcessConnectionCenter() override;
 
     public:
         int id() const override
@@ -92,8 +92,8 @@ class ProcessConnectionError: public Process
         void refreshChooseOptions();
 
     public:
-        // starts the local server, a ProcessConnectionError created after it waits for it and connects, e.g. for --local-server
-        // false if it can't start, the next ProcessConnectionError shows it
+        // starts the local server, a ProcessConnectionCenter created after it waits for it and connects, e.g. for --local-server
+        // false if it can't start, the next ProcessConnectionCenter shows it
         static bool requestLocalServer();
 
     private:

@@ -9,7 +9,7 @@
 #include "client.hpp"
 #include "sdldevice.hpp"
 #include "clientargparser.hpp"
-#include "processconnectionerror.hpp"
+#include "processconnectioncenter.hpp"
 #include "processlogin.hpp"
 #include "lanbrowser.hpp"
 
@@ -25,7 +25,7 @@ extern std::unique_ptr<LocalServer> g_localServer;
 namespace
 {
     // the local server takes a few seconds to load, connections fail till it listens
-    // has to outlive ProcessConnectionError since each failure creates a new ProcessConnectionError, they retry till this SDL_GetTicks(), 0 if not waiting
+    // has to outlive ProcessConnectionCenter since each failure creates a new ProcessConnectionCenter, they retry till this SDL_GetTicks(), 0 if not waiting
     uint64_t s_localServerDeadline = 0;
 
     bool localServerRetryStarted()
@@ -86,7 +86,7 @@ namespace
     }
 }
 
-ProcessConnectionError::ProcessConnectionError(InitArgs initArgs)
+ProcessConnectionCenter::ProcessConnectionCenter(InitArgs initArgs)
     : m_board
       {{
           .dir = DIR_NONE,
@@ -113,15 +113,15 @@ ProcessConnectionError::ProcessConnectionError(InitArgs initArgs)
     });
 }
 
-ProcessConnectionError::~ProcessConnectionError() = default;
+ProcessConnectionCenter::~ProcessConnectionCenter() = default;
 
-void ProcessConnectionError::setState(State state)
+void ProcessConnectionCenter::setState(State state)
 {
     m_state = std::move(state);
     std::visit([this](const auto &state){ enterState(state); }, m_state);
 }
 
-void ProcessConnectionError::enterState(const StateInput &inputState)
+void ProcessConnectionCenter::enterState(const StateInput &inputState)
 {
     m_lanBrowser.reset();
     m_board.waitInput(
@@ -142,7 +142,7 @@ void ProcessConnectionError::enterState(const StateInput &inputState)
     });
 }
 
-void ProcessConnectionError::enterState(const StateConnecting &connectingState)
+void ProcessConnectionCenter::enterState(const StateConnecting &connectingState)
 {
     m_lanBrowser.reset();
     m_board.waitChoice(
@@ -154,7 +154,7 @@ void ProcessConnectionError::enterState(const StateConnecting &connectingState)
     connectToServer(connectingState.host, connectingState.port);
 }
 
-void ProcessConnectionError::enterState(const StateChoose &chooseState)
+void ProcessConnectionCenter::enterState(const StateChoose &chooseState)
 {
     ensureLanBrowser();
     m_chooseOptions = buildChooseOptions();
@@ -173,7 +173,7 @@ void ProcessConnectionError::enterState(const StateChoose &chooseState)
     });
 }
 
-void ProcessConnectionError::enterState(const StateLocalServer &)
+void ProcessConnectionCenter::enterState(const StateLocalServer &)
 {
     m_lanBrowser.reset();
     m_board.waitChoice(
@@ -190,7 +190,7 @@ void ProcessConnectionError::enterState(const StateLocalServer &)
     });
 }
 
-std::string ProcessConnectionError::buildInputPrompt(const StateInput &inputState) const
+std::string ProcessConnectionCenter::buildInputPrompt(const StateInput &inputState) const
 {
     const auto [host, port] = g_client->serverAddress();
     const bool hasServer = !host.empty();
@@ -254,7 +254,7 @@ std::string ProcessConnectionError::buildInputPrompt(const StateInput &inputStat
     );
 }
 
-std::string ProcessConnectionError::buildConnectingPrompt(const StateConnecting &connectingState) const
+std::string ProcessConnectionCenter::buildConnectingPrompt(const StateConnecting &connectingState) const
 {
     return str_printf
     (
@@ -268,7 +268,7 @@ std::string ProcessConnectionError::buildConnectingPrompt(const StateConnecting 
     );
 }
 
-std::string ProcessConnectionError::buildChoosePrompt(const StateChoose &chooseState) const
+std::string ProcessConnectionCenter::buildChoosePrompt(const StateChoose &chooseState) const
 {
     const char *chooseInstruction = R"###( 选择加入局域网服务器，或者创建本地服务器，选择<t color="red">NO</t>退出游戏 )###";
     if(chooseState.localServerFailed){
@@ -313,7 +313,7 @@ std::string ProcessConnectionError::buildChoosePrompt(const StateChoose &chooseS
     );
 }
 
-std::vector<std::u8string> ProcessConnectionError::buildChoiceXML() const
+std::vector<std::u8string> ProcessConnectionCenter::buildChoiceXML() const
 {
     std::vector<std::u8string> choiceXMLList;
     choiceXMLList.reserve(m_chooseOptions.size());
@@ -323,7 +323,7 @@ std::vector<std::u8string> ProcessConnectionError::buildChoiceXML() const
     return choiceXMLList;
 }
 
-void ProcessConnectionError::submitServerAddress(std::string addr)
+void ProcessConnectionCenter::submitServerAddress(std::string addr)
 {
     if(addr.empty()){
         const auto [lastHost, lastPort] = g_client->serverAddress();
@@ -342,7 +342,7 @@ void ProcessConnectionError::submitServerAddress(std::string addr)
     }
 }
 
-void ProcessConnectionError::connectToServer(std::string host, int port)
+void ProcessConnectionCenter::connectToServer(std::string host, int port)
 {
     // the callback must not capture this
     // switching to PROCESSID_LOGIN destroys this process
@@ -354,7 +354,7 @@ void ProcessConnectionError::connectToServer(std::string host, int port)
     });
 }
 
-void ProcessConnectionError::chooseOption(size_t choice)
+void ProcessConnectionCenter::chooseOption(size_t choice)
 {
     if(choice >= m_chooseOptions.size()){
         return;
@@ -374,7 +374,7 @@ void ProcessConnectionError::chooseOption(size_t choice)
     }
 }
 
-bool ProcessConnectionError::advanceLocalServer(StateLocalServer &localServer)
+bool ProcessConnectionCenter::advanceLocalServer(StateLocalServer &localServer)
 {
     if(!localServer.retryTime || localServer.retryTime > SDL_GetTicks()){
         return true;
@@ -400,7 +400,7 @@ bool ProcessConnectionError::advanceLocalServer(StateLocalServer &localServer)
     localServer.retryTime = 0;
 
     // connectServer() only has callback when it succeeds
-    // when failed we recreate a new ProcessConnectionError and retry till s_localServerDeadline
+    // when failed we recreate a new ProcessConnectionCenter and retry till s_localServerDeadline
     g_client->connectServer("127.0.0.1", g_clientArgParser->serverPort.first, []
     {
         clearLocalServerRetry();
@@ -409,14 +409,14 @@ bool ProcessConnectionError::advanceLocalServer(StateLocalServer &localServer)
     return true;
 }
 
-void ProcessConnectionError::ensureLanBrowser()
+void ProcessConnectionCenter::ensureLanBrowser()
 {
     if(!m_lanBrowser){
         m_lanBrowser = std::make_unique<LanBrowser>();
     }
 }
 
-std::vector<ProcessConnectionError::ChooseOption> ProcessConnectionError::buildChooseOptions() const
+std::vector<ProcessConnectionCenter::ChooseOption> ProcessConnectionCenter::buildChooseOptions() const
 {
     std::vector<ChooseOption> optionList;
 
@@ -453,7 +453,7 @@ std::vector<ProcessConnectionError::ChooseOption> ProcessConnectionError::buildC
     return optionList;
 }
 
-void ProcessConnectionError::refreshChooseOptions()
+void ProcessConnectionCenter::refreshChooseOptions()
 {
     if(!m_lanBrowser || !std::holds_alternative<StateChoose>(m_state)){
         return;
@@ -491,13 +491,13 @@ void ProcessConnectionError::refreshChooseOptions()
     m_board.updateChoices(buildChoiceXML(), newSelected);
 }
 
-void ProcessConnectionError::draw() const
+void ProcessConnectionCenter::draw() const
 {
     const SDLDeviceHelper::RenderNewFrame newFrame;
     m_board.drawRoot({});
 }
 
-void ProcessConnectionError::update(double elapsed)
+void ProcessConnectionCenter::update(double elapsed)
 {
     if(std::holds_alternative<StateChoose>(m_state) && m_lanBrowser){
         m_lanBrowser->poll();
@@ -512,7 +512,7 @@ void ProcessConnectionError::update(double elapsed)
     m_board.update(elapsed);
 }
 
-bool ProcessConnectionError::requestLocalServer()
+bool ProcessConnectionCenter::requestLocalServer()
 {
     if(!g_localServer){
         g_localServer = std::make_unique<LocalServer>();
@@ -528,7 +528,7 @@ bool ProcessConnectionError::requestLocalServer()
     return true;
 }
 
-void ProcessConnectionError::startLocalServer()
+void ProcessConnectionCenter::startLocalServer()
 {
     if(requestLocalServer()){
         setState(StateLocalServer{.retryTime = SDL_GetTicks()}); // connects at the next update()
@@ -541,7 +541,7 @@ void ProcessConnectionError::startLocalServer()
     }
 }
 
-void ProcessConnectionError::processEvent(const SDL_Event &event)
+void ProcessConnectionCenter::processEvent(const SDL_Event &event)
 {
     if(event.type == SDL_EVENT_QUIT){
         g_client->requestExit();
@@ -550,7 +550,7 @@ void ProcessConnectionError::processEvent(const SDL_Event &event)
     m_board.processEventRoot(event, true, {});
 }
 
-std::optional<std::pair<std::string, int>> ProcessConnectionError::parseServerAddress(const std::string &addr)
+std::optional<std::pair<std::string, int>> ProcessConnectionCenter::parseServerAddress(const std::string &addr)
 {
     if(addr.empty() || addr.starts_with(':')){
         return std::nullopt; // no host
