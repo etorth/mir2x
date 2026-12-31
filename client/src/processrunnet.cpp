@@ -1499,9 +1499,9 @@ void ProcessRun::on_SM_SERVERSTATUS(const uint8_t *buf, size_t bufSize)
     }
 }
 
-void ProcessRun::on_SM_SETLANDISCOVERABLEERROR(const uint8_t *buf, size_t bufSize)
+void ProcessRun::on_SM_SETLANDISCOVERERROR(const uint8_t *buf, size_t bufSize)
 {
-    const auto smE = ServerMsg::conv<SMSetLanDiscoverableError>(buf, bufSize);
+    const auto smE = ServerMsg::conv<SMSetLanDiscoverError>(buf, bufSize);
     switch(smE.error){
         case LANDISCERR_UNAUTHORIZED:
             {

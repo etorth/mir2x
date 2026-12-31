@@ -33,7 +33,7 @@ class LocalServer final: public ServerObserver
 
     private:
         // Android: holds the WifiManager.MulticastLock while the local server replies to LAN discovery
-        std::unique_ptr<ServerLanDiscovery> m_lanDiscovery;
+        std::unique_ptr<ServerLanDiscover> m_lanDiscover;
 
     public:
         LocalServer() = default;
@@ -54,8 +54,8 @@ class LocalServer final: public ServerObserver
         // SDL thread
 
         // starts a run listening on the port, false if a run is on, the server aborted, or the platform gives no assets (Android) or log dir (iOS)
-        // discoverable: false passes --disable-lan-discoverable to the server, it stays hidden from LAN discovery until toggled
-        bool start(int, bool discoverable = true);
+        // discover: false passes --disable-lan-discover to the server, it stays hidden from LAN discovery until toggled
+        bool start(int, bool discover = true);
 
         // a run is on: loading, running or stopping, a finished run's thread is joined
         bool running();

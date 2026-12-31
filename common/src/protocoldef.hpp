@@ -300,7 +300,7 @@ enum ServerStatusErrorType: uint8_t
     SVRSTSERR_END,
 };
 
-enum LanDiscoverableErrorType: uint8_t
+enum LanDiscoverErrorType: uint8_t
 {
     LANDISCERR_NONE = 0,
     LANDISCERR_UNAUTHORIZED,

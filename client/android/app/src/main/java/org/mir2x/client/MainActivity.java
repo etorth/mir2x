@@ -9,20 +9,19 @@ import org.libsdl.app.SDLActivity;
 
 public class MainActivity extends SDLActivity {
     private WifiManager.MulticastLock multicastLock;
-    private boolean lanDiscoveryActive;
-    private volatile String lanDiscoveryHostName = "";
+    private boolean lanDiscover;
+    private volatile String deviceName = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // set before super.onCreate(), SDL starts the native thread there
-        lanDiscoveryHostName = buildLanDiscoveryHostName();
+        deviceName = buildDeviceName();
         super.onCreate(savedInstanceState);
     }
 
-    private static String buildLanDiscoveryHostName() {
+    private static String buildDeviceName() {
         final String brand = Build.BRAND == null ? "" : Build.BRAND.trim();
         final String model = Build.MODEL == null ? "" : Build.MODEL.trim();
-        final String hardware = Build.HARDWARE == null ? "" : Build.HARDWARE.trim();
 
         final StringBuilder builder = new StringBuilder();
         if (!brand.isEmpty() && (model.isEmpty() || !model.toLowerCase(java.util.Locale.ROOT).startsWith(brand.toLowerCase(java.util.Locale.ROOT)))) {
@@ -34,23 +33,17 @@ public class MainActivity extends SDLActivity {
             }
             builder.append(model);
         }
-        if (!hardware.isEmpty()) {
-            if (builder.length() > 0) {
-                builder.append(' ');
-            }
-            builder.append('(').append(hardware).append(')');
-        }
         return builder.toString();
     }
 
-    public String getLanDiscoveryHostName() {
-        return lanDiscoveryHostName;
+    public String getDeviceName() {
+        return deviceName;
     }
 
     // called from the embedded server's native LAN discovery code, possibly on a non-UI thread
     // idempotent: holds the Wi-Fi multicast lock only while the server replies to LAN discovery
-    public synchronized void setLanDiscoveryActive(boolean active) {
-        if (active == lanDiscoveryActive) {
+    public synchronized void setLanDiscover(boolean active) {
+        if (active == lanDiscover) {
             return;
         }
 
@@ -64,18 +57,18 @@ public class MainActivity extends SDLActivity {
                 multicastLock.setReferenceCounted(false);
             }
             multicastLock.acquire();
-            lanDiscoveryActive = true;
+            lanDiscover = true;
         } else {
             if (multicastLock != null) {
                 multicastLock.release();
             }
-            lanDiscoveryActive = false;
+            lanDiscover = false;
         }
     }
 
     @Override
     protected void onDestroy() {
-        setLanDiscoveryActive(false);
+        setLanDiscover(false);
         super.onDestroy();
     }
 

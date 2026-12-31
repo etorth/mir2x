@@ -29,7 +29,7 @@ static class LocalServerRetryTimer
 {
     private:
         uint64_t m_deadline = 0;
-        bool m_discoverable = true;
+        bool m_discover = true;
 
     public:
         bool isStarted()
@@ -42,15 +42,15 @@ static class LocalServerRetryTimer
             return m_deadline > 0 && SDL_GetTicks() >= m_deadline;
         }
 
-        bool discoverable() const
+        bool discover() const
         {
-            return m_discoverable;
+            return m_discover;
         }
 
-        void beginRetry(bool discoverable)
+        void beginRetry(bool discover)
         {
             m_deadline = SDL_GetTicks() + 30000;
-            m_discoverable = discoverable;
+            m_discover = discover;
         }
 
         void clearRetry()
@@ -76,7 +76,7 @@ ProcessConnectionCenter::ProcessConnectionCenter(InitArgs initArgs)
             setState(StateLocalServer
             {
                 .retryTime = SDL_GetTicks() + 500,
-                .discoverable = s_localServerTimer.discoverable(),
+                .discover = s_localServerTimer.discover(),
             });
             return;
         }
@@ -315,7 +315,7 @@ std::string ProcessConnectionCenter::buildChoosePrompt(const StateChoose &choose
 
 std::string ProcessConnectionCenter::buildLocalServerPrompt(const StateLocalServer &localServer) const
 {
-    if(localServer.discoverable){
+    if(localServer.discover){
         return
             R"###( <layout>                                                        )###""\n"
             R"###(     <par align="center">正在启动本地服务器</par>                )###""\n"
@@ -391,7 +391,7 @@ void ProcessConnectionCenter::chooseOption(size_t choice)
 
         [this](const ChoiceCreateLocalServer &choice)
         {
-            startLocalServer(choice.discoverable);
+            startLocalServer(choice.discover);
         },
 
         [this](const ChoiceInputServerAddress &)
@@ -420,7 +420,7 @@ bool ProcessConnectionCenter::advanceLocalServer(StateLocalServer &localServer)
 
     // the run may have ended while waiting, e.g. a stop by a GM before the player picked the local server
     // a stopped server starts again, a failed one doesn't
-    if(!g_localServer || (!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(g_clientArgParser->serverPort.first, localServer.discoverable)))){
+    if(!g_localServer || (!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(g_clientArgParser->serverPort.first, localServer.discover)))){
         s_localServerTimer.clearRetry();
         setState(StateChoose{.localServerFailed = true});
         return false;
@@ -429,7 +429,7 @@ bool ProcessConnectionCenter::advanceLocalServer(StateLocalServer &localServer)
     // loading takes long in a debug build, it doesn't count for the deadline
     if(g_localServer->status() != SVRSTAT_RUNNING){
         localServer.retryTime = SDL_GetTicks() + 500;
-        s_localServerTimer.beginRetry(localServer.discoverable);
+        s_localServerTimer.beginRetry(localServer.discover);
         return true;
     }
 
@@ -469,13 +469,13 @@ std::vector<ProcessConnectionCenter::ChoiceVar> ProcessConnectionCenter::buildCh
 
     result.push_back(ChoiceCreateLocalServer
     {
-        .discoverable = true,
+        .discover = true,
         .label = u8"<layout><par>创建本地服务器</par></layout>",
     });
 
     result.push_back(ChoiceCreateLocalServer
     {
-        .discoverable = false,
+        .discover = false,
         .label = u8"<layout><par>创建本地服务器并隐藏</par></layout>",
     });
 
@@ -566,7 +566,7 @@ void ProcessConnectionCenter::update(double elapsed)
     m_board.update(elapsed);
 }
 
-bool ProcessConnectionCenter::requestLocalServer(bool discoverable)
+bool ProcessConnectionCenter::requestLocalServer(bool discover)
 {
     if(!g_localServer){
         g_localServer = std::make_unique<LocalServer>();
@@ -574,21 +574,21 @@ bool ProcessConnectionCenter::requestLocalServer(bool discoverable)
 
     // a run still on, e.g. stopping, is waited for, update() starts it again when it ends
     // start() logs why it fails
-    if(!g_localServer->running() && !g_localServer->start(g_clientArgParser->serverPort.first, discoverable)){
+    if(!g_localServer->running() && !g_localServer->start(g_clientArgParser->serverPort.first, discover)){
         return false;
     }
 
-    s_localServerTimer.beginRetry(discoverable);
+    s_localServerTimer.beginRetry(discover);
     return true;
 }
 
-void ProcessConnectionCenter::startLocalServer(bool discoverable)
+void ProcessConnectionCenter::startLocalServer(bool discover)
 {
-    if(requestLocalServer(discoverable)){
+    if(requestLocalServer(discover)){
         setState(StateLocalServer
         {
             .retryTime = SDL_GetTicks(), // connects at the next update()
-            .discoverable = discoverable,
+            .discover = discover,
         });
     }
     else{

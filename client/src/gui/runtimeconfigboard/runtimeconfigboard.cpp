@@ -583,7 +583,7 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                                           .textFunc = [this]() -> std::string
                                           {
                                               if(m_serverStatus.has_value()){
-                                                  return m_serverStatus.value().lanDiscoverable
+                                                  return m_serverStatus.value().lanDiscover
                                                       ? std::string("局域网可见: 是（点击隐藏）")
                                                       : std::string("局域网可见: 否（点击显示）");
                                               }
@@ -593,7 +593,7 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                                           .onTrigger = [this](Widget *, int)
                                           {
                                               if(m_serverStatus.has_value()){
-                                                  m_processRun->requestSetLanDiscoverable(!m_serverStatus.value().lanDiscoverable);
+                                                  m_processRun->requestSetLanDiscover(!m_serverStatus.value().lanDiscover);
                                               }
                                               else{
                                                   m_processRun->requestServerStatus();

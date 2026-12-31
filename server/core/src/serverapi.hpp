@@ -59,13 +59,13 @@ class ServerObserver
 
 // platform hook for the server's LAN discovery, e.g. Android holds a WifiManager.MulticastLock while replies are enabled
 // the server calls it from its net/actor threads, nullptr means no platform action
-class ServerLanDiscovery
+class ServerLanDiscover
 {
     public:
-        // returns the name advertised in LAN discovery replies, empty if unavailable
-        virtual std::string getLanDiscoveryHostName() const = 0;
-        virtual void setLanDiscoveryActive(bool) = 0;
-        virtual ~ServerLanDiscovery() = default;
+        // returns the device name advertised in LAN discovery replies, empty if unavailable
+        virtual std::string getDeviceName() const = 0;
+        virtual void setLanDiscover(bool) = 0;
+        virtual ~ServerLanDiscover() = default;
 };
 
 class ServerHandle
@@ -81,7 +81,7 @@ class ServerHandle
 
             // platform-specific LAN discovery controller, e.g. Android MulticastLock
             // not owned, it must outlive the run, nullptr if the platform needs no LAN discovery hook
-            ServerLanDiscovery *lanDiscovery = nullptr;
+            ServerLanDiscover *lanDiscover = nullptr;
 
 #if MIR2X_PLATFORM_ANDROID
             // the APK's assets, the map and the scripts may be inside, it must stay valid till the process ends, nullptr if the server reads no asset

@@ -27,7 +27,7 @@ class ProcessConnectionCenter: public Process
         struct StateConnecting  { std::string host; int port = 0; }; // waits for g_client->connectServer(), a failure creates a new ProcessConnectionCenter
 
         struct StateChoose      { bool noServer = false; bool localServerFailed = false; std::string errorMessage; }; // choose a discovered LAN server, type an address, or start the local server, noServer means no address was given yet, localServerFailed shows the local server failed, errorMessage shows the last connection error
-        struct StateLocalServer { uint64_t retryTime = 0; bool discoverable = true; }; // connects 127.0.0.1 at this SDL_GetTicks(), 0 means there is a connection attempt in progress
+        struct StateLocalServer { uint64_t retryTime = 0; bool discover = true; }; // connects 127.0.0.1 at this SDL_GetTicks(), 0 means there is a connection attempt in progress
 
         using State = std::variant<StateInput, StateConnecting, StateChoose, StateLocalServer>;
 
@@ -46,12 +46,12 @@ class ProcessConnectionCenter: public Process
 
         struct ChoiceCreateLocalServer
         {
-            bool discoverable = true;
+            bool discover = true;
             std::u8string label;
 
             std::string tag() const
             {
-                return discoverable ? "CreateLocalServer" : "CreateHiddenLocalServer";
+                return discover ? "CreateLocalServer" : "CreateHiddenLocalServer";
             }
         };
 
@@ -117,12 +117,12 @@ class ProcessConnectionCenter: public Process
 
     public:
         // starts the local server, a ProcessConnectionCenter created after it waits for it and connects, e.g. for --local-server
-        // discoverable: false starts it hidden from LAN discovery until toggled
+        // discover: false starts it hidden from LAN discovery until toggled
         // false if it can't start, the next ProcessConnectionCenter shows it
-        static bool requestLocalServer(bool discoverable = true);
+        static bool requestLocalServer(bool discover = true);
 
     private:
-        void startLocalServer(bool discoverable);
+        void startLocalServer(bool discover);
 
     public:
         void draw() const override;

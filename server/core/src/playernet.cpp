@@ -1707,7 +1707,7 @@ void Player::postServerStatus()
         .uptime = g_server->uptime(),
         .playerCount = g_server->actorPool->countActors(UID_PLY),
         .monsterCount = g_server->actorPool->countActors(UID_MON),
-        .lanDiscoverable = g_server->actorPool->lanDiscoverable(),
+        .lanDiscover = g_server->actorPool->lanDiscover(),
     };
 
     if(const auto *configHolder = g_server->configHolder){
@@ -1752,16 +1752,16 @@ corof::awaitable<> Player::net_CM_QUERYSERVERSTATUS(uint8_t, const uint8_t *buf,
     return {};
 }
 
-corof::awaitable<> Player::net_CM_SETLANDISCOVERABLE(uint8_t, const uint8_t *buf, size_t bufSize, uint64_t)
+corof::awaitable<> Player::net_CM_SETLANDISCOVER(uint8_t, const uint8_t *buf, size_t bufSize, uint64_t)
 {
-    const auto cmSLD = ClientMsg::conv<CMSetLanDiscoverable>(buf, bufSize);
+    const auto cmSLD = ClientMsg::conv<CMSetLanDiscover>(buf, bufSize);
     const auto fnSendError = [this](uint8_t error)
     {
-        SMSetLanDiscoverableError smE;
+        SMSetLanDiscoverError smE;
         std::memset(&smE, 0, sizeof(smE));
 
         smE.error = error;
-        postNetMessage(SM_SETLANDISCOVERABLEERROR, smE);
+        postNetMessage(SM_SETLANDISCOVERERROR, smE);
     };
 
     if(!hasAdminAuth(cmSLD.adminKey.as_sv())){
@@ -1774,17 +1774,17 @@ corof::awaitable<> Player::net_CM_SETLANDISCOVERABLE(uint8_t, const uint8_t *buf
         return {};
     }
 
-    const bool discoverable = cmSLD.discoverable != 0;
-    if(!g_server->actorPool->setLanDiscoverable(discoverable)){
+    const bool discover = cmSLD.discover != 0;
+    if(!g_server->actorPool->setLanDiscover(discover)){
         fnSendError(LANDISCERR_FAILED);
         return {};
     }
 
     if(uidf::isGM(UID())){
-        g_server->addLog(LOGTYPE_INFO, "GM %s requested LAN discovery %s", to_cstr(name()), discoverable ? "enable" : "disable");
+        g_server->addLog(LOGTYPE_INFO, "GM %s requested LAN discovery %s", to_cstr(name()), discover ? "enable" : "disable");
     }
     else{
-        g_server->addLog(LOGTYPE_INFO, "Player %s requested LAN discovery %s with admin key", to_cstr(name()), discoverable ? "enable" : "disable");
+        g_server->addLog(LOGTYPE_INFO, "Player %s requested LAN discovery %s with admin key", to_cstr(name()), discover ? "enable" : "disable");
     }
 
     postServerStatus();

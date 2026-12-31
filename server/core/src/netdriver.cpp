@@ -17,10 +17,10 @@ extern std::unique_ptr<Server> g_server;
 static thread_local bool t_netThreadFlag = false; // use bool since only has 1 net thread
 
 NetDriver::NetDriver()
-    : m_lanDiscoverable([] -> bool
+    : m_lanDiscover([] -> bool
       {
           if(g_server && g_server->argParser && !g_server->argParser->slave){
-              return !g_server->argParser->masterConfig().disableLanDiscoverable;
+              return !g_server->argParser->masterConfig().disableLanDiscover;
           }
           else{
               return false;
@@ -146,8 +146,8 @@ void NetDriver::launchDiscovery()
 {
     m_discoveryHostName.clear();
 
-    if(g_server && g_server->lanDiscovery){
-        m_discoveryHostName = g_server->lanDiscovery->getLanDiscoveryHostName();
+    if(g_server && g_server->lanDiscover){
+        m_discoveryHostName = g_server->lanDiscover->getDeviceName();
     }
 
     if(m_discoveryHostName.empty()){
@@ -177,14 +177,14 @@ void NetDriver::launchDiscovery()
     }
 
     if(!m_discoverySocket){
-        m_lanDiscoverable = false;
-        updateLanDiscovery(true);
+        m_lanDiscover = false;
+        updateLanDiscover(true);
         g_server->addLog(LOGTYPE_WARNING, "No UDP LAN discovery port available, LAN discovery disabled");
         return;
     }
 
-    m_discoveryAvailable = true;
-    updateLanDiscovery(true);
+    m_discoverAvailable = true;
+    updateLanDiscover(true);
     g_server->addLog(LOGTYPE_INFO, "LAN discovery listens on UDP port %d", to_d(m_discoverySocket->local_endpoint().port()));
     asio::co_spawn(*m_context, discoveryListener(), [](std::exception_ptr e)
     {
@@ -220,7 +220,7 @@ asio::awaitable<void> NetDriver::discoveryListener()
             continue;
         }
 
-        if(!m_lanDiscoverable.load()){
+        if(!m_lanDiscover.load()){
             continue;
         }
 
@@ -486,38 +486,38 @@ void NetDriver::stop()
         m_discoverySocket.reset();
     }
 
-    m_discoveryAvailable = false;
-    updateLanDiscovery(true);
+    m_discoverAvailable = false;
+    updateLanDiscover(true);
 }
 
-bool NetDriver::setLanDiscoverable(bool discoverable)
+bool NetDriver::setLanDiscover(bool discover)
 {
-    if(discoverable && !m_discoveryAvailable.load()){
+    if(discover && !m_discoverAvailable.load()){
         return false;
     }
 
-    const bool prev = m_lanDiscoverable.exchange(discoverable);
-    if(prev != discoverable){
-        updateLanDiscovery();
+    const bool prev = m_lanDiscover.exchange(discover);
+    if(prev != discover){
+        updateLanDiscover();
         if(g_server){
-            g_server->addLog(LOGTYPE_INFO, "LAN discovery %s", discoverable ? "enabled" : "disabled");
+            g_server->addLog(LOGTYPE_INFO, "LAN discovery %s", discover ? "enabled" : "disabled");
         }
     }
     return true;
 }
 
-void NetDriver::updateLanDiscovery(bool force)
+void NetDriver::updateLanDiscover(bool force)
 {
-    const bool active = m_discoveryAvailable.load() && m_lanDiscoverable.load();
+    const bool active = m_discoverAvailable.load() && m_lanDiscover.load();
 
-    const std::lock_guard<std::mutex> lockGuard(m_lanDiscoveryLock);
-    if(!force && (m_lanDiscoveryActive == active)){
+    const std::lock_guard<std::mutex> lockGuard(m_lanDiscoverLock);
+    if(!force && (m_lanDiscoverActive == active)){
         return;
     }
 
-    m_lanDiscoveryActive = active;
-    if(g_server && g_server->lanDiscovery){
-        g_server->lanDiscovery->setLanDiscoveryActive(active);
+    m_lanDiscoverActive = active;
+    if(g_server && g_server->lanDiscover){
+        g_server->lanDiscover->setLanDiscover(active);
     }
 }
 

@@ -401,7 +401,7 @@ class Player final: public BattleObject
         corof::awaitable<> net_CM_MOUNT                     (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_STOPSERVER                (uint8_t, const uint8_t *, size_t, uint64_t);
         corof::awaitable<> net_CM_QUERYSERVERSTATUS         (uint8_t, const uint8_t *, size_t, uint64_t);
-        corof::awaitable<> net_CM_SETLANDISCOVERABLE        (uint8_t, const uint8_t *, size_t, uint64_t);
+        corof::awaitable<> net_CM_SETLANDISCOVER        (uint8_t, const uint8_t *, size_t, uint64_t);
 
     protected:
         bool hasAdminAuth(std::string_view) const;

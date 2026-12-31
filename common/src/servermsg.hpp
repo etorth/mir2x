@@ -129,7 +129,7 @@ enum SMType: uint8_t
     SM_STOPSERVERERROR,
     SM_SERVERSTATUS,
     SM_SERVERSTATUSERROR,
-    SM_SETLANDISCOVERABLEERROR,
+    SM_SETLANDISCOVERERROR,
     SM_END,
 };
 
@@ -498,9 +498,9 @@ struct SMServerStatusError
     uint8_t error; // ServerStatusErrorType
 };
 
-struct SMSetLanDiscoverableError
+struct SMSetLanDiscoverError
 {
-    uint8_t error; // LanDiscoverableErrorType
+    uint8_t error; // LanDiscoverErrorType
 };
 
 struct SMNPCError
@@ -685,7 +685,7 @@ namespace
         _RSVD_register_servermsg(SM_STOPSERVERERROR,         1, sizeof(SMStopServerError)       );
         _RSVD_register_servermsg(SM_SERVERSTATUS,            3                                  );
         _RSVD_register_servermsg(SM_SERVERSTATUSERROR,       1, sizeof(SMServerStatusError)     );
-        _RSVD_register_servermsg(SM_SETLANDISCOVERABLEERROR, 1, sizeof(SMSetLanDiscoverableError));
+        _RSVD_register_servermsg(SM_SETLANDISCOVERERROR,     1, sizeof(SMSetLanDiscoverError)   );
 
 #undef _RSVD_register_servermsg
         return result;

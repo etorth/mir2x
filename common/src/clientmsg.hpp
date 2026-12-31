@@ -106,7 +106,7 @@ enum CMType: uint8_t
     CM_MOUNT,
     CM_STOPSERVER,
     CM_QUERYSERVERSTATUS,
-    CM_SETLANDISCOVERABLE,
+    CM_SETLANDISCOVER,
     CM_END,
 };
 
@@ -291,10 +291,10 @@ struct CMQueryServerStatus
     StaticBuffer<SYS_ADMINKEYSIZE> adminKey;
 };
 
-struct CMSetLanDiscoverable
+struct CMSetLanDiscover
 {
     StaticBuffer<SYS_ADMINKEYSIZE> adminKey;
-    uint8_t discoverable; // 0: hide from LAN discovery, 1: reply to LAN discovery requests
+    uint8_t discover; // 0: hide from LAN discovery, 1: reply to LAN discovery requests
 };
 
 struct CMNPCEvent
@@ -660,7 +660,7 @@ namespace
         _RSVD_register_clientmsg(CM_MOUNT,                      1, sizeof(CMMount)                     );
         _RSVD_register_clientmsg(CM_STOPSERVER,                 1, sizeof(CMStopServer)                );
         _RSVD_register_clientmsg(CM_QUERYSERVERSTATUS,          1, sizeof(CMQueryServerStatus)         );
-        _RSVD_register_clientmsg(CM_SETLANDISCOVERABLE,         1, sizeof(CMSetLanDiscoverable)        );
+        _RSVD_register_clientmsg(CM_SETLANDISCOVER,             1, sizeof(CMSetLanDiscover)            );
 
 #undef _RSVD_register_clientmsg
         return result;

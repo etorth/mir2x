@@ -47,12 +47,12 @@ class NetDriver final
         std::string m_discoveryHostName;
 
     private:
-        std::atomic<bool> m_lanDiscoverable {false};
-        std::atomic<bool> m_discoveryAvailable {false};
+        std::atomic<bool> m_lanDiscover {false};
+        std::atomic<bool> m_discoverAvailable {false};
 
     private:
-        std::mutex m_lanDiscoveryLock;
-        bool m_lanDiscoveryActive = false;
+        std::mutex m_lanDiscoverLock;
+        bool m_lanDiscoverActive = false;
 
     private:
         std::thread m_thread;
@@ -81,14 +81,14 @@ class NetDriver final
     public:
         // LAN discovery replies are gated by this flag, the UDP socket stays bound while it is false
         // returns false when enabling is requested but no discovery socket is bound
-        bool setLanDiscoverable(bool);
-        bool lanDiscoverable() const
+        bool setLanDiscover(bool);
+        bool lanDiscover() const
         {
-            return m_discoveryAvailable.load() && m_lanDiscoverable.load();
+            return m_discoverAvailable.load() && m_lanDiscover.load();
         }
 
     private:
-        void updateLanDiscovery(bool = false);
+        void updateLanDiscover(bool = false);
 
     public:
         // these functions are provided to actor threads

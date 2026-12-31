@@ -65,16 +65,16 @@ static AAssetManager *getAssetManager()
 
 // keeps the Android Wi-Fi multicast lock in sync with NetDriver's LAN discovery flag
 // the server side calls this function from its net/actor threads, which are not attached to the JVM
-class AndroidLanDiscovery final: public ServerLanDiscovery
+class AndroidLanDiscover final: public ServerLanDiscover
 {
     private:
         JavaVM *m_javaVM = nullptr;
         jobject m_activity = nullptr;
-        jmethodID m_setLanDiscoveryActive = nullptr;
-        std::string m_lanDiscoveryHostName;
+        jmethodID m_setLanDiscover = nullptr;
+        std::string m_deviceName;
 
     public:
-        AndroidLanDiscovery()
+        AndroidLanDiscover()
         {
             auto env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
             auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
@@ -86,20 +86,20 @@ class AndroidLanDiscovery final: public ServerLanDiscovery
 
             if(env->GetJavaVM(&m_javaVM) == JNI_OK){
                 if(const auto activityClass = env->GetObjectClass(activity)){
-                    m_setLanDiscoveryActive = env->GetMethodID(activityClass, "setLanDiscoveryActive", "(Z)V");
+                    m_setLanDiscover = env->GetMethodID(activityClass, "setLanDiscover", "(Z)V");
                     if(env->ExceptionCheck()){
                         env->ExceptionClear();
-                        m_setLanDiscoveryActive = nullptr;
+                        m_setLanDiscover = nullptr;
                     }
 
-                    if(const auto getHostName = env->GetMethodID(activityClass, "getLanDiscoveryHostName", "()Ljava/lang/String;")){
+                    if(const auto getHostName = env->GetMethodID(activityClass, "getDeviceName", "()Ljava/lang/String;")){
                         const auto jHostName = static_cast<jstring>(env->CallObjectMethod(activity, getHostName));
                         if(env->ExceptionCheck()){
                             env->ExceptionClear();
                         }
                         else if(jHostName){
                             if(const char *hostName = env->GetStringUTFChars(jHostName, nullptr)){
-                                m_lanDiscoveryHostName = hostName;
+                                m_deviceName = hostName;
                                 env->ReleaseStringUTFChars(jHostName, hostName);
                             }
                             if(env->ExceptionCheck()){
@@ -120,23 +120,23 @@ class AndroidLanDiscovery final: public ServerLanDiscovery
                     env->ExceptionClear();
                 }
 
-                if(m_setLanDiscoveryActive){
+                if(m_setLanDiscover){
                     m_activity = env->NewGlobalRef(activity);
                 }
             }
 
             env->DeleteLocalRef(activity);
 
-            if(m_lanDiscoveryHostName.empty()){
-                g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to get the Android LAN discovery host name");
+            if(m_deviceName.empty()){
+                g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to get the Android LAN discovery device name");
             }
 
-            if(!m_javaVM || !m_activity || !m_setLanDiscoveryActive){
+            if(!m_javaVM || !m_activity || !m_setLanDiscover){
                 g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to set up the Android LAN discovery lock");
             }
         }
 
-        ~AndroidLanDiscovery() override
+        ~AndroidLanDiscover() override
         {
             if(!m_javaVM || !m_activity){
                 return;
@@ -159,14 +159,14 @@ class AndroidLanDiscovery final: public ServerLanDiscovery
         }
 
     public:
-        std::string getLanDiscoveryHostName() const override
+        std::string getDeviceName() const override
         {
-            return m_lanDiscoveryHostName;
+            return m_deviceName;
         }
 
-        void setLanDiscoveryActive(bool active) override
+        void setLanDiscover(bool active) override
         {
-            if(!m_javaVM || !m_activity || !m_setLanDiscoveryActive){
+            if(!m_javaVM || !m_activity || !m_setLanDiscover){
                 return;
             }
 
@@ -183,10 +183,10 @@ class AndroidLanDiscovery final: public ServerLanDiscovery
                 return;
             }
 
-            env->CallVoidMethod(m_activity, m_setLanDiscoveryActive, active ? JNI_TRUE : JNI_FALSE);
+            env->CallVoidMethod(m_activity, m_setLanDiscover, active ? JNI_TRUE : JNI_FALSE);
             if(env->ExceptionCheck()){
                 env->ExceptionClear();
-                g_mir2xLog->addLog(LOGTYPE_WARNING, "MainActivity.setLanDiscoveryActive() failed");
+                g_mir2xLog->addLog(LOGTYPE_WARNING, "MainActivity.setLanDiscover() failed");
             }
 
             if(attached){
@@ -222,7 +222,7 @@ void LocalServer::onLog(int logType, const std::vector<std::string> &lines)
     }
 }
 
-bool LocalServer::start(int port, bool discoverable)
+bool LocalServer::start(int port, bool discover)
 {
     if(running()){
         return false;
@@ -240,8 +240,8 @@ bool LocalServer::start(int port, bool discoverable)
         return false;
     }
 
-    if(!m_lanDiscovery){
-        m_lanDiscovery = std::make_unique<AndroidLanDiscovery>();
+    if(!m_lanDiscover){
+        m_lanDiscover = std::make_unique<AndroidLanDiscover>();
     }
 #endif
 
@@ -297,8 +297,8 @@ bool LocalServer::start(int port, bool discoverable)
         m_args.push_back("--disable-profiler");
     }
 
-    if(!discoverable){
-        m_args.push_back("--disable-lan-discoverable");
+    if(!discover){
+        m_args.push_back("--disable-lan-discover");
     }
 
     std::string cmdLine;
@@ -338,7 +338,7 @@ bool LocalServer::start(int port, bool discoverable)
             rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(), ServerHandle::InitArgs
             {
                 .observer = this,
-                .lanDiscovery = m_lanDiscovery.get(),
+                .lanDiscover = m_lanDiscover.get(),
 #if MIR2X_PLATFORM_ANDROID
                 .assetManager = assetManager,
 #endif

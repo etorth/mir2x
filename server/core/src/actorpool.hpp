@@ -666,8 +666,8 @@ class ActorPool final
     public:
         // LAN discovery replies for clients in the local network, see NetDriver
         // false if no net driver is bound or the discovery socket is unavailable when enabling
-        bool setLanDiscoverable(bool);
-        bool    lanDiscoverable(    ) const;
+        bool setLanDiscover(bool);
+        bool    lanDiscover(    ) const;
 
     public:
         void launch();  // --launch-+-closeAcceptor
