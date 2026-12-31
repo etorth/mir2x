@@ -71,6 +71,7 @@ class AndroidLanDiscovery final: public ServerLanDiscovery
         JavaVM *m_javaVM = nullptr;
         jobject m_activity = nullptr;
         jmethodID m_setLanDiscoveryActive = nullptr;
+        std::string m_lanDiscoveryHostName;
 
     public:
         AndroidLanDiscovery()
@@ -86,12 +87,37 @@ class AndroidLanDiscovery final: public ServerLanDiscovery
             if(env->GetJavaVM(&m_javaVM) == JNI_OK){
                 if(const auto activityClass = env->GetObjectClass(activity)){
                     m_setLanDiscoveryActive = env->GetMethodID(activityClass, "setLanDiscoveryActive", "(Z)V");
+                    if(env->ExceptionCheck()){
+                        env->ExceptionClear();
+                        m_setLanDiscoveryActive = nullptr;
+                    }
+
+                    if(const auto getHostName = env->GetMethodID(activityClass, "getLanDiscoveryHostName", "()Ljava/lang/String;")){
+                        const auto jHostName = static_cast<jstring>(env->CallObjectMethod(activity, getHostName));
+                        if(env->ExceptionCheck()){
+                            env->ExceptionClear();
+                        }
+                        else if(jHostName){
+                            if(const char *hostName = env->GetStringUTFChars(jHostName, nullptr)){
+                                m_lanDiscoveryHostName = hostName;
+                                env->ReleaseStringUTFChars(jHostName, hostName);
+                            }
+                            if(env->ExceptionCheck()){
+                                env->ExceptionClear();
+                            }
+                        }
+                        if(jHostName){
+                            env->DeleteLocalRef(jHostName);
+                        }
+                    }
+                    else if(env->ExceptionCheck()){
+                        env->ExceptionClear();
+                    }
+
                     env->DeleteLocalRef(activityClass);
                 }
-
-                if(env->ExceptionCheck()){
+                else if(env->ExceptionCheck()){
                     env->ExceptionClear();
-                    m_setLanDiscoveryActive = nullptr;
                 }
 
                 if(m_setLanDiscoveryActive){
@@ -100,6 +126,10 @@ class AndroidLanDiscovery final: public ServerLanDiscovery
             }
 
             env->DeleteLocalRef(activity);
+
+            if(m_lanDiscoveryHostName.empty()){
+                g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to get the Android LAN discovery host name");
+            }
 
             if(!m_javaVM || !m_activity || !m_setLanDiscoveryActive){
                 g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to set up the Android LAN discovery lock");
@@ -129,6 +159,11 @@ class AndroidLanDiscovery final: public ServerLanDiscovery
         }
 
     public:
+        std::string getLanDiscoveryHostName() const override
+        {
+            return m_lanDiscoveryHostName;
+        }
+
         void setLanDiscoveryActive(bool active) override
         {
             if(!m_javaVM || !m_activity || !m_setLanDiscoveryActive){

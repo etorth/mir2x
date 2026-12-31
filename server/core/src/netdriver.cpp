@@ -144,11 +144,19 @@ asio::awaitable<void> NetDriver::listener()
 
 void NetDriver::launchDiscovery()
 {
-    try{
-        m_discoveryHostName = asio::ip::host_name();
+    m_discoveryHostName.clear();
+
+    if(g_server && g_server->lanDiscovery){
+        m_discoveryHostName = g_server->lanDiscovery->getLanDiscoveryHostName();
     }
-    catch(...){
-        m_discoveryHostName.clear();
+
+    if(m_discoveryHostName.empty()){
+        try{
+            m_discoveryHostName = asio::ip::host_name();
+        }
+        catch(...){
+            m_discoveryHostName.clear();
+        }
     }
 
     if(m_discoveryHostName.empty()){

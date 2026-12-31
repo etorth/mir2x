@@ -62,6 +62,8 @@ class ServerObserver
 class ServerLanDiscovery
 {
     public:
+        // returns the name advertised in LAN discovery replies, empty if unavailable
+        virtual std::string getLanDiscoveryHostName() const = 0;
         virtual void setLanDiscoveryActive(bool) = 0;
         virtual ~ServerLanDiscovery() = default;
 };

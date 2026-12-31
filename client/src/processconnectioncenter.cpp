@@ -453,7 +453,7 @@ std::vector<ProcessConnectionCenter::ChoiceVar> ProcessConnectionCenter::buildCh
     if(m_lanBrowser){
         for(const auto &server: m_lanBrowser->servers()){
             const auto &reply = server.reply;
-            const auto &hname = reply.hostName.empty() ? reply.ip : reply.hostName;
+            const auto &hname = (reply.hostName.empty() || reply.hostName == "localhost" || reply.hostName == "localhost.localdomain") ? reply.ip : reply.hostName;
             result.push_back(ChoiceLanServer
             {
                 .ip = reply.ip,
