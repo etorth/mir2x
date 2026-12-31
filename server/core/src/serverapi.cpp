@@ -52,18 +52,14 @@ class ServerHandleImpl final: public ServerHandle
         std::unique_ptr<ServerConfigHolder> m_configHolder; // master only, nullptr if the caller gives its own
 
     public:
-#if MIR2X_PLATFORM_ANDROID
-        int initialize(int argc, char *argv[], AAssetManager *assetManager, ServerObserver *observer, ServerConfigHolder *configHolder, ServerLanDiscoveryPlatform *lanDiscoveryPlatform) override
-#else
-        int initialize(int argc, char *argv[],                              ServerObserver *observer, ServerConfigHolder *configHolder, ServerLanDiscoveryPlatform *lanDiscoveryPlatform) override
-#endif
+        int initialize(int argc, char *argv[], InitArgs initArgs) override
         {
             if(int expected = SVRSTAT_NOTSTARTED; !m_status.compare_exchange_strong(expected, SVRSTAT_STARTING)){
                 return SVRERR_BUSY;
             }
 
             m_mainThreadID = std::this_thread::get_id();
-            m_observer = observer;
+            m_observer = initArgs.observer;
             setLastError({});
 
             try{
@@ -74,8 +70,8 @@ class ServerHandleImpl final: public ServerHandle
 
                 const ServerConfigHolder *configHolderPtr = nullptr;
                 if(!m_argParser->slave){
-                    if(configHolder){
-                        configHolderPtr = configHolder;
+                    if(initArgs.configHolder){
+                        configHolderPtr = initArgs.configHolder;
                     }
                     else{
                         m_configHolder = std::make_unique<ServerConfigHolder>(makeServerConfig(*m_argParser));
@@ -83,11 +79,11 @@ class ServerHandleImpl final: public ServerHandle
                     }
                 }
 
-                g_server = std::make_unique<Server>(*m_argParser, configHolderPtr, observer);
+                g_server = std::make_unique<Server>(*m_argParser, configHolderPtr, initArgs.observer);
 #if MIR2X_PLATFORM_ANDROID
-                g_server->assetManager = assetManager;
+                g_server->assetManager = initArgs.assetManager;
 #endif
-                g_server->lanDiscoveryPlatform = lanDiscoveryPlatform;
+                g_server->lanDiscoveryPlatform = initArgs.lanDiscoveryPlatform;
                 g_server->log = std::make_unique<Log>("mir2x-server-v0.1", m_argParser->logDir.empty() ? LOG_PATH : m_argParser->logDir.c_str());
 
                 if(m_argParser->slave){

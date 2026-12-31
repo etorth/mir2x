@@ -69,20 +69,31 @@ class ServerLanDiscoveryPlatform
 class ServerHandle
 {
     public:
+        struct InitArgs final
+        {
+            // gets the log lines and events, nullptr prints the log lines to the terminal
+            ServerObserver *observer = nullptr;
+
+            // a master's config, nullptr creates it from the command line, the caller's must outlive the run, e.g. servergui changes it while the server runs
+            ServerConfigHolder *configHolder = nullptr;
+
+            // platform-specific LAN discovery controller, e.g. Android MulticastLock
+            // not owned, it must outlive the run, nullptr if the platform needs no LAN discovery hook
+            ServerLanDiscoveryPlatform *lanDiscoveryPlatform = nullptr;
+
+#if MIR2X_PLATFORM_ANDROID
+            // the APK's assets, the map and the scripts may be inside, it must stay valid till the process ends, nullptr if the server reads no asset
+            AAssetManager *assetManager = nullptr;
+#endif
+        };
+
+    public:
         // server main thread: the thread calling initialize(), the same thread calls launch(), poll() and wait()
         // never an actor thread, never from a ServerObserver callback
 
         // parses the command line, creates the server and its modules, loads nothing yet
-        // the observer gets the log lines and events, nullptr prints the log lines to the terminal
-        // the config: a master's, nullptr creates it from the command line, the caller's must outlive the run, e.g. servergui changes it while the server runs
-        // Android: the APK's assets, the map and the scripts may be inside, it must stay valid till the process ends, nullptr if the server reads no asset
-        // the lanDiscoveryPlatform is not owned, it must outlive the run, nullptr if the platform needs no LAN discovery hook
         // SVRERR_NONE: SVRSTAT_READY
-#if MIR2X_PLATFORM_ANDROID
-        virtual int initialize(int, char *[], AAssetManager *, ServerObserver * = nullptr, ServerConfigHolder * = nullptr, ServerLanDiscoveryPlatform * = nullptr) = 0;
-#else
-        virtual int initialize(int, char *[],                  ServerObserver * = nullptr, ServerConfigHolder * = nullptr, ServerLanDiscoveryPlatform * = nullptr) = 0;
-#endif
+        virtual int initialize(int, char *[], InitArgs) = 0;
 
         // loads the map and the database, launches the game world and opens the client port
         // a slave launches when its master connects, this only marks it running

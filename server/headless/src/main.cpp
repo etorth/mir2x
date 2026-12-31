@@ -26,7 +26,7 @@ int main(int argc, char *argv[])
     std::signal(SIGINT , onStopSignal);
     std::signal(SIGTERM, onStopSignal);
 
-    int rc = g_serverHandle->initialize(argc, argv);
+    int rc = g_serverHandle->initialize(argc, argv, {});
     if(rc == SVRERR_NONE){
         const int launchRc = g_serverHandle->launch();
         const int   waitRc = g_serverHandle->  wait();

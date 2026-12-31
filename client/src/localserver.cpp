@@ -300,11 +300,14 @@ bool LocalServer::start(int port, bool discoverable)
         int rc = SVRERR_FAILED;
         try{
             const auto handle = getServerHandle();
+            rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(), ServerHandle::InitArgs
+            {
+                .observer = this,
+                .lanDiscoveryPlatform = m_lanDiscoveryPlatform.get(),
 #if MIR2X_PLATFORM_ANDROID
-            rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(), assetManager, this, nullptr, m_lanDiscoveryPlatform.get());
-#else
-            rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(),               this);
+                .assetManager = assetManager,
 #endif
+            });
 
             if(rc == SVRERR_NONE){
                 const int launchRc = handle->launch();

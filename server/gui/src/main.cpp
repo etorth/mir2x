@@ -32,7 +32,7 @@ static void onStopSignal(int sig)
 
 static int runSlave(int argc, char *argv[])
 {
-    int rc = g_handle->initialize(argc, argv);
+    int rc = g_handle->initialize(argc, argv, {});
     if(rc == SVRERR_NONE){
         const int launchRc = g_handle->launch();
         const int   waitRc = g_handle->  wait();
@@ -47,7 +47,7 @@ static int runMaster(int argc, char *argv[], const ServerArgParser &argParser, S
     // the GUI is not part of the game, every log line of the server goes to its log browser
     g_gui = new ServerGUI(argc, argv, argParser, configHolder);
 
-    if(const int rc = g_handle->initialize(argc, argv, g_gui, &configHolder); rc != SVRERR_NONE){
+    if(const int rc = g_handle->initialize(argc, argv, {.observer = g_gui, .configHolder = &configHolder}); rc != SVRERR_NONE){
         std::fprintf(stderr, "Failed to initialize server: %s\n", g_handle->lastError().c_str());
         return rc;
     }
