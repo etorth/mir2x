@@ -664,6 +664,12 @@ class ActorPool final
         std::vector<uint64_t> getUIDList(int, bool = true) const;
 
     public:
+        // LAN discovery replies for clients in the local network, see NetDriver
+        // false if no net driver is bound or the discovery socket is unavailable when enabling
+        bool setLanDiscoverable(bool);
+        bool    lanDiscoverable(    ) const;
+
+    public:
         void launch();  // --launch-+-closeAcceptor
                         //          |
                         //          +-launchBalance-+-launchPool

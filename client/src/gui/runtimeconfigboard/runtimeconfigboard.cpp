@@ -578,6 +578,30 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                                           }
                                       }}, true},
 
+                                      {new TextButton
+                                      {{
+                                          .textFunc = [this]() -> std::string
+                                          {
+                                              if(m_serverStatus.has_value()){
+                                                  return m_serverStatus.value().lanDiscoverable
+                                                      ? std::string("局域网可见: 是（点击隐藏）")
+                                                      : std::string("局域网可见: 否（点击显示）");
+                                              }
+                                              return std::string("局域网可见: 获取中...");
+                                          },
+
+                                          .onTrigger = [this](Widget *, int)
+                                          {
+                                              if(m_serverStatus.has_value()){
+                                                  m_processRun->requestSetLanDiscoverable(!m_serverStatus.value().lanDiscoverable);
+                                              }
+                                              else{
+                                                  m_processRun->requestServerStatus();
+                                                  m_serverStatus = std::unexpected(SVRSTSERR_PENDING);
+                                              }
+                                          },
+                                      }}, true},
+
                                       {new TextBoard
                                       {{
                                           .textFunc = [this]()

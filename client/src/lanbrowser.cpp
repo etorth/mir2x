@@ -4,6 +4,7 @@
 #include <memory>
 #include <utility>
 #include "log.hpp"
+#include "ipf.hpp"
 #include "cerealf.hpp"
 #include "sysconst.hpp"
 #include "raiitimer.hpp"
@@ -64,12 +65,29 @@ void LanBrowser::poll()
 
 void LanBrowser::sendRequests()
 {
+    std::vector<asio::ip::address_v4> destinationList
+    {
+        asio::ip::address_v4::broadcast(),
+        asio::ip::address_v4::loopback(),
+    };
+
+    // limited broadcast 255.255.255.255 may leave through only one adapter on a multi-homed host
+    // also probe each interface's subnet broadcast, e.g. 192.168.31.255
+
+    for(const auto &broadcastIP: ipf::getBroadcastIPs()){
+        asio::error_code ec;
+        const auto address = asio::ip::make_address_v4(broadcastIP, ec);
+        if(ec){
+            continue;
+        }
+
+        if(std::find(destinationList.begin(), destinationList.end(), address) == destinationList.end()){
+            destinationList.push_back(address);
+        }
+    }
+
     for(const int port: SYS_UDPPORTS){
-        for(const auto &address:
-        {
-            asio::ip::address_v4::broadcast(),
-            asio::ip::address_v4::loopback(),
-        }){
+        for(const auto &address: destinationList){
             asio::ip::udp::endpoint endpoint(address, static_cast<asio::ip::port_type>(port));
             m_socket.async_send_to(asio::buffer(SYS_LANDISCOVERYMAGIC, sizeof(SYS_LANDISCOVERYMAGIC)), endpoint, [](std::error_code, size_t)
             {

@@ -1752,9 +1752,11 @@ struct SDServerStatus
     double       dropRate = 0.0;
     double       goldRate = 0.0;
 
+    bool lanDiscoverable = false;
+
     template<typename Archive> void serialize(Archive & ar)
     {
-        ar(uptime, playerCount, monsterCount, experienceRate, dropRate, goldRate);
+        ar(uptime, playerCount, monsterCount, experienceRate, dropRate, goldRate, lanDiscoverable);
     }
 };
 

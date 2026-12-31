@@ -62,6 +62,103 @@ static AAssetManager *getAssetManager()
     env->DeleteLocalRef(assets);
     return s_assetManager;
 }
+
+// keeps the Android Wi-Fi multicast lock in sync with NetDriver's LAN discovery flag
+// the server side calls this function from its net/actor threads, which are not attached to the JVM
+class AndroidLanDiscoveryPlatform final: public ServerLanDiscoveryPlatform
+{
+    private:
+        JavaVM *m_javaVM = nullptr;
+        jobject m_activity = nullptr;
+        jmethodID m_setLanDiscoveryActive = nullptr;
+
+    public:
+        AndroidLanDiscoveryPlatform()
+        {
+            auto env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
+            auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
+
+            if(!env || !activity){
+                g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to get the activity for LAN discovery lock: %s", SDL_GetError());
+                return;
+            }
+
+            if(env->GetJavaVM(&m_javaVM) == JNI_OK){
+                if(const auto activityClass = env->GetObjectClass(activity)){
+                    m_setLanDiscoveryActive = env->GetMethodID(activityClass, "setLanDiscoveryActive", "(Z)V");
+                    env->DeleteLocalRef(activityClass);
+                }
+
+                if(env->ExceptionCheck()){
+                    env->ExceptionClear();
+                    m_setLanDiscoveryActive = nullptr;
+                }
+
+                if(m_setLanDiscoveryActive){
+                    m_activity = env->NewGlobalRef(activity);
+                }
+            }
+
+            env->DeleteLocalRef(activity);
+
+            if(!m_javaVM || !m_activity || !m_setLanDiscoveryActive){
+                g_mir2xLog->addLog(LOGTYPE_WARNING, "Failed to set up the Android LAN discovery lock");
+            }
+        }
+
+        ~AndroidLanDiscoveryPlatform() override
+        {
+            if(!m_javaVM || !m_activity){
+                return;
+            }
+
+            JNIEnv *env = nullptr;
+            bool attached = false;
+            if(m_javaVM->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6) == JNI_EDETACHED){
+                if(m_javaVM->AttachCurrentThread(&env, nullptr) == JNI_OK){
+                    attached = true;
+                }
+            }
+
+            if(env){
+                env->DeleteGlobalRef(m_activity);
+                if(attached){
+                    m_javaVM->DetachCurrentThread();
+                }
+            }
+        }
+
+    public:
+        void setLanDiscoveryActive(bool active) override
+        {
+            if(!m_javaVM || !m_activity || !m_setLanDiscoveryActive){
+                return;
+            }
+
+            JNIEnv *env = nullptr;
+            bool attached = false;
+            const jint status = m_javaVM->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6);
+            if(status == JNI_EDETACHED){
+                if(m_javaVM->AttachCurrentThread(&env, nullptr) != JNI_OK){
+                    return;
+                }
+                attached = true;
+            }
+            else if(status != JNI_OK || !env){
+                return;
+            }
+
+            env->CallVoidMethod(m_activity, m_setLanDiscoveryActive, active ? JNI_TRUE : JNI_FALSE);
+            if(env->ExceptionCheck()){
+                env->ExceptionClear();
+                g_mir2xLog->addLog(LOGTYPE_WARNING, "MainActivity.setLanDiscoveryActive() failed");
+            }
+
+            if(attached){
+                m_javaVM->DetachCurrentThread();
+            }
+        }
+};
 #endif
 
 LocalServer::~LocalServer()
@@ -90,7 +187,7 @@ void LocalServer::onLog(int logType, const std::vector<std::string> &lines)
     }
 }
 
-bool LocalServer::start(int port)
+bool LocalServer::start(int port, bool discoverable)
 {
     if(running()){
         return false;
@@ -106,6 +203,10 @@ bool LocalServer::start(int port)
     const auto assetManager = getAssetManager();
     if(!assetManager){
         return false;
+    }
+
+    if(!m_lanDiscoveryPlatform){
+        m_lanDiscoveryPlatform = std::make_unique<AndroidLanDiscoveryPlatform>();
     }
 #endif
 
@@ -161,6 +262,10 @@ bool LocalServer::start(int port)
         m_args.push_back("--disable-profiler");
     }
 
+    if(!discoverable){
+        m_args.push_back("--disable-lan-discoverable");
+    }
+
     std::string cmdLine;
     m_argv.clear();
 
@@ -196,7 +301,7 @@ bool LocalServer::start(int port)
         try{
             const auto handle = getServerHandle();
 #if MIR2X_PLATFORM_ANDROID
-            rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(), assetManager, this);
+            rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(), assetManager, this, nullptr, m_lanDiscoveryPlatform.get());
 #else
             rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(),               this);
 #endif

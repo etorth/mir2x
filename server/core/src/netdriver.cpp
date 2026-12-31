@@ -6,6 +6,7 @@
 #include "channel.hpp"
 #include "netdriver.hpp"
 #include "server.hpp"
+#include "serverapi.hpp"
 #include "ipf.hpp"
 #include "asiof.hpp"
 #include "serverconfig.hpp"
@@ -16,7 +17,17 @@ extern std::unique_ptr<Server> g_server;
 static thread_local bool t_netThreadFlag = false; // use bool since only has 1 net thread
 
 NetDriver::NetDriver()
-    : m_channelSlotList(g_server->configHolder->get().maxPlayerCount + 1)
+    : m_lanDiscoverable([] -> bool
+      {
+          if(g_server && g_server->argParser && !g_server->argParser->slave){
+              return !g_server->argParser->masterConfig().disableLanDiscoverable;
+          }
+          else{
+              return false;
+          }
+      }())
+
+    , m_channelSlotList(g_server->configHolder->get().maxPlayerCount + 1)
 {
     // allocate channal IDs
     // reserve the first slot with zero channel ID
@@ -158,10 +169,14 @@ void NetDriver::launchDiscovery()
     }
 
     if(!m_discoverySocket){
+        m_lanDiscoverable = false;
+        updateLanDiscoveryPlatform(true);
         g_server->addLog(LOGTYPE_WARNING, "No UDP LAN discovery port available, LAN discovery disabled");
         return;
     }
 
+    m_discoveryAvailable = true;
+    updateLanDiscoveryPlatform(true);
     g_server->addLog(LOGTYPE_INFO, "LAN discovery listens on UDP port %d", to_d(m_discoverySocket->local_endpoint().port()));
     asio::co_spawn(*m_context, discoveryListener(), [](std::exception_ptr e)
     {
@@ -197,22 +212,40 @@ asio::awaitable<void> NetDriver::discoveryListener()
             continue;
         }
 
+        if(!m_lanDiscoverable.load()){
+            continue;
+        }
+
+        const auto replyIP = [this, &sender]() -> std::string
+        {
+            if(const auto &bindAddress = g_server->argParser->bindAddress; !bindAddress.empty() && (bindAddress != "::") && (bindAddress != "0.0.0.0")){
+                return bindAddress;
+            }
+
+            // advertise the local address that reaches this requester, not an arbitrary interface
+            // e.g. a Windows host has a VMware host-only adapter that the LAN client cannot reach
+            try{
+                asio::ip::udp::socket probe(*m_context);
+                probe.open(asio::ip::udp::v4());
+                probe.connect(sender);
+
+                if(const auto address = probe.local_endpoint().address(); address.is_v4() && address.to_string() != "0.0.0.0"){
+                    return address.to_string();
+                }
+            }
+            catch(const std::system_error &){
+                // ignore error
+                // use the default address
+            }
+
+            return ipf::getLocalIP();
+        }();
+
         const auto config = g_server->configHolder->get();
         const auto replyData = cerealf::serialize(SDLanDiscoveryReply
         {
             .hostName = m_discoveryHostName,
-            .ip = [] -> std::string
-            {
-                if(const auto &bindAddress = g_server->argParser->bindAddress;
-                        bindAddress.empty() ||
-                        bindAddress == "::" ||
-                        bindAddress == "0.0.0.0"){
-                    return ipf::getLocalIP();
-                }
-                else{
-                    return bindAddress;
-                }
-            }(),
+            .ip = replyIP,
 
             .port = static_cast<uint16_t>(config.clientPort),
             .playerCount = static_cast<uint32_t>(g_server->actorPool ? g_server->actorPool->countActors(UID_PLY) : 0),
@@ -443,6 +476,40 @@ void NetDriver::stop()
         asio::error_code ec;
         m_discoverySocket->close(ec);
         m_discoverySocket.reset();
+    }
+
+    m_discoveryAvailable = false;
+    updateLanDiscoveryPlatform(true);
+}
+
+bool NetDriver::setLanDiscoverable(bool discoverable)
+{
+    if(discoverable && !m_discoveryAvailable.load()){
+        return false;
+    }
+
+    const bool prev = m_lanDiscoverable.exchange(discoverable);
+    if(prev != discoverable){
+        updateLanDiscoveryPlatform();
+        if(g_server){
+            g_server->addLog(LOGTYPE_INFO, "LAN discovery %s", discoverable ? "enabled" : "disabled");
+        }
+    }
+    return true;
+}
+
+void NetDriver::updateLanDiscoveryPlatform(bool force)
+{
+    const bool active = m_discoveryAvailable.load() && m_lanDiscoverable.load();
+
+    const std::lock_guard<std::mutex> lockGuard(m_lanDiscoveryPlatformLock);
+    if(!force && (m_lanDiscoveryPlatformActive == active)){
+        return;
+    }
+
+    m_lanDiscoveryPlatformActive = active;
+    if(g_server && g_server->lanDiscoveryPlatform){
+        g_server->lanDiscoveryPlatform->setLanDiscoveryActive(active);
     }
 }
 

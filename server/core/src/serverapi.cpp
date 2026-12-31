@@ -53,9 +53,9 @@ class ServerHandleImpl final: public ServerHandle
 
     public:
 #if MIR2X_PLATFORM_ANDROID
-        int initialize(int argc, char *argv[], AAssetManager *assetManager, ServerObserver *observer, ServerConfigHolder *configHolder) override
+        int initialize(int argc, char *argv[], AAssetManager *assetManager, ServerObserver *observer, ServerConfigHolder *configHolder, ServerLanDiscoveryPlatform *lanDiscoveryPlatform) override
 #else
-        int initialize(int argc, char *argv[],                              ServerObserver *observer, ServerConfigHolder *configHolder) override
+        int initialize(int argc, char *argv[],                              ServerObserver *observer, ServerConfigHolder *configHolder, ServerLanDiscoveryPlatform *lanDiscoveryPlatform) override
 #endif
         {
             if(int expected = SVRSTAT_NOTSTARTED; !m_status.compare_exchange_strong(expected, SVRSTAT_STARTING)){
@@ -87,6 +87,7 @@ class ServerHandleImpl final: public ServerHandle
 #if MIR2X_PLATFORM_ANDROID
                 g_server->assetManager = assetManager;
 #endif
+                g_server->lanDiscoveryPlatform = lanDiscoveryPlatform;
                 g_server->log = std::make_unique<Log>("mir2x-server-v0.1", m_argParser->logDir.empty() ? LOG_PATH : m_argParser->logDir.c_str());
 
                 if(m_argParser->slave){

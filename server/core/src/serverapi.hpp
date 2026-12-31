@@ -57,6 +57,15 @@ class ServerObserver
         ~ServerObserver() = default;
 };
 
+// platform hook for the server's LAN discovery, e.g. Android holds a WifiManager.MulticastLock while replies are enabled
+// the server calls it from its net/actor threads, nullptr means no platform action
+class ServerLanDiscoveryPlatform
+{
+    public:
+        virtual void setLanDiscoveryActive(bool) = 0;
+        virtual ~ServerLanDiscoveryPlatform() = default;
+};
+
 class ServerHandle
 {
     public:
@@ -67,11 +76,12 @@ class ServerHandle
         // the observer gets the log lines and events, nullptr prints the log lines to the terminal
         // the config: a master's, nullptr creates it from the command line, the caller's must outlive the run, e.g. servergui changes it while the server runs
         // Android: the APK's assets, the map and the scripts may be inside, it must stay valid till the process ends, nullptr if the server reads no asset
+        // the lanDiscoveryPlatform is not owned, it must outlive the run, nullptr if the platform needs no LAN discovery hook
         // SVRERR_NONE: SVRSTAT_READY
 #if MIR2X_PLATFORM_ANDROID
-        virtual int initialize(int, char *[], AAssetManager *, ServerObserver * = nullptr, ServerConfigHolder * = nullptr) = 0;
+        virtual int initialize(int, char *[], AAssetManager *, ServerObserver * = nullptr, ServerConfigHolder * = nullptr, ServerLanDiscoveryPlatform * = nullptr) = 0;
 #else
-        virtual int initialize(int, char *[],                  ServerObserver * = nullptr, ServerConfigHolder * = nullptr) = 0;
+        virtual int initialize(int, char *[],                  ServerObserver * = nullptr, ServerConfigHolder * = nullptr, ServerLanDiscoveryPlatform * = nullptr) = 0;
 #endif
 
         // loads the map and the database, launches the game world and opens the client port

@@ -2489,7 +2489,7 @@ void ProcessRun::requestServerStatus()
 {
     const auto adminKey = g_localServer ? g_localServer->adminKey() : g_clientArgParser->adminKey;
 
-    CMStopServer cmQSS;
+    CMQueryServerStatus cmQSS;
     std::memset(&cmQSS, 0, sizeof(cmQSS));
 
     if(!adminKey.empty()){
@@ -2497,6 +2497,21 @@ void ProcessRun::requestServerStatus()
     }
 
     g_client->send({CM_QUERYSERVERSTATUS, cmQSS});
+}
+
+void ProcessRun::requestSetLanDiscoverable(bool discoverable)
+{
+    const auto adminKey = g_localServer ? g_localServer->adminKey() : g_clientArgParser->adminKey;
+
+    CMSetLanDiscoverable cmSLD;
+    std::memset(&cmSLD, 0, sizeof(cmSLD));
+
+    if(!adminKey.empty()){
+        cmSLD.adminKey.assign(adminKey);
+    }
+
+    cmSLD.discoverable = discoverable ? 1 : 0;
+    g_client->send({CM_SETLANDISCOVERABLE, cmSLD});
 }
 
 void ProcessRun::requestAddHealth(int hp, int mp)

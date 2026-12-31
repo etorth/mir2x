@@ -1078,6 +1078,16 @@ size_t ActorPool::countActors(int uidType, bool liveOnly) const
     return result;
 }
 
+bool ActorPool::setLanDiscoverable(bool discoverable)
+{
+    return m_netDriver && m_netDriver->setLanDiscoverable(discoverable);
+}
+
+bool ActorPool::lanDiscoverable() const
+{
+    return m_netDriver && m_netDriver->lanDiscoverable();
+}
+
 std::vector<uint64_t> ActorPool::getUIDList(int uidType, bool liveOnly) const
 {
     std::vector<uint64_t> result;

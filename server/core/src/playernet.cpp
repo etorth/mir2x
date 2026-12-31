@@ -1700,6 +1700,32 @@ corof::awaitable<> Player::net_CM_STOPSERVER(uint8_t, const uint8_t *buf, size_t
     return {};
 }
 
+void Player::postServerStatus()
+{
+    SDServerStatus sdSS
+    {
+        .uptime = g_server->uptime(),
+        .playerCount = g_server->actorPool->countActors(UID_PLY),
+        .monsterCount = g_server->actorPool->countActors(UID_MON),
+        .lanDiscoverable = g_server->actorPool->lanDiscoverable(),
+    };
+
+    if(const auto *configHolder = g_server->configHolder){
+        const auto config = configHolder->get();
+        sdSS.experienceRate = config.experienceRate;
+        sdSS.dropRate       = config.dropRate;
+        sdSS.goldRate       = config.goldRate;
+    }
+    else if(g_server->argParser){
+        const auto &config = g_server->argParser->masterConfig();
+        sdSS.experienceRate = config.experienceRate;
+        sdSS.dropRate       = config.dropRate;
+        sdSS.goldRate       = config.goldRate;
+    }
+
+    postNetMessage(SM_SERVERSTATUS, cerealf::serialize(sdSS));
+}
+
 corof::awaitable<> Player::net_CM_QUERYSERVERSTATUS(uint8_t, const uint8_t *buf, size_t bufSize, uint64_t)
 {
     const auto cmQSS = ClientMsg::conv<CMQueryServerStatus>(buf, bufSize);
@@ -1722,27 +1748,46 @@ corof::awaitable<> Player::net_CM_QUERYSERVERSTATUS(uint8_t, const uint8_t *buf,
         return {};
     }
 
-    SDServerStatus sdSS
+    postServerStatus();
+    return {};
+}
+
+corof::awaitable<> Player::net_CM_SETLANDISCOVERABLE(uint8_t, const uint8_t *buf, size_t bufSize, uint64_t)
+{
+    const auto cmSLD = ClientMsg::conv<CMSetLanDiscoverable>(buf, bufSize);
+    const auto fnSendError = [this](uint8_t error)
     {
-        .uptime = g_server->uptime(),
-        .playerCount = g_server->actorPool->countActors(UID_PLY),
-        .monsterCount = g_server->actorPool->countActors(UID_MON),
+        SMSetLanDiscoverableError smE;
+        std::memset(&smE, 0, sizeof(smE));
+
+        smE.error = error;
+        postNetMessage(SM_SETLANDISCOVERABLEERROR, smE);
     };
 
-    if(const auto *configHolder = g_server->configHolder){
-        const auto config = configHolder->get();
-        sdSS.experienceRate = config.experienceRate;
-        sdSS.dropRate       = config.dropRate;
-        sdSS.goldRate       = config.goldRate;
-    }
-    else if(g_server->argParser){
-        const auto &config = g_server->argParser->masterConfig();
-        sdSS.experienceRate = config.experienceRate;
-        sdSS.dropRate       = config.dropRate;
-        sdSS.goldRate       = config.goldRate;
+    if(!hasAdminAuth(cmSLD.adminKey.as_sv())){
+        fnSendError(LANDISCERR_UNAUTHORIZED);
+        return {};
     }
 
-    postNetMessage(SM_SERVERSTATUS, cerealf::serialize(sdSS));
+    if(!g_server->actorPool){
+        fnSendError(LANDISCERR_FAILED);
+        return {};
+    }
+
+    const bool discoverable = cmSLD.discoverable != 0;
+    if(!g_server->actorPool->setLanDiscoverable(discoverable)){
+        fnSendError(LANDISCERR_FAILED);
+        return {};
+    }
+
+    if(uidf::isGM(UID())){
+        g_server->addLog(LOGTYPE_INFO, "GM %s requested LAN discovery %s", to_cstr(name()), discoverable ? "enable" : "disable");
+    }
+    else{
+        g_server->addLog(LOGTYPE_INFO, "Player %s requested LAN discovery %s with admin key", to_cstr(name()), discoverable ? "enable" : "disable");
+    }
+
+    postServerStatus();
     return {};
 }
 

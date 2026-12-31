@@ -1499,6 +1499,28 @@ void ProcessRun::on_SM_SERVERSTATUS(const uint8_t *buf, size_t bufSize)
     }
 }
 
+void ProcessRun::on_SM_SETLANDISCOVERABLEERROR(const uint8_t *buf, size_t bufSize)
+{
+    const auto smE = ServerMsg::conv<SMSetLanDiscoverableError>(buf, bufSize);
+    switch(smE.error){
+        case LANDISCERR_UNAUTHORIZED:
+            {
+                addCBLog(CBLOG_ERR, u8"没有权限设置局域网可见性");
+                break;
+            }
+        case LANDISCERR_FAILED:
+            {
+                addCBLog(CBLOG_ERR, u8"设置局域网可见性失败");
+                break;
+            }
+        default:
+            {
+                addCBLog(CBLOG_ERR, u8"未知的局域网可见性错误: %d", to_d(smE.error));
+                break;
+            }
+    }
+}
+
 void ProcessRun::on_SM_SERVERSTATUSERROR(const uint8_t *buf, size_t bufSize)
 {
     auto smSSE = ServerMsg::conv<SMServerStatusError>(buf, bufSize);

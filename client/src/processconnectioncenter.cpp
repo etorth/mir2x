@@ -29,6 +29,7 @@ static class LocalServerRetryTimer
 {
     private:
         uint64_t m_deadline = 0;
+        bool m_discoverable = true;
 
     public:
         bool isStarted()
@@ -41,9 +42,15 @@ static class LocalServerRetryTimer
             return m_deadline > 0 && SDL_GetTicks() >= m_deadline;
         }
 
-        void beginRetry()
+        bool discoverable() const
+        {
+            return m_discoverable;
+        }
+
+        void beginRetry(bool discoverable)
         {
             m_deadline = SDL_GetTicks() + 30000;
+            m_discoverable = discoverable;
         }
 
         void clearRetry()
@@ -66,7 +73,11 @@ ProcessConnectionCenter::ProcessConnectionCenter(InitArgs initArgs)
 {
     if(s_localServerTimer.isStarted()){
         if(!s_localServerTimer.isExpired()){
-            setState(StateLocalServer{.retryTime = SDL_GetTicks() + 500});
+            setState(StateLocalServer
+            {
+                .retryTime = SDL_GetTicks() + 500,
+                .discoverable = s_localServerTimer.discoverable(),
+            });
             return;
         }
 
@@ -302,13 +313,21 @@ std::string ProcessConnectionCenter::buildChoosePrompt(const StateChoose &choose
     }
 }
 
-std::string ProcessConnectionCenter::buildLocalServerPrompt(const StateLocalServer &) const
+std::string ProcessConnectionCenter::buildLocalServerPrompt(const StateLocalServer &localServer) const
 {
+    if(localServer.discoverable){
+        return
+            R"###( <layout>                                                        )###""\n"
+            R"###(     <par align="center">正在启动本地服务器</par>                )###""\n"
+            R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par> )###""\n"
+            R"###( </layout>                                                       )###""\n";
+    }
+
     return
-        R"###( <layout>                                                        )###""\n"
-        R"###(     <par align="center">正在启动本地服务器</par>                )###""\n"
-        R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par> )###""\n"
-        R"###( </layout>                                                       )###""\n";
+        R"###( <layout>                                                                    )###""\n"
+        R"###(     <par align="center">正在启动本地服务器（不在局域网中显示）</par>        )###""\n"
+        R"###(     <par align="center">选择<t color="red">NO</t>退出游戏</par>             )###""\n"
+        R"###( </layout>                                                                   )###""\n";
 }
 
 std::vector<std::u8string> ProcessConnectionCenter::buildChoiceXML() const
@@ -370,9 +389,9 @@ void ProcessConnectionCenter::chooseOption(size_t choice)
             });
         },
 
-        [this](const ChoiceCreateLocalServer &)
+        [this](const ChoiceCreateLocalServer &choice)
         {
-            startLocalServer();
+            startLocalServer(choice.discoverable);
         },
 
         [this](const ChoiceInputServerAddress &)
@@ -401,7 +420,7 @@ bool ProcessConnectionCenter::advanceLocalServer(StateLocalServer &localServer)
 
     // the run may have ended while waiting, e.g. a stop by a GM before the player picked the local server
     // a stopped server starts again, a failed one doesn't
-    if(!g_localServer || (!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(g_clientArgParser->serverPort.first)))){
+    if(!g_localServer || (!g_localServer->running() && (g_localServer->failed() || !g_localServer->start(g_clientArgParser->serverPort.first, localServer.discoverable)))){
         s_localServerTimer.clearRetry();
         setState(StateChoose{.localServerFailed = true});
         return false;
@@ -410,7 +429,7 @@ bool ProcessConnectionCenter::advanceLocalServer(StateLocalServer &localServer)
     // loading takes long in a debug build, it doesn't count for the deadline
     if(g_localServer->status() != SVRSTAT_RUNNING){
         localServer.retryTime = SDL_GetTicks() + 500;
-        s_localServerTimer.beginRetry();
+        s_localServerTimer.beginRetry(localServer.discoverable);
         return true;
     }
 
@@ -450,7 +469,14 @@ std::vector<ProcessConnectionCenter::ChoiceVar> ProcessConnectionCenter::buildCh
 
     result.push_back(ChoiceCreateLocalServer
     {
+        .discoverable = true,
         .label = u8"<layout><par>创建本地服务器</par></layout>",
+    });
+
+    result.push_back(ChoiceCreateLocalServer
+    {
+        .discoverable = false,
+        .label = u8"<layout><par>创建本地服务器并隐藏</par></layout>",
     });
 
     result.push_back(ChoiceInputServerAddress
@@ -540,7 +566,7 @@ void ProcessConnectionCenter::update(double elapsed)
     m_board.update(elapsed);
 }
 
-bool ProcessConnectionCenter::requestLocalServer()
+bool ProcessConnectionCenter::requestLocalServer(bool discoverable)
 {
     if(!g_localServer){
         g_localServer = std::make_unique<LocalServer>();
@@ -548,18 +574,22 @@ bool ProcessConnectionCenter::requestLocalServer()
 
     // a run still on, e.g. stopping, is waited for, update() starts it again when it ends
     // start() logs why it fails
-    if(!g_localServer->running() && !g_localServer->start(g_clientArgParser->serverPort.first)){
+    if(!g_localServer->running() && !g_localServer->start(g_clientArgParser->serverPort.first, discoverable)){
         return false;
     }
 
-    s_localServerTimer.beginRetry();
+    s_localServerTimer.beginRetry(discoverable);
     return true;
 }
 
-void ProcessConnectionCenter::startLocalServer()
+void ProcessConnectionCenter::startLocalServer(bool discoverable)
 {
-    if(requestLocalServer()){
-        setState(StateLocalServer{.retryTime = SDL_GetTicks()}); // connects at the next update()
+    if(requestLocalServer(discoverable)){
+        setState(StateLocalServer
+        {
+            .retryTime = SDL_GetTicks(), // connects at the next update()
+            .discoverable = discoverable,
+        });
     }
     else{
         setState(StateChoose

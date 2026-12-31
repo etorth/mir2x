@@ -26,6 +26,7 @@ class ServerObject;
 class ServerObserver;
 class ServerArgParser;
 class ServerConfigHolder;
+class ServerLanDiscoveryPlatform;
 
 #if MIR2X_PLATFORM_ANDROID
 struct AAssetManager;
@@ -184,6 +185,9 @@ class Server final
 
         // not owned, who manages the game from outside, e.g. the GUI, nullptr for none, see ServerObserver
         ServerObserver * const observer = nullptr;
+
+        // not owned, from ServerHandle::initialize(), platform-specific LAN discovery controller, e.g. Android MulticastLock
+        ServerLanDiscoveryPlatform *lanDiscoveryPlatform = nullptr;
 
 #if MIR2X_PLATFORM_ANDROID
     public:

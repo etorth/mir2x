@@ -3,6 +3,7 @@
 #include <array>
 #include <tuple>
 #include <atomic>
+#include <mutex>
 #include <thread>
 #include <queue>
 #include <string>
@@ -46,6 +47,14 @@ class NetDriver final
         std::string m_discoveryHostName;
 
     private:
+        std::atomic<bool> m_lanDiscoverable {false};
+        std::atomic<bool> m_discoveryAvailable {false};
+
+    private:
+        std::mutex m_lanDiscoveryPlatformLock;
+        bool m_lanDiscoveryPlatformActive = false;
+
+    private:
         std::thread m_thread;
 
     private:
@@ -68,6 +77,18 @@ class NetDriver final
 
     public:
         void stop(); // stops the asio loop and joins the net thread, no-op if not launched or already stopped
+
+    public:
+        // LAN discovery replies are gated by this flag, the UDP socket stays bound while it is false
+        // returns false when enabling is requested but no discovery socket is bound
+        bool setLanDiscoverable(bool);
+        bool lanDiscoverable() const
+        {
+            return m_discoveryAvailable.load() && m_lanDiscoverable.load();
+        }
+
+    private:
+        void updateLanDiscoveryPlatform(bool = false);
 
     public:
         // these functions are provided to actor threads
