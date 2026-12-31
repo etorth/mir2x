@@ -65,7 +65,7 @@ static AAssetManager *getAssetManager()
 
 // keeps the Android Wi-Fi multicast lock in sync with NetDriver's LAN discovery flag
 // the server side calls this function from its net/actor threads, which are not attached to the JVM
-class AndroidLanDiscoveryPlatform final: public ServerLanDiscoveryPlatform
+class AndroidLanDiscovery final: public ServerLanDiscovery
 {
     private:
         JavaVM *m_javaVM = nullptr;
@@ -73,7 +73,7 @@ class AndroidLanDiscoveryPlatform final: public ServerLanDiscoveryPlatform
         jmethodID m_setLanDiscoveryActive = nullptr;
 
     public:
-        AndroidLanDiscoveryPlatform()
+        AndroidLanDiscovery()
         {
             auto env = static_cast<JNIEnv *>(SDL_GetAndroidJNIEnv());
             auto activity = static_cast<jobject>(SDL_GetAndroidActivity());
@@ -106,7 +106,7 @@ class AndroidLanDiscoveryPlatform final: public ServerLanDiscoveryPlatform
             }
         }
 
-        ~AndroidLanDiscoveryPlatform() override
+        ~AndroidLanDiscovery() override
         {
             if(!m_javaVM || !m_activity){
                 return;
@@ -205,8 +205,8 @@ bool LocalServer::start(int port, bool discoverable)
         return false;
     }
 
-    if(!m_lanDiscoveryPlatform){
-        m_lanDiscoveryPlatform = std::make_unique<AndroidLanDiscoveryPlatform>();
+    if(!m_lanDiscovery){
+        m_lanDiscovery = std::make_unique<AndroidLanDiscovery>();
     }
 #endif
 
@@ -303,7 +303,7 @@ bool LocalServer::start(int port, bool discoverable)
             rc = handle->initialize(static_cast<int>(m_args.size()), m_argv.data(), ServerHandle::InitArgs
             {
                 .observer = this,
-                .lanDiscoveryPlatform = m_lanDiscoveryPlatform.get(),
+                .lanDiscovery = m_lanDiscovery.get(),
 #if MIR2X_PLATFORM_ANDROID
                 .assetManager = assetManager,
 #endif

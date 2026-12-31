@@ -26,7 +26,7 @@ class ServerObject;
 class ServerObserver;
 class ServerArgParser;
 class ServerConfigHolder;
-class ServerLanDiscoveryPlatform;
+class ServerLanDiscovery;
 
 #if MIR2X_PLATFORM_ANDROID
 struct AAssetManager;
@@ -187,7 +187,7 @@ class Server final
         ServerObserver * const observer = nullptr;
 
         // not owned, from ServerHandle::initialize(), platform-specific LAN discovery controller, e.g. Android MulticastLock
-        ServerLanDiscoveryPlatform *lanDiscoveryPlatform = nullptr;
+        ServerLanDiscovery *lanDiscovery = nullptr;
 
 #if MIR2X_PLATFORM_ANDROID
     public:

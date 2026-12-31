@@ -51,8 +51,8 @@ class NetDriver final
         std::atomic<bool> m_discoveryAvailable {false};
 
     private:
-        std::mutex m_lanDiscoveryPlatformLock;
-        bool m_lanDiscoveryPlatformActive = false;
+        std::mutex m_lanDiscoveryLock;
+        bool m_lanDiscoveryActive = false;
 
     private:
         std::thread m_thread;
@@ -88,7 +88,7 @@ class NetDriver final
         }
 
     private:
-        void updateLanDiscoveryPlatform(bool = false);
+        void updateLanDiscovery(bool = false);
 
     public:
         // these functions are provided to actor threads

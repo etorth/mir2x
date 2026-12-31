@@ -33,7 +33,7 @@ class LocalServer final: public ServerObserver
 
     private:
         // Android: holds the WifiManager.MulticastLock while the local server replies to LAN discovery
-        std::unique_ptr<ServerLanDiscoveryPlatform> m_lanDiscoveryPlatform;
+        std::unique_ptr<ServerLanDiscovery> m_lanDiscovery;
 
     public:
         LocalServer() = default;

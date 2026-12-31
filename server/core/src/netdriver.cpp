@@ -170,13 +170,13 @@ void NetDriver::launchDiscovery()
 
     if(!m_discoverySocket){
         m_lanDiscoverable = false;
-        updateLanDiscoveryPlatform(true);
+        updateLanDiscovery(true);
         g_server->addLog(LOGTYPE_WARNING, "No UDP LAN discovery port available, LAN discovery disabled");
         return;
     }
 
     m_discoveryAvailable = true;
-    updateLanDiscoveryPlatform(true);
+    updateLanDiscovery(true);
     g_server->addLog(LOGTYPE_INFO, "LAN discovery listens on UDP port %d", to_d(m_discoverySocket->local_endpoint().port()));
     asio::co_spawn(*m_context, discoveryListener(), [](std::exception_ptr e)
     {
@@ -479,7 +479,7 @@ void NetDriver::stop()
     }
 
     m_discoveryAvailable = false;
-    updateLanDiscoveryPlatform(true);
+    updateLanDiscovery(true);
 }
 
 bool NetDriver::setLanDiscoverable(bool discoverable)
@@ -490,7 +490,7 @@ bool NetDriver::setLanDiscoverable(bool discoverable)
 
     const bool prev = m_lanDiscoverable.exchange(discoverable);
     if(prev != discoverable){
-        updateLanDiscoveryPlatform();
+        updateLanDiscovery();
         if(g_server){
             g_server->addLog(LOGTYPE_INFO, "LAN discovery %s", discoverable ? "enabled" : "disabled");
         }
@@ -498,18 +498,18 @@ bool NetDriver::setLanDiscoverable(bool discoverable)
     return true;
 }
 
-void NetDriver::updateLanDiscoveryPlatform(bool force)
+void NetDriver::updateLanDiscovery(bool force)
 {
     const bool active = m_discoveryAvailable.load() && m_lanDiscoverable.load();
 
-    const std::lock_guard<std::mutex> lockGuard(m_lanDiscoveryPlatformLock);
-    if(!force && (m_lanDiscoveryPlatformActive == active)){
+    const std::lock_guard<std::mutex> lockGuard(m_lanDiscoveryLock);
+    if(!force && (m_lanDiscoveryActive == active)){
         return;
     }
 
-    m_lanDiscoveryPlatformActive = active;
-    if(g_server && g_server->lanDiscoveryPlatform){
-        g_server->lanDiscoveryPlatform->setLanDiscoveryActive(active);
+    m_lanDiscoveryActive = active;
+    if(g_server && g_server->lanDiscovery){
+        g_server->lanDiscovery->setLanDiscoveryActive(active);
     }
 }
 

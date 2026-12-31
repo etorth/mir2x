@@ -83,7 +83,7 @@ class ServerHandleImpl final: public ServerHandle
 #if MIR2X_PLATFORM_ANDROID
                 g_server->assetManager = initArgs.assetManager;
 #endif
-                g_server->lanDiscoveryPlatform = initArgs.lanDiscoveryPlatform;
+                g_server->lanDiscovery = initArgs.lanDiscovery;
                 g_server->log = std::make_unique<Log>("mir2x-server-v0.1", m_argParser->logDir.empty() ? LOG_PATH : m_argParser->logDir.c_str());
 
                 if(m_argParser->slave){
