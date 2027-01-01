@@ -67,7 +67,7 @@ class RuntimeConfigBoard: public Widget
         ProcessRun *m_processRun;
 
     private:
-        std::expected<SDServerStatus, uint8_t> m_serverStatus;
+        std::expected<SDServerStatus, uint8_t> m_serverStatus = std::unexpected(SVRSTSERR_NONE);
 
     public:
         RuntimeConfigBoard(Widget::VarInt, Widget::VarInt, int, int, ProcessRun *, Widget * = nullptr, bool = false);

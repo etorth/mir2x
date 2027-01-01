@@ -554,12 +554,12 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                                       {new ItemFlex
                                       {{
                                           .v = false,
-                                          .itemSpace = 10,
+                                          .itemSpace = 5,
                                           .childList
                                           {
                                               {new TextBoard
                                               {{
-                                                  .textFunc = []()
+                                                  .textFunc = []
                                                   {
                                                       const static auto ip = ipf::getLocalIP();
                                                       return std::format("IP: {}:{}", ip.empty() ? "localhost" : ip, g_clientArgParser->serverPort.first);
@@ -578,115 +578,151 @@ RuntimeConfigBoard::RuntimeConfigBoard(Widget::VarInt argX, Widget::VarInt argY,
                                           }
                                       }}, true},
 
-                                      {new TextButton
+                                      {new ItemFlex // show when m_serverStatus is available
                                       {{
-                                          .textFunc = [this]() -> std::string
+                                          .itemSpace = 5,
+                                          .childList
                                           {
-                                              if(m_serverStatus.has_value()){
-                                                  return m_serverStatus.value().lanDiscover
-                                                      ? std::string("局域网可见: 是（点击隐藏）")
-                                                      : std::string("局域网可见: 否（点击显示）");
-                                              }
-                                              return std::string("局域网可见: 获取中...");
+                                              {new ItemFlex
+                                              {{
+                                                  .v = false,
+                                                  .itemSpace = 5,
+                                                  .childList
+                                                  {
+                                                      {new TextBoard
+                                                      {{
+                                                          .textFunc = [this] -> std::string
+                                                          {
+                                                              if(m_serverStatus.has_value()){
+                                                                  return std::format("局域网可见：{}", m_serverStatus.value().lanDiscover ? "是" : "否");
+                                                              }
+                                                              return {};
+                                                          },
+                                                      }}, true},
+
+                                                      {new TextButton
+                                                      {{
+                                                          .textFunc = [this] -> std::string
+                                                          {
+                                                              if(m_serverStatus.has_value()){
+                                                                  return m_serverStatus.value().lanDiscover ? "（点击隐藏）" : "（点击显示）";
+                                                              }
+                                                              return {};
+                                                          },
+
+                                                          .onTrigger = [this](Widget *, int)
+                                                          {
+                                                              if(m_serverStatus.has_value()){
+                                                                  m_processRun->requestSetLanDiscover(!m_serverStatus.value().lanDiscover);
+                                                              }
+                                                          },
+                                                      }}, true},
+                                                  },
+                                              }}, true},
+
+                                              {new TextBoard
+                                              {{
+                                                  .textFunc = [this] -> std::string
+                                                  {
+                                                      if(m_serverStatus.has_value()){
+                                                          const auto days = m_serverStatus.value().uptime / 86400;
+                                                          const auto rem  = m_serverStatus.value().uptime % 86400;
+
+                                                          const auto hrs = rem / 3600;
+                                                          const auto min = rem % 3600 / 60;
+                                                          const auto sec = rem % 60;
+
+                                                          return std::format("运行时间: {} 天 {:02}:{:02}:{:02}", days, hrs, min, sec);
+                                                      }
+                                                      return {};
+                                                  },
+                                              }}, true},
+
+                                              {new TextBoard
+                                              {{
+                                                  .textFunc = [this] -> std::string
+                                                  {
+                                                      if(m_serverStatus.has_value()){
+                                                          return std::format("在线玩家: {}", m_serverStatus.value().playerCount);
+                                                      }
+                                                      return {};
+                                                  },
+                                              }}, true},
+
+                                              {new TextBoard
+                                              {{
+                                                  .textFunc = [this] -> std::string
+                                                  {
+                                                      if(m_serverStatus.has_value()){
+                                                          return std::format("运行怪物: {}", m_serverStatus.value().monsterCount);
+                                                      }
+                                                      return {};
+                                                  },
+                                              }}, true},
+
+                                              {new TextBoard
+                                              {{
+                                                  .textFunc = [this] -> std::string
+                                                  {
+                                                      if(m_serverStatus.has_value()){
+                                                          return std::format("经验倍率: x{:.2f}", m_serverStatus.value().experienceRate);
+                                                      }
+                                                      return {};
+                                                  },
+
+                                              }}, true},
+
+                                              {new TextBoard
+                                              {{
+                                                  .textFunc = [this] -> std::string
+                                                  {
+                                                      if(m_serverStatus.has_value()){
+                                                          return std::format("金币倍率: x{:.2f}", m_serverStatus.value().goldRate);
+                                                      }
+                                                      return {};
+                                                  },
+                                              }}, true},
+
+                                              {new TextBoard
+                                              {{
+                                                  .textFunc = [this] -> std::string
+                                                  {
+                                                      if(m_serverStatus.has_value()){
+                                                          return std::format("掉落倍率: x{:.2f}", m_serverStatus.value().dropRate);
+                                                      }
+                                                      return {};
+                                                  },
+                                              }}, true},
                                           },
 
-                                          .onTrigger = [this](Widget *, int)
+                                          .attrs
                                           {
-                                              if(m_serverStatus.has_value()){
-                                                  m_processRun->requestSetLanDiscover(!m_serverStatus.value().lanDiscover);
-                                              }
-                                              else{
-                                                  m_processRun->requestServerStatus();
-                                                  m_serverStatus = std::unexpected(SVRSTSERR_PENDING);
-                                              }
+                                              .show = [this]{ return m_serverStatus.has_value(); },
                                           },
                                       }}, true},
 
-                                      {new TextBoard
+                                      {new TextBoard // show when m_serverStatus is not available
                                       {{
-                                          .textFunc = [this]()
+                                          .textFunc = [this] -> std::string
                                           {
                                               if(m_serverStatus.has_value()){
-                                                  const auto days = m_serverStatus.value().uptime / 86400;
-                                                  const auto rem  = m_serverStatus.value().uptime % 86400;
-
-                                                  const auto hrs = rem / 3600;
-                                                  const auto min = rem % 3600 / 60;
-                                                  const auto sec = rem % 60;
-
-                                                  return std::format("运行时间: {} 天 {:02}:{:02}:{:02}", days, hrs, min, sec);
+                                                  return {};
                                               }
-                                              else{
-                                                  return std::string("运行时间: 获取中...");
+
+                                              switch(m_serverStatus.error()){
+                                                  case SVRSTSERR_NONE        : return "点击刷新获取服务器状态";
+                                                  case SVRSTSERR_PENDING     : return "正在获取服务器状态...";
+                                                  case SVRSTSERR_UNAUTHORIZED: return "获取服务器状态失败: 未授权";
+                                                  default                    : return "获取服务器状态失败: 未知错误"; // includes SVRSTSERR_FAILED
                                               }
                                           },
-                                      }}, true},
 
-                                      {new TextBoard
-                                      {{
-                                          .textFunc = [this]()
+                                          .attrs
                                           {
-                                              if(m_serverStatus.has_value()){
-                                                  return std::format("在线玩家: {}", m_serverStatus.value().playerCount);
-                                              }
-                                              else{
-                                                  return std::string("在线玩家: 获取中...");
-                                              }
+                                              .show = [this]{ return !m_serverStatus.has_value(); },
                                           },
                                       }}, true},
-
-                                      {new TextBoard
-                                      {{
-                                          .textFunc = [this]()
-                                          {
-                                              if(m_serverStatus.has_value()){
-                                                  return std::format("运行怪物: {}", m_serverStatus.value().monsterCount);
-                                              }
-                                              else{
-                                                  return std::string("运行怪物: 获取中...");
-                                              }
-                                          },
-                                      }}, true},
-
-                                      {new TextBoard
-                                      {{
-                                          .textFunc = [this]()
-                                          {
-                                              if(m_serverStatus.has_value()){
-                                                  return std::format("经验倍率: x{:.2f}", m_serverStatus.value().experienceRate);
-                                              }
-                                              else{
-                                                  return std::string("经验倍率: 获取中...");
-                                              }
-                                          },
-                                      }}, true},
-
-                                      {new TextBoard
-                                      {{
-                                          .textFunc = [this]()
-                                          {
-                                              if(m_serverStatus.has_value()){
-                                                  return std::format("金币倍率: x{:.2f}", m_serverStatus.value().goldRate);
-                                              }
-                                              else{
-                                                  return std::string("金币倍率: 获取中...");
-                                              }
-                                          },
-                                      }}, true},
-
-                                      {new TextBoard
-                                      {{
-                                          .textFunc = [this]()
-                                          {
-                                              if(m_serverStatus.has_value()){
-                                                  return std::format("掉落倍率: x{:.2f}", m_serverStatus.value().dropRate);
-                                              }
-                                              else{
-                                                  return std::string("掉落倍率: 获取中...");
-                                              }
-                                          },
-                                      }}, true},
-                                  }
+                                  },
                               }},
                               .autoDelete = true,
                           },

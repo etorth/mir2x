@@ -36,6 +36,8 @@ ItemFlex::ItemFlex(ItemFlex::InitArgs args)
                   .addChild = false,
                   .removeChild = false,
               },
+
+              .inst = std::move(args.attrs),
           },
 
           .parent = std::move(args.parent),

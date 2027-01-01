@@ -16,7 +16,9 @@ private:
         Widget::VarSize tailSpace = 0;
 
         std::initializer_list<std::pair<Widget *, bool>> childList {};
-        Widget::WADPair parent {};
+
+        Widget::InstAttrs attrs {};
+        Widget::WADPair  parent {};
     };
 
 public:
