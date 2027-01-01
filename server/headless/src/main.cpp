@@ -38,11 +38,5 @@ int main(int argc, char *argv[])
         std::printf("%s", s.c_str());
     });
 
-    if(rc == SVRERR_ABORTED){
-        // the server is kept, its actor threads may still run and use it
-        // returning from main() would destroy it under them, end the process without destroying any static object
-        std::fflush(nullptr);
-        std::_Exit(EXIT_FAILURE);
-    }
     return (rc == SVRERR_NONE) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

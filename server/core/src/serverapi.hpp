@@ -18,7 +18,7 @@ enum ServerErrorType: int
 {
     SVRERR_NONE    = 0, // done, after wait(): the server stopped and is freed, initialize() can run again
     SVRERR_FAILED  = 1, // initialize() or launch() failed and cleaned up, the error is logged, see lastError()
-    SVRERR_ABORTED = 2, // an actor thread failed, the server is kept, its threads may still run: end the process by std::_Exit()
+    SVRERR_ABORTED = 2, // an actor thread failed, the server is stopped and freed without a graceful stop, initialize() can run again, see lastError()
     SVRERR_BUSY    = 3, // called in the wrong status, e.g. initialize() while a server is initialized, nothing done
 };
 
@@ -30,7 +30,7 @@ enum ServerStatusType: int
     SVRSTAT_READY      = 2, // initialized, not launched: no game world, no client port
     SVRSTAT_RUNNING    = 3, // launched, the client port is open
     SVRSTAT_STOPPING   = 4, // a stop request reached the game world, it is being removed
-    SVRSTAT_ABORTED    = 5, // an actor thread failed, see SVRERR_ABORTED, final
+    SVRSTAT_ABORTED    = 5, // no server, the last run ended by SVRERR_ABORTED, initialize() can run
 };
 
 // who manages the game from outside the core, e.g. the server GUI, the core never knows which one
@@ -49,7 +49,7 @@ class ServerObserver
         // a stop request removed the game world, the server main thread calls ServerHandle::wait(), it returns at once and frees the server
         virtual void onGameStopped() = 0;
 
-        // an actor thread failed, the server main thread calls ServerHandle::wait(), it logs the exception and returns SVRERR_ABORTED
+        // an actor thread failed, the server main thread calls ServerHandle::wait(), it logs the exception, frees the server and returns SVRERR_ABORTED
         virtual void onException() = 0;
 
     protected:
@@ -111,7 +111,8 @@ class ServerHandle
         // after a stop request it waits 120 seconds for the game world at most
         // then stops the pool and frees the server, SVRSTAT_NOTSTARTED, initialize() can run again
         // returns at once if the run already ended, e.g. after ServerObserver::onGameStopped(), or for a server not launched
-        // SVRERR_NONE or SVRERR_ABORTED
+        // it does the cleanup in both cases, the result tells how the run ended
+        // SVRERR_NONE: a normal stop, SVRERR_ABORTED: an actor thread failed, SVRSTAT_ABORTED, initialize() can run again too
         virtual int wait() = 0;
 
     public:

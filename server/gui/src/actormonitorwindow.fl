@@ -47,6 +47,10 @@ Fl::add_timeout(1.370, ActorMonitorWindow_Timer_CB, this);} {}
   } {
     code {m_window->show();} {}
   }
+  Function {hideAll()} {return_type void
+  } {
+    code {m_window->hide();} {}
+  }
   Function {redrawAll()} {return_type void
   } {
     code {m_window->redraw();} {}

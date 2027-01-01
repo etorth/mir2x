@@ -62,6 +62,11 @@ class MainWindow {} {
             if(handle->launch() == SVRERR_NONE && handle->queryStatus() == SVRSTAT_RUNNING){
                 setLaunched(true);
             }
+            else if(handle->queryStatus() == SVRSTAT_ABORTED){
+                // the server is freed, show the error and quit
+                g_gui->hideMonitorWindows();
+                g_gui->awake(AWAKEGUI_ABORT);
+            }
             passwordWindow->hideAll();
 	};
 

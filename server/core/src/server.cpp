@@ -1,3 +1,4 @@
+#include <mutex>
 #include <thread>
 #include <chrono>
 #include <vector>
@@ -460,8 +461,6 @@ void Server::notifyGameStopped()
 
 void Server::propagateException() noexcept
 {
-    // TODO
-    // add multi-thread protection
     try{
         if(!std::current_exception()){
             addLog(LOGTYPE_WARNING, "call Server::propagateException() without exception captured");
@@ -475,9 +474,16 @@ void Server::propagateException() noexcept
     catch(...){
         // must have one exception...
         // now we are sure main thread will always capture an std::exception
-        m_currException = std::current_exception();
+        {
+            // keep the first one
+            // more threads can fail before the pool stops, usually caused by the first
+            const std::lock_guard<std::mutex> lockGuard(m_exceptionLock);
+            if(!m_currException){
+                m_currException = std::current_exception();
+            }
+        }
 
-        // the server main thread sees it in ServerHandle::wait(), the observer wakes it, it logs the exception and quits
+        // the server main thread sees it in ServerHandle::wait(), the observer wakes it, it logs the exception and frees the server
         m_hasExcept.test_and_set();
         m_hasExcept.notify_all();
 
@@ -489,8 +495,14 @@ void Server::propagateException() noexcept
 
 void Server::checkException()
 {
-    if(m_currException){
-        std::rethrow_exception(m_currException);
+    const auto exceptPtr = [this]() -> std::exception_ptr
+    {
+        const std::lock_guard<std::mutex> lockGuard(m_exceptionLock);
+        return m_currException;
+    }();
+
+    if(exceptPtr){
+        std::rethrow_exception(exceptPtr);
     }
 }
 

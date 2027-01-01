@@ -143,7 +143,8 @@ int ServerGUI::mainLoop()
             case AWAKEGUI_ABORT:
                 {
                     // all threads call Server::propagateException() to propagate exception(s) caught, it wakes this loop by onException()
-                    // wait() logs it, show it and return to main(), which ends the process
+                    // wait() logs it and frees the server, show it and return to main(), which quits
+                    hideMonitorWindows();
                     const auto handle = getServerHandle();
                     if(handle->wait() == SVRERR_ABORTED){
                         if(const auto error = handle->lastError(); error.empty()){
@@ -201,6 +202,12 @@ void ServerGUI::requestQuit()
             }
     }
     awake(AWAKEGUI_EXIT);
+}
+
+void ServerGUI::hideMonitorWindows()
+{
+    actorMonitorWindow->hideAll();
+    podMonitorWindow->hideAll();
 }
 
 void ServerGUI::signalQuit()
@@ -262,6 +269,7 @@ void ServerGUI::parseNotifyQ()
                 // wait() returns at once, it frees the server, an actor exception is handled by AWAKEGUI_ABORT
                 const auto handle = getServerHandle();
                 if(handle->wait() != SVRERR_NONE){
+                    hideMonitorWindows();
                     return;
                 }
 

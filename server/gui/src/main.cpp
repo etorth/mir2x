@@ -61,6 +61,9 @@ static int runMaster(int argc, char *argv[], const ServerArgParser &argParser, S
         if(g_handle->launch() == SVRERR_NONE && g_handle->queryStatus() == SVRSTAT_RUNNING){
             MainWindow::setLaunched(true);
         }
+        else if(g_handle->queryStatus() == SVRSTAT_ABORTED){
+            ServerGUI::awake(AWAKEGUI_ABORT); // the server is freed, show the error and quit
+        }
     }
 
     g_gui->mainLoop();
@@ -102,11 +105,5 @@ int main(int argc, char *argv[])
         std::printf("%s", s.c_str());
     });
 
-    if(rc == SVRERR_ABORTED){
-        // the server is kept, its actor threads may still run and use it, the config too
-        // returning from main() would destroy it under them, end the process without destroying any static object
-        std::fflush(nullptr);
-        std::_Exit(EXIT_FAILURE);
-    }
     return (rc == SVRERR_NONE) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

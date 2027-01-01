@@ -1,5 +1,6 @@
 #pragma once
 #include <ctime>
+#include <mutex>
 #include <atomic>
 #include <memory>
 #include <string>
@@ -40,7 +41,8 @@ class Server final
 
     private:
         std::atomic_flag m_hasExcept;
-        std::exception_ptr m_currException;
+        std::mutex m_exceptionLock;
+        std::exception_ptr m_currException; // the first one
 
     private:
         // a graceful stop of the current run

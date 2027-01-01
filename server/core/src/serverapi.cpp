@@ -19,7 +19,7 @@
 #include "serverargparser.hpp"
 
 // owns all server modules, see Server
-// the handle creates and frees it, a failed run keeps it, the process then ends by std::_Exit() without destroying it
+// the handle creates and frees it, an aborted run frees it too
 std::unique_ptr<Server> g_server = nullptr;
 class ServerHandleImpl final: public ServerHandle
 {
@@ -47,15 +47,21 @@ class ServerHandleImpl final: public ServerHandle
         std::thread::id m_mainThreadID;
         ServerObserver *m_observer = nullptr;
 
-        // g_server keeps pointers to them, a failed run keeps g_server and never frees them
+        // g_server keeps pointers to them, freed after it
         std::unique_ptr<ServerArgParser> m_argParser;
         std::unique_ptr<ServerConfigHolder> m_configHolder; // master only, nullptr if the caller gives its own
 
     public:
         int initialize(int argc, char *argv[], InitArgs initArgs) override
         {
-            if(int expected = SVRSTAT_NOTSTARTED; !m_status.compare_exchange_strong(expected, SVRSTAT_STARTING)){
-                return SVRERR_BUSY;
+            // an aborted run is cleaned up
+            // so the next one can start even if last run aborted
+
+            int expected = SVRSTAT_NOTSTARTED;
+            if(!m_status.compare_exchange_strong(expected, SVRSTAT_STARTING)){
+                if(expected != SVRSTAT_ABORTED || !m_status.compare_exchange_strong(expected, SVRSTAT_STARTING)){
+                    return SVRERR_BUSY;
+                }
             }
 
             m_mainThreadID = std::this_thread::get_id();
@@ -202,22 +208,7 @@ class ServerHandleImpl final: public ServerHandle
                 }
             }
 
-            try{
-                g_server->teardown();
-                g_server.reset();
-            }
-            catch(...){
-                logError("Failed to tear down server", std::current_exception());
-                return abortRun();
-            }
-
-            m_argParser.reset();
-            m_configHolder.reset();
-
-            // the request was for this run, the next run starts without one
-            // not cleared at initialize(): a request sent before the thread reached initialize() would be lost
-            m_stopRequest = STOPREQ_NONE;
-            m_status = SVRSTAT_NOTSTARTED;
+            freeServer(SVRSTAT_NOTSTARTED);
             return SVRERR_NONE;
         }
 
@@ -287,10 +278,44 @@ class ServerHandleImpl final: public ServerHandle
             setLastError(std::move(error));
         }
 
+        void teardownServer()
+        {
+            try{
+                g_server->teardown();
+            }
+            catch(...){
+                // threads may be left and still use the server
+                // then nothing can be freed
+
+                logError("Failed to tear down server", std::current_exception());
+                g_server->addFatal("Server can't be cleaned up, end the process");
+            }
+        }
+
+        void freeServer(int status)
+        {
+            if(g_server){
+                teardownServer();
+                g_server.reset();
+            }
+
+            m_argParser.reset();
+            m_configHolder.reset();
+
+            // the request was for this run, the next run starts without one
+            // not cleared at initialize(): a request sent before the thread reached initialize() would be lost
+
+            m_stopRequest = STOPREQ_NONE;
+            m_status = status;
+        }
+
         int abortRun()
         {
-            // an actor thread failed: its state may be broken, the server is kept and never freed
-            if(g_server && g_server->hasException()){
+            // an actor thread failed, or the next pool can't be created
+            // a failed actor may never answer, no graceful stop, stop the pool directly and free the server
+
+            m_status = SVRSTAT_STOPPING;
+            if(g_server->hasException()){
                 try{
                     g_server->checkException();
                 }
@@ -301,43 +326,33 @@ class ServerHandleImpl final: public ServerHandle
                 }
             }
 
-            m_argParser.release();
-            m_configHolder.release();
-            m_status = SVRSTAT_ABORTED;
+            freeServer(SVRSTAT_ABORTED);
             return SVRERR_ABORTED;
         }
 
         int cleanupAfterError(int status)
         {
-            // an exception in the server main thread, e.g. a startup failure, leaves the actor threads sound
-            // stop the pool, a launch failure creates the next one, a start failure frees the server
-            if(g_server){
-                if(g_server->hasException()){
-                    return abortRun();
-                }
+            // an exception in the server main thread, e.g. a startup failure
+            // a launch failure creates the next pool, a start failure frees the server
 
+            if(g_server && g_server->hasException()){
+                return abortRun();
+            }
+
+            if(status == SVRSTAT_READY){
+                teardownServer();
                 try{
-                    g_server->teardown();
-                    if(status == SVRSTAT_READY){
-                        g_server->prepareLaunch();
-                    }
-                    else{
-                        g_server.reset();
-                    }
+                    g_server->prepareLaunch();
                 }
                 catch(...){
-                    logError("Failed to clean up server", std::current_exception());
+                    logError("Failed to prepare the next launch", std::current_exception());
                     return abortRun();
                 }
+                m_status = status;
             }
-
-            if(status == SVRSTAT_NOTSTARTED){
-                m_argParser.reset();
-                m_configHolder.reset();
-                m_stopRequest = STOPREQ_NONE;
+            else{
+                freeServer(status);
             }
-
-            m_status = status;
             return SVRERR_FAILED;
         }
 };

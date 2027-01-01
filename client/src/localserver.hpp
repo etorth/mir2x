@@ -53,7 +53,7 @@ class LocalServer final: public ServerObserver
     public:
         // SDL thread
 
-        // starts a run listening on the port, false if a run is on, the server aborted, or the platform gives no assets (Android) or log dir (iOS)
+        // starts a run listening on the port, false if a run is on, or the platform gives no assets (Android) or log dir (iOS)
         // discover: false passes --disable-lan-discover to the server, it stays hidden from LAN discovery until toggled
         bool start(int, bool discover = true);
 
@@ -72,7 +72,7 @@ class LocalServer final: public ServerObserver
         // the last run failed to start or launch, or aborted, the error is in the client's log
         bool failed();
 
-        // blocking, graceful stop of a run, at quit
-        // an aborted run keeps the server and its threads, it ends the process by std::_Exit()
+        // blocking, graceful stop of a run, at quit or before connecting to another server
+        // an aborted run cleans up by itself, see ServerHandle::wait(), this only joins its thread
         void stop();
 };

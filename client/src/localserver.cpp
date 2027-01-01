@@ -1,6 +1,4 @@
 #include "platform.hpp"
-#include <cstdio>
-#include <cstdlib>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_filesystem.h>
 
@@ -228,12 +226,6 @@ bool LocalServer::start(int port, bool discover)
         return false;
     }
 
-    // an aborted server is kept with its threads, it can't start again
-    if(getServerHandle()->queryStatus() == SVRSTAT_ABORTED){
-        g_mir2xLog->addLog(LOGTYPE_WARNING, "Local server can't start again after it aborted");
-        return false;
-    }
-
 #if MIR2X_PLATFORM_ANDROID
     const auto assetManager = getAssetManager();
     if(!assetManager){
@@ -399,12 +391,5 @@ void LocalServer::stop()
         g_mir2xLog->addLog(LOGTYPE_INFO, "Stopping local server");
         getServerHandle()->requestStop();
         joinThread();
-    }
-
-    if(getServerHandle()->queryStatus() == SVRSTAT_ABORTED){
-        // its actor threads may still run and use the server, returning from main() would destroy it under them
-        g_mir2xLog->addLog(LOGTYPE_FATAL, "Local server aborted, exit at once");
-        std::fflush(nullptr);
-        std::_Exit(EXIT_FAILURE);
     }
 }

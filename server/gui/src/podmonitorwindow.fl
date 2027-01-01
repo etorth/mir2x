@@ -50,6 +50,10 @@ Fl::add_timeout(1.370, PodMonitorWindow_Timer_CB, this);} {}
   } {
     code {m_window->show();} {}
   }
+  Function {hideAll()} {return_type void
+  } {
+    code {m_window->hide();} {}
+  }
   Function {setPodUID(uint64_t uid)} {return_type void
   } {
     code {m_podMonitorTable->setPodUID(uid);

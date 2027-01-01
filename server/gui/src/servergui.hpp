@@ -102,9 +102,12 @@ class ServerGUI final: public ServerObserver
 
     public:
         // GUI thread, it returns when the GUI quits
-        // EXIT_FAILURE: an actor thread failed, ServerHandle::wait() returned SVRERR_ABORTED, the process must end by std::_Exit()
+        // EXIT_FAILURE: an actor thread failed, ServerHandle::wait() returned SVRERR_ABORTED, the server is freed already
         // EXIT_SUCCESS: the caller calls ServerHandle::wait() to free the server, a run left is stopped at once
         int mainLoop();
+
+        // GUI thread, for an aborted run: the server is freed, a visible monitor window still reads it by its timer
+        void hideMonitorWindows();
 
         // Quit menu and stop signal: a graceful stop first if the server is running, then quit, a second Quit quits at once
         void requestQuit();
