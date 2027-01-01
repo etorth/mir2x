@@ -282,7 +282,7 @@ asio::awaitable<void> NetDriver::discoveryListener()
             .ip = replyIP,
 
             .port = static_cast<uint16_t>(config.clientPort),
-            .playerCount = static_cast<uint32_t>(g_server->actorPool ? g_server->actorPool->countActors(UID_PLY) : 0),
+            .playerCount = static_cast<uint32_t>(g_server->actorPool ? g_server->actorPool->countActors(UID_PLY, true) : 0),
             .maxPlayerCount = static_cast<uint32_t>(config.maxPlayerCount),
         });
 

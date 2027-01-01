@@ -659,9 +659,10 @@ class ActorPool final
     public:
         // local actors of a UID type
         // can be called from any thread, see ServiceCore::on_AM_STOPSERVER()
+        // live only: true skips detached actors, false also gives those whose mailbox is not erased yet
 
-        size_t countActors(int, bool = true) const;
-        std::vector<uint64_t> getUIDList(int, bool = true) const;
+        size_t countActors(int, bool) const;
+        std::vector<uint64_t> getUIDList(int, bool) const;
 
     public:
         // LAN discovery replies for clients in the local network, see NetDriver

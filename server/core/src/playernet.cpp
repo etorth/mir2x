@@ -1705,8 +1705,8 @@ void Player::postServerStatus()
     SDServerStatus sdSS
     {
         .uptime = g_server->uptime(),
-        .playerCount = g_server->actorPool->countActors(UID_PLY),
-        .monsterCount = g_server->actorPool->countActors(UID_MON),
+        .playerCount = g_server->actorPool->countActors(UID_PLY, true),
+        .monsterCount = g_server->actorPool->countActors(UID_MON, true),
         .lanDiscover = g_server->actorPool->lanDiscover(),
     };
 

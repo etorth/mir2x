@@ -64,7 +64,9 @@ size_t PeerCore::runStopPhase(int phase)
 
     size_t count = 0;
     for(const auto uidType: uidTypeList()){
-        if(const auto typeCount = g_server->actorPool->countActors(uidType); typeCount > 0){
+        // count detached actors too
+        // a phase is done when its actors are deleted
+        if(const auto typeCount = g_server->actorPool->countActors(uidType, false); typeCount > 0){
             count += typeCount;
 
             // post again each round, catches the actors created during the phase
@@ -74,7 +76,7 @@ size_t PeerCore::runStopPhase(int phase)
             std::memset(&amSP, 0, sizeof(amSP));
 
             amSP.phase = phase;
-            for(const auto uid: g_server->actorPool->getUIDList(uidType)){
+            for(const auto uid: g_server->actorPool->getUIDList(uidType, true)){
                 m_actorPod->post(uid, {AM_STOPPHASE, amSP});
             }
         }

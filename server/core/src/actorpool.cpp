@@ -1062,7 +1062,7 @@ bool ActorPool::checkUIDExist(uint64_t uid) const
 size_t ActorPool::countActors(int uidType, bool liveOnly) const
 {
     // r-lock one sub-bucket at a time
-    // a detached actor is counted till its dedicated thread deletes it and erases the mailbox
+    // if not live only, a detached actor is counted till its dedicated thread deletes it and erases the mailbox
 
     size_t result = 0;
     for(const auto &bucketCRef: m_bucketList){
