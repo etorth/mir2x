@@ -235,7 +235,7 @@ void ControlBoard::addLog(int logType, const char *log)
     // don't directly pass the raw string to addParXML
     xmlDoc.RootElement()->SetText(log);
 
-    tinyxml2::XMLPrinter printer;
+    tinyxml2::XMLPrinter printer(nullptr, true);
     xmlDoc.Print(&printer);
 
     m_logBoard.addParXML(m_logBoard.parCount(), {0, 0, 0, 0}, printer.CStr());

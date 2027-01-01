@@ -104,7 +104,7 @@ class XMLParagraph
     public:
         std::string getXML() const
         {
-            tinyxml2::XMLPrinter printer;
+            tinyxml2::XMLPrinter printer(nullptr, true);
             m_xmlDocument->Accept(&printer);
 
             std::string result = printer.CStr();
