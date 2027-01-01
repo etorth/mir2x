@@ -502,17 +502,18 @@ void ProcessConnectionCenter::refreshChooseOptions()
         return std::visit(stdf::VarDispatcher{[](const auto &choice){ return choice.tag(); }}, choice);
     };
 
-    const auto fnGetChoiceTagSet = [&fnGetChoiceTag](const std::vector<ChoiceVar> &choices)
+    const auto fnGetChoiceLabel = [](const ChoiceVar &choice)
     {
-        std::unordered_set<std::string> result;
-        for(const auto &choice: choices){
-            result.insert(fnGetChoiceTag(choice));
-        }
-        return result;
+        return std::visit(stdf::VarDispatcher{[](const auto &choice){ return choice.label; }}, choice);
     };
 
+    // the label has the player count
+    // it can change while the tag doesn't, which refreshes the choices
     auto newChoiceList = buildChoiceList();
-    if(fnGetChoiceTagSet(m_choiceList) == fnGetChoiceTagSet(newChoiceList)){
+    if(std::ranges::equal(m_choiceList, newChoiceList, [&fnGetChoiceTag, &fnGetChoiceLabel](const ChoiceVar &x, const ChoiceVar &y)
+    {
+        return fnGetChoiceTag(x) == fnGetChoiceTag(y) && fnGetChoiceLabel(x) == fnGetChoiceLabel(y);
+    })){
         return;
     }
 
