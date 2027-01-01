@@ -288,13 +288,13 @@ std::string ProcessConnectionCenter::buildChoosePrompt(const StateChoose &choose
         (
             R"###( <layout>                                                                                                  )###""\n"
             R"###(     <par align="center">服务器<t color="red">%s</t>:<t color="red">%d</t>已关闭</par>                     )###""\n"
-            R"###(     <par align="center">%s</par>                                                                          )###""\n"
+            R"###(     %s                                                                                                    )###""\n"
             R"###(     <par align="center">选择加入局域网服务器，或者创建本地服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
             R"###( </layout>                                                                                                 )###""\n",
 
             host.c_str(),
             port,
-            chooseState.errorMessage.c_str()
+            xmlf::buildXMLString("par", chooseState.errorMessage, {{"align", "center"}}).c_str()
         );
     }
     else{
@@ -302,13 +302,13 @@ std::string ProcessConnectionCenter::buildChoosePrompt(const StateChoose &choose
         (
             R"###( <layout>                                                                                                  )###""\n"
             R"###(     <par align="center">无法连接到服务器<t color="red">%s</t>:<t color="red">%d</t></par>                 )###""\n"
-            R"###(     <par align="center">%s</par>                                                                          )###""\n"
+            R"###(     %s                                                                                                    )###""\n"
             R"###(     <par align="center">选择加入局域网服务器，或者创建本地服务器，选择<t color="red">NO</t>退出游戏</par> )###""\n"
             R"###( </layout>                                                                                                 )###""\n",
 
             host.c_str(),
             port,
-            chooseState.errorMessage.c_str()
+            xmlf::buildXMLString("par", chooseState.errorMessage, {{"align", "center"}}).c_str()
         );
     }
 }

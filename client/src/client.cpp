@@ -1,4 +1,5 @@
 #include <set>
+#include <format>
 #include <future>
 #include <thread>
 #include <vector>
@@ -9,6 +10,7 @@
 #include <cinttypes>
 
 #include "log.hpp"
+#include "utf8f.hpp"
 #include "totype.hpp"
 #include "client.hpp"
 #include "initview.hpp"
@@ -316,9 +318,14 @@ void Client::connectServer(std::string host, int port, std::function<void()> onC
     {
         g_mir2xLog->addLog(LOGTYPE_WARNING, "Connection error: %s (%s:%d)", ec.message().c_str(), ec.category().name(), ec.value());
         failPendingReplies();
+
+        // the prompt needs utf8
+        // windows gives the message in the system code page, e.g. GBK
+
+        const auto message = ec.message();
         requestProcess<ProcessConnectionCenter>(ProcessConnectionCenter::InitArgs
         {
-            .initialMessage = ec.message(),
+            .initialMessage = utf8f::valid(message) ? message : std::format("{}:{}", ec.category().name(), ec.value()),
         });
         checkProcessSwitch();
     },
