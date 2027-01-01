@@ -2,7 +2,6 @@
 #include <cstdint>
 #include <array>
 #include <tuple>
-#include <atomic>
 #include <mutex>
 #include <thread>
 #include <queue>
@@ -47,12 +46,9 @@ class NetDriver final
         std::string m_discoveryHostName;
 
     private:
-        std::atomic<bool> m_lanDiscover {false};
-        std::atomic<bool> m_lanDiscoverReady {false};
-
-    private:
-        std::mutex m_lanDiscoverLock;
-        bool m_lanDiscoverActive = false;
+        mutable std::mutex m_lanDiscoverLock;
+        bool m_lanDiscover = false;
+        bool m_lanDiscoverReady = false;
 
     private:
         std::thread m_thread;
@@ -84,11 +80,12 @@ class NetDriver final
         bool setLanDiscover(bool);
         bool lanDiscover() const
         {
-            return m_lanDiscoverReady.load() && m_lanDiscover.load();
+            const std::lock_guard<std::mutex> lockGuard(m_lanDiscoverLock);
+            return m_lanDiscoverReady && m_lanDiscover;
         }
 
     private:
-        void updateLanDiscover(bool = false);
+        void syncLanDiscoverLocked(); // caller must hold m_lanDiscoverLock
 
     public:
         // these functions are provided to actor threads
