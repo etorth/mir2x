@@ -215,8 +215,19 @@ asio::awaitable<void> NetDriver::discoveryListener()
 
         const auto recvSize = co_await m_discoverySocket->async_receive_from(asio::buffer(recvBuf), sender, asio::redirect_error(asio::use_awaitable, ec));
         if(ec){
+            if(ec == asio::error::connection_refused || ec == asio::error::connection_reset){
+                // windows only
+                // an earlier reply reached a client that already closed its socket, reported by the next receive
+                continue;
+            }
+
             if(ec != asio::error::operation_aborted && ec != asio::error::bad_descriptor){
-                g_server->addLog(LOGTYPE_WARNING, "LAN discovery receive error: %s", ec.message().c_str());
+                g_server->addLog(LOGTYPE_WARNING, "LAN discovery receive error, LAN discovery disabled: %s", ec.message().c_str());
+                {
+                    const std::lock_guard<std::mutex> lockGuard(m_lanDiscoverLock);
+                    m_lanDiscoverReady = false;
+                    syncLanDiscoverLocked();
+                }
             }
             co_return;
         }

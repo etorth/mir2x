@@ -107,7 +107,12 @@ void LanBrowser::doReceive()
                 return;
             }
 
-            g_mir2xLog->addLog(LOGTYPE_WARNING, "LAN discovery receive error: %s", ec.message().c_str());
+            // windows only
+            // a request reached a port no server listens on, happens in every round
+            if(ec != asio::error::connection_refused && ec != asio::error::connection_reset){
+                g_mir2xLog->addLog(LOGTYPE_WARNING, "LAN discovery receive error: %s", ec.message().c_str());
+            }
+
             doReceive();
             return;
         }
