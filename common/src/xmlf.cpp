@@ -253,14 +253,23 @@ std::string xmlf::buildXMLString(const std::string &tagName, const std::string &
         throw fflpanic("invalid tag name: {}", tagName);
     }
 
-    std::string attributeString;
-    for(size_t i = 0; i < attributeList.size(); ++i){
-        if(!xmlf::validAttributeName(attributeList[i].first)){
-            throw fflpanic("invalid attribute name: {}", attributeList[i].first);
+    tinyxml2::XMLDocument xmlDoc(true, tinyxml2::PEDANTIC_WHITESPACE);
+    auto elem = xmlDoc.NewElement(tagName.c_str());
+    xmlDoc.InsertEndChild(elem);
+
+    for(const auto &[name, value]: attributeList){
+        if(!xmlf::validAttributeName(name)){
+            throw fflpanic("invalid attribute name: {}", name);
         }
-        attributeString += str_printf("%s%s=\"%s\"", (i == 0) ? "" : " ", attributeList[i].first.c_str(), attributeList[i].second.c_str());
+        elem->SetAttribute(name.c_str(), value.c_str());
     }
-    return str_printf("<%s %s>%s</%s>", tagName.c_str(), attributeString.c_str(), content.c_str(), tagName.c_str());
+    elem->SetText(content.c_str());
+
+    // compact: the result can be put inside a <par>
+    // otherwise the printer appends a newline, which becomes part of the paragraph text
+    tinyxml2::XMLPrinter printer(nullptr, true);
+    xmlDoc.Print(&printer);
+    return printer.CStr();
 }
 
 std::string xmlf::toParString(const char *format, ...)
@@ -269,7 +278,7 @@ std::string xmlf::toParString(const char *format, ...)
     std::string text;
     str_format(format, text);
 
-    tinyxml2::XMLPrinter printer;
+    tinyxml2::XMLPrinter printer(nullptr, true);
     tinyxml2::XMLDocument xmlDoc(true, tinyxml2::PEDANTIC_WHITESPACE);
     const char *xmlString = "<par></par>";
 
@@ -285,7 +294,7 @@ std::string xmlf::toParString(const char *format, ...)
 std::string xmlf::toString(const tinyxml2::XMLNode *node)
 {
     fflassert(node);
-    tinyxml2::XMLPrinter printer;
+    tinyxml2::XMLPrinter printer(nullptr, true);
     node->Accept(&printer);
     return printer.CStr();
 }
