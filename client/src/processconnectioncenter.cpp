@@ -7,6 +7,7 @@
 #include "stdf.hpp"
 #include "strf.hpp"
 #include "xmlf.hpp"
+#include "utf8f.hpp"
 #include "totype.hpp"
 #include "client.hpp"
 #include "sdldevice.hpp"
@@ -453,7 +454,10 @@ std::vector<ProcessConnectionCenter::ChoiceVar> ProcessConnectionCenter::buildCh
     if(m_lanBrowser){
         for(const auto &server: m_lanBrowser->servers()){
             const auto &reply = server.reply;
-            const auto &hname = (reply.hostName.empty() || reply.hostName == "localhost" || reply.hostName == "localhost.localdomain") ? reply.ip : reply.hostName;
+
+            // show the ip if it's not utf8
+            // a windows server gives its host name in the system code page, e.g. GBK
+            const auto &hname = (reply.hostName.empty() || !utf8f::valid(reply.hostName) || reply.hostName == "localhost" || reply.hostName == "localhost.localdomain") ? reply.ip : reply.hostName;
             result.push_back(ChoiceLanServer
             {
                 .ip = reply.ip,
