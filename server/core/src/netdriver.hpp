@@ -48,7 +48,7 @@ class NetDriver final
 
     private:
         std::atomic<bool> m_lanDiscover {false};
-        std::atomic<bool> m_discoverAvailable {false};
+        std::atomic<bool> m_lanDiscoverReady {false};
 
     private:
         std::mutex m_lanDiscoverLock;
@@ -84,7 +84,7 @@ class NetDriver final
         bool setLanDiscover(bool);
         bool lanDiscover() const
         {
-            return m_discoverAvailable.load() && m_lanDiscover.load();
+            return m_lanDiscoverReady.load() && m_lanDiscover.load();
         }
 
     private:

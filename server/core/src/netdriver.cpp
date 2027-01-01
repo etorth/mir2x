@@ -183,7 +183,7 @@ void NetDriver::launchDiscovery()
         return;
     }
 
-    m_discoverAvailable = true;
+    m_lanDiscoverReady = true;
     updateLanDiscover(true);
     g_server->addLog(LOGTYPE_INFO, "LAN discovery listens on UDP port %d", to_d(m_discoverySocket->local_endpoint().port()));
     asio::co_spawn(*m_context, discoveryListener(), [](std::exception_ptr e)
@@ -486,13 +486,13 @@ void NetDriver::stop()
         m_discoverySocket.reset();
     }
 
-    m_discoverAvailable = false;
+    m_lanDiscoverReady = false;
     updateLanDiscover(true);
 }
 
 bool NetDriver::setLanDiscover(bool discover)
 {
-    if(discover && !m_discoverAvailable.load()){
+    if(discover && !m_lanDiscoverReady.load()){
         return false;
     }
 
@@ -508,7 +508,7 @@ bool NetDriver::setLanDiscover(bool discover)
 
 void NetDriver::updateLanDiscover(bool force)
 {
-    const bool active = m_discoverAvailable.load() && m_lanDiscover.load();
+    const bool active = m_lanDiscoverReady.load() && m_lanDiscover.load();
 
     const std::lock_guard<std::mutex> lockGuard(m_lanDiscoverLock);
     if(!force && (m_lanDiscoverActive == active)){
