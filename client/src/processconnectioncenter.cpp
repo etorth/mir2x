@@ -536,7 +536,7 @@ void ProcessConnectionCenter::refreshChooseOptions()
     }
 
     if(newSelected.has_value()){
-        m_choiceTag = fnGetChoiceTag(m_choiceList[newSelected.has_value()]);
+        m_choiceTag = fnGetChoiceTag(m_choiceList[newSelected.value()]);
     }
     else{
         m_choiceTag.clear();
