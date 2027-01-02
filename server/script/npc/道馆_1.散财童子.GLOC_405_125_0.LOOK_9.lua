@@ -30,9 +30,15 @@ npchar.setEventHandler(
     end,
 
     ["npc_goto_2"] = function(uid, value)
-        npchar.uidGrant(uid, '斩马刀', 2)
+        local weapon, dress = table.unpack(({
+            ['战士'] = {'斩马刀', '重盔甲'},
+            ['道士'] = {'降魔', '灵魂战衣'},
+            ['法师'] = {'偃月', '魔法长袍'},
+        })[api.player.getJobList(uid)[1]])
+
+        npchar.uidGrant(uid, weapon, 1)
+        npchar.uidGrant(uid, dress .. (api.player.getGender(uid) and '（男）' or '（女）'), 1)
         npchar.uidGrant(uid, '五彩鞋', 1)
-        npchar.uidGrant(uid, '井中月', 1)
     end,
 
     npc_goto_random_move = function(uid, value)
