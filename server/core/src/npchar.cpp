@@ -296,7 +296,7 @@ NPChar::LuaThreadRunner::LuaThreadRunner(NPChar *npc)
         const auto npcDBName = str_printf("tbl_npcdb_%s_%s", to_cstr(DBCOM_MAPRECORD(getNPChar()->mapID()).name), getNPChar()->getNPCName().c_str());
 
         sol::state_view sv(s);
-        if(!g_server->dbPod->createQuery(u8R"###(select name from sqlite_master where type='table' and name='%s')###", npcDBName.c_str()).executeStep()){
+        if(!g_server->dbPod->createQuery(u8R"###(select name from pragma_table_info('%s') where name='%s')###", npcDBName.c_str(), key.c_str()).executeStep()){
             return sol::lua_nil;
         }
 
