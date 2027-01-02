@@ -30,6 +30,15 @@ class InputStringBoard: public Widget
         };
 
     public:
+        // the board is shared, a new prompt replaces the pending one
+        // every prompt ends with exactly one of the callbacks:
+        //
+        //     onAccept: YES or enter
+        //     onReject: NO
+        //     onCancel: no answer, replaced by another prompt or dismissed by its owner, it can't open a prompt
+        //
+        // owner can close its pending prompt by dismiss(), nullptr if nobody does
+
         struct WaitInputArgs final
         {
             std::u8string layoutString {};
@@ -37,8 +46,11 @@ class InputStringBoard: public Widget
             bool modal    = false;
             int  ime      = IME_DISABLE; // ignored when security is set
 
+            const Widget *owner = nullptr;
+
             std::function<void(std::u8string)>            onAccept = nullptr;
             std::function<void()>                         onReject = nullptr;
+            std::function<void()>                         onCancel = nullptr;
             std::function<bool(std::string, std::string)> validate = nullptr;
         };
 
@@ -49,15 +61,23 @@ class InputStringBoard: public Widget
             bool modal = false;
             std::optional<size_t> selectedIndex = 0;
 
+            const Widget *owner = nullptr;
+
             std::function<void(size_t)> onAccept       = nullptr;
             std::function<void()>       onReject       = nullptr;
+            std::function<void()>       onCancel       = nullptr;
             std::function<void(size_t)> onChoiceChange = nullptr;
         };
 
     private:
         std::function<void(std::u8string)> m_onAccept;
         std::function<void()>              m_onReject;
+        std::function<void()>              m_onCancel;
         std::function<void(size_t)>        m_onChoiceChange;
+
+    private:
+        uint64_t m_ownerID = 0;    // widget id of the pending prompt's owner, 0 if no owner
+        bool m_cancelling = false; // m_onCancel is running
 
     private:
         bool m_modal = false;
@@ -97,6 +117,11 @@ class InputStringBoard: public Widget
 
     private:
         void acceptInput();
+        void rejectInput();
+
+    private:
+        void resetPrompt();   // drops the pending prompt, calls no callback
+        void cancelPending(); // drops the pending prompt, calls its onCancel
 
     private:
         void resetChoice();
@@ -123,6 +148,9 @@ class InputStringBoard: public Widget
     public:
         void waitInput(InputStringBoard::WaitInputArgs);
         void waitChoice(InputStringBoard::WaitChoiceArgs);
+
+    public:
+        void dismiss(const Widget *); // closes the pending prompt if the widget owns it, otherwise no-op
 
     public:
         void updateChoices(std::vector<std::u8string>, std::optional<size_t>);

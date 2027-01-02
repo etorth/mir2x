@@ -40,8 +40,7 @@ PurchaseBoard::PurchaseBoard(ProcessRun *argProc, Widget *argParent, bool argAut
 
           .onTrigger = [this](Widget *, int)
           {
-              setShow(false);
-              setExtendedItemID(0);
+              close();
           },
 
           .parent{this},
@@ -171,6 +170,7 @@ PurchaseBoard::PurchaseBoard(ProcessRun *argProc, Widget *argParent, bool argAut
               inputBoardPtr->waitInput(
               {
                   .layoutString = headerString,
+                  .owner = this,
                   .onAccept = [itemID, npcUID = m_npcUID, this](std::u8string inputString)
                   {
                       if(const auto count = parserf::itemcount(inputString)){
@@ -182,6 +182,7 @@ PurchaseBoard::PurchaseBoard(ProcessRun *argProc, Widget *argParent, bool argAut
                           m_processRun->addCBLog(CBLOG_ERR, u8"无效的购买数量：%s", to_cstr(inputString));
                       }
                   },
+                  .onReject = []{}, // shows the NO button
                   .validate = [](const std::string &currentInput, const std::string &newInput)
                   {
                       return currentInput.size() + newInput.size() <= 10
@@ -299,7 +300,7 @@ bool PurchaseBoard::processEventDefault(const SDL_Event &event, bool valid, Widg
                     if(m_processRun->getWidget("InputStringBoard")->focus()){
                         setFocus(false);
                     }
-                    return false;
+                    return true;
                 }
                 break;
             }
@@ -312,13 +313,20 @@ bool PurchaseBoard::processEventDefault(const SDL_Event &event, bool valid, Widg
     const auto remapX = m.x - m.ro->x;
     const auto remapY = m.y - m.ro->y;
 
+    // only take events on this board
+    // the other boards, e.g. NPCChatBoard and ControlBoard, and the game get the rest
+
     switch(event.type){
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
             {
+                m_listPress.reset();
+                if(!m.in(to_d(event.button.x), to_d(event.button.y))){
+                    return consumeFocus(false);
+                }
+
                 const int mouseDX = to_d(event.button.x) - remapX;
                 const int mouseDY = to_d(event.button.y) - remapY;
 
-                m_listPress.reset();
                 if(SDLDevice::touchInput() && (event.button.button == SDL_BUTTON_LEFT) && m_listArea.in(mouseDX, mouseDY)){
                     m_listPress = ListPress
                     {
@@ -352,7 +360,7 @@ bool PurchaseBoard::processEventDefault(const SDL_Event &event, bool valid, Widg
                 if(const int gridIndex = getExt1PageGrid(mouseDX, mouseDY); (gridIndex >= 0) && (extendedPageCount() > 0) && (m_ext1Page * 3 * 4 + gridIndex < to_d(m_sdSellItemList.list.size()))){
                     m_ext1PageGridSelected = m_ext1Page * 3 * 4 + gridIndex;
                 }
-                break;
+                return consumeFocus(true);
             }
         case SDL_EVENT_MOUSE_MOTION:
             {
@@ -360,19 +368,29 @@ bool PurchaseBoard::processEventDefault(const SDL_Event &event, bool valid, Widg
                     if(!(event.motion.state & SDL_BUTTON_LMASK)){
                         m_listPress.reset(); // the button up went to another widget
                     }
-                    else if(m_itemList.size() > 4){
-                        const float rows = (m_listPress->pressY - event.motion.y) / m_lineH; // dragging up shows later items
-                        m_slider.setValue(m_listPress->startValue + rows / (m_itemList.size() - 4), false);
+                    else{
+                        if(m_itemList.size() > 4){
+                            const float rows = (m_listPress->pressY - event.motion.y) / m_lineH; // dragging up shows later items
+                            m_slider.setValue(m_listPress->startValue + rows / (m_itemList.size() - 4), false);
+                        }
+                        return consumeFocus(true); // keep dragging even if the finger leaves the board
                     }
                 }
-                break;
+
+                if(m.in(to_d(event.motion.x), to_d(event.motion.y))){
+                    return true;
+                }
+                return consumeFocus(false);
             }
         case SDL_EVENT_MOUSE_BUTTON_UP:
             {
+                // don't take it, same as InventoryBoard
+                // ProcessRun needs it to stop the hold-move if the button was pressed on the map
+
                 if(event.button.button == SDL_BUTTON_LEFT){
                     m_listPress.reset();
                 }
-                break;
+                return consumeFocus(false);
             }
         case SDL_EVENT_MOUSE_WHEEL:
             {
@@ -393,20 +411,26 @@ bool PurchaseBoard::processEventDefault(const SDL_Event &event, bool valid, Widg
                     }
                     m_ext1Page = std::max<int>(0, std::min<int>(extendedPageCount() - 1, m_ext1Page));
                 }
-                break;
+                return m.in(to_d(event.wheel.mouse_x), to_d(event.wheel.mouse_y));
             }
         default:
             {
-                break;
+                return false;
             }
     }
-    return true;
 }
 
 void PurchaseBoard::loadSell(uint64_t npcUID, std::vector<uint32_t> itemList)
 {
     m_npcUID = npcUID;
     m_itemList = std::move(itemList);
+}
+
+void PurchaseBoard::close()
+{
+    setShow(false);
+    setFocus(false);
+    setExtendedItemID(0);
 }
 
 size_t PurchaseBoard::getStartIndex() const
@@ -427,6 +451,11 @@ uint32_t PurchaseBoard::selectedItemID() const
 
 void PurchaseBoard::setExtendedItemID(uint32_t itemID)
 {
+    // the quantity prompt is for the current extended item
+    auto inputBoardPtr = dynamic_cast<InputStringBoard *>(m_processRun->getWidget("InputStringBoard"));
+    fflassert(inputBoardPtr);
+    inputBoardPtr->dismiss(this);
+
     m_ext1PageGridSelected = -1;
     if(itemID){
         CMQuerySellItemList cmQSIL;

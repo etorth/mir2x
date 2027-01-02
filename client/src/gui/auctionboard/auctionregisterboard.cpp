@@ -226,6 +226,7 @@ void AuctionRegisterBoard::setPrice()
     inputBoard->waitInput(
     {
         .layoutString = u8"<layout><par>你想卖多少钱呢?</par></layout>",
+        .owner = this,
         .onAccept = [this](std::u8string input)
         {
             if(const auto price = parserf::price(input)){
@@ -280,6 +281,7 @@ void AuctionRegisterBoard::confirmRegister()
     inputBoard->waitChoice(
     {
         .layoutString = std::move(prompt),
+        .owner = this,
 
         .onAccept = [this](size_t)
         {
@@ -372,6 +374,7 @@ void AuctionRegisterBoard::confirmCancel()
     inputBoard->waitChoice(
     {
         .layoutString = u8"<layout><par>你确定取消吗？</par></layout>",
+        .owner = this,
 
         .onAccept = [this](size_t)
         {
@@ -419,7 +422,7 @@ void AuctionRegisterBoard::closeRegister(bool registered)
     }
 
     if(auto inputBoard = dynamic_cast<InputStringBoard *>(m_runProc->getWidget("InputStringBoard"))){
-        inputBoard->flipShow(false);
+        inputBoard->dismiss(this);
     }
 
     flipShow(false);

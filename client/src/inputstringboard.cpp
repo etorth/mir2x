@@ -1,3 +1,4 @@
+#include <utility>
 #include "widget.hpp"
 #include "colorf.hpp"
 #include "utf8f.hpp"
@@ -186,17 +187,8 @@ InputStringBoard::InputStringBoard(InputStringBoard::InitArgs args)
           .texAniOpt = 0X07000004,
           .onTrigger = [this](Widget *, int)
           {
-              setShow(false);
-              m_input.clear();
-              m_input.setFocus(false);
-
-              m_modal = false;
-              m_onAccept = {};
-              m_onChoiceChange = {};
-              m_input.setValidateFunc({});
-              if(auto onReject = std::move(m_onReject)){
-                  onReject();
-              }
+              setShow(false); // before the callback, it may open the next prompt
+              rejectInput();
           },
       }}
 
@@ -241,15 +233,60 @@ void InputStringBoard::acceptInput()
     const auto inputPos = fullInput.find_first_not_of(" \n\r\t");
     const std::string realInput = (inputPos == std::string::npos) ? "" : fullInput.substr(inputPos);
 
+    // reset before the callback
+    // it may open the next prompt, which should not cancel the one just answered
+
+    const auto onAccept = std::exchange(m_onAccept, nullptr);
+    resetPrompt();
+
+    if(onAccept){
+        onAccept(to_u8rawstr(realInput));
+    }
+}
+
+void InputStringBoard::rejectInput()
+{
+    const auto onReject = std::exchange(m_onReject, nullptr);
+    resetPrompt();
+
+    if(onReject){
+        onReject();
+    }
+}
+
+void InputStringBoard::resetPrompt()
+{
     m_input.clear();
     m_input.setFocus(false);
+    m_input.setValidateFunc({});
 
     m_modal = false;
-    m_onReject = {};
-    m_onChoiceChange = {};
-    m_input.setValidateFunc({});
-    if(auto onAccept = std::move(m_onAccept)){
-        onAccept(to_u8rawstr(realInput));
+    m_ownerID = 0;
+
+    m_onAccept = nullptr;
+    m_onReject = nullptr;
+    m_onCancel = nullptr;
+    m_onChoiceChange = nullptr;
+}
+
+void InputStringBoard::cancelPending()
+{
+    const auto onCancel = std::exchange(m_onCancel, nullptr);
+    resetPrompt();
+
+    if(onCancel){
+        m_cancelling = true;
+        onCancel();
+        m_cancelling = false;
+    }
+}
+
+void InputStringBoard::dismiss(const Widget *owner)
+{
+    fflassert(owner);
+    if(m_ownerID == owner->id()){
+        setShow(false);
+        cancelPending();
     }
 }
 
@@ -319,11 +356,15 @@ void InputStringBoard::buildChoice(const std::vector<std::u8string> &choiceList,
 
 void InputStringBoard::waitInput(InputStringBoard::WaitInputArgs args)
 {
+    fflassert(!m_cancelling, "onCancel can't open a prompt");
+    cancelPending();
+
     resetChoice();
     m_textInfo.loadXML(to_cstr(args.layoutString), 0);
     m_onAccept = std::move(args.onAccept);
     m_onReject = std::move(args.onReject);
-    m_onChoiceChange = {};
+    m_onCancel = std::move(args.onCancel);
+    m_ownerID = args.owner ? args.owner->id() : 0;
     m_modal = args.modal;
     m_ime = args.security ? IME_DISABLE : args.ime;
 
@@ -338,12 +379,18 @@ void InputStringBoard::waitInput(InputStringBoard::WaitInputArgs args)
 
     clear();
     setShow(true);
-    setFocus(true);
+
+    // focus the input line, not the board
+    // otherwise the keys typed before the player clicks the line go to the game, e.g. a digit consumes a quick access item
+    m_input.setFocus(true);
 }
 
 void InputStringBoard::waitChoice(InputStringBoard::WaitChoiceArgs args)
 {
     fflassert(!args.layoutString.empty() || !args.choiceList.empty());
+
+    fflassert(!m_cancelling, "onCancel can't open a prompt");
+    cancelPending();
 
     if(args.layoutString.empty()){
         m_textInfo.clear();
@@ -371,7 +418,9 @@ void InputStringBoard::waitChoice(InputStringBoard::WaitChoiceArgs args)
         m_onAccept = nullptr;
     }
     m_onReject = std::move(args.onReject);
+    m_onCancel = std::move(args.onCancel);
     m_onChoiceChange = std::move(args.onChoiceChange);
+    m_ownerID = args.owner ? args.owner->id() : 0;
     m_modal = args.modal;
 
     clear();

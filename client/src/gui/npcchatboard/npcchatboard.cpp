@@ -7,6 +7,7 @@
 #include "processrun.hpp"
 #include "npcchatboard.hpp"
 #include "clientargparser.hpp"
+#include "gui/purchaseboard/purchaseboard.hpp"
 
 extern ProgUseDB *g_progUseDB;
 extern SDLDevice *g_sdlDevice;
@@ -127,6 +128,11 @@ NPCChatBoard::NPCChatBoard(
           .onTrigger = [this](Widget *, int)
           {
               setShow(false);
+
+              // the purchase board is opened from this board, close it too
+              auto purchaseBoardPtr = dynamic_cast<PurchaseBoard *>(m_processRun->getWidget("PurchaseBoard"));
+              fflassert(purchaseBoardPtr);
+              purchaseBoardPtr->close();
           },
 
           .parent{this},

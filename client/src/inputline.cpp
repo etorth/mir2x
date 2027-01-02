@@ -59,12 +59,15 @@ bool InputLine::processEventDefault(const SDL_Event &event, bool valid, Widget::
                 // so SDL_StopTextInput does nothing
                 // just filter the SDL_EVENT_TEXT_INPUT event
 
-                if(const auto ime = imeType(); (ime != IME_SYSTEM) && valid){
-                    throw fflpanic("received valid SDL_EVENT_TEXT_INPUT while system input is not enabled: IME {}", ime);
-                }
+                // check focus first
+                // the event can be for another focused widget using system IME, e.g. the chat line while a non-modal prompt shows
 
                 if(!valid || !focus()){
                     return false;
+                }
+
+                if(const auto ime = imeType(); ime != IME_SYSTEM){
+                    throw fflpanic("received valid SDL_EVENT_TEXT_INPUT while system input is not enabled: IME {}", ime);
                 }
 
                 if(str_haschar(event.text.text)){

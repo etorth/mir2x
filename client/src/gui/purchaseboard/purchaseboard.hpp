@@ -130,6 +130,9 @@ class PurchaseBoard: public Widget
     public:
         void loadSell(uint64_t, std::vector<uint32_t>);
 
+    public:
+        void close(); // also closes the extended board and the quantity prompt
+
     private:
         size_t getStartIndex() const;
 

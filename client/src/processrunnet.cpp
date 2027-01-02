@@ -767,7 +767,7 @@ void ProcessRun::on_SM_NPCXMLLAYOUT(const uint8_t *buf, size_t bufSize)
 
     npcChatBoardPtr->loadXML(sdNPCXMLL.npcUID, sdNPCXMLL.eventPath.c_str(), sdNPCXMLL.xmlLayout.c_str());
     npcChatBoardPtr->setShow(true);
-    purchaseBoardPtr->setShow(false);
+    purchaseBoardPtr->close();
 }
 
 void ProcessRun::on_SM_NPCSELL(const uint8_t *buf, size_t bufSize)
@@ -1271,6 +1271,13 @@ void ProcessRun::on_SM_REQUESTDIRECTTRADE(const uint8_t *buf, size_t)
         },
 
         .onReject = [uid = smDTR.uid, this]
+        {
+            respondDirectTrade(uid, false);
+        },
+
+        // always answer, the server has no timeout
+        // otherwise the requester stays busy and can't trade with anyone
+        .onCancel = [uid = smDTR.uid, this]
         {
             respondDirectTrade(uid, false);
         },
